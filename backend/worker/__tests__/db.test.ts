@@ -51,6 +51,25 @@ describe('configuration', () => {
   });
 });
 
+describe('own PostgREST (DB_REST_URL + DB_REST_KEY)', () => {
+  const OWN = { ...ENV, DB_REST_URL: 'https://rest.example/ ', DB_REST_KEY: ' own-jwt ' };
+  it('wins over the Supabase pair, with no /rest/v1 prefix and its own key', async () => {
+    const calls = stub(() => json([{ id: 'a' }]));
+    expect(dbConfigured({ DB_REST_URL: 'x', DB_REST_KEY: 'k' })).toBe(true);
+    expect(dbConfigured({ DB_REST_URL: 'x', DB_REST_KEY: ' ' })).toBe(false);
+    await db.select(OWN, 'listeners', q().limit(1));
+    await db.rpc(OWN, 'stats_overview', {});
+    expect(calls[0].url).toBe('https://rest.example/listeners?limit=1');
+    expect(calls[1].url).toBe('https://rest.example/rpc/stats_overview');
+    expect(calls[0].headers.authorization).toBe('Bearer own-jwt');
+  });
+  it('half a pair falls back to Supabase', async () => {
+    const calls = stub(() => json([]));
+    await db.select({ ...ENV, DB_REST_URL: 'https://rest.example' }, 'listeners');
+    expect(calls[0].url).toBe('https://db.example/rest/v1/listeners');
+  });
+});
+
 describe('calls', () => {
   it('select sends the service key, trims the URL and returns typed rows', async () => {
     const calls = stub(() => json([{ id: 'a' }]));

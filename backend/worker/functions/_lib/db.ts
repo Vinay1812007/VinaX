@@ -21,6 +21,14 @@
 export interface DbEnv {
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /**
+   * A PostgREST of our own in front of another Postgres (the tables live on
+   * Aiven since 2026-12; Supabase keeps Storage and Realtime). The full base
+   * URL, without Supabase's /rest/v1 prefix, and a JWT whose role claim is
+   * service_role. When both are set they win over the Supabase pair.
+   */
+  DB_REST_URL?: string;
+  DB_REST_KEY?: string;
 }
 
 /** Deadline for one request, connect to last byte. */
@@ -32,7 +40,7 @@ const MAX_PAGES = 20;
 
 /**
  * Why a call failed:
- *   not_configured — SUPABASE_URL or the key is not set on this Worker
+ *   not_configured — neither DB_REST_URL + DB_REST_KEY nor SUPABASE_URL + the key is set
  *   unauthorized   — the database refused the key (401/403)
  *   not_found      — table or function missing (404): schema.sql not applied
  *   conflict       — a unique constraint refused the write (409)
@@ -53,8 +61,12 @@ export interface DbFail {
 export type Rows<T> = { ok: true; rows: T[] } | (DbFail & { rows: [] });
 export type Value<T> = { ok: true; value: T } | DbFail;
 
+function ownRest(env: DbEnv): boolean {
+  return !!(env.DB_REST_URL?.trim() && env.DB_REST_KEY?.trim());
+}
+
 export function dbConfigured(env: DbEnv): boolean {
-  return !!(env.SUPABASE_URL?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+  return ownRest(env) || !!(env.SUPABASE_URL?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
 /** The JSON error code a route answers with for a failed database call. */
@@ -142,9 +154,11 @@ export function quoteValue(v: string): string {
 
 // ------------------------------------------------------------------ fetch
 
+/** The PostgREST base (everything before the table or rpc/ path) and its key. */
 function endpoint(env: DbEnv): { url: string; key: string } | null {
+  if (ownRest(env)) return { url: env.DB_REST_URL!.trim().replace(/\/+$/, ''), key: env.DB_REST_KEY!.trim() };
   if (!dbConfigured(env)) return null;
-  return { url: env.SUPABASE_URL!.trim().replace(/\/+$/, ''), key: env.SUPABASE_SERVICE_ROLE_KEY!.trim() };
+  return { url: `${env.SUPABASE_URL!.trim().replace(/\/+$/, '')}/rest/v1`, key: env.SUPABASE_SERVICE_ROLE_KEY!.trim() };
 }
 
 const NULL_BODY = new Set([101, 103, 204, 205, 304]);
@@ -179,7 +193,7 @@ async function call(env: DbEnv, method: string, path: string, body: unknown, opt
     ...(opts.headers ?? {}),
   };
   try {
-    const res = await dbFetch(`${ep.url}/rest/v1/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, opts.timeoutMs);
+    const res = await dbFetch(`${ep.url}/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, opts.timeoutMs);
     if (res.ok) return { ok: true, res };
     const parsed = (await res.json().catch(() => null)) as { code?: unknown; message?: unknown; details?: unknown } | null;
     const code = typeof parsed?.code === 'string' ? parsed.code : null;

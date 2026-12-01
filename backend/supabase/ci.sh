@@ -67,6 +67,12 @@ fi
 # ---- apply ------------------------------------------------------------------
 step "schema.sql — apply (idempotent; only retired tables are dropped)"
 psql_ -f "$here/schema.sql"
+# A plain Postgres (Aiven since 2026-12) does not grant the tables to
+# service_role the way Supabase does: plain-postgres.sql adds that.
+if [ "$(psql_ -At -c "select count(*) from pg_roles where rolname = 'supabase_admin'")" = 0 ]; then
+  step "plain-postgres.sql — service_role grants (not a Supabase database)"
+  psql_ -f "$here/plain-postgres.sql"
+fi
 step "verify"
 psql_ -At <<'SQL'
 select 'schema version ' || (value ->> 'version') || ', applied ' || (value ->> 'appliedAt') from meta where key = 'schema';

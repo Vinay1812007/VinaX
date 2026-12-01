@@ -437,10 +437,14 @@ Status page `frontend/public/status/` reads `/api/status`; console Dashboard, Se
 
 One file, `backend/supabase/schema.sql`, **schema version 25** (in `meta.schema`). RLS enabled **and forced** on every table with no policy, so the anon key gets nothing; functions are service-role only. Only server code talks to the database.
 
+**Where it lives (since 2026-12-01):** the tables are on **Aiven** (free plan, PostgreSQL 18, `vinax-db`, Bengaluru, 1 GB storage, 20 connections), behind our own **PostgREST v14.18** on the API VM (`postgrest.service`, `/etc/postgrest/vinax.conf`, 127.0.0.1:3000, TLS verified with Aiven's CA). The Worker reaches the same PostgREST at `db.vinaxmusic.online` through the tunnel. Only a request signed with PostgREST's `jwt-secret` (role `service_role`) gets in; that token is `DB_REST_KEY`, the base URL `DB_REST_URL` (no `/rest/v1`). Both set = tables come from there; unset = the old Supabase path. Supabase still serves Storage (`console-media`, `ai-attachments`) and Realtime (Listen Together), so `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` stay. Moved because Supabase's free egress (5 GB) and log (1 GB) quotas were exceeded; Aiven's free plan has no egress cap.
+
+- **Plain Postgres needs `plain-postgres.sql`** after `schema.sql` (Supabase grants every table to `service_role` by itself; Aiven does not). `ci.sh apply` runs it when the database has no `supabase_admin` role. The login role `authenticator` (password only on the VM) is made by hand once; see the file's header.
+
 - **Upgrade = paste `schema.sql` again.** Idempotent; never deletes data (except 25 dropping `song_reactions`). `reset.sql` wipes everything.
 - Apply **before or with** the code that needs it; until then the console shows "database update needed" (`502 db_update_needed`).
 - **A schema bump must also update `SCHEMA_WANTED` in the Worker and the version assert in `check.sql`.**
-- **Schema workflow:** with `SUPABASE_DB_URL` (session pooler URI `aws-0-<region>.pooler.supabase.com:5432`, user `postgres.<ref>`, password URL-encoded; not the IPv6-only direct host), **every push to `main` touching `backend/supabase/**` applies to production**. PRs test it on fresh Postgres 16 (`schema.sql` twice, `check.sql`, `reset.sql`, again). Locally: `backend/supabase/ci.sh check <scratch url>` or `ci.sh apply "$SUPABASE_DB_URL"`. Never run `reset.sql`/`check.sql` on production.
+- **Schema workflow:** with `SUPABASE_DB_URL` (since 2026-12-01 the Aiven service URI, `…aivencloud.com:17754/defaultdb?sslmode=require`; before that the Supabase session pooler URI, password URL-encoded), **every push to `main` touching `backend/supabase/**` applies to production**. PRs test it on fresh Postgres 16 (`schema.sql` twice, `check.sql`, `reset.sql`, again). Locally: `backend/supabase/ci.sh check <scratch url>` or `ci.sh apply "$SUPABASE_DB_URL"`. Never run `reset.sql`/`check.sql` on production.
 - One-off scripts by hand: `remove-personal.sql`, `remove-ai.sql`.
 
 ### Rules every route follows
