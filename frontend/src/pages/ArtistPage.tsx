@@ -3,9 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import type { ArtistRef, Song } from '@/types';
 import { albumPath, artistPath, extractId } from '@/utils/slug';
 import { useCanonicalRedirect, useJsonLd } from '@/hooks/useSeo';
-import { buildArtistBreadcrumbs, buildArtistJsonLd } from '@/utils/schema';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { artistDesc, artistTitle, mainLanguage } from '@/utils/songSeo';
+import { artistPage, fromAppArtist } from '@/seo';
 import { useArtist, useInfiniteArtistSongs } from '@/features/artists/useArtist';
 import { pickRelatedArtists, useSimilarArtistsOf } from '@/features/artists/useSimilar';
 import { playArtistStation } from '@/features/radio/stations';
@@ -42,15 +41,16 @@ export default function ArtistPage() {
   const [radioBusy, setRadioBusy] = useState(false);
   const canonicalPath = artist ? artistPath(artist) : undefined;
   useCanonicalRedirect(canonicalPath);
+  // The same words and JSON-LD as the page's static copy (src/seo).
+  const seo = artist ? artistPage(fromAppArtist(artist)) : null;
   usePageMeta({
-    // The prerendered page's words (utils/songSeo.ts): "Arijit Singh Songs - Top Hindi Hits".
-    title: artist ? artistTitle(artist.name, mainLanguage(artist.topSongs)) : undefined,
-    description: artist ? artistDesc(artist.name, artist.topSongs.map((s) => s.title)) : undefined,
+    title: seo?.title,
+    description: seo?.description,
     image: artist ? bestImage(artist.images, 500) : undefined,
     type: 'profile',
     canonicalPath,
   });
-  useJsonLd(artist && [buildArtistJsonLd(artist), buildArtistBreadcrumbs(artist)]);
+  useJsonLd(seo && seo.jsonLd);
 
   if (isLoading) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
   if (isError || !artist) return <ErrorState retry={() => refetch()} />;

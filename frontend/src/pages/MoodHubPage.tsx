@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { moodPageSeo } from '@/constants/seoPages';
+import { moodPageSeo } from '@/seo/pages';
 import { useJsonLd } from '@/hooks/useSeo';
-import { SITE_ORIGIN } from '@/utils/schema';
+import { ORIGIN as SITE_ORIGIN } from '@/seo/brand';
 import { songPath } from '@/utils/slug';
 import { flattenSongPages, useInfiniteSongs } from '@/features/search/useInfiniteSongs';
 import { InfiniteSentinel } from '@/components/InfiniteSentinel';
@@ -35,9 +35,9 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
   const [tone, Icon] = HUB_TONE[mood.slug] ?? [1, MusicIcon];
   const title = `${label} ${mood.label.toLowerCase()} songs`;
 
-  // SEO 2026-11-23: the prerendered page's words (constants/seoPages.ts, render.ts moodTitle/moodDesc).
-  const seo = moodPageSeo(label, mood.label, mood.blurb);
-  usePageMeta({ title: seo.t, description: seo.d, canonicalPath: path });
+  // The static page's words (src/seo/pages.ts).
+  const seo = moodPageSeo(language, mood.slug);
+  usePageMeta({ title: seo?.title ?? title, description: seo?.description, canonicalPath: path });
   useJsonLd(
     songs.length > 0 && {
       '@context': 'https://schema.org',

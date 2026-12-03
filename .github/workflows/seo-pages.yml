@@ -1,20 +1,19 @@
 # Daily SEO pages — grows the website's song, album and artist pages.
 #
 # Every night (02:00 India time) this builds the website with its page store
-# (frontend/scripts/prerender-entities.mjs) restored from the Actions cache,
-# rebuilds the charts' pages, re-renders the 4,000 oldest pages, adds up to
-# 3,000 new pages that the others link to, and deploys to Cloudflare Pages.
-# The site grows until ENTITY_MAX_TOTAL (18,800 on the Free plan, whose limit
-# is 20,000 files per site; the app itself is about 610 files, so this leaves
-# room for about 290 more app files before pages would have to go).
-# Past that needs the paid plan (100,000 files) and a higher number here.
+# (frontend/scripts/seo/build.mjs, the SEO engine in frontend/src/seo/)
+# restored from the Actions cache, rebuilds the charts' pages, re-renders the
+# 4,000 oldest pages, adds up to 3,000 new pages that the others link to, and
+# deploys to Cloudflare Pages. The site grows until ENTITY_MAX_TOTAL (18,800
+# on the Free plan, whose limit is 20,000 files per site; the app itself is
+# about 610 files). Past that needs the paid plan (100,000 files).
 #
 # It costs no Worker requests: pages are rendered from VinaX's own catalogue
-# API (musicapi.vinaxmusic.online, on Render) and the live pages are read from
-# the static host. Cloudflare's own builds (every push, the console's robots
-# button) keep working: each one first downloads the pages the live site has,
-# so it never shrinks the site, and a build that would drop more than 20% of
-# the live pages fails and leaves the live site as it is.
+# API (musicapi.vinaxmusic.online) and the public mirrors, and the live pages
+# are read from the static host. Cloudflare's own builds (every push) keep
+# working: each one first downloads the pages the live site has, so it never
+# shrinks the site, and a build that would drop more than 20% of the live
+# pages fails and leaves the live site as it is.
 #
 # Google decides how fast it crawls and indexes; this makes the pages exist,
 # lists them in the sitemap and, through the Worker's indexnow job, tells
@@ -104,9 +103,9 @@ jobs:
           ENTITY_CORPUS_DIR: .seo-corpus
           ENTITY_MAX_TOTAL: '18800'
           ENTITY_MAX_LINKED: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.new_pages) || '3000' }}
-          # 4,000 a night (was 1,000): the site is at its 18,800-page cap, so no new
-          # pages are added and the time goes to re-rendering; a new page wording
-          # (2026-11-23, JioSaavn-style) reaches every page in about five nights.
+          # 4,000 a night: at the 18,800-page cap no new pages are added and the time
+          # goes to re-rendering, so a new page wording reaches every page in about
+          # five nights.
           ENTITY_REFRESH: '4000'
           ENTITY_BUDGET_MS: '2400000'
         run: npm run build

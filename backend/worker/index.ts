@@ -20,11 +20,9 @@ import { onRequest as hostMiddleware } from './functions/_middleware';
 // orphaned handler falls through to Pages and 405s, which a --dry-run build
 // cannot detect: that is exactly how /api/preview shipped dead in v5.11.2).
 import * as m_api_status from './functions/api/status';
-import * as m_album_id from './functions/album/[id]';
 import * as m_api_admin_catalog_search from './functions/api/admin/catalog-search';
 import * as m_api_admin_edge from './functions/api/admin/edge';
 import * as m_api_admin_seo from './functions/api/admin/seo';
-import { guardVerdict, isEntityPage, isHubPage, plainShell } from './functions/_lib/pageGuard';
 import * as m_api_admin_envcheck from './functions/api/admin/envcheck';
 import * as m_api_admin_musicapi from './functions/api/admin/musicapi';
 import * as m_api_admin_ai from './functions/api/admin/ai';
@@ -119,21 +117,9 @@ import * as m_api_version from './functions/api/version';
 import * as m_api_robots from './functions/api/robots';
 import * as m_api_admin_errors from './functions/api/admin/errors';
 import * as m_apk from './functions/apk';
-import * as m_artist_id from './functions/artist/[id]';
 import * as m_img from './functions/img';
-import * as m_playlist_id from './functions/playlist/[id]';
-import * as m_sitemap_albums_xml from './functions/sitemap-albums.xml';
-import * as m_sitemap_artists_xml from './functions/sitemap-artists.xml';
-import * as m_sitemap_hubs_xml from './functions/sitemap-hubs.xml';
-import * as m_sitemap_movies_xml from './functions/sitemap-movies.xml';
-import * as m_sitemap_songs_xml from './functions/sitemap-songs.xml';
-import * as m_sitemap_static_xml from './functions/sitemap-static.xml';
-import * as m_sitemap_xml from './functions/sitemap.xml';
-import * as m_song_id from './functions/song/[id]';
 import * as m_api_recs_similar from './functions/api/recommendations/similar/[songId]';
-import * as m_hub from './functions/[hub]';
 import * as m_api_cat_path from './functions/api/cat/[[path]]';
-import * as m_sitemaps_map from './functions/sitemaps/[map]';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Handler = (context: any) => Response | Promise<Response>;
@@ -251,20 +237,9 @@ const EXACT: Record<string, Mod> = {
   '/api/admin/errors': m_api_admin_errors,
   '/apk': m_apk,
   '/img': m_img,
-  '/sitemap-albums.xml': m_sitemap_albums_xml,
-  '/sitemap-artists.xml': m_sitemap_artists_xml,
-  '/sitemap-hubs.xml': m_sitemap_hubs_xml,
-  '/sitemap-movies.xml': m_sitemap_movies_xml,
-  '/sitemap-songs.xml': m_sitemap_songs_xml,
-  '/sitemap-static.xml': m_sitemap_static_xml,
-  '/sitemap.xml': m_sitemap_xml,
 };
 
 const DYNAMIC: Array<{ re: RegExp; mod: Mod; key: string }> = [
-  { re: /^\/album\/([^/]+)\/?$/, mod: m_album_id, key: 'id' },
-  { re: /^\/artist\/([^/]+)\/?$/, mod: m_artist_id, key: 'id' },
-  { re: /^\/playlist\/([^/]+)\/?$/, mod: m_playlist_id, key: 'id' },
-  { re: /^\/song\/([^/]+)\/?$/, mod: m_song_id, key: 'id' },
   { re: /^\/api\/recommendations\/similar\/([^/]+)\/?$/, mod: m_api_recs_similar, key: 'songId' },
   { re: /^\/api\/profile\/([^/]+)\/?$/, mod: m_api_profile_handle, key: 'handle' },
   { re: /^\/api\/shared-playlist\/([^/]+)\/?$/, mod: m_api_shared_playlist_id, key: 'id' },
@@ -276,7 +251,6 @@ const DYNAMIC: Array<{ re: RegExp; mod: Mod; key: string }> = [
   { re: /^\/api\/ai\/artifacts\/([^/]+\/[^/]+)\/?$/, mod: m_api_ai_artifact_id, key: 'id' },
   { re: /^\/api\/ai\/projects\/([^/]+)\/?$/, mod: m_api_ai_project_id, key: 'id' },
   { re: /^\/api\/ai\/memories\/([^/]+)\/?$/, mod: m_api_ai_memory_id, key: 'id' },
-  { re: /^\/sitemaps\/([^/]+)\/?$/, mod: m_sitemaps_map, key: 'map' },
 ];
 
 /** Rewrite a URL's origin to the Pages deployment (when configured). */
@@ -347,12 +321,6 @@ const route = async (request: Request, env: Env, ctx: ExecCtx): Promise<Response
     mod = m_api_cat_path;
     params = { path: path.slice('/api/cat/'.length).split('/').filter(Boolean) };
   }
-  // Single-segment fallthrough — the [hub].ts allow-list router. Its own
-  // matchHub() decides; misses call next(), which passes through to Pages.
-  if (!mod && /^\/[a-z0-9-]+\/?$/i.test(path)) {
-    mod = m_hub;
-  }
-
   if (!mod) return passthrough();
 
   const handler = pickHandler(mod, request.method);
@@ -361,14 +329,6 @@ const route = async (request: Request, env: Env, ctx: ExecCtx): Promise<Response
   // v8 — read-only mode refuses writes that save people's changes (_lib/readOnly.ts).
   const readOnly = await readOnlyRefusal(path, request.method, env as DbEnvLike);
   if (readOnly) return readOnly;
-
-  // 11.0 — the edge-rendered catalogue pages sit behind a guard: a browser
-  // impostor, or a network reading pages faster than people do, gets the
-  // plain app shell instead of a rendered page (_lib/pageGuard.ts).
-  if (request.method === 'GET' && (isEntityPage(path) || isHubPage(path))) {
-    const verdict = await guardVerdict(request, env);
-    if (verdict !== 'render') return plainShell(request, assetsFetch(env), verdict);
-  }
 
   const context = {
     request,

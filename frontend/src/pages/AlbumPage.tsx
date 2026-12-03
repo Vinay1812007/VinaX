@@ -1,9 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { albumPath, artistPath, extractId } from '@/utils/slug';
 import { useCanonicalRedirect, useJsonLd } from '@/hooks/useSeo';
-import { buildAlbumBreadcrumbs, buildAlbumJsonLd } from '@/utils/schema';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { albumDesc, albumTitle } from '@/utils/songSeo';
+import { albumPage, fromAppAlbum } from '@/seo';
 import { useAlbum } from '@/features/albums/useAlbum';
 import { useSimilarAlbumsOf } from '@/features/artists/useSimilar';
 import { playAlbum } from '@/features/player/playEntity';
@@ -29,15 +28,16 @@ export default function AlbumPage() {
   const similar = useSimilarAlbumsOf(id);
   const canonicalPath = album ? albumPath(album) : undefined;
   useCanonicalRedirect(canonicalPath);
+  // The same words and JSON-LD as the page's static copy (src/seo).
+  const seo = album ? albumPage(fromAppAlbum(album)) : null;
   usePageMeta({
-    // The prerendered page's words (utils/songSeo.ts): "Gangs Of Godavari Songs - …".
-    title: album ? albumTitle(album.title, album.year, album.language) : undefined,
-    description: album ? albumDesc(album.title, album.year, album.language, album.songs.map((s) => s.title)) : undefined,
+    title: seo?.title,
+    description: seo?.description,
     image: album ? bestImage(album.images, 500) : undefined,
     type: 'music.album',
     canonicalPath,
   });
-  useJsonLd(album && [buildAlbumJsonLd(album), buildAlbumBreadcrumbs(album)]);
+  useJsonLd(seo && seo.jsonLd);
 
   if (isLoading) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
   if (isError || !album) return <ErrorState retry={() => refetch()} />;

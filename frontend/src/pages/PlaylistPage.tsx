@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { extractId, playlistPath } from '@/utils/slug';
-import { useCanonicalRedirect } from '@/hooks/useSeo';
+import { useCanonicalRedirect, useJsonLd } from '@/hooks/useSeo';
+import { fromAppPlaylist, playlistPage } from '@/seo';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { usePlaylist } from '@/features/playlists/usePlaylist';
 import { usePlayerStore } from '@/store/playerStore';
@@ -22,15 +23,15 @@ export default function PlaylistPage() {
   const enqueueAll = usePlayerStore((s) => s.enqueueAll);
   const canonicalPath = playlist ? playlistPath(playlist) : undefined;
   useCanonicalRedirect(canonicalPath);
+  const seo = playlist ? playlistPage(fromAppPlaylist(playlist)) : null;
   usePageMeta({
-    title: playlist ? `${playlist.title} — Playlist` : undefined,
-    description: playlist
-      ? `Listen to ${playlist.title}${playlist.songCount != null ? ` — ${playlist.songCount} songs` : ''} free on VinaX. Private by design.`
-      : undefined,
+    title: seo?.title,
+    description: seo?.description,
     image: playlist ? bestImage(playlist.images, 500) : undefined,
     type: 'music.playlist',
     canonicalPath,
   });
+  useJsonLd(seo && seo.jsonLd);
 
   if (isLoading) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
   if (isError || !playlist) return <ErrorState retry={() => refetch()} />;

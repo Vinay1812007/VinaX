@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useJsonLd } from '@/hooks/useSeo';
-import { SITE_ORIGIN } from '@/utils/schema';
+import { ORIGIN as SITE_ORIGIN } from '@/seo/brand';
 import { songPath } from '@/utils/slug';
 import { flattenSongPages, useInfiniteSongs } from '@/features/search/useInfiniteSongs';
 import { InfiniteSentinel } from '@/components/InfiniteSentinel';
@@ -11,7 +11,7 @@ import { SongRow } from '@/components/SongRow';
 import { ListSkeleton } from '@/components/Skeletons';
 import { ErrorState } from '@/components/States';
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
-import { LIST_PAGE_SEO } from '@/constants/seoPages';
+import { pageSeo } from '@/seo/pages';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ChevronRightIcon, ShuffleIcon, WaveformIcon } from '@/components/Icons';
 import { EntityAction, EntityHeader, EntityMeta, PlayFab, songsLabel } from '@/components/EntityHeader';
@@ -48,9 +48,9 @@ const CONFIG: Record<ChartVariant, VariantConfig> = {
   top: {
     path: '/top-songs',
     h1: 'Top songs',
-    // SEO 2026-11-23: the prerendered page's words (constants/seoPages.ts).
-    title: LIST_PAGE_SEO['/top-songs'].t,
-    desc: LIST_PAGE_SEO['/top-songs'].d,
+    // The static page's words (src/seo/pages.ts).
+    title: pageSeo('/top-songs')!.title,
+    desc: pageSeo('/top-songs')!.description,
     seed: `top hit songs india ${YEAR}`,
     listName: 'Top Songs on VinaX',
     feed: 'vinax',
@@ -58,8 +58,8 @@ const CONFIG: Record<ChartVariant, VariantConfig> = {
   trending: {
     path: '/trending',
     h1: 'Trending songs',
-    title: LIST_PAGE_SEO['/trending'].t,
-    desc: LIST_PAGE_SEO['/trending'].d,
+    title: pageSeo('/trending')!.title,
+    desc: pageSeo('/trending')!.description,
     seed: `trending songs india this week ${YEAR}`,
     listName: 'Trending Songs on VinaX',
     feed: 'trending',

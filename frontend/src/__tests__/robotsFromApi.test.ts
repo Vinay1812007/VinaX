@@ -1,13 +1,13 @@
 /**
- * Console rebuild — the website build copies robots.txt from the console's bot
- * choices (scripts/robots-from-api.mjs) only when the answer is clearly a
- * robots file; anything else keeps the committed public/robots.txt.
+ * The SEO build copies robots.txt from the console's bot choices
+ * (scripts/seo/build.mjs) only when the answer is clearly a robots file;
+ * anything else keeps the committed public/robots.txt.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error — plain ESM build script without types
-import { looksLikeRobots } from '../../scripts/robots-from-api.mjs';
+import { looksLikeRobots } from '../../scripts/seo/build.mjs';
 
 describe('robots-from-api', () => {
   it('accepts a real robots file and the committed one', () => {

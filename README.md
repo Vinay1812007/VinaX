@@ -65,7 +65,7 @@ This README is the only document in the repository. Version source of truth: `fr
 
 | Piece | What it is | Deploys by |
 | --- | --- | --- |
-| Frontend | `frontend/` → `dist/`: lazy-chunk SPA, prerendered pages, console `/admin/`, `/status/` | Cloudflare Pages Git build on push to `main` |
+| Frontend | `frontend/` → `dist/`: lazy-chunk SPA, static SEO pages, console `/admin/`, `/status/` | Cloudflare Pages Git build on push to `main` |
 | API server | `backend/server/` runs the Worker code under Node behind a Cloudflare Tunnel, with no daily request limit | [Operations](#operations) › Running the API on a server |
 | Worker `vinax-api` | `backend/worker/`; routes in `wrangler.toml`, the rest falls to `ASSETS_HOST`; free plan, 100,000 requests/day | **Deploy Worker** (push touching `backend/**`) |
 | Database | `backend/supabase/schema.sql`, with deny-all row-level security; the API is its only client | **Schema** workflow |
@@ -108,7 +108,8 @@ frontend/
   src/styles/                 index.css, shell.css, templates/, pages/
   src/i18n.ts, src/i18n/      app-language dictionaries
   public/                     sw.js, admin/, status/, fonts/, _headers, _redirects, robots.txt
-  scripts/                    prerender, bundle budget, CSP hashes, e2e smoke, Android patch, auto-release
+  src/seo/                    the SEO engine: brand, page words, entity pages, sitemaps, audit
+  scripts/seo/                the SEO build (build.mjs) and its page lists; scripts/: bundle budget, CSP hashes, e2e smoke, Android patch, auto-release
   e2e/, eval/                 browser specs; offline next-song evaluation
   native-android/, android-res/   copied into the generated Android project
   ci/debug-keystore.b64       public CI debug keystore (never signs a release)
@@ -225,7 +226,7 @@ Both applications live on `main`; there are no separate frontend/backend branche
 
 Static project `vinax` (`vinax.pages.dev`), Git-connected: branch `main`, root `frontend`, build `npm run build`, output `dist`, Node 22+, no variables or secrets. Manual deploy from `frontend/`: `npm ci && npm run deploy:pages`. Keep the custom domains (`www.vinaxmusic.online`, apex, `admin.`, `update.`, `status.`) on this project: the Worker passes every unmatched URL to it.
 
-- `npm run build` runs `tsc`, `vite build`, then `scripts/prerender.mjs` (static routes, hubs, `404.html` shells), `prerender-entities.mjs`, `changelog-json.mjs`, `admin-stamp.mjs`, `robots-from-api.mjs`.
+- `npm run build` runs `tsc`, `vite build`, then `scripts/seo/build.mjs` (every static SEO page, the sitemaps, llms.txt, robots.txt; see [SEO and indexing](#seo-and-indexing)), `changelog-json.mjs`, `admin-stamp.mjs`.
 - Entity pages (`dist/song/<slug>-<id>.html`) are built only on the host (`CF_PAGES=1`; locally `PRERENDER_ENTITIES=1`) from VinaX's catalogue API and mirrors, never this site's `/api`. Limits are `ENTITY_*` vars; `ENTITY_MIN_PAGES` (300) fails a thin build so Pages keeps the last good one.
 - CSP hashes: after changing an inline script in `index.html` or an app style, build, then `node scripts/csp-hashes.mjs` (updates `public/_headers`); `cspHashes.test.ts` fails on drift. `_headers` also sets console files `no-cache`, `noindex` on `status.` and `vinax.pages.dev`, and serves `/.well-known/assetlinks.json` as JSON; `_routes.json` and `_redirects` must never touch `/.well-known/*`.
 
@@ -372,7 +373,7 @@ The Worker free plan allows **100,000 requests a day for the whole account**. Wh
 
 The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (`workersInvocationsAdaptive`) with `CF_ANALYTICS_TOKEN` + `CF_ACCOUNT_ID`: totals by Worker and outcome, cached 10 minutes, **no request path** (use the dashboard's Worker Metrics). Warns at 80%, urgent at 95%; shown on Server Checks (`GET /api/admin/quota`), the Dashboard and Smart Alert `quotaHigh`.
 
-**Scraper traffic on entity pages.** A 2026-10-06 scraper (fake browser agents, thousands of IPv6 addresses) took ~98% of requests on edge-rendered entity pages; they are now static files. To serve them from the Worker again, first add zone rules: `CLOUDFLARE_ZONE_TOKEN=... node backend/scripts/cf-edge-rules.mjs --dry-run` (then without the flag; `--challenge` adds the managed challenge) creates "VinaX entity pages: browser impostors" and "... unverified automation". A routed request is counted before any code runs, so `_lib/pageGuard.ts` protects CPU but not the quota.
+**Scraper traffic on entity pages.** A 2026-10-06 scraper (fake browser agents, thousands of IPv6 addresses) took ~98% of requests on edge-rendered entity pages; they are now static files. The Worker no longer renders any page (the edge renderer and its guard were removed with the 2026-12 SEO rebuild); if pages ever go back on a Worker route, add zone rules first: `CLOUDFLARE_ZONE_TOKEN=... node backend/scripts/cf-edge-rules.mjs --dry-run` (then without the flag; `--challenge` adds the managed challenge). A routed request is counted before any code runs, so code can never protect the quota.
 
 ### Running the API on a server
 
@@ -491,7 +492,7 @@ The Worker checks the role on every request (re-read from `admins` each minute).
 - **Dashboard attention items** link to `db-maintenance`, `app-errors`, `feedback` (`status: new`), `notification-setup`, `listen-together`, `server-checks`; it waits at most 4 s for the meter.
 - **Database pages:** `/api/admin/database`, Scheduled Jobs (`job_setting`, `run_job`), Change Log `/api/admin/audit`, Maintenance (typed CONFIRM).
 - **App Settings** pages (`#/app-settings/<page>`, `VX.settingsPage`) write one `settings` key each via `POST /api/admin/settings { key, value }` (null = built-in; live within a minute; last 20 kept, **Restore this version**). Maintenance mode and forced updates need typed CONFIRM. Keys are `SETTING_KEYS` in `_lib/settings.ts`: Home Screen (`banners`, `greeting`, `broadcast`, `announcement`, `home-layout`), Features & AI (`flags`, `vinax-ai`), App Updates (`min-version`, which feeds `/api/version`'s `minVersion`/`updateMode`), Maintenance (`site-mode` `readonly`/`maintenance`, `maintenance-window`, `status-note`), Search & Music Sources, Help Center (`support-faq`), Data & Privacy (`retention`), and `push`, `push-audiences`, `outreach`, `email`, `alert-rules`, `jobs`, `robots`.
-- **SEO:** robots.txt stays a **static file** (`robots-from-api.mjs`); saving bots calls `POST /api/admin/seo { action: 'publish_robots' }`, which fires `PAGES_DEPLOY_HOOK`. Page Check reads 40 pages per request to stay under the 50-subrequest limit.
+- **SEO:** robots.txt stays a **static file** (written by `scripts/seo/build.mjs` from `GET /api/robots`); saving bots calls `POST /api/admin/seo { action: 'publish_robots' }`, which fires `PAGES_DEPLOY_HOOK`. Page Check reads 40 pages per request to stay under the 50-subrequest limit.
 - **Tests:** `frontend/src/__tests__/adminConsole.test.ts` (every page renders, unique ids, every old address redirects), `adminStyle.test.ts`, `frontend/e2e/console-*.spec.ts`, `backend/worker/__tests__/console*.test.ts`, `requestMeter.test.ts`.
 
 ## Android
@@ -914,18 +915,26 @@ The owner's console delete removes a person's device row, events, memberships, a
 
 ## SEO and indexing
 
-- **Static only.** The build writes the prerendered routes, the mood x language hubs, entity pages and every sitemap as static files. **Do not route page families or sitemaps to the Worker**, because that spends the daily request quota.
-- **Unbuilt entity URLs return 404.** Under `/song/`, `/album/`, `/artist/`, `/playlist/` and `/lyrics/`, an unbuilt id gets that folder's `noindex` `404.html` app shell, written by `scripts/prerender.mjs`. Built pages link only to built pages.
-- **robots.txt stays static on every host.** A Worker-served copy once answered 429 and Google stopped crawling. `vinax.pages.dev` and `status.` are `noindex`.
-- **Builds never shrink the site.**
-  - A build with fewer than 300 entity pages (`ENTITY_MIN_PAGES`) fails.
-  - A build that would drop more than 20% of live pages fails.
-  - The build reads `musicapi.vinaxmusic.online` first.
-- **Nightly growth:** `seo-pages.yml` adds up to 3,000 pages a night, up to 18,800, and re-renders the 4,000 oldest. The Pages Free plan allows 20,000 files. Refresh `scripts/seo-wanted.txt` by hand.
-- **Wording (JioSaavn style, 2026-11-23):** song titles read `Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX`, and descriptions read "Raavana is a Telugu language song and is sung by Divya Kumar. Raavana, from the album Jai Lava Kusa, was released in the year 2017." A song page also has a Track details list (Song, Movie, Singer, Music, Lyrics, Duration), FAQs with `FAQPage` JSON-LD, and a composer and lyricist (`recordingOf`). The rules live in `render.ts` (`songTitle`, `songDesc`, `albumDesc`) and in the app's copy, `src/utils/songSeo.ts`: change both. Titles for Trending, New Releases, Top Songs, Charts and the language pages live in `src/constants/seoPages.ts`, which both the prerender and the app read. Every title stays within 70 characters and every description within 160.
-- **Google extras (2026-11-23):** album pages have Album details, FAQs and a track list in the JSON-LD (`SoundtrackAlbum` for films). Artist pages have FAQs and their top songs and albums in the JSON-LD. Mood pages carry the year in the title (`moodTitle`/`moodDesc`, mirrored in `seoPages.ts`). `entity-pages.xml` lists each page's cover art (`image:image`). Static pages have exactly one `og:title`/`og:description`. The site logo in the JSON-LD is `icon-512.png`.
-- **Redirects:** host redirects are Cloudflare Redirect Rules, not `_redirects`. IndexNow runs every 6 h. Song ids are dashed (`<slug>-<id>`).
-- **Owner checklist:** submit `https://www.vinaxmusic.online/sitemap.xml` and review the URLs that are not indexed.
+One engine, `frontend/src/seo/`, writes everything a search engine reads about VinaX, and the app's pages set the same words when they open, so the tab, the share card and the search result always agree. `scripts/seo/build.mjs` runs it after `vite build`; README sections and page copy aside, **nothing else in the repo names a title, a description or a schema type**.
+
+| File | Holds |
+| --- | --- |
+| `brand.ts` | The brand: `VinaX` with the names people search for (`VinaX Music`, `Vinax`, `vinax music`) as `alternateName` on the Organization and WebSite nodes, the one-line description, logo, contact, the SearchAction and the free SoftwareApplication. Home carries the whole graph; `og:site_name` is `VinaX Music`. |
+| `pages.ts` | The site's own pages, the 12 language pages and the 72 mood pages: path, title (worded as people search, `| VinaX` added once, within 70 characters), description (50–160), heading, intro paragraphs, sitemap hints, JSON-LD kind. |
+| `catalog.ts` | The catalogue shapes (`SeoSong`, `SeoAlbum`, `SeoArtist`, `SeoPlaylist`) from either mirror shape or the app's own types, and `CatalogClient` (VinaX's catalogue API first, then the public mirrors, never this site's `/api`). |
+| `entities.ts` | Song, album, artist and playlist page models: JioSaavn-style title and description (`Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX`), paragraph, Track/Album/Artist details, FAQs, song lists, breadcrumbs, and the JSON-LD (`MusicRecording` with `recordingOf`, `MusicAlbum` with its track list, `MusicGroup`+`Person`, `MusicPlaylist`, `BreadcrumbList`, `FAQPage`, a free `ListenAction`). |
+| `hubs.ts`, `sections.ts` | The mood pages with their songs as an `ItemList`; the song lists Top Charts, Top Songs, Trending, New Releases and the language pages carry. |
+| `html.ts` | The head (canonical, robots, Open Graph, Twitter, JSON-LD) and the `<main id="seo-content">` body from the app shell; `shellOnly` is the noindex shell for addresses with no page. |
+| `sitemaps.ts`, `llms.ts`, `audit.ts`, `growth.ts` | The sitemap index and its three maps (entity pages with cover art); `/llms.txt`; the crawler check every built page must pass; the rules for growing the entity pages. |
+
+- **Static only.** Every page a crawler reads is a file on the static host: the site pages (`dist/<page>/index.html`), the mood pages and entity pages (flat `.html` files, so the address answers 200 without a redirect), the sitemaps, `llms.txt` and `robots.txt`. **Do not route page families or sitemaps to the Worker**: that spends the daily request quota and a Worker over quota once answered 429 for `robots.txt`, after which Google stopped crawling. The Worker has no page routes left; `api/admin/seo.ts` only reads the live site for the console.
+- **Every page is checked before it is written** (`audit.ts`: title, description, one canonical pointing at itself, one H1, structured data, 60+ words, one `og:title`). A site page that fails the check fails the build.
+- **Unbuilt entity URLs return 404.** Under `/song/`, `/album/`, `/artist/`, `/playlist/` and `/lyrics/` an unbuilt id gets that folder's noindex `404.html` shell; so do `/login`, `/signup`, `/forgot-password`. Built pages link only to built pages (`pruneEntityLinks`).
+- **Builds never shrink the site.** A static-host build (`CF_PAGES=1`, locally `PRERENDER_ENTITIES=1`) seeds its page store from the live `entity-pages.xml`, fails under `ENTITY_MIN_PAGES` (300) pages, and fails when it would drop more than 20% of the live pages.
+- **Nightly growth:** `.github/workflows/seo-pages.yml` (02:00 IST) keeps the store in the Actions cache, rebuilds the charts' pages, re-renders the `ENTITY_REFRESH` (4,000) oldest, adds up to `ENTITY_MAX_LINKED` (3,000) new pages (first the ones Search Console reports as 404, `scripts/seo/wanted.txt`, then the most-linked), up to `ENTITY_MAX_TOTAL` (18,800; the Pages Free plan allows 20,000 files). `scripts/seo/priority.txt` lists pages Google already ranks, built every time. A wording change in `entities.ts` reaches every stored page after about five nights.
+- **Brand searches ("vinax", "vinax music").** The brand graph, the alternate names, `og:site_name`, Home's title (`VinaX Music: Free Music Streaming App for India`) and the About page (`About VinaX Music`) are what Google uses to match the brand and to pick the site name; keep them consistent, and keep the Search Console property verified.
+- **Redirects:** host redirects are Cloudflare Redirect Rules, not `_redirects`. IndexNow (`_lib/indexnow.ts`, every 6 h) tells Bing and Yandex about new sitemap URLs. Song ids are dashed (`<slug>-<id>`, `extractSongId`).
+- **Owner checklist:** submit `https://www.vinaxmusic.online/sitemap.xml` in Search Console and Bing Webmaster Tools, request indexing for Home and About after a brand change, and review the URLs that are not indexed.
 
 ## Legal and copyright
 

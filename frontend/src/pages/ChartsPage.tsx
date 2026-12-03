@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { LIST_PAGE_SEO } from '@/constants/seoPages';
+import { pageSeo } from '@/seo/pages';
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
 import { useRegion } from '@/features/location/useRegion';
 import { usePlayerStore } from '@/store/playerStore';
@@ -425,8 +425,8 @@ function CatalogueLists() {
 /** Canvas 4c — Charts & Discover. */
 export default function ChartsPage() {
   usePageTitle('Charts');
-  // SEO 2026-11-23: the prerendered page's title and description (constants/seoPages.ts); usePageTitle keeps the short name for the top bar.
-  usePageMeta({ title: LIST_PAGE_SEO['/charts'].t, description: LIST_PAGE_SEO['/charts'].d, canonicalPath: '/charts/' });
+  // The static page's title and description (src/seo/pages.ts); usePageTitle keeps the short name for the top bar.
+  usePageMeta({ title: pageSeo('/charts')!.title, description: pageSeo('/charts')!.description, canonicalPath: '/charts/' });
   const regionInfo = useRegion();
   const country = (regionInfo?.country ?? '').toUpperCase();
   const region = /^[A-Z]{2}$/.test(country) ? country : 'IN';

@@ -1,7 +1,7 @@
 # Actions pinned by SHA — rotate via Dependabot (github-actions ecosystem).
 name: Lighthouse
 
-# Runs Lighthouse against the prerendered static routes on every push to main
+# Runs Lighthouse against the static SEO pages on every push to main
 # (and on demand). Performance + best-practices are warn-only (GH Actions
 # runners are noisy — real-world perf is measured by RUM instead). SEO +
 # accessibility are hard-error since they're deterministic. Cloudflare Pages
@@ -25,7 +25,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run build           # also runs the prerender step
+      - run: npm run build           # also runs the SEO build (scripts/seo/build.mjs)
       - run: npm install -g @lhci/cli@0.14.0
       - run: lhci autorun
         env:
