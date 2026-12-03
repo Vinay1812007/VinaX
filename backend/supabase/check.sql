@@ -677,7 +677,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 25, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 27, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');
