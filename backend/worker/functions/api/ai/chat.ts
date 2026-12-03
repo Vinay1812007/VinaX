@@ -15,7 +15,8 @@
  *     research?: true,                    // Research (research.ts): several planned searches, then a cited report
  *     personal?: { name?, about?, instructions?, style?, language? },    // VinaX AI settings → Personalisation; used for this reply only, never stored
  *     projectId?: uuid,                   // a new conversation starts in this project (its instructions and files join every reply)
- *     incognito?: true }                   // a chat that never reads or writes memory; kept on a new chat (memory.ts)
+ *     incognito?: true,                    // a chat that never reads or writes memory; kept on a new chat (memory.ts)
+ *     connectors?: ["vinax-music" | "web" | <connector uuid>] }   // connectors/: tools this reply may call
  *
  *   → 200 text/event-stream, named events, one JSON object per data line:
  *       meta     { conversationId, userMessageId, assistantMessageId, model: { id, name, provider }, continued?,
@@ -30,6 +31,8 @@
  *                (search: before the text, the model cites [n] itself; grounding: after the text,
  *                 with `markers` [{ at, ns }] saying where [n] goes in it)
  *       note     { message }   (a line for the listener: e.g. the model's thinking took the whole reply, so it is asked once more at Fast)
+ *       tool     { id, connector, connectorName, name, input, output, status: calling | done | error, ms }   (a connector tool call, twice: calling, then done)
+ *       action   { kind: "music", name, args }   (something the page does for a tool: play, pause, skip)
  *       error    { code, message, retryable, alternatives? }
  *       done     { stopReason: end | length | aborted | error, usage?, saved }
  *
@@ -86,6 +89,8 @@ import {
   type ConversationRow, type MessageRow,
 } from '../../_lib/ai/store';
 import { ProviderError } from '../../_lib/ai/errors';
+import { orderByRest } from '../../_lib/ai/router';
+import { activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, runBuiltinTool, runToolLoop, supportsToolLoop, type ActiveConnector, type ToolCallRecord, type ToolOutcome } from '../../_lib/ai/connectors';
 import type { AiEnv, MessagePart, ModelSpec, Source } from '../../_lib/ai/types';
 
 /** Files travel separately (POST /api/ai/attachments, by id), so a chat body is only text. */
@@ -144,6 +149,7 @@ interface ChatBody {
   personal?: unknown;
   projectId?: unknown;
   incognito?: unknown;
+  connectors?: unknown;
 }
 
 interface Ctx {
@@ -242,6 +248,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
   const continueFrom = body.continueFrom;
   if (continueFrom != null && !isUuid(continueFrom)) return json({ error: 'bad_request' }, 400);
   if (body.projectId != null && !isUuid(body.projectId)) return json({ error: 'bad_request' }, 400);
+  const connectorIds = cleanConnectorIds(body.connectors);
 
   // Which models may answer.
   const registry = registryFor(settings).filter((spec) => providerConfigured(env, spec.provider));
@@ -408,6 +415,26 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     candidates = preferLevel(preferFit(candidates, { hasImages: signals.hasImages, threadChars: threadSize }), wanted);
   }
 
+  // Connectors (connectors/): the tools this reply may call. A picked model that takes no tools answers
+  // without them (the page is told); Auto takes the tools ladder.
+  let connectors: ActiveConnector[] = connectorIds.length && !continuing ? await activeConnectors(env, sub, connectorIds, settings.connectors) : [];
+  let connectorsNote: string | null = null;
+  if (connectors.length) {
+    if (mode === 'model') {
+      if (!supportsToolLoop(candidates[0])) {
+        connectorsNote = `${candidates[0].name} can't use connectors, so this reply goes without them.`;
+        connectors = [];
+      }
+    } else {
+      const withTools = preferLevel(preferFit(ladderModels(registry, 'tools').filter((spec) => supportsToolLoop(spec) && providerConfigured(env, spec.provider)), { hasImages: signals.hasImages, threadChars: threadSize }), wanted);
+      if (withTools.length) candidates = withTools;
+      else {
+        connectorsNote = 'No model that can use connectors is available right now, so this reply goes without them.';
+        connectors = [];
+      }
+    }
+  }
+
   // Web search: at most one per turn, never for a Continue. Research
   // (research.ts): several planned searches through the search API, within
   // the person's daily allowance; past it, one search like any other turn.
@@ -418,7 +445,8 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
   let researchLimited = false;
   if (researchWanted && !(await takeDaily(env, `research:${sub}`, settings.limits.researchPerDay))) researchLimited = true;
   const research = researchWanted && !researchLimited;
-  const doSearch = research || (!continuing && settings.search && wantsSearch(latestText, searchMode(body.webSearch)));
+  const webConnector = connectors.some((c) => c.id === 'web');
+  const doSearch = research || (!continuing && !webConnector && settings.search && wantsSearch(latestText, searchMode(body.webSearch)));
   const query = doSearch ? buildQuery(latestText, previousText) : '';
   const topic = topicOf(latestText);
   let grounding = false;
@@ -500,7 +528,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     // The nearest level this model has, sent through its own switch (thinking.ts).
     const level = forceLevel ?? resolveLevel(spec, wanted);
     const asked = specAtLevel(spec, level);
-    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider] }, artifacts: body.artifacts !== false, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research });
+    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider] }, artifacts: body.artifacts !== false, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })) });
     const messages = withKnowledge(await materialize(env, turns, spec, fileRows, memo), knowledge);
     return {
       model: asked,
@@ -555,14 +583,18 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     let complete = false;
     /** The reply ended but was too large to read again here: the page saves it (`saved: false`). */
     let tooBig = false;
+    /** The connector tool calls this reply made (the tool path). */
+    let toolCalls: ToolCallRecord[] = [];
     const metaOf = (m: ModelSpec) => ({
       conversationId: conversation.id, userMessageId: userMsg.id, assistantMessageId: assistantId, model: modelInfo(m), wire: ADAPTERS[m.provider].wire,
       thinking: { choice: thinkingChoice, level: wanted, used: resolveLevel(m, wanted) },
       ...(mode === 'auto' ? { route: { task: TASK_NAMES[task.kind], complexity: task.complexity } } : {}),
       ...(continuing ? { continued: true } : {}),
       ...(research ? { research: true } : {}),
+      ...(connectors.length ? { connectors: connectors.map((c) => c.id) } : {}),
     });
     send('meta', metaOf(model));
+    if (connectorsNote) send('note', { message: connectorsNote });
     // A new conversation gets a generated title, written in parallel with the reply.
     let titleJob: Promise<void> | null = null;
     if (isNew) {
@@ -588,7 +620,71 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     /** Once: a reply whose whole room went on thinking (`spent`) is asked for again at Fast, with the thinking shown so far kept. */
     let secondTry = false;
     try {
-      for (;;) {
+      if (connectors.length) {
+        // The tool path (connectors/toolLoop.ts): rounds of ask, call, ask again, without streaming; the
+        // answer then goes to the page as this route's own text events. A model that fails before any
+        // text is replaced by the next (Auto); a picked model's failure is reported.
+        const clients = new Map<string, Promise<McpClient | null>>();
+        const run = async (connectorId: string, tool: string, args: Record<string, unknown>): Promise<ToolOutcome> => {
+          if (BUILTIN_IDS.includes(connectorId)) return runBuiltinTool(env, connectorId, tool, args, { ownerCap: settings.limits.searchesPerDay });
+          const c = connectors.find((x) => x.id === connectorId);
+          if (!c?.url) return { text: 'Unknown connector.', error: true };
+          let client = clients.get(connectorId);
+          if (!client) {
+            client = authHeaders(env, c.auth ?? null).then((headers) => (headers ? new McpClient({ url: c.url!, headers }) : null));
+            clients.set(connectorId, client);
+          }
+          const mcp = await client;
+          if (!mcp) return { text: 'The connector’s key could not be read.', error: true };
+          const r = await mcp.callTool(tool, args);
+          return { text: r.text, error: r.isError };
+        };
+        const order = mode === 'model' ? candidates.slice(0, 1) : orderByRest(candidates);
+        let lastErr: ProviderError | null = null;
+        let lastSpec: ModelSpec | null = null;
+        for (const spec of order) {
+          if (abort.signal.aborted) break;
+          const req = await build(spec);
+          if (spec.id !== model.id) {
+            model = spec;
+            send('meta', metaOf(model));
+          }
+          const t0 = Date.now();
+          try {
+            const result = await runToolLoop({
+              env,
+              request: { model: req.model, system: req.system, messages: req.messages, maxOutputTokens: req.maxOutputTokens, temperature: req.temperature },
+              connectors,
+              run,
+              signal: abort.signal,
+              onEvent: (ev) => {
+                if (ev.type === 'thinking') send('thinking', { delta: ev.delta });
+                else if (ev.type === 'tool') send('tool', ev.call);
+                else send('action', ev.action);
+              },
+            });
+            text = result.text;
+            thinking = result.thinking;
+            usage = result.usage;
+            toolCalls = result.calls;
+            stop = result.stop === 'length' ? 'length' : 'end';
+            if (thinking) thinkMs = Math.round((Date.now() - t0) * 0.5);
+            // The answer, in a few pieces (no per-token work here).
+            for (let i = 0; i < text.length; i += 600) send('text', { delta: text.slice(i, i + 600) });
+            complete = true;
+            lastErr = null;
+            break;
+          } catch (e) {
+            if (abort.signal.aborted) break;
+            const err = e instanceof ProviderError ? e : new ProviderError('upstream');
+            noteFailure(spec, err);
+            lastErr = err;
+            lastSpec = spec;
+            if (mode === 'model') break;
+          }
+        }
+        if (lastErr && !abort.signal.aborted) failed(lastErr, mode === 'auto' ? null : lastSpec, false);
+      } else for (;;) {
       const started_ = await openModel(env, {
         candidates, picked: mode === 'model', build, signal: abort.signal,
         firstEventMs: firstEventMsFor(slow, mode === 'model' ? candidates[0] ?? null : null),
@@ -708,6 +804,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
       const reply = {
         content: [{ type: 'text' as const, text: finalText }], thinking: thinking || null, thinking_ms: thinkMs,
         sources: searched,
+        tools: toolCalls.length ? toolCalls : null,
         artifacts: (() => { const found = artifactsOf(finalText); return found.length ? found : null; })(),
         model_id: model.id, provider: model.provider, stop_reason: stop, usage,
       };
@@ -724,7 +821,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
       });
     }
     if (titleJob) await titleJob;
-    console.log(JSON.stringify({ route: 'ai-chat', continued: !!continuing, research, secondTry, search: searchLog, model: model.id, provider: model.provider, ladder, thinking: resolveLevel(model, wanted), task: task.kind, complexity: task.complexity, ms: Date.now() - started, status: stop, input: usage?.input ?? null, output: usage?.output ?? null }));
+    console.log(JSON.stringify({ route: 'ai-chat', continued: !!continuing, research, secondTry, search: searchLog, tools: toolCalls.length || undefined, connectors: connectors.length || undefined, model: model.id, provider: model.provider, ladder, thinking: resolveLevel(model, wanted), task: task.kind, complexity: task.complexity, ms: Date.now() - started, status: stop, input: usage?.input ?? null, output: usage?.output ?? null }));
     // Memory: learn from this turn once the reply is saved (this whole job runs under waitUntil).
     if (learnNow && savedReply && (stop === 'end' || stop === 'length')) {
       const path = [...pathRows.map((r) => ({ role: r.role, text: typedText(r.content) })), { role: 'assistant' as const, text: finalText }];

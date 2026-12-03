@@ -32,6 +32,8 @@ export interface MessageRow {
   thinking_ms: number | null;
   sources: unknown;
   artifacts: unknown;
+  /** The connector tool calls the reply made (schema 27), or null. */
+  tools?: unknown;
   model_id: string | null;
   provider: string | null;
   stop_reason: string | null;
@@ -40,7 +42,7 @@ export interface MessageRow {
 }
 
 const CONV_COLS = 'id,account_id,title,starred,model_pref,active_leaf_id,project_id,created_at,updated_at,deleted_at';
-const MSG_COLS = 'id,conversation_id,parent_id,role,content,thinking,thinking_ms,sources,artifacts,model_id,provider,stop_reason,usage,created_at';
+const MSG_COLS = 'id,conversation_id,parent_id,role,content,thinking,thinking_ms,sources,artifacts,tools,model_id,provider,stop_reason,usage,created_at';
 
 /** Messages one conversation may hold; past this the chat asks for a new one. */
 export const MAX_MESSAGES = 2_000;
@@ -137,6 +139,7 @@ export function publicMessage(r: MessageRow, label?: (modelId: string) => { name
     thinkingMs: r.thinking_ms,
     sources: r.sources ?? null,
     artifacts: r.artifacts ?? null,
+    tools: r.tools ?? null,
     model: r.model_id ? { id: r.model_id, name: named?.name ?? r.model_id, provider: named?.provider ?? r.provider } : null,
     stopReason: r.stop_reason,
     usage: r.usage ?? null,

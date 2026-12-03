@@ -72,7 +72,7 @@ describe('GET /api/admin/ai', () => {
     expect(body.voice).toMatchObject({ dictation: true, readAloud: true, live: true });
     expect(body.voice.resting.map((r: { model: string }) => r.model)).toEqual(['canopylabs/orpheus-v1-english']);
     expect(body.utility).toHaveLength(UTILITY_MODELS.length);
-    expect(body.utility.find((x: { id: string }) => x.id === 'nvidia:meta/llama-guard-4-12b')).toEqual({ id: 'nvidia:meta/llama-guard-4-12b', name: 'Llama Guard 4 12B', provider: 'NVIDIA', kind: 'guard', configured: false });
+    expect(body.utility.find((x: { id: string }) => x.id === 'nvidia:nvidia/nemotron-3.5-content-safety')).toEqual({ id: 'nvidia:nvidia/nemotron-3.5-content-safety', name: 'Nemotron 3.5 Content Safety', provider: 'NVIDIA', kind: 'guard', configured: false });
   });
 });
 

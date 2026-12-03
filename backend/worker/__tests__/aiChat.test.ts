@@ -145,7 +145,7 @@ describe('a new conversation', () => {
     await readEvents(await post(ask('Tell me about raga Yaman')));
     await settle();
     expect(sent!.messages[0].role).toBe('system');
-    expect(sent!.messages[0].content).toContain('The user\'s name is Asha.');
+    expect(sent!.messages[0].content).toContain("The person's name is Asha;");
     expect(sent!.messages[0].content).toContain('(Asia/Kolkata)');
     expect(sent!.messages.at(-1)).toEqual({ role: 'user', content: 'Tell me about raga Yaman' });
   });
@@ -172,7 +172,7 @@ describe('a new conversation', () => {
     await readEvents(await post({ ...ask('Tell me about raga Yaman'), personal: { name: 'Ash', about: 'I play the sitar.', instructions: 'Keep it short.', style: 'learning' } }));
     await settle();
     const system = sent!.messages[0].content;
-    expect(system).toContain("The user's name is Ash.");
+    expect(system).toContain("The person's name is Ash;");
     expect(system).toContain('<user_preferences>');
     expect(system).toContain('I play the sitar.');
     expect(system).toMatch(/Reply style the user picked — Learning/);

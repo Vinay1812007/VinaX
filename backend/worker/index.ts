@@ -93,6 +93,8 @@ import * as m_api_ai_share_continue from './functions/api/ai/shares/[id]-continu
 import * as m_api_ai_projects from './functions/api/ai/projects';
 import * as m_api_ai_project_id from './functions/api/ai/projects/[id]';
 import * as m_api_ai_memories from './functions/api/ai/memories';
+import * as m_api_ai_connectors from './functions/api/ai/connectors';
+import * as m_api_ai_connector_id from './functions/api/ai/connectors/[id]';
 import * as m_api_ai_memory_prefs from './functions/api/ai/memories/prefs';
 import * as m_api_ai_memory_id from './functions/api/ai/memories/[id]';
 // 15.0 — the social layer: profiles, follows, shared playlists.
@@ -215,6 +217,7 @@ const EXACT: Record<string, Mod> = {
   '/api/ai/artifacts': m_api_ai_artifacts,
   '/api/ai/projects': m_api_ai_projects,
   '/api/ai/memories': m_api_ai_memories,
+  '/api/ai/connectors': m_api_ai_connectors,
   '/api/ai/memories/prefs': m_api_ai_memory_prefs,
   '/api/profile': m_api_profile,
   '/api/reactions': m_api_reactions,
@@ -251,6 +254,7 @@ const DYNAMIC: Array<{ re: RegExp; mod: Mod; key: string }> = [
   { re: /^\/api\/ai\/artifacts\/([^/]+\/[^/]+)\/?$/, mod: m_api_ai_artifact_id, key: 'id' },
   { re: /^\/api\/ai\/projects\/([^/]+)\/?$/, mod: m_api_ai_project_id, key: 'id' },
   { re: /^\/api\/ai\/memories\/([^/]+)\/?$/, mod: m_api_ai_memory_id, key: 'id' },
+  { re: /^\/api\/ai\/connectors\/([^/]+)\/?$/, mod: m_api_ai_connector_id, key: 'id' },
 ];
 
 /** Rewrite a URL's origin to the Pages deployment (when configured). */

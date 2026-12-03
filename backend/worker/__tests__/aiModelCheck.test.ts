@@ -17,7 +17,7 @@ import { DB_ENV, fakeDb } from './helpers/fakeDb';
 import type { AiEnv, ModelSpec } from '../functions/_lib/ai/types';
 
 const NOW = Date.UTC(2026, 10, 12, 12, 0);
-const DEEPSEEK = 'nvidia:deepseek-ai/deepseek-v4.1-flash';
+const DEEPSEEK = 'nvidia:moonshotai/kimi-k3.1-pro';
 const GLM = 'nvidia:z-ai/glm-5.3-flash';
 const GEMINI38 = 'gemini:gemini-3.8-flash';
 

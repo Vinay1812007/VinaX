@@ -19,7 +19,7 @@ const spec = (id: string): ModelSpec => {
 };
 const GEMINI = spec('gemini:gemini-3.6-flash');
 const GROQ = spec('groq:openai/gpt-oss-120b');
-const NVIDIA = spec('nvidia:deepseek-ai/deepseek-v4.1-flash');
+const NVIDIA = spec('nvidia:nvidia/nemotron-3.5-bolt-e4b');
 const LITE = spec('gemini:gemini-3.1-flash-lite');
 const CF = spec('cloudflare:@cf/openai/gpt-oss-120b');
 

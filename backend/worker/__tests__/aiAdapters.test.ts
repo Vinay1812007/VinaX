@@ -75,12 +75,12 @@ describe('OpenAI-compatible adapters', () => {
 
   it('a think-only stream is an empty answer (the router fails over)', async () => {
     stubFetch(() => sseResponse(fixture('nvidia-think-only.sse')));
-    await expect(collect(nvidia, ENV, req('nvidia:deepseek-ai/deepseek-v4.1-flash'))).rejects.toMatchObject({ kind: 'empty' });
+    await expect(collect(nvidia, ENV, req('nvidia:z-ai/glm-5.3-flash'))).rejects.toMatchObject({ kind: 'empty' });
   });
 
   it('OpenRouter: sends its attribution headers; a mid-stream daily-limit error is a quota failure', async () => {
     const calls = stubFetch(() => sseResponse(fixture('openrouter-midstream-error.sse')));
-    await expect(collect(openrouter, ENV, req('openrouter:cohere/north-mini-code:free'))).rejects.toMatchObject({ kind: 'quota', status: 429 });
+    await expect(collect(openrouter, ENV, req('openrouter:nvidia/nemotron-3.5-lightning:free'))).rejects.toMatchObject({ kind: 'quota', status: 429 });
     const h = calls[0].init.headers as Record<string, string>;
     expect(h['HTTP-Referer']).toBe('https://www.vinaxmusic.online');
     expect(h['X-Title']).toBe('VinaX AI');

@@ -59,10 +59,10 @@ describe('pickLadder', () => {
   });
 
   it('owner overrides switch models off everywhere and reorder within a group', () => {
-    const reg = applyOverrides(MODELS, { 'groq:openai/gpt-oss-120b': { enabled: false }, 'openrouter:liquid/lfm-2.5-2.6b:free': { order: -1 }, junk: 5 });
+    const reg = applyOverrides(MODELS, { 'groq:openai/gpt-oss-120b': { enabled: false }, 'openrouter:liquid/lfm-3-1.7b:free': { order: -1 }, junk: 5 });
     expect(modelById(reg, 'groq:openai/gpt-oss-120b')).toBeNull();
     expect(ladderModels(reg, 'default')[0].id).toBe('nvidia:nvidia/nemotron-3.5-bolt-e4b');
-    expect(reg.filter((m) => m.group === 'fast').map((m) => m.id).slice(0, 2)).toEqual(['openrouter:liquid/lfm-2.5-2.6b:free', 'nvidia:nvidia/nemotron-3.5-bolt-e4b']);
+    expect(reg.filter((m) => m.group === 'fast').map((m) => m.id).slice(0, 2)).toEqual(['openrouter:liquid/lfm-3-1.7b:free', 'nvidia:nvidia/nemotron-3.5-bolt-e4b']);
     expect(reg.findIndex((m) => m.group === 'fast')).toBe(0);
     expect(applyOverrides(MODELS, 'nonsense')).toHaveLength(MODELS.length);
   });
@@ -105,7 +105,7 @@ describe('cooldowns', () => {
   });
 
   it('a 401 rests every model of that provider; a new rest never shortens a longer one', () => {
-    noteFailure(spec('nvidia:deepseek-ai/deepseek-v4.1-flash'), new ProviderError('auth'), now);
+    noteFailure(spec('nvidia:z-ai/glm-5.3-flash'), new ProviderError('auth'), now);
     expect(isCooling(spec('nvidia:nvidia/nemotron-3.5-bolt-e4b'), now + 1)).toBe(true);
     expect(isCooling(spec('gemini:gemini-3.6-flash'), now + 1)).toBe(false);
     const m = spec('gemini:gemini-3.6-flash');

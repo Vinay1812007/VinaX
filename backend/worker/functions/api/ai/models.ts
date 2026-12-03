@@ -10,7 +10,8 @@
  *            autoThinking: [...],   // the thinking levels Auto can give with the models in its ladders
  *            voice: { dictation, readAloud, live, liveSearch, voices: [...], liveVoices: [...], liveModels: [{ id, name }], liveLanguages: [{ code, name, native }] },
  *            limits: { imagesPerMessage, filesPerMessage, filesPerChat, pdfMB, pdfPages, textMB },
- *            images: { enabled, perDay, maxPrompt } }   // Create image (POST /api/ai/images): the owner's switch and cap
+ *            images: { enabled, perDay, maxPrompt },   // Create image (POST /api/ai/images): the owner's switch and cap
+ *            connectors: { enabled, custom, builtin: [{ id, name, description, tools }] } }   // connectors/: what the + menu offers
  *
  * `voice` says which voice features have a provider key (phase 6) and
  * which voices the page may offer for Read aloud and Live. `liveSearch`:
@@ -45,6 +46,7 @@ import { ALL_LIVE_MODELS, LIVE_VOICES, READ_VOICES, voiceAvailability } from '..
 import type { AiEnv } from '../../_lib/ai/types';
 import { LIVE_LANGUAGES } from '../../_lib/ai/prompt';
 import { MAX_PROMPT_CHARS } from '../../_lib/ai/images';
+import { builtinConnectors, describeBuiltin } from '../../_lib/ai/connectors';
 
 /** A model's capability filters, from its flags, group, limits and Auto's ladders. */
 export function kindsOf(spec: ModelSpec): Array<'fast' | 'reasoning' | 'code' | 'vision' | 'long'> {
@@ -89,7 +91,7 @@ export const onRequestGet = async (ctx: { request: Request; env: AiEnv; waitUnti
         provider: PROVIDER_NAMES[spec.provider],
         group: spec.group,
         description: spec.description,
-        flags: { vision: spec.flags.vision, web: spec.flags.grounding, thinking: spec.flags.reasoning, code: spec.group === 'code', pdf: spec.flags.pdf },
+        flags: { vision: spec.flags.vision, web: spec.flags.grounding, thinking: spec.flags.reasoning, code: spec.group === 'code', pdf: spec.flags.pdf, tools: spec.flags.tools },
         thinkingLevels: levelsOf(spec),
         kinds: kindsOf(spec),
         contextTokens: Math.round(spec.maxContextChars / 4),
@@ -112,5 +114,7 @@ export const onRequestGet = async (ctx: { request: Request; env: AiEnv; waitUnti
   const images = { enabled: settings.images.enabled && typeof env.AI?.run === 'function', perDay: settings.images.perDay, maxPrompt: MAX_PROMPT_CHARS };
   // Research (research.ts): several searches through the search API (never grounding), while the owner allows it.
   const research = settings.search && settings.limits.researchPerDay > 0 && searchConfigured(env, settings.limits.searchesPerDay);
-  return json({ enabled: aiOpenFor(settings, sub), configured: anyProviderConfigured(env), search: settings.search && canSearch, research, groups: PICKER_GROUPS, models, voice, limits, images, autoThinking: autoLevels(chatLadders) });
+  const cs = settings.connectors;
+  const connectors = { enabled: cs.enabled, custom: cs.enabled && cs.custom, builtin: cs.enabled ? builtinConnectors(env, cs).map(describeBuiltin) : [] };
+  return json({ enabled: aiOpenFor(settings, sub), configured: anyProviderConfigured(env), search: settings.search && canSearch, research, groups: PICKER_GROUPS, models, voice, limits, images, connectors, autoThinking: autoLevels(chatLadders) });
 };

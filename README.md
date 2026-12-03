@@ -579,10 +579,10 @@ Any one key is enough; with none, `/api/ai/*` answers `503 ai_not_configured`.
 
 ### Models and the allowlist
 
-`_lib/ai/models.ts` is the only file that names a model: id `<provider>:<upstream id>`, name, picker group, tier, flags (`vision`, `pdf`, `grounding`, `reasoning`, `artifacts`, `systemRole`), context and output sizes, `params`/`highParams`.
+`_lib/ai/models.ts` is the only file that names a model: id `<provider>:<upstream id>`, name, picker group, tier, flags (`vision`, `pdf`, `grounding`, `reasoning`, `artifacts`, `systemRole`, `tools`), context and output sizes, `params`/`highParams`. Rebuilt 2026-12-03 against the providers' live lists (NVIDIA and OpenRouter `/models`, `wrangler ai models list`): every id was listed that day; ids a provider had dropped are gone, and newly listed models joined as paused candidates for the daily check.
 
 - **`APPROVED_MODELS`** (in `models.ts`) is the allowlist. `registryFor`/`pickerRegistryFor` (`config.ts`) drop everything else; a picked id outside it gets `400 unknown_model`. Model discovery is gone: add a model by adding its id, after a live test.
-- **`PAUSED_MODELS`**: approved ids that failed a live test; offered nowhere. The daily `ai-model-check` job (`modelCheck.ts`, result in the `ai-model-check` setting) re-tests them; one that passed within two days returns to the menu, hand-picked only. Move it back into `APPROVED_MODELS` to restore it. A test asserts `MODELS` = approved + paused.
+- **`PAUSED_MODELS`**: ids that failed a live test, or that a provider started listing and nobody has tested yet; offered nowhere. The daily `ai-model-check` job (`modelCheck.ts`, result in the `ai-model-check` setting) tests them; one that answered within 12 s in the last two days returns to the menu, hand-picked only. Move an id into `APPROVED_MODELS` to make it permanent (and eligible for a ladder). A test asserts `MODELS` = approved + paused.
 - OpenRouter's `:free` list rotates; `openRouterList.ts` hides a curated model OpenRouter no longer lists.
 
 ### Auto routing and failover (`router.ts`)
@@ -594,9 +594,10 @@ Any one key is enough; with none, `/api/ai/*` answers `503 ai_not_configured`.
 | Image in the last three questions | vision: Nemotron 3.5 Super VL |
 | PDF, > 150,000 characters, or long project knowledge | long: Gemini 3.1 Flash Lite |
 | Extended/Maximum, or judged hard | deep: GPT-OSS 120B, high reasoning |
-| Code cues | code: GPT-OSS 120B, North Mini Code |
+| Code cues | code: GPT-OSS 120B, Nemotron 3 Ultra, Lightning |
 | Small talk | fast: Nemotron 3.5 Bolt |
 | Anything else | default: GPT-OSS 120B, Bolt, Flash Lite, Nemotron 3 Ultra, Lightning, Mistral Large 4 |
+| A connector is on | tools: GPT-OSS 120B, Lightning, Bolt, Nemotron 3 Ultra, Mistral Large 4 (models with `flags.tools`) |
 
 No ladder uses Workers AI, Claude or Gemini 3.6/3.8 Flash. `preferFit` puts models that can see the images and hold the thread first; `preferLevel` (`thinking.ts`) favours real thinking switches at Extended/Maximum.
 
@@ -644,7 +645,7 @@ At most one search per turn (Auto, On or Off in the composer; Auto on recency cu
 
 ### Prompt, files, artifacts, images
 
-- **Prompt** (`prompt.ts`, snapshot test `__tests__/aiPrompt.test.ts`): base prompt, `<owner_instructions>`, `ARTIFACTS_BLOCK`, `<memory>`, project block, `<user_preferences>`, `<search_results>`. Never listening history.
+- **Prompt** (`prompt.ts`, snapshot test `__tests__/aiPrompt.test.ts`): the VinaX AI prompt (rewritten 2026-12-03 in the shape of Claude's own system prompt: character, no flattery, answer first, prose by default and Markdown only when it helps, calibrated honesty, one clarifying question at most, pushback without caving, wellbeing, brief refusals, code and maths standards, music, privacy), then `<owner_instructions>`, the connectors block, `ARTIFACTS_BLOCK`, `<memory>`, project block, `<user_preferences>`, `<search_results>`, the careful-mode block. Never listening history.
 - **Files** (`attachments.ts`, `materialize.ts`, `geminiFiles.ts`): images, PDFs (text read on the device by pdf.js; Gemini gets the file via its Files API) and text, streamed into the **private** bucket `ai-attachments` with an `ai_attachments` row; no public URLs.
 - **Artifacts:** fenced `html`/`svg`/`mermaid` blocks plus `questions`/`quiz` cards, parsed by `splitFenced` in both Worker and page, saved in `ai_messages.artifacts`, gallery `/vinaxai/artifacts`. Previews run in `sandbox/index.html` at `sandbox.vinaxmusic.online`: `sandbox="allow-scripts allow-modals"`, no `allow-same-origin`, CSP in `sandbox/_headers` (scripts from cdnjs, jsDelivr and unpkg; fetches from jsDelivr and unpkg only), pinned React/Mermaid/chart libraries. `VISUALS_RULES` (prompt.ts) tells every model to build 3D with three.js r160 ES modules through an import map, with RoomEnvironment lighting, the example models, textures and HDR sky listed there, and to write a "What you're seeing" walkthrough under every visual.
 - **Create image** (`images.ts`): FLUX.1 schnell on Workers AI, off by default (`vinax-ai.images`), per person `perDay` (default 10) and 50/day overall via `ai_take_daily`. Not yet tested against the real model.
@@ -668,9 +669,17 @@ The web view sends call audio to the earpiece. `AudioRoutePlugin.java` (`VinaxAu
 - <a id="sharing"></a>**Sharing**: snapshot of the active branch in `ai_shares` (one link per chat, random 22-character id, `noindex`, no attachments or account info).
 - **Thumbs up/down** (`feedback.ts`): one rating per reply in `ai_feedback`; the console shows 30-day totals (`ai_feedback_stats`).
 
+### Connectors (`_lib/ai/connectors/`)
+
+Connectors work the way Claude's do: a connector is a set of tools a reply may call. Two are built in, **VinaX Music** (`search_songs` against the catalogue API; `play_music`, `pause_music`, `resume_music`, `next_song`, `previous_song`, which answer at once and send the page an `action` event that `live/musicTools.ts` runs) and **Web** (`search` through the search API, counted against the same daily allowance; `read_page`, a public https page's text, 12,000 characters). Listeners add their own as remote **MCP servers** (Model Context Protocol, Streamable HTTP, spec 2025-06-18) in Settings → Connectors: name, https address, an optional key (bearer or a named header), sealed with AES-GCM under the session secret before it is written (`secret.ts`). `urlGuard.ts` allows public https host names only: no IP literals, localhost, `.internal`, or this site's own API.
+
+- **Routes:** `GET/POST /api/ai/connectors`, `PATCH/POST(refresh)/DELETE /api/ai/connectors/:id` (schema 27, `ai_connectors`). POST connects and lists the server's tools before keeping it (`422 cannot_connect`). `GET /api/ai/models` says `connectors: { enabled, custom, builtin }`.
+- **In a chat:** the page sends `connectors: [ids]`. The chat resolves them (`activeConnectors`: a stale tool list is read again, within 8 s), and the reply runs the **tool loop** (`toolLoop.ts`) instead of pass-through: rounds of a non-streamed ask with the tools as the function list, each call run (at most 5 at once, `tool` events `calling` → `done`/`error`), the answers appended in the provider's own format, and the model asked again, up to 6 rounds, then once without tools so it ends in words; the text then goes to the page as this route's own `text` events. Auto takes the `tools` ladder; a picked model without `flags.tools` answers without connectors and the page gets a `note`. OpenAI-compatible providers and Anthropic are wired in; Gemini and Workers AI are not (their `tools` flag stays off). The calls are saved in `ai_messages.tools`.
+- **Owner switches:** `vinax-ai.connectors: { enabled, custom, maxPerAccount (10), music, web }`, all on by default.
+
 ### Owner switches (`vinax-ai` setting)
 
-`enabled` (kill switch; anything but `true` = off), `testers` (account ids), `search`, `models` (per-model off/order), `instructions` (<= 4,000), `dailyLimit` (messages per person per UTC day), `memory`, `images`, and `limits` clamped by `LIMIT_RANGES` in `config.ts` (`messagesPerMinute`, `imagesPerMessage`, `filesPerMessage`, `filesPerChat`, `pdfMB`, `pdfPages`, `textMB`, `researchPerDay` (0 = Research off), `searchesPerDay`).
+`enabled` (kill switch; anything but `true` = off), `testers` (account ids), `search`, `models` (per-model off/order), `instructions` (<= 4,000), `dailyLimit` (messages per person per UTC day), `memory`, `images`, `connectors`, and `limits` clamped by `LIMIT_RANGES` in `config.ts` (`messagesPerMinute`, `imagesPerMessage`, `filesPerMessage`, `filesPerChat`, `pdfMB`, `pdfPages`, `textMB`, `researchPerDay` (0 = Research off), `searchesPerDay`).
 
 ### The console's providers card
 
@@ -678,7 +687,7 @@ Console > App Health > AI Assistant (`GET /api/admin/ai`, owner only): keys set/
 
 ### Data stored
 
-`ai_conversations`, `ai_messages` (`sources`, `artifacts`), `ai_attachments` + bucket `ai-attachments`, `ai_memories`, `ai_memory_prefs`, `ai_shares`, `ai_feedback`, `ai_daily_usage`; functions `ai_take_daily`, `ai_conversation_search`, `ai_artifact_list`, `ai_export`, `ai_feedback_stats`. Page settings live on the device (`vinax.vxai.prefs.v1`: model, thinking, web search, voices, personalisation, reply language, chat font and text size, the finished-reply notification).
+`ai_conversations`, `ai_messages` (`sources`, `artifacts`, `tools`), `ai_attachments` + bucket `ai-attachments`, `ai_memories`, `ai_memory_prefs`, `ai_shares`, `ai_feedback`, `ai_connectors`, `ai_daily_usage`; functions `ai_take_daily`, `ai_conversation_search`, `ai_artifact_list`, `ai_export`, `ai_feedback_stats`. Page settings live on the device (`vinax.vxai.prefs.v1`: model, thinking, web search, voices, personalisation, reply language, chat font and text size, the finished-reply notification).
 
 ### The page, the way Claude's is (2026-11-18)
 

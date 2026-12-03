@@ -10,7 +10,8 @@
  *               pdfMB, pdfPages, textMB, researchPerDay, searchesPerDay },   // see LIMIT_RANGES
  *     models: { "<model id>": { enabled, order } },
  *     dailyLimit: 25,             // messages per person per day (UTC); missing = no limit
- *     images: { enabled, perDay } } // Create image (images.ts): off unless enabled; perDay per person (default 10)
+ *     images: { enabled, perDay },  // Create image (images.ts): off unless enabled; perDay per person (default 10)
+ *     connectors: { enabled, custom, maxPerAccount, music, web } }  // connectors/: all on unless switched off
  *
  * Values are sanitised here, so a bad value can never break the chat. An
  * old `discover` key (model discovery, removed 2026-11-17) is ignored: a
@@ -21,6 +22,7 @@ import type { DbEnv } from '../db';
 import { applyOverrides, isApproved, MODELS, PAUSED_MODELS } from './models';
 import { openRouterListed, type ListOptions } from './openRouterList';
 import { sanitizeImages, type ImageSettings } from './images';
+import { sanitizeConnectorSettings, type ConnectorSettings } from './connectors';
 import type { AiEnv, ModelSpec } from './types';
 
 export interface AiSettings {
@@ -37,6 +39,8 @@ export interface AiSettings {
   revived: string[];
   /** Create image (images.ts): off unless the owner switches it on; a daily cap per person. */
   images: ImageSettings;
+  /** Connectors (connectors/): the built-in ones and whether listeners may add their own MCP servers. */
+  connectors: ConnectorSettings;
 }
 
 /** The owner's limits for VinaX AI; each is clamped to its range, and a missing or bad value is the default. */
@@ -114,7 +118,7 @@ export function sanitizeAiSettings(raw: unknown, check: unknown = null, now = Da
   const testers = Array.isArray(v.testers) ? v.testers.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length < 100).slice(0, 50) : [];
   const models = v.models && typeof v.models === 'object' && !Array.isArray(v.models) ? (v.models as Record<string, unknown>) : {};
   const lim = typeof v.dailyLimit === 'number' && Number.isFinite(v.dailyLimit) && v.dailyLimit >= 1 ? Math.min(10_000, Math.floor(v.dailyLimit)) : null;
-  return { enabled: v.enabled === true, testers, search: v.search !== false, models, instructions: cleanInstructions(v.instructions), limits: sanitizeLimits(v.limits), dailyLimit: lim, revived: revivedFrom(check, now), images: sanitizeImages(v.images) };
+  return { enabled: v.enabled === true, testers, search: v.search !== false, models, instructions: cleanInstructions(v.instructions), limits: sanitizeLimits(v.limits), dailyLimit: lim, revived: revivedFrom(check, now), images: sanitizeImages(v.images), connectors: sanitizeConnectorSettings(v.connectors) };
 }
 
 export async function aiSettings(env: DbEnv): Promise<AiSettings> {

@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 26
+-- VinaX database · schema version 27
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,7 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 27 adds ai_connectors and ai_messages.tools (VinaX AI connectors);
 --  version 26 makes weekly_summary light enough to answer: it reads two
 --  weeks of listening (not 38 days) and no longer runs the 120-day At risk
 --  scan inside (the Worker asks stats_at_risk separately, and tolerates a
@@ -1008,6 +1009,36 @@ create table if not exists ai_feedback (
 create index if not exists ai_feedback_model_idx on ai_feedback (updated_at, model_id);
 create index if not exists ai_feedback_conversation_idx on ai_feedback (conversation_id) where conversation_id is not null;
 create index if not exists ai_feedback_account_idx on ai_feedback (account_id);
+
+-- Version 27: VinaX AI connectors (Claude-style). A connector is a set of
+-- tools a reply may call: two are built into the Worker (VinaX Music, the
+-- Web); these rows are the ones a listener adds, each a remote MCP server
+-- (Model Context Protocol, Streamable HTTP) with an optional key. The key is
+-- sealed by the Worker (AES-GCM under its session secret) before it is
+-- written; the plain value never reaches the database. tools is the server's
+-- tool list as last read, refreshed every few hours. Everything goes with the
+-- account. ai_messages.tools keeps the tool calls a reply made.
+create table if not exists ai_connectors (
+  id           uuid primary key,
+  account_id   text not null references accounts (id) on delete cascade,
+  name         text not null,
+  url          text not null,
+  auth         jsonb,
+  enabled      boolean not null default true,
+  tools        jsonb,
+  tools_at     timestamptz,
+  last_error   text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  constraint ai_connectors_name_len check (char_length(name) between 1 and 60),
+  constraint ai_connectors_url_len check (char_length(url) between 8 and 500),
+  constraint ai_connectors_url_https check (url like 'https://%')
+);
+create index if not exists ai_connectors_account_idx on ai_connectors (account_id, created_at);
+alter table ai_connectors enable row level security;
+alter table ai_connectors force row level security;
+comment on table ai_connectors is 'A listener''s own VinaX AI connectors: remote MCP servers with a sealed key and a cached tool list. Cascades with the account.';
+alter table ai_messages add column if not exists tools jsonb;
 
 -- Each model's thumbs in the last p_days days (1–365): [{ model, up, down,
 -- reasons: { wrong, not_helpful, too_slow, other } }], most rated first.
@@ -2611,6 +2642,7 @@ language sql stable set search_path = public, pg_temp as $$
     'ai_projects', (select count(*) from ai_projects),
     'ai_memories', (select count(*) from ai_memories),
     'ai_feedback', (select count(*) from ai_feedback),
+    'ai_connectors', (select count(*) from ai_connectors),
     'events', (select greatest(reltuples, 0)::bigint from pg_class where oid = 'public.events'::regclass)
   );
 $$;
@@ -2871,7 +2903,7 @@ begin
     'settings', 'settings_history', 'experiments', 'audit_log', 'uptime_days', 'uptime_latest', 'job_runs',
     'admins', 'error_status',
     'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
-    'ai_feedback',
+    'ai_feedback', 'ai_connectors',
     'owner_notes', 'outreach', 'account_passwords', 'email_codes']
   loop
     execute format('alter table public.%I enable row level security', t);
@@ -2911,7 +2943,7 @@ alter default privileges in schema public revoke all on functions from anon, aut
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 25, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 25, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 27, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 27, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 26 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 27 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

@@ -22,7 +22,7 @@ describe('buildSystemPrompt', () => {
   it('a small model gets the full prompt too, but no artifacts when it cannot write a whole file', () => {
     const p = buildSystemPrompt({ spec: tiny, vars: { ...vars, modelName: 'Tiny 7B' }, artifacts: true });
     expect(p.startsWith(FULL_PROMPT.slice(0, 40))).toBe(true);
-    expect(p).toContain('running on Tiny 7B from Groq');
+    expect(p).toContain('running on the model Tiny 7B from Groq');
     expect(p).not.toContain('# Visuals');
   });
 
@@ -59,7 +59,7 @@ describe('buildSystemPrompt', () => {
     const personal = sanitizePersonal({ name: 'Ash', about: 'I teach maths in Pune.', instructions: 'Use metric units.\u0007', style: 'concise' });
     expect(personal).toEqual({ name: 'Ash', about: 'I teach maths in Pune.', instructions: 'Use metric units.', style: 'concise', language: null });
     const p = buildSystemPrompt({ spec: full, vars, artifacts: false, personal });
-    expect(p).toContain("The user's name is Ash.");
+    expect(p).toContain("The person's name is Ash;");
     expect(p).toContain('<user_preferences>');
     expect(p).toContain('I teach maths in Pune.');
     expect(p).toMatch(/Reply style the user picked — Concise/);
@@ -120,9 +120,9 @@ describe('buildSystemPrompt', () => {
 
   it('names VinaX AI and the running model, never claims another identity', () => {
     const p = buildSystemPrompt({ spec: full, vars, artifacts: false });
-    expect(p.startsWith('You are VinaX AI')).toBe(true);
-    expect(p).toContain('You are currently running on GPT-OSS 120B from Groq.');
-    expect(p).toContain('You are not Claude, ChatGPT or Gemini');
+    expect(p.startsWith('The assistant is VinaX AI')).toBe(true);
+    expect(p).toContain('running on the model GPT-OSS 120B from Groq.');
+    expect(p).toContain('It is not Claude, ChatGPT or Gemini');
     expect(p).not.toMatch(/\{\{\w+\}\}/);
   });
 });
