@@ -18,6 +18,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.21.9': {
+    title: 'VinaX AI connectors on the page, and three models approved after today\'s live check',
+    changes: [
+      { type: 'new', text: 'The + menu lists the connectors as switches (VinaX Music, Web, the listener\'s own MCP servers) with Manage connectors…; Settings → Connectors shows the built-in switches, each custom server with Refresh / Disable / Remove, and Add custom…' },
+    ],
+  },
   '1.21.8': {
     title: 'Account sync downloads your synced copy only when it has changed',
     changes: [
