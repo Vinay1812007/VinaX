@@ -6,7 +6,7 @@ import '@/styles/pages/secondary.css';
  * 8.4.0 — "About VinaX" at the foot of Home: what the app is, how it works and
  * how it stays free, in plain words. No stores and no data fetching, so the
  * build prerenders exactly this markup into the home page HTML
- * (scripts/prerender.mjs) — crawlers and listeners read the same text.
+ * (scripts/seo/build.mjs) — crawlers and listeners read the same text.
  * Every claim here must be true today.
  *
  * 10.0.0 — "Free, and how it stays free" leads, as a card of four plain

@@ -19,6 +19,7 @@ import { ArtifactCard } from './ArtifactPanel';
 import { parseArtifacts, runsInSandbox, type Artifact, mayHaveArtifacts } from './artifacts';
 import { InlinePreview } from './InlinePreview';
 import { ReplyActionsContext } from './ChoiceBlocks';
+import { ToolCalls } from './ToolCalls';
 import { usePrefs } from './prefs';
 import { ChevronDownSmallIcon, ChevronIcon, ContinueIcon, CopyIcon, PencilIcon, RetryIcon, SpeakerIcon, StopIcon, ThinkIcon } from './icons';
 import { readAloud, stopReading, useReadAloud } from './readAloud';
@@ -301,7 +302,7 @@ export function AssistantMessage({ message, live, models, onRetry, onContinue, v
     const t = q?.text ?? '';
     return t.startsWith(IMAGE_REQUEST_PREFIX) ? t.slice(IMAGE_REQUEST_PREFIX.length) : t;
   });
-  const waiting = live && !picture && !text && !message.thinking && !error && !message.status && !message.progress;
+  const waiting = live && !picture && !text && !message.thinking && !error && !message.status && !message.progress && !message.tools?.length;
   const cutOff = !live && !!text && (stopReason === 'length' || stopReason === 'error');
   const previews = usePrefs((p) => p.inlinePreviews && p.artifacts);
   const actions = useMemo(() => ({ live, answer: onAnswer }), [live, onAnswer]);
@@ -314,6 +315,7 @@ export function AssistantMessage({ message, live, models, onRetry, onContinue, v
       {live && !text && message.status && <SearchStatusLine status={message.status} />}
       {live && !text && !message.thinking && !message.status && message.progress && <ProgressLine progress={message.progress} />}
       <ThinkingFold message={message} live={live} waiting={waiting} />
+      {message.tools?.length ? <ToolCalls calls={message.tools} /> : null}
       {picture && live && message.imaging && <MakingImage />}
       {waiting && <span className="sr-only" role="status">VinaX AI is thinking</span>}
       {text && (mayHaveArtifacts(text)

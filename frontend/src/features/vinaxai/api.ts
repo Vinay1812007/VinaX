@@ -7,14 +7,14 @@ import { currentAccount } from '@/services/auth/google';
 import { isNativePlatform } from '@/services/native';
 import { SseParser, type ChatStreamItem } from './sse';
 import { WireReader, wireOf } from './wire';
-import type { ConversationSummary, GalleryArtifact, GalleryItem, MemoryItem, MemoryPrefs, MemoryState, MessageFeedback, ModelsResponse, Project, ProjectDetail, ServerConversation, ServerMessage, SharedChat, ShareSummary, StreamEvent } from './types';
+import type { BuiltinConnector, Connector, ConversationSummary, GalleryArtifact, GalleryItem, MemoryItem, MemoryPrefs, MemoryState, MessageFeedback, ModelsResponse, Project, ProjectDetail, ServerConversation, ServerMessage, SharedChat, ShareSummary, StreamEvent } from './types';
 import { setFileLimits } from './files';
 
 const ORIGIN = isNativePlatform() ? 'https://www.vinaxmusic.online' : '';
 export const AI_BASE = `${ORIGIN}/api/ai`;
 
 export class AiError extends Error {
-  constructor(readonly status: number, readonly code: string) {
+  constructor(readonly status: number, readonly code: string, readonly reason?: string) {
     super(code);
   }
 }
@@ -30,7 +30,7 @@ function headers(json = false): Record<string, string> {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${AI_BASE}${path}`, { ...init, headers: headers(!!init.body) });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new AiError(res.status, typeof body.error === 'string' ? body.error : `http_${res.status}`);
+  if (!res.ok) throw new AiError(res.status, typeof body.error === 'string' ? body.error : `http_${res.status}`, typeof body.reason === 'string' ? body.reason : undefined);
   return body as T;
 }
 
@@ -202,6 +202,51 @@ export interface ChatRequestBody {
   projectId?: string;
   /** An incognito chat: no memory is read or written. */
   incognito?: boolean;
+  /** The connectors this reply may call (built-in ids and the listener's own). */
+  connectors?: string[];
+}
+
+// ---------- connectors ----------
+
+export const CONNECTORS_KEY = ['vinaxai', 'connectors'] as const;
+
+export interface ConnectorsList {
+  enabled: boolean;
+  custom: boolean;
+  max: number;
+  builtin: BuiltinConnector[];
+  items: Connector[];
+}
+
+export const listConnectors = (): Promise<ConnectorsList> => call('/connectors');
+
+/** Add a remote MCP server; the Worker connects to it first and keeps its tools. */
+export const addConnector = (c: { name?: string; url: string; auth?: { token: string } | { header: string; value: string } }): Promise<{ connector: Connector }> =>
+  call('/connectors', { method: 'POST', body: JSON.stringify(c) });
+
+export const patchConnector = (id: string, patch: { name?: string; enabled?: boolean; url?: string; auth?: { token: string } | { header: string; value: string } | null }): Promise<{ connector: Connector }> =>
+  call(`/connectors/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+
+/** Read the server's tool list again. */
+export const refreshConnector = (id: string): Promise<{ connector: Connector }> =>
+  call(`/connectors/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ action: 'refresh' }) });
+
+export const deleteConnector = (id: string): Promise<{ ok: true }> => call(`/connectors/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** What a failed connector request means for the listener. */
+export function connectorNotice(code: string, reason?: string): string {
+  switch (code) {
+    case 'bad_url': return 'That address can’t be used. It must be a public https address, like https://example.com/mcp.';
+    case 'bad_auth': return 'That key couldn’t be saved. Check it and try again.';
+    case 'cannot_connect': return reason === 'refused' ? 'The server refused the key. Check it and try again.' : reason === 'timeout' ? 'The server didn’t answer in time.' : reason === 'protocol' ? 'That address doesn’t answer like an MCP server.' : 'Couldn’t reach that server. Check the address and try again.';
+    case 'too_many': return 'You have as many connectors as you can add. Remove one to add another.';
+    case 'duplicate': return 'That server is already one of your connectors.';
+    case 'connectors_off': return 'Adding connectors is switched off right now.';
+    case 'not_found': return 'That connector is already gone.';
+    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
+    case 'signed_out': return 'Your sign-in has expired. Sign in again to manage connectors.';
+    default: return 'Something went wrong. Try again.';
+  }
 }
 
 // ---------- voice (phase 6) ----------

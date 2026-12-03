@@ -91,23 +91,21 @@ const gemini = (upstream: string, name: string, group: ModelGroup | null, tier: 
 /**
  * Approved but paused: offered nowhere and in no ladder until the daily
  * check (modelCheck.ts) sees it answer. Two kinds: models that failed the
- * owner's live check on 2026-11-12 (Gemini 3.6/3.8 Flash and the Gemma 4s
- * answered with quota errors or timed out; GLM 5.3 Flash and MiniMax M3.1
- * Flash on NVIDIA timed out), and models their provider started listing
+ * owner's live check on 2026-11-12 (Gemini 3.6/3.8 Flash and the Gemma 4 31Bs
+ * answered with quota errors or timed out; MiniMax M3.1 Flash on NVIDIA timed
+ * out; GLM 5.3 Flash and the Gemma 4 26Bs were paused too but passed the daily
+ * check on the live site on 2026-12-03 and are approved again), and models their provider started listing
  * since, which nobody has tested yet (2026-12-03). Move an id into
  * APPROVED_MODELS once it answers reliably.
  */
 export const PAUSED_MODELS: ReadonlySet<string> = new Set([
   // Failed the 2026-11-12 live check
-  'nvidia:z-ai/glm-5.3-flash',
   'nvidia:minimaxai/minimax-m3.1-flash',
   'cloudflare:@cf/deepseek-ai/deepseek-v4.1-flash-1017',
   'gemini:gemini-3.8-flash',
   'gemini:gemini-3.6-flash',
   'gemini:gemma-4-31b-it',
-  'gemini:gemma-4-26b-a4b-it',
   'openrouter:google/gemma-4-31b-it:free',
-  'openrouter:google/gemma-4-26b-a4b-it:free',
   // Newly listed by their provider on 2026-12-03, waiting for the daily check
   'nvidia:moonshotai/kimi-k3.1-pro',
   'nvidia:stepfun-ai/step-5-preview',
@@ -139,6 +137,10 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia:mistralai/mistral-large-4-1t-a52b',
   'nvidia:nvidia/nemotron-3.5-bolt-e4b',
+  // Passed the daily check on the live site on 2026-12-03 (paused since 2026-11-12 until then)
+  'nvidia:z-ai/glm-5.3-flash',
+  'gemini:gemma-4-26b-a4b-it',
+  'openrouter:google/gemma-4-26b-a4b-it:free',
   // Cloudflare Workers AI (10,000 neurons a day for the account): picked by hand only, never in a ladder
   'cloudflare:@cf/openai/gpt-oss-120b',
   'cloudflare:@cf/qwen/qwen3.8-27b',

@@ -55,6 +55,8 @@ export interface ChatPrefs {
   largeText: boolean;
   /** A system notification when a reply finishes while the tab is in the background. */
   notifyDone: boolean;
+  /** The connectors switched on in the + menu (built-in ids and the listener's own), sent with each message. */
+  connectors: string[];
 }
 
 export type ChatFont = 'default' | 'system' | 'serif';
@@ -68,6 +70,7 @@ const DEFAULTS: ChatPrefs = {
   liveLanguage: deviceLanguage(), liveCaptions: true, replyLanguage: 'auto', font: 'default', largeText: false, notifyDone: false,
   model: 'auto', webSearch: 'auto', thinking: 'auto', sidebarCollapsed: false, voice: 'troy', liveVoice: 'Kore', liveModel: 'auto', micId: '',
   artifacts: true, inlinePreviews: true, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal', liveSearch: true, liveSpeaker: true,
+  connectors: [],
 };
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
 const VOICE_ID = /^[A-Za-z]{2,20}$/;
@@ -102,6 +105,7 @@ function load(): ChatPrefs {
       font: CHAT_FONTS.includes(raw.font as ChatFont) ? (raw.font as ChatFont) : 'default',
       largeText: raw.largeText === true,
       notifyDone: raw.notifyDone === true,
+      connectors: Array.isArray(raw.connectors) ? raw.connectors.filter((c): c is string => typeof c === 'string' && c.length <= 60).slice(0, 20) : [],
     };
   } catch {
     return DEFAULTS;

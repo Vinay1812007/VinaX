@@ -9,7 +9,7 @@ export interface ModelLabel {
 export interface PickerModel extends ModelLabel {
   group: 'fast' | 'balanced' | 'smart' | 'vision' | 'code' | 'more' | 'cloudflare' | 'claude';
   description: string;
-  flags: { vision: boolean; web: boolean; thinking: boolean; code: boolean; pdf?: boolean };
+  flags: { vision: boolean; web: boolean; thinking: boolean; code: boolean; pdf?: boolean; tools?: boolean };
   available: boolean;
   /** 'locked': Claude, which this account may not use (the Worker's claudeAccess.ts). */
   reason?: 'not_configured' | 'busy' | 'locked';
@@ -38,6 +38,8 @@ export interface ReplyRoute {
   route?: { task: string; complexity: 'simple' | 'normal' | 'hard' };
   /** The reply was a Research run (several searches, a cited report). */
   research?: boolean;
+  /** The connectors the reply could call. */
+  connectors?: string[];
 }
 
 export interface ModelsResponse {
@@ -57,6 +59,55 @@ export interface ModelsResponse {
   limits?: Partial<Record<'imagesPerMessage' | 'filesPerMessage' | 'filesPerChat' | 'pdfMB' | 'pdfPages' | 'textMB', number>>;
   /** Create image (POST /api/ai/images): the owner's switch, the pictures a person may make a day, the longest prompt. */
   images?: ImagesInfo;
+  /** Connectors (the + menu): the owner's switch, whether listeners may add their own, and the built-in ones. */
+  connectors?: ConnectorsInfo;
+}
+
+export interface BuiltinConnector {
+  id: string;
+  name: string;
+  description: string;
+  tools: string[];
+}
+
+export interface ConnectorsInfo {
+  enabled: boolean;
+  custom: boolean;
+  builtin: BuiltinConnector[];
+}
+
+/** One of the listener's own connectors (GET /api/ai/connectors): a remote MCP server. */
+export interface Connector {
+  id: string;
+  name: string;
+  url: string;
+  hasAuth: boolean;
+  authKind: 'bearer' | 'header' | null;
+  enabled: boolean;
+  tools: Array<{ name: string; description: string }>;
+  toolsAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A connector tool call a reply made (the `tool` event, kept with the message). */
+export interface ToolCall {
+  id: string;
+  connector: string;
+  connectorName: string;
+  name: string;
+  input: string;
+  output: string;
+  status: 'calling' | 'done' | 'error';
+  ms: number;
+}
+
+/** Something a tool asks the page to do (the `action` event): play, pause or skip music. */
+export interface ToolAction {
+  kind: 'music';
+  name: string;
+  args: Record<string, unknown>;
 }
 
 export interface ImagesInfo {
@@ -158,6 +209,8 @@ export interface ChatMessage {
   status?: SearchStatus | null;
   /** While the reply is written: the files it is reading. */
   progress?: ReplyProgress | null;
+  /** The connector tool calls this reply made, in order. */
+  tools?: ToolCall[] | null;
   createdAt: string;
   /** Only on this device so far (not yet confirmed by the server). */
   local?: boolean;
@@ -186,6 +239,7 @@ export interface ServerMessage {
   model: ModelLabel | null;
   stopReason: StopReason | null;
   sources?: SourcesInfo | null;
+  tools?: ToolCall[] | null;
   createdAt: string;
   /** The listener's own rating of this reply, when they gave one. */
   feedback?: MessageFeedback;
@@ -240,7 +294,7 @@ export interface MemoryState {
 /** The named events of the chat stream. */
 export type StreamEvent =
   /** `wire`: how the provider's own lines in the stream are written (wire.ts). */
-  | { event: 'meta'; data: { conversationId: string; userMessageId: string; assistantMessageId: string; model: ModelLabel; continued?: boolean; wire?: string; research?: boolean } & ReplyRoute }
+  | { event: 'meta'; data: { conversationId: string; userMessageId: string; assistantMessageId: string; model: ModelLabel; continued?: boolean; wire?: string; research?: boolean; connectors?: string[] } & ReplyRoute }
   | { event: 'title'; data: { title: string } }
   | { event: 'thinking'; data: { delta: string } }
   | { event: 'text'; data: { delta: string } }
@@ -248,6 +302,10 @@ export type StreamEvent =
   | { event: 'progress'; data: ReplyProgress }
   | { event: 'note'; data: { message: string } }
   | { event: 'sources'; data: SourcesInfo & { markers?: Marker[] } }
+  /** A connector tool call: `calling` first, then `done` or `error` with its answer. */
+  | { event: 'tool'; data: ToolCall }
+  /** A tool asks the page to do something (play music…). */
+  | { event: 'action'; data: ToolAction }
   | { event: 'error'; data: ReplyError }
   /** `saved` false: the Worker did not save the reply, so the page keeps what it saw (POST /api/ai/keep). */
   | { event: 'done'; data: { stopReason: StopReason; usage?: { input: number; output: number }; saved?: boolean } };

@@ -12,7 +12,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type ClipboardEvent
 import { ACCEPT } from './files';
 import { ArrowUpIcon, CheckIcon, CloseIcon, ImageIcon, MicIcon, ResearchIcon, StopIcon, WaveIcon } from './icons';
 import { ModelPicker } from './ModelPicker';
-import { PlusMenu, type WebSearch } from './PlusMenu';
+import { PlusMenu, type MenuConnector, type WebSearch } from './PlusMenu';
 import { ThinkingPicker } from './ThinkingPicker';
 import type { PickerModel, ThinkingChoice, ThinkingLevel } from './types';
 import type { Dictation } from './useVoiceDictation';
@@ -52,6 +52,8 @@ interface Props {
   image?: { on: boolean; maxPrompt: number; onChange(on: boolean): void };
   /** Research, when the owner offers it: on, the next messages run several searches and answer with a report. */
   research?: { on: boolean; onChange(on: boolean): void };
+  /** Connectors (the + menu): the ones to offer, which are on, and Manage connectors…. */
+  connectors?: { items: MenuConnector[]; onToggle(id: string, on: boolean): void; onManage(): void };
 }
 
 export interface ComposerHandle { focus(): void }
@@ -82,7 +84,7 @@ function RecordingBar({ d }: { d: Dictation }): ReactNode {
   );
 }
 
-export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, disabled, placeholder, models, model, onModel, thinking, onThinking, autoThinking, search, tray, onFiles, hasFiles, sendBlocked, dictation, onLive, onSettings, image, research }, ref): ReactNode {
+export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, disabled, placeholder, models, model, onModel, thinking, onThinking, autoThinking, search, tray, onFiles, hasFiles, sendBlocked, dictation, onLive, onSettings, image, research, connectors }, ref): ReactNode {
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({
@@ -110,6 +112,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
     ? value.trim().length > 0 && value.trim().length <= (image?.maxPrompt ?? Infinity)
     : !sendBlocked && (value.trim().length > 0 || !!hasFiles));
   const dictating = !!dictation && dictation.phase !== 'idle';
+  const connectorsOn = connectors?.items.filter((c) => c.on).length ?? 0;
   const showLive = !!onLive && !imaging && !streaming && !value.trim() && !hasFiles;
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const pasted = [...(e.clipboardData?.files ?? [])];
@@ -166,7 +169,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
       {dictation && dictating ? <RecordingBar d={dictation} /> : (
       <div className="vx-ai-composer-row">
         <div className="vx-ai-composer-tools">
-          <PlusMenu search={search} onAddFiles={onFiles ? () => picker.current?.click() : undefined} onCreateImage={image && !imaging ? () => image.onChange(true) : undefined} research={research} onSettings={onSettings} />
+          <PlusMenu search={search} onAddFiles={onFiles ? () => picker.current?.click() : undefined} onCreateImage={image && !imaging ? () => image.onChange(true) : undefined} research={research} onSettings={onSettings} connectors={connectors} />
           {onThinking && (
             <ThinkingPicker
               value={thinking ?? 'auto'}
@@ -194,6 +197,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
             </span>
           )}
           {!imaging && !research?.on && search?.value === 'on' && <span className="vx-ai-pill">Web search</span>}
+          {!imaging && connectorsOn > 0 && <span className="vx-ai-pill vx-ai-pill-conn" title={connectors!.items.filter((c) => c.on).map((c) => c.name).join(', ')}>{connectorsOn === 1 ? connectors!.items.find((c) => c.on)!.name : `${connectorsOn} connectors`}</span>}
         </div>
         {models && onModel ? <ModelPicker models={models} value={model ?? 'auto'} onChange={onModel} /> : <span className="vx-ai-composer-mode">Auto</span>}
         {dictation?.supported && !streaming && (

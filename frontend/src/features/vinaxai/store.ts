@@ -11,6 +11,7 @@ import { chatReducer, initialChat, leafUnder, parentForNext, unansweredQuestion,
 import { personalOf, usePrefs } from './prefs';
 import { parseArtifacts, mayHaveArtifacts } from './artifacts';
 import { dropDraft, keepaliveBody, retryable, saveDraft, sendKeepalive } from './keepOnLeave';
+import { runMusicTool } from './live/musicTools';
 import type { FileRef, StreamEvent } from './types';
 
 interface Store extends ChatState {
@@ -42,6 +43,8 @@ function flush(): void {
 const refreshList = (): void => { void queryClient.invalidateQueries({ queryKey: ['vinaxai', 'conversations'] }).catch(() => undefined); };
 
 function enqueue(ev: StreamEvent): void {
+  // A tool's request to the device (play, pause, skip) is done here, at once, in VinaX's own player.
+  if (ev.event === 'action' && ev.data.kind === 'music') void runMusicTool(ev.data.name, ev.data.args ?? {}).catch(() => undefined);
   queue.push({ type: 'stream', ev, now: Date.now() });
   if (ev.event === 'title' || ev.event === 'done') queueMicrotask(refreshList);
   if (ev.event === 'text' || ev.event === 'thinking') {
@@ -57,14 +60,14 @@ let researchOn = false;
 export const setResearch = (on: boolean): void => { researchOn = on; };
 export const isResearchOn = (): boolean => researchOn;
 
-function requestBase(choice?: ModelChoice): Pick<ChatRequestBody, 'mode' | 'model' | 'thinking' | 'webSearch' | 'research' | 'artifacts' | 'timezone' | 'locale' | 'personal' | 'incognito'> {
+function requestBase(choice?: ModelChoice): Pick<ChatRequestBody, 'mode' | 'model' | 'thinking' | 'webSearch' | 'research' | 'artifacts' | 'timezone' | 'locale' | 'personal' | 'incognito' | 'connectors'> {
   let timezone = 'UTC';
   try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { /* keep UTC */ }
   const prefs = usePrefs.getState();
   const pick: ModelChoice = choice ?? (prefs.model === 'auto' ? { mode: 'auto' } : { mode: 'model', model: prefs.model });
   const personal = personalOf(prefs);
   const incognito = useChatStore.getState().incognito;
-  return { ...pick, thinking: prefs.thinking, webSearch: prefs.webSearch, ...(researchOn ? { research: true } : {}), artifacts: prefs.artifacts, timezone, locale: typeof navigator !== 'undefined' ? navigator.language : 'en', ...(personal ? { personal } : {}), ...(incognito ? { incognito: true } : {}) };
+  return { ...pick, thinking: prefs.thinking, webSearch: prefs.webSearch, ...(researchOn ? { research: true } : {}), artifacts: prefs.artifacts, timezone, locale: typeof navigator !== 'undefined' ? navigator.language : 'en', ...(personal ? { personal } : {}), ...(incognito ? { incognito: true } : {}), ...(prefs.connectors.length ? { connectors: prefs.connectors } : {}) };
 }
 
 /** `beforeStart`: nothing was saved, so the page puts the text back in the composer. */

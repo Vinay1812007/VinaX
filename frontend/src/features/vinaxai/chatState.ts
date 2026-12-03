@@ -140,6 +140,7 @@ export function fromServer(m: ServerMessage): ChatMessage {
       .map((p) => ({ id: p.id!, name: p.name ?? 'file', kind: p.kind ?? 'text', mime: p.mime ?? '', size: p.size ?? 0, ...(p.pages ? { pages: p.pages } : {}) })),
     thinking: m.thinking ?? '', thinkingMs: m.thinkingMs, model: m.model, stopReason: m.stopReason, error: null, createdAt: m.createdAt,
     sources: m.sources && Array.isArray(m.sources.items) ? m.sources : null,
+    ...(Array.isArray(m.tools) && m.tools.length ? { tools: m.tools } : {}),
     ...(m.feedback && (m.feedback.rating === 'up' || m.feedback.rating === 'down') ? { feedback: m.feedback } : {}),
   };
 }
@@ -294,8 +295,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       const ev = action.ev;
       switch (ev.event) {
         case 'meta': {
-          const { conversationId, userMessageId, assistantMessageId, model, thinking: level, route } = ev.data;
-          const routing = level || route ? { ...(level ? { thinking: level } : {}), ...(route ? { route } : {}) } : undefined;
+          const { conversationId, userMessageId, assistantMessageId, model, thinking: level, route, connectors } = ev.data;
+          const routing = level || route || connectors ? { ...(level ? { thinking: level } : {}), ...(route ? { route } : {}), ...(connectors?.length ? { connectors } : {}) } : undefined;
           let messages = rename(state.messages, LOCAL_USER, userMessageId);
           let replyId = state.replyId;
           if (replyId === LOCAL_REPLY) {
@@ -330,6 +331,18 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           return patchReply(state, () => ({ progress: ev.data }));
         case 'note':
           return patchReply(state, () => ({ status: { step: 'note', message: ev.data.message } }));
+        case 'tool': {
+          // `calling` adds the row; `done` / `error` fills it in.
+          const call = ev.data;
+          return patchReply(state, (m) => {
+            const list = m.tools ?? [];
+            const i = list.findIndex((c) => c.id === call.id);
+            return { tools: i >= 0 ? list.map((c, j) => (j === i ? { ...c, ...call } : c)) : [...list, call] };
+          });
+        }
+        case 'action':
+          // Run by the store (music tools), not kept.
+          return state;
         case 'sources': {
           const { markers, ...sources } = ev.data;
           return patchReply(state, (m) => ({ sources, ...(markers?.length ? { text: applyMarkers(m.text, markers) } : {}) }));

@@ -2,7 +2,7 @@
  * 8.4.0 — a short written guide for each language hub (/<lang>-songs): where
  * the music comes from, the names that shaped it, and how to find it on
  * VinaX. Plain data with no imports: LanguageHubPage shows it, and the build
- * prerenders the same text into each hub's HTML (scripts/prerender.mjs), so
+ * prerenders the same text into each hub's HTML (scripts/seo/build.mjs), so
  * crawlers and listeners read identical words. Facts only — no chart claims,
  * no numbers that can go stale.
  */

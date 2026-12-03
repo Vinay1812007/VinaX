@@ -1,7 +1,7 @@
 /**
  * Help content — guides, FAQ and keyboard shortcuts. Plain data with no
  * imports, so the Help page renders it and the build prerenders the same text
- * into /help/index.html for crawlers (scripts/prerender.mjs). Every claim
+ * into /help/index.html for crawlers (scripts/seo/build.mjs). Every claim
  * here must be true today.
  *
  * English is the source. The Telugu, Hindi, Tamil, Kannada and Malayalam

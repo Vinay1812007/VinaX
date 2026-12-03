@@ -23,7 +23,8 @@ import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { haptic } from '@/services/native';
-import { AiError, getConversation, getModels, listProjects, PROJECTS_KEY } from './api';
+import { AiError, CONNECTORS_KEY, getConversation, getModels, listConnectors, listProjects, PROJECTS_KEY } from './api';
+import { toggleConnector } from './ConnectorsSettings';
 import { pathTo } from './chatState';
 import { chatContext } from './live/liveOptions';
 import { useLiveCall } from './live/liveCall';
@@ -262,6 +263,20 @@ export function ChatView(): ReactNode {
   const pickedModel = prefs.model === 'auto' ? null : pickerModels.find((m) => m.id === prefs.model) ?? null;
   const cannotSee = tray.hasImages && !!pickedModel && !pickedModel.flags.vision;
   const visionModel = pickerModels.find((m) => m.flags.vision && m.available);
+  // Connectors (the + menu): the built-in ones the Worker offers and the listener's own, each on or off on this device.
+  const connectorsInfo = models.data?.connectors;
+  const myConnectors = useQuery({ queryKey: CONNECTORS_KEY, queryFn: listConnectors, staleTime: 60_000, enabled: !!connectorsInfo?.enabled && !!connectorsInfo.custom });
+  const connectorPrefs = prefs.connectors;
+  const connectorItems = useMemo(() => {
+    if (!connectorsInfo?.enabled) return [];
+    const custom = (myConnectors.data?.items ?? []).filter((c) => c.enabled && c.tools.length);
+    return [
+      ...connectorsInfo.builtin.map((c) => ({ id: c.id, name: c.name, sub: c.description, on: connectorPrefs.includes(c.id) })),
+      ...custom.map((c) => ({ id: c.id, name: c.name, sub: `${c.tools.length === 1 ? '1 tool' : `${c.tools.length} tools`}: ${c.tools.slice(0, 3).map((t) => t.name).join(', ')}`, on: connectorPrefs.includes(c.id) })),
+    ];
+  }, [connectorsInfo, myConnectors.data, connectorPrefs]);
+  const connectors = connectorsInfo?.enabled ? { items: connectorItems, onToggle: toggleConnector, onManage: () => setSettings('connectors') } : undefined;
+
   // Create image (the + menu), when the owner has it on: the next Send makes a picture.
   const imagesInfo = models.data?.images?.enabled ? models.data.images : null;
   const [imageMode, setImageMode] = useState(false);
@@ -489,6 +504,7 @@ export function ChatView(): ReactNode {
       onSettings={() => setSettings(voice && (voice.dictation || voice.readAloud || voice.live) ? 'voice' : 'chat')}
       image={imagesInfo ? { on: imageMode, maxPrompt: imagesInfo.maxPrompt, onChange: (on) => { setImageMode(on); requestAnimationFrame(() => composer.current?.focus()); } } : undefined}
       research={researchOffered && view !== 'project' ? { on: research, onChange: (on) => { toggleResearch(on); requestAnimationFrame(() => composer.current?.focus()); } } : undefined}
+      connectors={connectors}
       placeholder={quote ? 'Ask about the quoted part' : undefined}
     />
   );
@@ -734,6 +750,7 @@ export function ChatView(): ReactNode {
           groups={models.data?.groups ?? []}
           voice={voice}
           search={!!models.data?.search}
+          connectors={!!connectorsInfo?.enabled}
           section={settings}
           onClose={() => setSettings(null)}
           onShortcuts={() => { setSettings(null); setShortcuts(true); }}

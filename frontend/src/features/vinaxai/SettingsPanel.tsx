@@ -11,6 +11,7 @@
  *   Memory  what VinaX AI remembers across chats, kept with the account:
  *           Use memory, Learn from my chats, each note, add, forget all
  *   Chat    the model new messages use, Thinking (Auto or a level), Web search
+ *   Connectors  the built-in connectors and the listener's own MCP servers (ConnectorsSettings.tsx)
  *   Voice   the microphone (with a test meter), the Read aloud voice, the
  *           Live voice, the Live model and web search in Live voice
  *   Chats   export every chat; the artifacts gallery; all chats and Delete all chats;
@@ -32,6 +33,7 @@ import { CHAT_FONTS, PERSONAL_MAX, usePrefs, type ChatFont, type ReplyStyle } fr
 import { voiceLabel } from './live/liveOptions';
 import { SharedLinks } from './SharedLinks';
 import { MemorySettings } from './MemorySettings';
+import { ConnectorsSettings } from './ConnectorsSettings';
 import { ArtifactsIcon, ChatsIcon, CloseIcon, DownloadIcon, KeyboardIcon, MicIcon, TrashIcon } from './icons';
 import { useSettingsStore } from '@/store/settingsStore';
 import { THINKING_CHOICES, type PickerModel, type ThinkingChoice, type VoiceInfo } from './types';
@@ -44,7 +46,7 @@ const THEMES: Array<{ value: 'system' | 'light' | 'dark'; label: string }> = [
   { value: 'dark', label: 'Dark' },
 ];
 
-export type SettingsSection = 'general' | 'personal' | 'memory' | 'chat' | 'voice' | 'chats';
+export type SettingsSection = 'general' | 'personal' | 'memory' | 'chat' | 'connectors' | 'voice' | 'chats';
 
 const FONTS: Record<ChatFont, string> = { default: 'VinaX AI: a serif for replies', system: 'System: this device’s own font', serif: 'Serif everywhere' };
 
@@ -72,6 +74,8 @@ interface Props {
   voice: VoiceInfo | undefined;
   /** Web search is offered. */
   search: boolean;
+  /** Connectors are offered (the owner's switch). */
+  connectors?: boolean;
   /** Open scrolled to this section. */
   section?: SettingsSection;
   onClose(): void;
@@ -79,7 +83,7 @@ interface Props {
   onShortcuts?(): void;
 }
 
-export function SettingsPanel({ models, groups, voice, search, section, onClose, onShortcuts }: Props): ReactNode {
+export function SettingsPanel({ models, groups, voice, search, connectors = false, section, onClose, onShortcuts }: Props): ReactNode {
   const prefs = usePrefs();
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
@@ -184,7 +188,7 @@ export function SettingsPanel({ models, groups, voice, search, section, onClose,
           </button>
         </header>
         <nav className="vx-ai-settings-nav" aria-label="Settings sections">
-          {([['general', 'General'], ['personal', 'Personalisation'], ['memory', 'Memory'], ['chat', 'Chat'], ...(hasVoice ? [['voice', 'Voice']] : []), ['chats', 'Your chats']] as Array<[SettingsSection, string]>).map(([id, label]) => (
+          {([['general', 'General'], ['personal', 'Personalisation'], ['memory', 'Memory'], ['chat', 'Chat'], ...(connectors ? [['connectors', 'Connectors']] : []), ...(hasVoice ? [['voice', 'Voice']] : []), ['chats', 'Your chats']] as Array<[SettingsSection, string]>).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -287,6 +291,13 @@ export function SettingsPanel({ models, groups, voice, search, section, onClose,
               </Field>
             )}
           </section>
+
+          {connectors && (
+            <section id="vx-ai-set-connectors" aria-labelledby="vx-ai-set-connectors-h">
+              <h3 id="vx-ai-set-connectors-h">Connectors</h3>
+              <ConnectorsSettings />
+            </section>
+          )}
 
           {hasVoice && voice && (
             <section id="vx-ai-set-voice" aria-labelledby="vx-ai-set-voice-h">

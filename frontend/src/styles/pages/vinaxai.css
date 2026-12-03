@@ -2430,3 +2430,59 @@ html.light[data-template='vinax']:not(.hc) .vx-ai .vx-ai-settings-body section {
   .vx-ai .vx-ai-picker { flex: 0 1 auto; min-width: 0; }
   .vx-ai .vx-ai-picker-btn { max-width: 100%; }
 }
+
+/* =============================================================================
+   Connectors (2026-12) — the + menu's switches, the pill for the ones on,
+   the tool-call rows above a reply (ToolCalls.tsx), and Settings →
+   Connectors (ConnectorsSettings.tsx). Tokens only.
+   ========================================================================== */
+.vx-ai-menu-quiet { min-height: 34px; color: rgb(var(--ink-400)); font-size: 0.8125rem; }
+.vx-ai-menu-quiet:hover { color: rgb(var(--ink-100)); }
+.vx-ai-menu-item .vx-ai-switch { margin-left: auto; }
+.vx-ai .vx-ai-pill-conn { background: rgb(var(--tide-500) / 0.14); color: rgb(var(--tide-400)); }
+
+/* Tool calls: a quiet list, each row a line like "Searched VinaX Music", opening to its details. */
+.vx-ai-tools { margin: 0 0 12px; border: 1px solid var(--glass-border); border-radius: var(--vx-radius-card); background: rgb(var(--ink-850) / 0.7); overflow: hidden; }
+.vx-ai-tools-h { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px 4px; font-size: 0.75rem; font-weight: 500; color: rgb(var(--ink-500)); }
+.vx-ai-tools ul { list-style: none; margin: 0; padding: 0 6px 6px; }
+.vx-ai-tool { border-radius: var(--vx-radius-control); }
+.vx-ai-tool-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; text-align: left;
+  font-size: 0.875rem; color: rgb(var(--ink-300)); border-radius: var(--vx-radius-control);
+}
+.vx-ai-tool-head:hover:not(:disabled) { background: var(--vx-ai-hover, rgb(var(--ink-800))); color: rgb(var(--ink-100)); }
+.vx-ai-tool-head:disabled { cursor: default; }
+.vx-ai-tool-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; background: rgb(var(--ink-800)); color: rgb(var(--ink-300)); }
+.vx-ai-tool:not(.is-live):not(.is-error) .vx-ai-tool-icon { color: rgb(var(--ember-400)); }
+.vx-ai-tool.is-error .vx-ai-tool-icon { color: var(--vx-danger); }
+.vx-ai-tool-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgb(var(--ink-500)); border-top-color: rgb(var(--ember-500)); animation: vx-ai-spin 0.9s linear infinite; }
+@keyframes vx-ai-spin { to { transform: rotate(360deg); } }
+.vx-ai-tool-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-ai-tool-ms { font-size: 0.75rem; color: rgb(var(--ink-500)); font-variant-numeric: tabular-nums; }
+.vx-ai-tool-chev { flex: none; color: rgb(var(--ink-500)); transition: transform var(--vx-motion-fast) ease; }
+.vx-ai-tool-head[aria-expanded='true'] .vx-ai-tool-chev { transform: rotate(180deg); }
+.vx-ai-tool-body { padding: 2px 10px 10px 34px; display: flex; flex-direction: column; gap: 4px; }
+.vx-ai-tool-k { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--ink-500)); margin-top: 4px; }
+.vx-ai-tool-pre { margin: 0; padding: 8px 10px; max-height: 240px; overflow: auto; border-radius: var(--vx-radius-control); background: rgb(var(--ink-950)); font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: rgb(var(--ink-200)); }
+.vx-ai-tool-pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (prefers-reduced-motion: reduce) { .vx-ai-tool-spin { animation: none; } }
+
+/* Settings → Connectors */
+.vx-ai-conn-h { margin: 18px 0 6px; font-size: 0.875rem; font-weight: 600; color: rgb(var(--ink-200)); }
+.vx-ai-conn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vx-ai-conn { padding: 10px 12px; border: 1px solid var(--glass-border); border-radius: var(--vx-radius-card); background: var(--surface-2); }
+.vx-ai-conn.is-off { opacity: 0.7; }
+.vx-ai-conn-main { display: flex; align-items: flex-start; gap: 10px; }
+.vx-ai-conn-icon { flex: none; margin-top: 3px; color: rgb(var(--ember-400)); }
+.vx-ai-conn-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vx-ai-conn-name { font-weight: 600; color: rgb(var(--ink-100)); }
+.vx-ai-conn-sub { font-size: 0.8125rem; color: rgb(var(--ink-400)); overflow-wrap: anywhere; }
+.vx-ai-conn-err { font-size: 0.8125rem; color: var(--vx-danger); margin: 0; }
+.vx-ai-conn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.vx-ai-conn-row .vx-ai-setting-switch { flex: 1 1 200px; padding-left: 0; }
+.vx-ai-conn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vx-ai-conn-actions .vx-ai-chip { min-height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+.vx-ai-conn-add { margin-top: 10px; }
+.vx-ai-conn-form { margin-top: 10px; padding: 12px; border: 1px solid var(--glass-border); border-radius: var(--vx-radius-card); background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
+.vx-ai-conn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) { .vx-ai-conn-two { grid-template-columns: 1fr; } }
