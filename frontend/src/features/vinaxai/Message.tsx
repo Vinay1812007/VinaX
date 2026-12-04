@@ -8,6 +8,10 @@
  * get a ‹ 2 / 3 › switcher.
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { TWEEN } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { Markdown } from './Markdown';
 import { copyText } from './CodeBlock';
 import { isImageReply, siblingsOf } from './chatState';
@@ -57,6 +61,7 @@ export function ThinkingFold({ message, live, waiting = false }: { message: Chat
   const follow = useRef(true);
   const thinking = message.thinking;
   const expanded = (choice ?? stillThinking) && !!thinking;
+  const reduced = useReducedMotionPref();
   useLayoutEffect(() => {
     const el = body.current;
     if (el && stillThinking && follow.current) el.scrollTop = el.scrollHeight;
@@ -77,18 +82,31 @@ export function ThinkingFold({ message, live, waiting = false }: { message: Chat
         {stillThinking && elapsed > 0 && <span className="vx-ai-think-time">{elapsed}s</span>}
         {thinking && <ChevronDownSmallIcon className="vx-ai-think-chev w-4 h-4" />}
       </button>
-      {expanded && (
-        <div
-          ref={body}
-          className={`vx-ai-think-body${stillThinking ? ' is-streaming' : ''}`}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-          }}
-        >
-          <Markdown text={thinking} />
-        </div>
-      )}
+      {/* 1.23 Aurora — the fold opens and closes by height (Motion: CSS cannot
+          animate to height: auto); under reduced motion it simply appears. */}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <m.div
+            key="think"
+            className="vx-ai-think-clip"
+            initial={reduced ? false : { height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1, transition: TWEEN.base }}
+            exit={reduced ? undefined : { height: 0, opacity: 0, transition: TWEEN.exit }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div
+              ref={body}
+              className={`vx-ai-think-body${stillThinking ? ' is-streaming' : ''}`}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+              }}
+            >
+              <Markdown text={thinking} />
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

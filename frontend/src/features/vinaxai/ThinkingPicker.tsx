@@ -5,6 +5,10 @@
  * and the menu says so before sending, as the reply's footer does after.
  */
 import { useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { pop as popIn } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { moveFocus, useDismiss } from './useDismiss';
 import { ChevronDownSmallIcon, ThinkIcon } from './icons';
 import { THINKING_CHOICES, type PickerModel, type ThinkingChoice, type ThinkingLevel } from './types';
@@ -61,6 +65,7 @@ interface Props {
 
 export function ThinkingPicker({ value, onChange, model, models, autoLevels, disabled }: Props): ReactNode {
   const [open, setOpen] = useState(false);
+  const reduced = useReducedMotionPref();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const close = (focus = true) => {
@@ -97,12 +102,18 @@ export function ThinkingPicker({ value, onChange, model, models, autoLevels, dis
         {note && <span className="vx-ai-thinkpick-dot" aria-hidden />}
         <ChevronDownSmallIcon className="w-3.5 h-3.5" />
       </button>
+      <AnimatePresence>
       {open && (
-        <div
+        <m.div
+          key="vx-ai-thinking"
+          variants={popIn}
+          initial={reduced ? false : 'hidden'}
+          animate="shown"
+          exit={reduced ? undefined : 'gone'}
           ref={menu}
           role="menu"
           aria-label="Thinking"
-          className="vx-ai-pop vx-ai-thinkpick-menu"
+          className="vx-ai-pop is-motion vx-ai-thinkpick-menu"
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(menu.current, '[role="menuitemradio"]', 1); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(menu.current, '[role="menuitemradio"]', -1); }
@@ -132,8 +143,9 @@ export function ThinkingPicker({ value, onChange, model, models, autoLevels, dis
               </div>
             );
           })}
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

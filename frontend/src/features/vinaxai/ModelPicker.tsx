@@ -8,6 +8,10 @@
  * Code, Vision, Long context), from what the Worker says each model has.
  */
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { pop as popIn } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { moveFocus, useDismiss } from './useDismiss';
 import { ChevronDownSmallIcon } from './icons';
 import type { ModelKind, PickerModel } from './types';
@@ -73,6 +77,7 @@ interface Props {
 export function ModelPicker({ models, value, onChange, disabled }: Props): ReactNode {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const reduced = useReducedMotionPref();
   const [filter, setFilter] = useState<PickerFilter>('all');
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -157,8 +162,17 @@ export function ModelPicker({ models, value, onChange, disabled }: Props): React
         <span>{label}</span>
         <ChevronDownSmallIcon className="w-3.5 h-3.5" />
       </button>
+      <AnimatePresence>
       {open && (
-        <div ref={pop} className={`vx-ai-pop vx-ai-picker-list${searchable ? ' has-search' : ''}`}>
+        <m.div
+          key="vx-ai-models"
+          ref={pop}
+          className={`vx-ai-pop is-motion vx-ai-picker-list${searchable ? ' has-search' : ''}`}
+          variants={popIn}
+          initial={reduced ? false : 'hidden'}
+          animate="shown"
+          exit={reduced ? undefined : 'gone'}
+        >
           {searchable && (
             <input
               ref={search}
@@ -200,8 +214,9 @@ export function ModelPicker({ models, value, onChange, disabled }: Props): React
             ))}
             {!shown.length && <p className="vx-ai-picker-empty" role="status">{query.trim() ? <>No model matches “{query.trim()}”.</> : 'No model in this filter right now.'}</p>}
           </div>
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
