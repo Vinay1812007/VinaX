@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.22.0': {
+    title: 'VinaX AI gets Skills and a new Settings page, your Recap 2026, and only models that answer',
+    changes: [
+      { type: 'improved', text: 'Your VinaX Recap 2026 is here: your top songs, artists, languages and listening habits of the year.' },
+      { type: 'new', text: 'VinaX AI skills: reports, slides, spreadsheets, code reviews and more, your own, or added from GitHub.' },
+      { type: 'improved', text: 'VinaX AI settings is now a full page: General, Account, Privacy, Capabilities, Connectors and Voice.' },
+      { type: 'new', text: 'VinaX AI\'s model list was tested again: models that didn\'t answer are gone, and nine that work were added.' },
+    ],
+  },
   '1.21.10': {
     title: 'Connectors read large answers, and a failed call says why',
     changes: [
