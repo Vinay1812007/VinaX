@@ -26,9 +26,10 @@
    ========================================================================= */
 
 /* ------------------------------------------------------------ display face */
-/* 1.15 — one face: Figtree for titles and body, declared in styles/index.css
-   and self-hosted in /fonts (SIL OFL 1.1). Bricolage Grotesque and Manrope
-   are retired from the app (the owner console keeps its own copies). */
+/* 1.23 Aurora — two faces, declared in styles/index.css and self-hosted in
+   /fonts (SIL OFL 1.1): DM Sans for body copy, Outfit for titles (the look's
+   --vx-font-display). Figtree, Bricolage Grotesque and Manrope are retired
+   from the app (the owner console keeps its own copies). */
 
 /* ------------------------------------------------------------------ dials */
 html[data-template] {
@@ -45,7 +46,7 @@ html[data-template] {
   --tpl-r-mini: 16px;       /* phone mini player */
   --tpl-r-np-art: 22px;     /* Now Playing artwork */
   /* Type. */
-  --tpl-font-body: 'Figtree', 'Figtree Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --tpl-font-body: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   --tpl-title-weight: 800;
   --tpl-title-tracking: -0.035em;
   --tpl-section-weight: 750;

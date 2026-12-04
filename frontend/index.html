@@ -175,9 +175,9 @@
          listener's novelty font. Only sheets portaled to <body> were right.
          The app style's own body face (html[data-template] body, base.css)
          replaces this one as soon as the stylesheet applies. */
-      /* 1.15 — Figtree's metrics on the system Arial until Figtree arrives (same face as styles/index.css): the swap moves nothing. */
-      @font-face { font-family: 'Figtree Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); size-adjust: 98%; ascent-override: 96.9%; descent-override: 25.5%; line-gap-override: 0%; }
-      body { font-family: 'Figtree', 'Figtree Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+      /* 1.23 — DM Sans's metrics on the system Arial until DM Sans arrives (same face as styles/index.css): the swap moves nothing. */
+      @font-face { font-family: 'DM Sans Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); size-adjust: 100%; ascent-override: 99.2%; descent-override: 31%; line-gap-override: 0%; }
+      body { font-family: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
       #root { min-height: 100dvh; color: #eff2f8; }
       /* Neon boot sign (14.x, 2026-11-06): the logo lights up like a neon
          sign — the glass tubes draw in, the V buzzes on, then the bolt, then
@@ -270,7 +270,7 @@
         ]
       }
     </script>
-      <link rel="preload" href="/fonts/figtree-var.woff2" as="font" type="font/woff2" crossorigin />
+      <link rel="preload" href="/fonts/dmsans-var.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="boot" class="vxb"><div class="vxb-sign"><i class="vxb-halo"></i><svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VinaX"><defs><linearGradient id="vxbGrad" x1="98" y1="26" x2="64" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff6384"/><stop offset="1" stop-color="#ffc066"/></linearGradient><filter id="vxbGlow" filterUnits="userSpaceOnUse" x="-16" y="-16" width="160" height="160"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect class="vxb-tile" width="128" height="128" rx="28" fill="#130e16"/><g class="vxb-glass" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="30" y1="26" x2="64" y2="102" stroke-width="16"/><polyline points="98,26 78,52 90,70 64,102" stroke-width="12"/></g><g class="vxb-t1" filter="url(#vxbGlow)" fill="none" stroke-linecap="round"><line x1="30" y1="26" x2="64" y2="102" stroke="#ffa42e" stroke-width="16"/><line x1="30" y1="26" x2="64" y2="102" stroke="#ffe7c4" stroke-opacity=".55" stroke-width="5"/></g><g class="vxb-t2" filter="url(#vxbGlow)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="98,26 78,52 90,70 64,102" stroke="url(#vxbGrad)" stroke-width="12"/><polyline points="98,26 78,52 90,70 64,102" stroke="#ffe9e0" stroke-opacity=".55" stroke-width="4"/></g></svg></div><div class="bt">VinaX</div><div class="bs">Free music, for everyone.</div></div>

@@ -3,6 +3,10 @@
    from styles/tokens.css, so themes, accents and app styles all
    reach these without overrides. Imported by the primitives themselves: the
    rules ship with the first chunk that uses one.
+   1.23 Aurora: the main action wears the logo gradient with a black label,
+   raised things carry a 1px lit rim (--rim) on their shadow, and hover lifts
+   by a pixel instead of growing. Motion that CSS cannot do (enter and exit,
+   layout, drag) lives in src/motion; these stay CSS so they cost no script.
    ========================================================================= */
 
 /* ---- Focus: one ring everywhere. ---------------------------------------- */
@@ -32,7 +36,7 @@
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--type-body);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1;
   white-space: nowrap;
@@ -45,7 +49,7 @@
     box-shadow var(--dur-quick) var(--ease-standard),
     transform var(--dur-quick) var(--ease-spring);
 }
-.vx-btn:active:not(:disabled) { transform: scale(var(--press-scale)); filter: none; }
+.vx-btn.vx-btn:active:not(:disabled) { transform: scale(var(--press-scale)); filter: none; }
 .vx-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .vx-btn > svg { width: 1.15em; height: 1.15em; flex: none; }
 .vx-btn--sm { --btn-h: var(--vx-control-h-sm); --btn-px: 14px; font-size: var(--type-meta); }
@@ -54,16 +58,21 @@
 /* Touch: the visual box may be 36px, the hit box never under 44px. */
 .vx-btn--sm::after { content: ''; position: absolute; inset: -4px 0; }
 
-.vx-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
-.vx-btn--primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); transform: scale(1.04); }
-/* 1.15 — secondary is an outline that turns white on hover; tonal is a white
-   wash (not a green one); ghost is bare text that brightens. */
-.vx-btn--secondary { background: transparent; border-color: rgb(var(--ink-600)); color: var(--text-1); font-weight: 700; }
-.vx-btn--secondary:hover:not(:disabled) { background: transparent; border-color: rgb(var(--ink-100)); transform: scale(1.04); }
-.vx-btn--tonal { background: rgb(var(--ink-100) / 0.1); color: var(--text-1); }
-.vx-btn--tonal:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.16); transform: scale(1.04); }
-.vx-btn--ghost { background: transparent; color: var(--text-2); font-weight: 700; }
-.vx-btn--ghost:hover:not(:disabled) { background: transparent; color: var(--text-1); transform: scale(1.04); }
+.vx-btn--primary {
+  border: 0;
+  background: var(--vx-logo-fill, var(--accent));
+  color: var(--text-on-accent);
+  box-shadow: 0 8px 20px -10px rgb(var(--tide-500) / 0.7);
+}
+.vx-btn--primary:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgb(var(--tide-500) / 0.8); }
+/* Secondary is an outline that brightens on hover; tonal is a lit wash;
+   ghost is bare text that brightens. */
+.vx-btn--secondary { background: transparent; border-color: var(--line-3); color: var(--text-1); }
+.vx-btn--secondary:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.05); border-color: rgb(var(--ink-100) / 0.6); transform: translateY(-1px); }
+.vx-btn--tonal { background: rgb(var(--ink-100) / 0.08); color: var(--text-1); box-shadow: var(--rim); }
+.vx-btn--tonal:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); transform: translateY(-1px); }
+.vx-btn--ghost { background: transparent; color: var(--text-2); }
+.vx-btn--ghost:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.06); color: var(--text-1); }
 /* Danger is tinted, never solid: with a red app style a solid red would read as
    the main action. The red text and tint still say "destructive" on any accent. */
 .vx-btn--danger { background: color-mix(in srgb, var(--danger-solid) 16%, transparent); color: var(--danger); }
@@ -99,15 +108,16 @@
 }
 .vx-ibtn::after { content: ''; position: absolute; inset: min(0px, calc((var(--ibtn) - 44px) / 2)); }
 .vx-ibtn > svg { width: 55%; height: 55%; }
-.vx-ibtn:hover:not(:disabled) { background: transparent; color: var(--text-1); transform: scale(1.04); }
+.vx-ibtn:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.07); color: var(--text-1); }
 .vx-ibtn:active:not(:disabled) { transform: scale(0.92); filter: none; }
 .vx-ibtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .vx-ibtn--sm { --ibtn: 36px; }
 .vx-ibtn--lg { --ibtn: 48px; }
 .vx-ibtn--xl { --ibtn: 64px; }
-.vx-ibtn--tonal { background: rgb(var(--ink-100) / 0.07); color: var(--text-1); }
-.vx-ibtn--solid { background: var(--accent); color: var(--text-on-accent); }
-.vx-ibtn--solid:hover:not(:disabled) { background: var(--accent-hover); color: var(--text-on-accent); }
+.vx-ibtn--tonal { background: rgb(var(--ink-100) / 0.08); color: var(--text-1); box-shadow: var(--rim); }
+.vx-ibtn--tonal:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); }
+.vx-ibtn--solid { background: var(--vx-logo-fill, var(--accent)); color: var(--text-on-accent); }
+.vx-ibtn--solid:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); color: var(--text-on-accent); transform: scale(1.04); }
 .vx-ibtn[aria-pressed='true'] { color: var(--accent-text); }
 .vx-ibtn--solid[aria-pressed='true'] { color: var(--text-on-accent); }
 
@@ -149,14 +159,14 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  /* 1.15 — a black knob on a grey track, the track green once on. */
-  background: rgb(var(--ink-950));
+  /* 1.23 — a white knob on a grey track; the track wears the logo once on. */
+  background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
   transition: transform var(--dur-slow) var(--ease-spring), width var(--dur-quick) var(--ease-standard);
 }
-.vx-switch[aria-checked='true'] { background: var(--accent); }
+.vx-switch[aria-checked='true'] { background: var(--vx-logo-fill, var(--accent)); }
 .vx-switch[aria-checked='true'] .vx-switch-thumb { transform: translateX(16px); }
-.vx-switch:hover { filter: brightness(1.1); transform: scale(1.04); }
+.vx-switch:hover { filter: brightness(1.1); }
 .vx-switch:active .vx-switch-thumb { width: 22px; }
 .vx-switch[aria-checked='true']:active .vx-switch-thumb { transform: translateX(12px); }
 
@@ -199,7 +209,7 @@
 /* ---- Tabs: segmented and underline, with a sliding indicator. ----------- */
 .vx-tabs { position: relative; display: inline-flex; gap: 2px; isolation: isolate; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .vx-tabs::-webkit-scrollbar { display: none; }
-.vx-tabs--segmented { padding: 3px; border-radius: var(--radius-control); background: rgb(var(--ink-100) / 0.07); }
+.vx-tabs--segmented { padding: 3px; border-radius: var(--radius-control); background: rgb(var(--ink-100) / 0.06); box-shadow: var(--rim); }
 .vx-tabs--underline { gap: var(--space-5); border-bottom: 1px solid var(--line-1); }
 .vx-tab {
   position: relative;
@@ -215,7 +225,7 @@
   color: var(--text-3);
   font: inherit;
   font-size: var(--type-meta);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-base) var(--ease-standard);
@@ -231,9 +241,9 @@
   pointer-events: none;
   transition: transform var(--dur-slow) var(--ease-spring), width var(--dur-slow) var(--ease-spring);
 }
-.vx-tabs--segmented .vx-tabs-ind { top: 3px; bottom: 3px; border-radius: var(--radius-control); background: var(--surface-3); box-shadow: var(--elev-1); }
+.vx-tabs--segmented .vx-tabs-ind { top: 3px; bottom: 3px; border-radius: var(--radius-control); background: var(--surface-3); box-shadow: var(--elev-1), var(--rim); }
 
-.vx-tabs--underline .vx-tabs-ind { bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.vx-tabs--underline .vx-tabs-ind { bottom: -1px; height: 2px; border-radius: 2px; background: var(--vx-logo-fill, var(--accent)); }
 .vx-tabs[data-ready='false'] .vx-tabs-ind { transition: none; }
 
 /* ---- Card. -------------------------------------------------------------- */
@@ -242,13 +252,14 @@
   display: block;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
-  border: 1px solid var(--line-1);
+  border: 1px solid transparent;
+  box-shadow: var(--rim);
   color: inherit;
   text-align: start;
 }
 .vx-card--pad { padding: var(--space-5); }
-.vx-card--flat { background: transparent; }
-.vx-card--raised { box-shadow: var(--elev-2); border-color: transparent; }
+.vx-card--flat { background: transparent; box-shadow: inset 0 0 0 1px var(--line-1); }
+.vx-card--raised { box-shadow: var(--elev-2), var(--rim); }
 .vx-card[data-interactive] {
   cursor: pointer;
   transition:
@@ -257,7 +268,7 @@
     transform var(--dur-base) var(--ease-spring),
     box-shadow var(--dur-base) var(--ease-standard);
 }
-.vx-card[data-interactive]:hover { background: var(--surface-3); border-color: var(--line-2); }
+.vx-card[data-interactive]:hover { background: var(--surface-3); transform: translateY(-2px); box-shadow: var(--elev-2), var(--rim); }
 .vx-card[data-interactive]:active { transform: scale(0.985); filter: none; }
 
 /* ---- List row. ---------------------------------------------------------- */
@@ -281,7 +292,7 @@
 .vx-row[aria-current='true'] .vx-row-title { color: var(--accent-text); }
 .vx-row-lead { flex: none; display: flex; }
 .vx-row-body { flex: 1; min-width: 0; }
-.vx-row-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); font-weight: 650; font-size: var(--type-body); }
+.vx-row-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); font-weight: 500; font-size: var(--type-body); }
 .vx-row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; color: var(--text-3); font-size: var(--type-meta); }
 .vx-row-trail { flex: none; display: flex; align-items: center; gap: var(--space-1); color: var(--text-3); font-size: var(--type-meta); font-variant-numeric: tabular-nums; }
 
@@ -294,7 +305,7 @@
   padding: 0 9px;
   border-radius: var(--radius-pill);
   font-size: var(--type-caption);
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
   background: rgb(var(--ink-100) / 0.09);
@@ -318,8 +329,9 @@
   border-radius: var(--radius-sm);
   background: rgb(var(--ink-100));
   color: rgb(var(--ink-950));
+  box-shadow: var(--elev-2);
   font-size: var(--type-caption);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;

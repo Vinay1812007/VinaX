@@ -122,14 +122,14 @@ describe('frosted materials keep text legible over any backdrop', () => {
   });
 
   it('1.15.1 — panel text clears AA at the deepest glass, over the brightest mesh', () => {
-    // Dark: white text on #121212 at 50% over a fully saturated mid-tone mesh (worst case ~ #808080).
+    // Dark: white text on #0a0a0d at 50% over a fully saturated mid-tone mesh (worst case ~ #808080).
     const mid = [128, 128, 128];
-    expect(ratio(WHITE, over([18, 18, 18], 0.5, mid))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(WHITE, over([10, 10, 13], 0.5, mid))).toBeGreaterThanOrEqual(4.5);
     // Light: #121212 text on #f8f8f8 at 50% over the same mesh.
     expect(ratio([18, 18, 18], over([248, 248, 248], 0.5, mid))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('1.21 — light "meadow glass": panel text clears AA on the clearest liquid glass over the darkest meadow', () => {
+  it('1.23 — light "aurora by day": panel text clears AA on the clearest liquid glass over the strongest wash', () => {
     const light = readFileSync(resolve(__dirname, '../styles/templates/vinax-light.css'), 'utf8');
     const look = readFileSync(resolve(__dirname, '../styles/templates/vinax.css'), 'utf8');
     // The glass is floored at 26% white and solid at Solid.
@@ -141,46 +141,38 @@ describe('frosted materials keep text legible over any backdrop', () => {
       const block = look.slice(look.indexOf("html.light[data-template='vinax']:root {"));
       return block.match(new RegExp(`--${name}: (\\d+) (\\d+) (\\d+);`))!.slice(1).map(Number);
     };
-    // The darkest green in public/bg/meadow.svg that a panel can sit on.
-    const meadow = [106, 156, 70];
-    for (const ink of ['ink-100', 'ink-300', 'ink-400']) {
-      expect(ratio(inks(ink), over(WHITE, 0.26, meadow)), ink).toBeGreaterThanOrEqual(4.5);
-    }
-    const svg = readFileSync(resolve(__dirname, '../../public/bg/meadow.svg'), 'utf8');
-    const fills = [...svg.matchAll(/(?:fill|stop-color)="#([0-9a-f]{6})"/g)].map((m) => [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)));
-    for (const f of fills) expect(lum(f), `meadow colour ${f} is darker than the tested floor`).toBeGreaterThanOrEqual(lum(meadow) - 1e-9);
-
-    // The meadow is always coloured: the logo's orange into pink at 90% when
-    // nothing plays, the song's colour (--art) at 85% while one does, in the
-    // "color" blend (W3C compositing: the colour's hue and saturation, the
-    // meadow's luminosity). Every hue, vivid or muted, at either strength,
-    // keeps the text AA.
-    expect(light).toContain("[style*='--art:'] { --vx-song-a: rgb(var(--art) / 0.85); --vx-song-b: rgb(var(--art) / 0.85); }");
-    expect(light).toContain('--vx-song-a: rgb(255 164 46 / 0.9);');
-    expect(light).toContain('--vx-song-b: rgb(255 99 132 / 0.9);');
-    expect(light).toContain('background-blend-mode: color, normal;');
-    const L = ([r, g, b]: number[]) => 0.3 * r + 0.59 * g + 0.11 * b;
-    const setLum = (c: number[], l: number): number[] => {
-      const d = l - L(c);
-      const x = c.map((v) => v + d);
-      const lx = L(x), n = Math.min(...x), m = Math.max(...x);
-      if (n < 0) return x.map((v) => lx + ((v - lx) * lx) / (lx - n));
-      if (m > 1) return x.map((v) => lx + ((v - lx) * (1 - lx)) / (m - lx));
-      return x;
-    };
+    // No photo backdrop any more: the window is the light canvas plus washes.
+    expect(light).not.toContain('meadow.svg');
+    expect(light).toContain('html.light[data-template=\'vinax\']:root .vx-shell { background: rgb(var(--ink-900)); }');
+    // The washes: the logo's orange and pink when nothing plays, the song's
+    // colour (--art) while one does, never stronger than 38%.
+    expect(light).toContain('--vx-song-a: rgb(255 164 46 / 0.38);');
+    expect(light).toContain('--vx-song-b: rgb(255 99 132 / 0.34);');
+    // A song's colour is lifted 45% of the way to white before it is laid on.
+    expect(light).toContain('--vx-song-lift: color-mix(in srgb, rgb(var(--art)) 55%, rgb(255 255 255));');
+    expect(light).toContain('--vx-song-a: color-mix(in srgb, var(--vx-song-lift) 38%, transparent);');
+    expect(light).toContain('--vx-song-b: color-mix(in srgb, var(--vx-song-lift) 30%, transparent);');
+    const alphas = [...light.matchAll(/--vx-song-[ab]: (?:rgb\([^/]+\/ (0\.\d+)\)|color-mix\([^,]+, var\(--vx-song-lift\) (\d+)%)/g)].map((m) => (m[1] ? Number(m[1]) : Number(m[2]) / 100));
+    expect(alphas.length).toBe(4);
+    const strongest = Math.max(...alphas);
+    expect(strongest).toBeLessThanOrEqual(0.38);
+    const lift = (c: number[]): number[] => c.map((v) => v * 0.55 + 255 * 0.45);
+    // Where two washes overlap they add: test twice the strongest alpha.
+    const canvas = inks('ink-900');
     const hsl = (h: number, s: number, l: number): number[] => {
       const k = (n: number) => (n + h / 30) % 12;
       const a = s * Math.min(l, 1 - l);
-      return [0, 8, 4].map((n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)));
+      return [0, 8, 4].map((n) => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
     };
-    const back = meadow.map((v) => v / 255);
     for (let h = 0; h < 360; h += 10) {
       for (const s of [1, 0.6, 0.3]) {
-        const blended = setLum(hsl(h, s, 0.5), L(back)).map((v) => v * 255);
-        for (const strength of [0.85, 0.9, 1]) {
-          const tinted = over(blended, strength, meadow);
+        for (const l of [0.15, 0.35, 0.5]) {
+          // The logo's own colours are mid-tones already; a song's is lifted.
+          const wash = lift(hsl(h, s, l));
+          const once = over(wash, strongest, canvas);
+          const twice = over(wash, strongest, once);
           for (const ink of ['ink-100', 'ink-300', 'ink-400']) {
-            expect(ratio(inks(ink), over(WHITE, 0.26, tinted)), `${ink} on hue ${h} sat ${s} at ${strength}`).toBeGreaterThanOrEqual(4.5);
+            expect(ratio(inks(ink), over(WHITE, 0.26, twice)), `${ink} on hue ${h} sat ${s} light ${l}`).toBeGreaterThanOrEqual(4.5);
           }
         }
       }
@@ -195,13 +187,13 @@ describe('frosted materials keep text legible over any backdrop', () => {
   });
 
   it('dark: muted text on the chrome, body text on menus and snackbars clear AA over a white cover', () => {
-    // 1.15 — the black-and-green inks (index.css :root).
+    // 1.23 — the Aurora OLED inks (index.css :root).
     const ink950 = [0, 0, 0];
-    const ink850 = [26, 26, 26];
-    const ink800 = [31, 31, 31];
-    const ink400 = [167, 167, 167];
-    const ink100 = [255, 255, 255];
-    const ember400 = [63, 228, 121];
+    const ink850 = [16, 16, 20];
+    const ink800 = [22, 22, 27];
+    const ink400 = [161, 161, 172];
+    const ink100 = [247, 247, 250];
+    const ember400 = [255, 184, 92];
     expect(ratio(ink400, over(ink950, 0.8, WHITE))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(ink400, over(ink850, 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(ink100, over(ink800, 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);

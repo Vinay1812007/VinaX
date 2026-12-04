@@ -1,28 +1,26 @@
 /* ============================================================================
-   VinaX light — "meadow glass" (1.21).
+   VinaX light — "Aurora by day" (1.23; was "meadow glass", 1.21).
 
-   The light theme is a world, not a white page: the window is a hazy
-   meadow (public/bg/meadow.svg, out of focus on purpose) in the logo's
-   colours, or the playing song's, and everything on it is liquid glass, as
-   in a single glass card held up against a landscape.
-     - panels: clear glass (26% white) that shows the meadow through, lit
+   The light theme is the dark one's aurora by day: a near-white window lit
+   from above in the playing song's colour (or the logo's), and everything
+   on it is liquid glass.
+     - panels: clear glass (26% white) that shows the aurora through, lit
        like a thick pane: a bright top edge, softer side and foot edges, an
        inner glow along the top, a diagonal sheen and a long, low shadow;
-     - softer, larger corners: 22px panels, 14px cards, 10px artwork;
      - controls are glass pills; the main action is pale apricot glass with
        deep burnt-orange type; play and the big actions wear the logo's
        orange-to-pink gradient;
      - the player bar, the phone's tab bar, the mini player and sheets are
        liquid glass too, blurring what scrolls under them.
    Type is a warm near-black (--ink-100) so text keeps AA on the frost
-   over the darkest part of the meadow (__tests__/glass.test.ts). Dark mode
+   over the strongest part of the aurora (__tests__/glass.test.ts). Dark mode
    is untouched: every rule here starts with html.light.
    ========================================================================= */
 
 /* ------------------------------------------------------------- materials */
 html.light[data-template='vinax']:root {
   /* Liquid glass on the panels: 26% white at the default Glass level (and
-     never less), solid at Solid. The meadow behind is kept light enough for
+     never less), solid at Solid. The aurora behind is kept light enough for
      this (glass.test.ts). */
   --vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));
   /* Over the page, where anything (a black cover) can scroll underneath, the
@@ -57,57 +55,45 @@ html.light[data-template='vinax']:root {
   --vx-hover: rgb(255 255 255 / 0.45);
   --vx-pressed: rgb(255 255 255 / 0.6);
   --vx-art-shadow: 0 12px 28px -10px rgb(70 36 28 / 0.45);
-  /* Softer, larger corners. */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
-  --radius-2xl: 28px;
-  --tpl-r-art: 10px;
-  --tpl-r-art-sm: 8px;
-  --tpl-r-row: 10px;
-  --tpl-r-tile: 14px;
-  --tpl-r-mini: 16px;
-  --tpl-r-np-art: 16px;
-  --vx-radius-panel: 22px;
-  --vx-radius-card: 14px;
 }
 
 /* ---------------------------------------------------------------- window */
-/* The meadow, fixed behind everything and still (1.21.1: it used to
-   breathe, which made every blurred bar re-blur each frame). It is
-   coloured, never plain green: with nothing playing it wears the logo's
-   colours (orange sweeping into pink), and while a song plays it takes the
-   song's colour (--art, set on <html> by the player). The colour is laid
-   over it in the "color" blend, which keeps the meadow's light and shade and
-   swaps only its hue, so text keeps the contrast the green has
-   (glass.test.ts checks every hue). The two ends are registered colours so
-   a change fades instead of jumping. */
+/* The aurora by day: a near-white window lit from above in the song's
+   colour, or the logo's orange and pink when nothing plays. The washes are
+   held under 40% so a panel's clearest glass keeps its text AA over the
+   strongest hue (glass.test.ts checks every hue). The two ends are
+   registered colours so a song change fades instead of jumping; nothing
+   here moves on its own. */
 @property --vx-song-a {
   syntax: '<color>';
   inherits: true;
-  initial-value: rgb(255 164 46 / 0.9);
+  initial-value: rgb(255 164 46 / 0.38);
 }
 @property --vx-song-b {
   syntax: '<color>';
   inherits: true;
-  initial-value: rgb(255 99 132 / 0.9);
+  initial-value: rgb(255 99 132 / 0.34);
 }
 html.light[data-template='vinax'] {
   /* The logo: its orange stroke (#ffa42e) into its pink (#ff6384). */
-  --vx-song-a: rgb(255 164 46 / 0.9);
-  --vx-song-b: rgb(255 99 132 / 0.9);
+  --vx-song-a: rgb(255 164 46 / 0.38);
+  --vx-song-b: rgb(255 99 132 / 0.34);
   transition: --vx-song-a calc(var(--dur-page) * 3) var(--ease-standard), --vx-song-b calc(var(--dur-page) * 3) var(--ease-standard);
 }
-html.light[data-template='vinax'][style*='--art:'] { --vx-song-a: rgb(var(--art) / 0.85); --vx-song-b: rgb(var(--art) / 0.85); }
-html.light[data-template='vinax']:root .vx-shell { background: rgb(240 206 186); }
+/* A song's colour is lifted halfway to white first (--vx-song-lift), so a
+   dark cover still makes a light wash; then it is laid on at 38% / 30%. */
+html.light[data-template='vinax'][style*='--art:'] {
+  --vx-song-lift: color-mix(in srgb, rgb(var(--art)) 55%, rgb(255 255 255));
+  --vx-song-a: color-mix(in srgb, var(--vx-song-lift) 38%, transparent);
+  --vx-song-b: color-mix(in srgb, var(--vx-song-lift) 30%, transparent);
+}
+html.light[data-template='vinax']:root .vx-shell { background: rgb(var(--ink-900)); }
 html.light[data-template='vinax'] .vx-shell::before {
   inset: 0;
   background:
-    linear-gradient(150deg, var(--vx-song-a) 10%, var(--vx-song-b) 90%),
-    url('/bg/meadow.svg') center 42% / cover no-repeat;
-  background-blend-mode: color, normal;
+    radial-gradient(70% 55% at 12% -8%, var(--vx-song-a), transparent 70%),
+    radial-gradient(50% 45% at 88% -6%, var(--vx-song-b), transparent 72%),
+    radial-gradient(60% 30% at 40% 108%, var(--vx-song-a), transparent 70%);
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -199,7 +185,7 @@ html.light[data-template='vinax'] .vx-deck-wrap {
   box-shadow: var(--vx-rim);
 }
 @media (min-width: 1024px) {
-  /* A computer: the bar is one more pane on the meadow, as clear as the panels. */
+  /* A computer: the bar is one more pane on the aurora, as clear as the panels. */
   html.light[data-template='vinax'] .vx-deck-wrap {
     margin: 0 10px 10px;
     border-radius: var(--vx-radius-panel);
@@ -243,7 +229,7 @@ html.light[data-template='vinax'] .bg-black\/60:has(> .vx-sheet) {
   backdrop-filter: blur(6px);
 }
 
-/* The wordmark sits straight on the meadow: a deep burnt orange from the
+/* The wordmark sits straight on the aurora: a deep burnt orange from the
    logo keeps it at AA on the mid-tone haze (the window's fallback colour). */
 html.light[data-template='vinax'] .vx-wordmark em { color: rgb(150 48 24); }
 
@@ -286,7 +272,7 @@ html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-
 }
 
 /* ------------------------------------------------------------------ phone */
-/* A phone is one pane on the meadow, so the chrome carries the premium
+/* A phone is one pane on the aurora, so the chrome carries the premium
    feel: a liquid-glass header once the page scrolls, a floating glass tab
    bar with a lit pill under the current tab, the mini player as a matching
    capsule above it, glass fields and glass cards instead of flat ones. */

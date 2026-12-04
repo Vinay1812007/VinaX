@@ -30,7 +30,7 @@ export const TEMPLATE_OPTIONS: readonly TemplateOption[] = [
     id: 'vinax',
     label: 'VinaX',
     tagline: 'Black and green',
-    traits: 'A black window with rounded #121212 panels, white type in Figtree, a green accent, 4px artwork, pill chips and buttons, a round green play, a player bar across the bottom.',
+    traits: 'A black window with rounded #121212 panels, an aurora in the song’s colour, Outfit titles over DM Sans, the logo’s orange accent, 12px artwork, pill chips and buttons, a round logo-gradient play, a player bar across the bottom.',
     swatch: { canvas: '#121212', raised: '#1f1f1f', accent: '#1ed760', second: '#b3b3b3' },
   },
 ];

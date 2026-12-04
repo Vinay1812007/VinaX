@@ -143,7 +143,17 @@ const DIST = 'dist';
 // the panel (ContextMenuPanel.tsx) is lazy. That saved about 0.9 KB, and the
 // page-transition wrapper (utils/pageTransitions.ts) spent about 0.5 KB of it.
 // The result is 194.4 KB with no re-base.
-const FIRST_LOAD_BUDGET = 195 * 1024; // gzipped
+// 2026-12-04: re-based 195 -> 200 (+5 KB) for the Aurora redesign, which
+// brings in Motion (formerly Framer Motion), owner-approved at ~200 KB.
+// Measured move: 186.4 -> 196.6 KB gz. All of it is <LazyMotion> in the
+// entry (src/motion/MotionProvider.tsx): LazyMotion imports motion-dom's
+// VisualElement module (9.5 KB, its own first-load chunk) to register the
+// features once they arrive. The features themselves (domMax, ~38 KB) are
+// a lazy chunk, and <MotionConfig> is skipped for MotionConfigContext (its
+// transition resolver cost ~0.1 KB for nothing at the root). Import the
+// provider from its file, never the @/motion barrel: the barrel's
+// primitives drag the m elements into first load (+11 KB measured).
+const FIRST_LOAD_BUDGET = 200 * 1024; // gzipped
 const CHUNK_BUDGET = 80 * 1024; // gzipped — chunks that ship in the first load
 const LAZY_CHUNK_BUDGET = 160 * 1024; // gzipped — on-demand chunks (routes, features)
 

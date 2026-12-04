@@ -35,13 +35,13 @@ async function seed(page: Page, theme: 'dark' | 'light' = 'dark') {
 
 async function open(page: Page) {
   await page.goto('/design');
-  await expect(page.getByRole('heading', { level: 1, name: 'Every screen, one language.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'One system, three flavours.' })).toBeVisible({ timeout: 15_000 });
 }
 
 test('renders every section, stays out of search', async ({ page }) => {
   await seed(page);
   await open(page);
-  for (const name of ['Colour', 'Type', 'Space, shape and depth', 'Motion', 'Components', 'Player']) {
+  for (const name of ['Colour', 'Type', 'Space, shape and depth', 'Motion', 'Components', 'Player', 'Three flavours']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
@@ -116,6 +116,6 @@ test('the v2 primitives take the app style\'s shape (Phase 7)', async ({ page })
   await seed(page);
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  // The look's dials (styles/templates/vinax.css): tiles and cards have an 8px corner (1.15).
-  await expect.poll(() => radius('.vx-card')).toBe('8px');
+  // The look's dials (styles/templates/vinax.css): cards have a 16px corner (1.23 Aurora).
+  await expect.poll(() => radius('.vx-card')).toBe('16px');
 });

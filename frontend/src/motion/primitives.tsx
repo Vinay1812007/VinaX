@@ -1,0 +1,100 @@
+/**
+ * The small set of motion building blocks pages use. Each one is an `m.*`
+ * element on the Aurora presets, so pages never hand-tune a spring.
+ */
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { PRESS_SCALE, SPRING, STAGGER_MAX, STAGGER_STEP, lift, rise, staggerDelay } from './presets';
+import { useReducedMotionPref } from './useReducedMotionPref';
+
+type DivProps = ComponentPropsWithoutRef<typeof m.div>;
+
+/**
+ * Rises into place when it first scrolls into view. `slideOnly` keeps
+ * opacity at 1 (text that an accessibility scan may read mid-animation).
+ * Don't wrap the first screen's largest element (LCP): it would wait for
+ * the lazy features.
+ */
+export function Reveal({ slideOnly = false, delay = 0, children, ...rest }: DivProps & { slideOnly?: boolean; delay?: number }) {
+  return (
+    <m.div
+      variants={slideOnly ? lift : rise}
+      initial="hidden"
+      whileInView="shown"
+      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+      custom={delay}
+      {...rest}
+    >
+      {children}
+    </m.div>
+  );
+}
+
+/** A list whose items rise one after another, STAGGER_STEP ms apart, all at once after STAGGER_MAX. */
+export function Stagger({ children, ...rest }: DivProps) {
+  return (
+    <m.div initial="hidden" whileInView="shown" viewport={{ once: true }} {...rest}>
+      {children}
+    </m.div>
+  );
+}
+
+export function StaggerItem({ index, children, ...rest }: DivProps & { index: number }) {
+  return (
+    <m.div variants={rise} custom={staggerDelay(index)} {...rest}>
+      {children}
+    </m.div>
+  );
+}
+
+/** A button that sinks a little when pressed (springs back). */
+export function Pressable({ children, ...rest }: ComponentPropsWithoutRef<typeof m.button>) {
+  return (
+    <m.button whileTap={{ scale: PRESS_SCALE }} transition={SPRING.snappy} {...rest}>
+      {children}
+    </m.button>
+  );
+}
+
+/**
+ * Enter and exit for things that come and go (sheets, menus, toasts).
+ * Children must be `m.*` elements with a `key` and the hidden/shown/gone
+ * variants (presets.ts `pop`, `sheet`, `fade`).
+ */
+export function Presence({ children, initial = true }: { children: ReactNode; initial?: boolean }) {
+  return (
+    <AnimatePresence initial={initial} mode="popLayout">
+      {children}
+    </AnimatePresence>
+  );
+}
+
+/** A number that counts up to `value` (stats, Recap). Shows the final value at once when motion is reduced. */
+export function CountUp({ value, duration = 900, format = (n: number) => Math.round(n).toLocaleString() }: { value: number; duration?: number; format?: (n: number) => string }) {
+  const reduced = useReducedMotionPref();
+  const [shown, setShown] = useState(reduced ? value : 0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (reduced || typeof requestAnimationFrame === 'undefined') {
+      setShown(value);
+      from.current = value;
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / duration);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setShown(a + (value - a) * eased);
+      if (k < 1) raf = requestAnimationFrame(tick);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration, reduced]);
+  return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{format(shown)}</span>;
+}
+
+export { STAGGER_MAX, STAGGER_STEP };

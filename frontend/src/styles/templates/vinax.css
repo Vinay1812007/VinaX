@@ -1,37 +1,34 @@
 /* ============================================================================
-   VinaX — the one look (1.15): black and green; 1.21.1 — black and the
-   logo's orange and pink.
+   VinaX — 1.23 "Aurora OLED".
 
-   A true-black window; from 768px the library, the page and the Now playing
-   panel are rounded #121212 panels on it, 8px apart, under a window bar,
-   with the player bar across the bottom. White type in Figtree (heavy
-   titles, book body), #b3b3b3 for everything secondary. The logo's orange
-   is the one colour (green until 1.21.1): the playing row, switches, the
-   chosen state, focus; play and the big actions wear the logo gradient. Artwork
-   has a 4px corner, cards and panels 8px; chips and buttons are pills and
-   play is a round orange-to-pink button with a black glyph. Hover is a wash of the
-   text colour, never a colour. No accent picker.
-   1.15.1 — light and dark (System follows the device), and glass: the
-   window is a still mesh of the playing artwork's colour and a little orange,
-   and the panels, bars, player, menus and sheets are frosted glass over it.
-   Settings > Glass effect (--glass-alpha) runs from solid to glass, and at
-   solid the mesh is gone too.
+   A true-black window lit from above by an aurora: a soft wash in the
+   playing song's colour (--art) with a little of the logo's orange and pink,
+   painted once per song and never animated. From 768px the library, the page
+   and the Now playing panel are rounded panels (20px) floating on it under a
+   window bar, with the player bar across the bottom. Titles in Outfit, what
+   you read in DM Sans. The logo's orange is the one accent colour (the
+   playing row, switches, the chosen state); play and the big actions wear
+   the logo gradient with black labels. Artwork 12px, cards 16px, chips and
+   buttons are pills. Light mode is the same aurora over a near-white window
+   (templates/vinax-light.css).
+   Settings > Glass effect (--glass-alpha) runs from solid to glass; at solid
+   the aurora is gone too.
    Design contract: README.md › App style.
    ========================================================================= */
 
 /* ----------------------------------------------------------------- colour */
 html[data-template='vinax']:root {
   --ink-950: 0 0 0;
-  --ink-900: 18 18 18;
-  --ink-850: 26 26 26;
-  --ink-800: 31 31 31;
-  --ink-700: 42 42 42;
-  --ink-600: 114 114 114;
-  --ink-500: 150 150 150;
-  --ink-400: 167 167 167;
-  --ink-300: 179 179 179;
-  --ink-200: 222 222 222;
-  --ink-100: 255 255 255;
+  --ink-900: 10 10 13;
+  --ink-850: 16 16 20;
+  --ink-800: 22 22 27;
+  --ink-700: 32 32 39;
+  --ink-600: 98 98 110;
+  --ink-500: 142 142 154;
+  --ink-400: 161 161 172;
+  --ink-300: 184 184 194;
+  --ink-200: 226 226 232;
+  --ink-100: 247 247 250;
   /* 1.21.1 — the accent is the logo's, not green: its orange (#ffa42e) for
      fills, rings and the chosen state, lighter oranges for accent text and
      hover, its pink (#ff6384) as the second colour. Black labels on all of
@@ -45,24 +42,23 @@ html[data-template='vinax']:root {
   --vx-on-accent: #000;
   --art: 83 83 83;
 }
-/* Light (1.21): "meadow glass" — the window is a hazy meadow in the logo's
-   colours (templates/vinax-light.css) and the panels are liquid glass over
-   it. The inks are warm neutrals, near-black for type. The accent is the
-   logo's: orange for fills and rings (black labels on it), a deep burnt
-   orange for accent text (4.5:1 on the light tiers), its pink as the second
-   colour; buttons and play wear the logo gradient itself. */
+/* Light (1.23 Aurora): the same aurora over a near-white window. Cool
+   neutral inks, near-black for type. The accent is the logo's: orange for
+   fills and rings (black labels on it), a deep burnt orange for accent text
+   (4.5:1 on the light tiers), its pink as the second colour; buttons and
+   play wear the logo gradient itself. */
 html.light[data-template='vinax']:root {
   --ink-950: 255 255 255;
-  --ink-900: 250 246 244;
-  --ink-850: 244 238 235;
-  --ink-800: 238 231 228;
-  --ink-700: 226 216 212;
-  --ink-600: 150 132 134;
-  --ink-500: 106 88 90;
-  --ink-400: 60 44 46;
-  --ink-300: 54 40 42;
-  --ink-200: 50 38 40;
-  --ink-100: 34 24 26;
+  --ink-900: 246 246 249;
+  --ink-850: 239 239 243;
+  --ink-800: 232 232 237;
+  --ink-700: 220 220 227;
+  --ink-600: 140 140 152;
+  --ink-500: 92 92 104;
+  --ink-400: 48 48 58;
+  --ink-300: 40 40 50;
+  --ink-200: 30 30 38;
+  --ink-100: 16 16 22;
   --ember-600: 200 84 16;
   --ember-500: 226 100 22;
   --ember-400: 168 58 16;
@@ -81,43 +77,43 @@ html[data-template='vinax'] {
 
 /* ------------------------------------------------------------------ dials */
 html[data-template='vinax'] {
-  --tpl-r-art: 4px;
-  --tpl-r-art-sm: 4px;
+  --tpl-r-art: 12px;
+  --tpl-r-art-sm: 8px;
   --tpl-r-control: 9999px;
   --tpl-r-play: 50%;
   --tpl-r-play-sm: 50%;
-  --tpl-r-row: 4px;
-  --tpl-r-tile: 8px;
-  --tpl-r-input: 4px;
+  --tpl-r-row: 10px;
+  --tpl-r-tile: 16px;
+  --tpl-r-input: 12px;
   --tpl-r-deck: 0px;
-  --tpl-r-mini: 6px;
-  --tpl-r-np-art: 8px;
-  --vx-font-display: 'Figtree', 'Figtree Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-r-mini: 12px;
+  --tpl-r-np-art: 20px;
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --vx-type-section: 1.5rem;
-  --tpl-title-weight: 800;
-  --tpl-title-tracking: -0.04em;
-  --tpl-section-weight: 700;
-  --tpl-section-tracking: -0.01em;
-  --tpl-card-title-weight: 400;
+  --tpl-title-weight: 700;
+  --tpl-title-tracking: -0.03em;
+  --tpl-section-weight: 600;
+  --tpl-section-tracking: -0.015em;
+  --tpl-card-title-weight: 500;
   --tpl-enter: tplFade;
   --tpl-enter-dur: 200ms;
-  --tpl-press: 0.96;
-  --vx-radius-panel: 8px;
-  --vx-radius-card: 8px;
+  --tpl-press: 0.97;
+  --vx-radius-panel: 20px;
+  --vx-radius-card: 16px;
   --vx-deck-gap: 0px;
-  --vx-art-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  --vx-art-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --vx-deck-shadow: none;
 }
-/* Corners: 4px artwork and rows, 8px cards and panels, 12px sheets. The
-   app's radius scale is restated here (not in index.css: the owner console
-   copies that file's scale and keeps its own shapes). */
+/* Corners (Aurora): 12px artwork and inputs, 16px cards, 20px panels and
+   sheets. The app's radius scale is restated here (not in index.css: the
+   owner console copies that file's scale and keeps its own shapes). */
 html[data-template='vinax'] {
-  --radius-xs: 4px;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
 }
 /* ------------------------------------------------------------------ glass */
 /* The materials follow the Glass effect dial (--glass-alpha: 1 solid … 0.45
@@ -145,33 +141,29 @@ html.light[data-template='vinax']:root {
 }
 
 /* ------------------------------------------------------------------ shell */
-/* The window: the playing artwork's colour from the top left and the bottom,
-   a little orange from the top right, over black (white in light). The
-   panels are glass over it: a fill that lets the colour through, a
-   specular line along the top edge and a hairline round them. They do not
-   blur (the mesh is already soft, and a blurring pane under a scrolling
-   page costs every frame); the bars, the player and the overlays do. */
+/* The aurora: the playing song's colour (--art) rising from the top left,
+   the logo's orange and pink from the top right, fading into black long
+   before the middle of the window. The panels are glass over it: a fill
+   that lets the colour through, a specular line along the top edge and a
+   hairline round them. Nothing here moves: an always-moving layer behind
+   glass made every blurred bar re-blur each frame (1.21.1). */
 html[data-template='vinax']:root .vx-shell {
   isolation: isolate;
   background:
-    radial-gradient(60% 70% at 0% 0%, rgb(var(--art) / var(--vx-mesh-art)), transparent 72%),
-    radial-gradient(45% 55% at 100% 0%, rgb(var(--ember-500) / var(--vx-mesh-ember)), transparent 70%),
-    radial-gradient(70% 55% at 55% 105%, rgb(var(--art) / calc(var(--vx-mesh-art) * 0.75)), transparent 72%),
+    radial-gradient(70% 55% at 12% -8%, rgb(var(--art) / var(--vx-mesh-art)), transparent 70%),
+    radial-gradient(50% 45% at 88% -6%, rgb(var(--tide-500) / calc(var(--vx-mesh-ember) * 1.6)), transparent 72%),
+    radial-gradient(48% 42% at 58% -10%, rgb(var(--ember-500) / calc(var(--vx-mesh-ember) * 2)), transparent 70%),
     rgb(var(--ink-950));
   transition: background-color var(--dur-slow) var(--ease-standard);
 }
-/* Two soft pools of light across the window, under everything. 1.21.1 —
-   still: they used to drift (a 48s animation), but an always-moving layer
-   behind the glass made every blurred bar re-blur on every frame, which
-   dropped frames on a computer and lagged phones (iPhones most). */
+/* A faint second band low in the window, so the bottom of a tall page is
+   not flat black under the player. */
 html[data-template='vinax'] .vx-shell::before {
   content: '';
   position: fixed;
   z-index: -1;
   inset: 0;
-  background:
-    radial-gradient(28% 30% at 30% 35%, rgb(var(--art) / calc(var(--vx-mesh-art) * 0.6)), transparent 70%),
-    radial-gradient(24% 26% at 72% 62%, rgb(var(--ember-500) / calc(var(--vx-mesh-ember) * 0.8)), transparent 70%);
+  background: radial-gradient(60% 30% at 40% 108%, rgb(var(--art) / calc(var(--vx-mesh-art) * 0.45)), transparent 70%);
   pointer-events: none;
 }
 html[data-template='vinax']:root .vx-workspace { background: var(--vx-panel-fill); }
@@ -202,7 +194,7 @@ html[data-template='vinax'] .vx-chip-on { background: rgb(var(--ember-500)); bor
 html[data-template='vinax'] .vx-track-row.is-current { background: rgb(var(--ink-100) / 0.1); }
 html[data-template='vinax'] .vxh-tile { background: rgb(var(--ink-100) / 0.1); box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline); }
 html[data-template='vinax'] .vxh-tile:hover { background: rgb(var(--ink-100) / 0.2); }
-html[data-template='vinax'] .vxh-hero { border-radius: 8px; box-shadow: none; }
+html[data-template='vinax'] .vxh-hero { border-radius: var(--radius-xl); box-shadow: none; }
 html[data-template='vinax'] :is(.btn-primary, .btn-secondary, .btn-premium) { font-weight: 700; }
 html[data-template='vinax'] .vx-np-tabs [role='tab'][aria-selected='true'] { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
 
@@ -225,7 +217,7 @@ html[data-template='vinax'] .vx-home .vxh-jump .vxh-tiles { grid-template-column
 @container jump (min-width: 760px) {
   html[data-template='vinax'] .vx-home .vxh-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
 }
-html[data-template='vinax'] .vx-home .vxh-tile { min-height: 48px; border-radius: 4px; overflow: hidden; }
+html[data-template='vinax'] .vx-home .vxh-tile { min-height: 48px; border-radius: var(--radius-md); overflow: hidden; }
 html[data-template='vinax'] .vx-home .vxh-tile img { width: 48px; height: 48px; margin: 0; border-radius: 0; }
 @media (min-width: 768px) {
   html[data-template='vinax'] .vx-home .vxh-tile { min-height: 64px; }
@@ -241,7 +233,7 @@ html[data-template='vinax'] .vx-home .vxh-opening:not(.is-welcome) { grid-templa
 @media (min-width: 1024px) {
   html[data-template='vinax'] .vx-np-panel {
     padding: 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-xl);
     background: rgb(var(--ink-100) / 0.07);
     box-shadow: none;
   }

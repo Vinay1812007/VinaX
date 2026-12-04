@@ -61,7 +61,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Figtree', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans', 'sans-serif'],
         // 10.0 Marigold — headlines and brand moments (self-hosted, OFL).
         display: ['var(--vx-font-display)'],
       },

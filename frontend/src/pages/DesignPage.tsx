@@ -6,10 +6,12 @@ import { usePreview } from '@/features/design/usePreview';
 import { ColorSection, ShapeSection, TypeSection } from '@/features/design/Foundations';
 import { MotionSection, PlayerDemo } from '@/features/design/Motion';
 import { ComponentsSection } from '@/features/design/Components';
+import { FlavoursSection } from '@/features/design/Flavours';
 import '@/styles/pages/design.css';
 
 /**
- * /design — the design system v2 style guide (README.md › Design system).
+ * /design — the Aurora design system style guide (README.md › Design system).
+ * 1.23: the approval gate of the Aurora redesign (user app, VinaX AI, console).
  * Not linked from anywhere, not in the sitemap, noindex (here and in
  * public/_headers), kept out of the service-worker precache (vite.config.ts
  * ON_DEMAND_PAGES). The preview bar changes only what <html> looks like
@@ -28,6 +30,7 @@ const NAV = [
   ['motion', 'Motion'],
   ['components', 'Components'],
   ['player', 'Player'],
+  ['flavours', 'Flavours'],
 ] as const;
 
 function useNoIndex() {
@@ -49,10 +52,10 @@ export default function DesignPage() {
   return (
     <div className="vx-ds">
       <header className="vx-ds-hero">
-        <p className="vx-ds-overline">VinaX design system · v2</p>
-        <h1>Every screen, one language.</h1>
+        <p className="vx-ds-overline">VinaX design system · Aurora</p>
+        <h1>One system, <em>three flavours.</em></h1>
         <p className="vx-ds-hero-lead">
-          Tokens, type, motion and components for the rebuild. Black and green, in light and dark. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
+          OLED black lit by an aurora in the song&rsquo;s colour, the logo&rsquo;s orange and pink, Outfit and DM Sans, and springy motion. One set of tokens for the music app, VinaX AI and the owner console. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
         </p>
         <nav aria-label="Style guide sections" className="vx-ds-nav">
           {NAV.map(([id, label]) => (
@@ -72,6 +75,7 @@ export default function DesignPage() {
       <MotionSection />
       <ComponentsSection />
       <PlayerDemo />
+      <FlavoursSection />
     </div>
   );
 }

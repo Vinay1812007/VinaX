@@ -20,7 +20,7 @@ function lastValue(varName: string): string {
 }
 
 describe('color tokens (1.15 black; 1.21.1 the logo\'s orange and pink)', () => {
-  it('brand ramps: the logo\'s orange and pink over a black window with #121212 panels', () => {
+  it('brand ramps: the logo\'s orange and pink over a black window with #0a0a0d panels (1.23 Aurora OLED)', () => {
     // 1.21.1 — ember is the logo's orange (the playing row, switches, the
     // chosen state; it was green); tide is the logo's pink; the window is
     // true black.
@@ -28,9 +28,9 @@ describe('color tokens (1.15 black; 1.21.1 the logo\'s orange and pink)', () => 
     expect(lastValue('--ember-500')).toBe('255 164 46');
     expect(lastValue('--tide-500')).toBe('255 99 132');
     expect(lastValue('--ink-950')).toBe('0 0 0');
-    expect(lastValue('--ink-900')).toBe('18 18 18');
-    expect(lastValue('--ink-300')).toBe('179 179 179');
-    expect(lastValue('--ink-100')).toBe('255 255 255');
+    expect(lastValue('--ink-900')).toBe('10 10 13');
+    expect(lastValue('--ink-300')).toBe('184 184 194');
+    expect(lastValue('--ink-100')).toBe('247 247 250');
     expect(lastValue('--surface-sidebar')).toBe('rgb(var(--ink-950))');
   });
 

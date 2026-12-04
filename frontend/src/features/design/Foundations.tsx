@@ -99,7 +99,7 @@ function useMeasured(version: string) {
 export function ColorSection({ version }: { version: string }) {
   const { ref, ratios } = useMeasured(version);
   return (
-    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. One dark look: black panels, white type, one green.">
+    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. OLED black (or a near-white window) lit by the aurora, the logo's orange as the one accent, its pink as the partner.">
       <Sub title="Surfaces">
         <div className="vx-ds-swatches">
           {SURFACES.map(([t, name]) => (
@@ -158,7 +158,7 @@ const TYPE = [
 
 export function TypeSection() {
   return (
-    <Section id="type" title="Type" lead="Figtree for everything: heavy for titles, book weights for what you read. One scale, fluid at the top.">
+    <Section id="type" title="Type" lead="Outfit for titles and display, DM Sans for everything you read. Numbers use tabular figures. One scale, fluid at the top.">
       <div className="vx-ds-type">
         {TYPE.map(([t, name, face, sample]) => (
           <div key={t} className="vx-ds-type-row">
@@ -177,6 +177,7 @@ export function TypeSection() {
 
 const SPACE = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
 const RADII = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'pill'];
+
 const MATERIALS = [
   ['vx-mat-thin', 'Thin', 'Quiet panels: the sidebar'],
   ['vx-mat-regular', 'Regular', 'Floating controls over content'],
@@ -186,7 +187,7 @@ const MATERIALS = [
 
 export function ShapeSection() {
   return (
-    <Section id="shape" title="Space, shape and depth" lead="A 4-point grid, seven radii, four elevations and four glass materials. Settings › Glass and Blur drive the materials.">
+    <Section id="shape" title="Space, shape and depth" lead="A 4-point grid, seven radii, four elevations (each with a 1px lit rim) and four glass materials. Settings › Glass and Blur drive the materials.">
       <Sub title="Space">
         <div className="vx-ds-space">
           {SPACE.map((n) => (
@@ -210,7 +211,7 @@ export function ShapeSection() {
       <Sub title="Elevation">
         <div className="vx-ds-elev">
           {[1, 2, 3, 4].map((n) => (
-            <figure key={n} style={{ boxShadow: `var(--elev-${n})` }}>
+            <figure key={n} style={{ boxShadow: `var(--elev-${n}), var(--rim)` }}>
               <figcaption><code>--elev-{n}</code></figcaption>
             </figure>
           ))}

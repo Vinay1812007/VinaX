@@ -18,7 +18,7 @@
      white at low alpha, never a colour;
    - green (ember) is for play, the playing row, switches, progress on
      hover, focus and the chosen chip, with black labels (--vx-on-accent);
-   - one face, Figtree: heavy for titles, book for everything else;
+   - two faces: Outfit for titles, DM Sans for everything else;
    - shapes: pills for actions and filters, circles for play and people,
      4px artwork, 8px panels and cards;
    - motion 90–240 ms on the standard curve, and none at all under either
@@ -377,7 +377,7 @@
   padding: 3px 5px;
   border-radius: 4px;
   background: rgb(var(--ink-100) / 0.1);
-  font: 700 11px/1 'Figtree', system-ui, sans-serif;
+  font: 700 11px/1 var(--font-body);
   text-align: center;
 }
 /* The face: a 32px disc (the photo, or the initial on green) inside an

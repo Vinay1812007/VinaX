@@ -23,7 +23,7 @@ describe('the app text is in the style face, never the device font', () => {
     const html = read('index.html');
     const rootRule = /#root\s*\{([^}]*)\}/.exec(html)?.[1] ?? '';
     expect(rootRule).not.toMatch(/font-family/);
-    expect(html).toMatch(/\bbody\s*\{[^}]*font-family:\s*'Figtree'/);
+    expect(html).toMatch(/\bbody\s*\{[^}]*font-family:\s*'DM Sans'/);
   });
 
   it('no style leads its body or display stack with a system font', () => {
@@ -38,9 +38,11 @@ describe('the app text is in the style face, never the device font', () => {
 });
 
 describe('display faces', () => {
-  // 1.15 — one face, Figtree (the owner console still ships Bricolage and Manrope itself).
+  // 1.23 Aurora — DM Sans for body copy, Outfit for titles (the owner
+  // console still ships its own faces).
   const FACES: Record<string, { file: string; licence: string | null }> = {
-    Figtree: { file: 'figtree-var.woff2', licence: 'figtree-OFL.txt' },
+    'DM Sans': { file: 'dmsans-var.woff2', licence: 'dmsans-OFL.txt' },
+    Outfit: { file: 'outfit-var.woff2', licence: 'outfit-OFL.txt' },
   };
 
   it('every self-hosted face is declared and shipped, and the display face is licensed (SIL OFL)', () => {
@@ -53,16 +55,17 @@ describe('display faces', () => {
     }
   });
 
-  it('the look speaks in Figtree, titles and body alike', () => {
+  it('the look titles in Outfit and reads in DM Sans', () => {
     for (const id of STYLES) {
       const css = read(`src/styles/templates/${id}.css`);
-      expect(/--vx-font-display:\s*'([^']+)'/.exec(css)?.[1], id).toBe('Figtree');
+      expect(/--vx-font-display:\s*'([^']+)'/.exec(css)?.[1], id).toBe('Outfit');
     }
-    expect(read('src/styles/templates/base.css')).toMatch(/--tpl-font-body:\s*'Figtree'/);
+    expect(read('src/styles/templates/base.css')).toMatch(/--tpl-font-body:\s*'DM Sans'/);
+    expect(read('src/styles/tokens.css')).toMatch(/--font-body:\s*'DM Sans'/);
   });
 
   it('no retired face is still declared in the app', () => {
     const css = read('src/styles/templates/base.css') + read('src/styles/index.css');
-    for (const gone of ['Inter', 'Archivo', 'Baloo 2', 'Bricolage Grotesque', 'Manrope']) expect(css, gone).not.toContain(`font-family: '${gone}'`);
+    for (const gone of ['Inter', 'Archivo', 'Baloo 2', 'Bricolage Grotesque', 'Manrope', 'Figtree']) expect(css, gone).not.toContain(`font-family: '${gone}'`);
   });
 });

@@ -13,7 +13,7 @@ import type { YearRecap } from './recap';
 const W = 1080;
 const H = 1350;
 const PAD = 84;
-const FONT = "'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const FONT = "'Outfit', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 function channel(name: string, fallback: string): string {
   try {

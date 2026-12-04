@@ -23,33 +23,57 @@
   initial-value: 0%;
 }
 
-/* 1.15 — one face for everything: Figtree (SIL OFL 1.1, self-hosted), a
-   clean geometric sans. Titles take its heavy weights, body copy the book
-   weights. Latin first; the extended set only downloads when a page needs it. */
+/* 1.23 Aurora — two faces (SIL OFL 1.1, self-hosted): DM Sans for what you
+   read (preloaded in index.html), Outfit for titles and display. Latin first;
+   the extended sets only download when a page needs them. */
 @font-face {
-  font-family: 'Figtree';
-  src: url('/fonts/figtree-var.woff2') format('woff2-variations');
-  font-weight: 300 900;
+  font-family: 'DM Sans';
+  src: url('/fonts/dmsans-var.woff2') format('woff2-variations');
+  font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Figtree';
-  src: url('/fonts/figtree-ext-var.woff2') format('woff2-variations');
-  font-weight: 300 900;
+  font-family: 'DM Sans';
+  src: url('/fonts/dmsans-ext-var.woff2') format('woff2-variations');
+  font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  /* Figtree's metrics on the system Arial while Figtree loads, so the swap
-     moves nothing (same face as the inline one in index.html). */
-  font-family: 'Figtree Fallback';
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-var.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-ext-var.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  /* DM Sans's metrics on the system Arial while it loads, so the swap moves
+     nothing (same face as the inline one in index.html). */
+  font-family: 'DM Sans Fallback';
   src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 98%;
-  ascent-override: 96.9%;
-  descent-override: 25.5%;
+  size-adjust: 100%;
+  ascent-override: 99.2%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Outfit Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
+  size-adjust: 96%;
+  ascent-override: 104%;
+  descent-override: 27%;
   line-gap-override: 0%;
 }
 
@@ -87,7 +111,7 @@
   --vx-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.6);
   --vx-motion-fast: 140ms;
   --vx-motion-normal: 200ms;
-  --vx-font-display: 'Figtree', 'Figtree Fallback', system-ui, sans-serif;
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, sans-serif;
   --vx-type-display: clamp(2.25rem, 4vw, 3.75rem);
   --vx-type-page: clamp(1.875rem, 3vw, 2.625rem);
   --vx-type-section: 1.375rem;
@@ -106,22 +130,23 @@
   --vx-space-12: 48px;
   --vx-space-16: 64px;
 
-  /* Surface scale — 1.15: neutral black. ink-950 is the window behind the
-     panels (true black), ink-900 the panels and the page (#121212), ink-850
-     the hover tier, ink-800 / ink-700 raised cards, menus and dialogs. */
+  /* Surface scale — 1.23 Aurora OLED: true black with a faint cool cast.
+     ink-950 is the window behind the panels (true black), ink-900 the panels
+     and the page (#0a0a0d), ink-850 the hover tier, ink-800 / ink-700 raised
+     cards, menus and dialogs. */
   --ink-950: 0 0 0;
-  --ink-900: 18 18 18;
-  --ink-850: 26 26 26;
-  --ink-800: 31 31 31;
-  --ink-700: 42 42 42;
-  --ink-600: 114 114 114;
+  --ink-900: 10 10 13;
+  --ink-850: 16 16 20;
+  --ink-800: 22 22 27;
+  --ink-700: 32 32 39;
+  --ink-600: 98 98 110;
   /* ink-300..500 are TEXT tiers (secondary copy, captions, counts), so they
      must clear AA on ink-900 and ink-800. Asserted in contrast.test.ts. */
-  --ink-500: 150 150 150;
-  --ink-400: 167 167 167;
-  --ink-300: 179 179 179;
-  --ink-200: 222 222 222;
-  --ink-100: 255 255 255;
+  --ink-500: 142 142 154;
+  --ink-400: 161 161 172;
+  --ink-300: 184 184 194;
+  --ink-200: 226 226 232;
+  --ink-100: 247 247 250;
 
   /* Brand ramps (palette channels — components read the semantic names in
      styles/tokens.css, not these). ember = the accent, the logo's orange
@@ -284,7 +309,9 @@
 html.light {
   color-scheme: light;
   --vx-danger: rgb(190 18 60);
-  --vx-success: rgb(var(--ember-400));
+  /* A real green (5:1 on white). It was ember-400, which turned orange
+     with the accent in 1.21.1, so "+12%" read like a loss. */
+  --vx-success: rgb(21 128 61);
   --glass-border: rgb(var(--ink-100) / 0.09);
   --glass-border-strong: rgb(var(--ink-100) / 0.16);
   --glass-highlight: rgb(255 255 255 / 0.75);
@@ -309,7 +336,7 @@ html.light {
    ========================================================================= */
 body {
   @apply bg-ink-900 text-ink-100 antialiased;
-  font-family: 'Figtree', 'Figtree Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui,
+  font-family: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui,
     'Segoe UI', Roboto, sans-serif;
   letter-spacing: 0;
   -webkit-tap-highlight-color: transparent;
