@@ -72,6 +72,18 @@ test('the gear opens Settings as a page with a section list, and each section ha
   await expect(page.locator('.vx-ai-setpage').getByRole('heading', { name: 'Memory' })).toBeVisible();
 });
 
+test('a long Settings page scrolls with the mouse wheel', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto('/vinaxai/settings/capabilities');
+  const main = page.locator('.vx-ai-setpage-main');
+  await expect(page.locator('.vx-ai-setpage').getByRole('heading', { name: 'Skills' })).toBeVisible();
+  expect(await main.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await page.locator('.vx-ai-setpage-col').hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
 test('Colour mode changes the whole app’s theme', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');

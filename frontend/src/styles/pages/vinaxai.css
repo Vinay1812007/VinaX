@@ -2503,7 +2503,10 @@ html.light[data-template='vinax']:not(.hc) .vx-ai .vx-ai-settings-body section {
 .vx-ai-setpage-link[aria-current='page'] { color: rgb(var(--ink-100)); font-weight: 600; background: rgb(var(--ink-100) / 0.1); }
 .vx-ai-setpage-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .vx-ai-setpage-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.vx-ai-setpage-col { width: 100%; max-width: 720px; margin: 0 auto; padding: 24px 28px 48px; }
+/* The column also carries .vx-ai-settings-body (the section look), whose old panel rules made it a
+   scroll box of its own with overscroll-behavior: contain. Inside the page that box never overflows,
+   so it swallowed every wheel and touch scroll and the page could not scroll: undo those here. */
+.vx-ai .vx-ai-setpage-col { flex: none; min-height: auto; overflow: visible; overscroll-behavior: auto; width: 100%; max-width: 720px; margin: 0 auto; padding: 24px 28px 48px; }
 .vx-ai-setpage-h { margin: 4px 0 8px; font-size: 1.25rem; font-weight: 600; color: rgb(var(--ink-100)); }
 .vx-ai-setpage-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .vx-ai-field-label { font-size: 0.875rem; color: rgb(var(--ink-200)); }
@@ -2551,7 +2554,7 @@ html.light[data-template='vinax']:not(.hc) .vx-ai .vx-ai-settings-body section {
   .vx-ai-setpage-nav ul { flex-direction: row; gap: 4px; }
   .vx-ai-setpage-link { white-space: nowrap; border-radius: 0; background: transparent; }
   .vx-ai-setpage-link[aria-current='page'] { background: transparent; box-shadow: inset 0 -2px 0 rgb(var(--ember-500)); }
-  .vx-ai-setpage-col { padding: 16px 16px 40px; }
+  .vx-ai .vx-ai-setpage-col { padding: 16px 16px 40px; }
   .vx-ai-setpage-h { display: none; }
   .vx-ai-setpage-two { grid-template-columns: minmax(0, 1fr); }
 }
