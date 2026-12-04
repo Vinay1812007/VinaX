@@ -18,6 +18,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.22.1': {
+    title: 'VinaX AI Settings scrolls again',
+    changes: [
+      { type: 'improved', text: 'VinaX AI Settings pages scroll with the mouse wheel and touch again; long pages like Capabilities were stuck at the top.' },
+    ],
+  },
   '1.22.0': {
     title: 'VinaX AI gets Skills and a new Settings page, your Recap 2026, and only models that answer',
     changes: [
