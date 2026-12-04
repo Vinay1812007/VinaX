@@ -3,6 +3,9 @@ import { SectionHeader } from './SectionHeader';
 import { scrollBehavior } from '@/utils/motion';
 import { ChevronDownIcon } from './Icons';
 import { IconButton } from './IconButton';
+import * as m from 'motion/react-m';
+import { lift } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 
 interface Props {
   title: string;
@@ -49,11 +52,22 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout =
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: scrollBehavior() });
   };
   const scrollable = !(edges.atStart && edges.atEnd);
+  const reduced = useReducedMotionPref();
 
   return (
     // pointerenter re-measures: the section is content-visibility:auto, so a
     // shelf that was skipped at mount reports no overflow until it is rendered.
-    <section className="vx-shelf cv-auto" onPointerEnter={measure}>
+    // 1.23 Aurora — the shelf slides up 10px as it first scrolls into view
+    // (Motion, slide only: no fade, so a shelf on the first screen shows at
+    // once and never holds back the page's largest paint).
+    <m.section
+      className="vx-shelf cv-auto"
+      onPointerEnter={measure}
+      variants={lift}
+      initial={reduced ? false : 'hidden'}
+      whileInView="shown"
+      viewport={{ once: true, margin: '0px 0px -6% 0px' }}
+    >
       <SectionHeader title={title} explanation={explanation} seeAllTo={seeAllTo} action={<>
         {scrollable && <div className="hidden md:flex items-center">
           <IconButton size="sm" className="vx-shelf-nav" label={`Scroll ${title} back`} onClick={() => page(-1)} disabled={edges.atStart}><ChevronDownIcon className="w-5 h-5 rotate-90" /></IconButton>
@@ -62,6 +76,6 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout =
         {action}
       </>} />
       <div ref={railRef} className={`vx-media-rail ${layout === 'grid' ? 'vx-media-grid' : ''}`}>{children}</div>
-    </section>
+    </m.section>
   );
 }

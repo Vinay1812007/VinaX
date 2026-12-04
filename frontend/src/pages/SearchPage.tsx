@@ -2,6 +2,7 @@ import { DestinationGrid } from '@/components/DestinationGrid';
 import { SearchWorkspace, SavedSearches } from '@/features/search/SearchWorkspace';
 import { RecentSearches } from '@/features/search/RecentSearches';
 import { ArtistTopResult, ResultsSkeleton, SongTopResult } from '@/features/search/TopResult';
+import { Stagger, StaggerItem } from '@/motion/primitives';
 import { BrowseTile, TileGlyph } from '@/features/discover/BrowseTile';
 import { refineSongs } from '@/features/search/workspace';
 import { useSearchWorkspaceStore, type SearchPreset } from '@/store/searchWorkspaceStore';
@@ -1114,13 +1115,16 @@ export default function SearchPage() {
                         {leadSongs.length > 0 && (
                           <section aria-label={tx('Songs')} className="min-w-0">
                             <SectionHeader title="Songs" action={seeAll('Songs')} />
-                            <div className="search-top-songs">
+                            {/* 1.23 Aurora — the first rows rise in one after another (slide only, once). */}
+                            <Stagger className="search-top-songs">
                               {leadSongs.map((song, i) => (
-                                <SearchPlay key={song.id} song={song}>
-                                  <SongRow song={song} songs={rankedAllSongs} index={leadFrom + i} asSeed />
-                                </SearchPlay>
+                                <StaggerItem key={song.id} index={i} slideOnly>
+                                  <SearchPlay song={song}>
+                                    <SongRow song={song} songs={rankedAllSongs} index={leadFrom + i} asSeed />
+                                  </SearchPlay>
+                                </StaggerItem>
                               ))}
-                            </div>
+                            </Stagger>
                           </section>
                         )}
                       </div>

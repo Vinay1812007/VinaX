@@ -25,7 +25,7 @@
   gap: 8px;
   min-height: 56px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color var(--dur-instant) var(--ease-standard);
 }
 .vx-track-row:hover { background: rgb(var(--ink-100) / 0.1); }
@@ -39,7 +39,7 @@
   min-width: 0;
   min-height: 60px;
   padding: 8px 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-align: left;
 }
 .vx-track-play:focus-visible { outline-offset: -2px; }
@@ -79,7 +79,7 @@
   height: 44px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-800));
 }
 .vx-track-art img { width: 100%; height: 100%; object-fit: cover; }
@@ -138,7 +138,7 @@
   background: rgb(var(--ink-300));
   color: rgb(var(--ink-900));
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -245,7 +245,7 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
    title and a two-line subtitle. On a computer the card carries 12px of
    padding and a quiet white wash on hover, and a green play button rises in
    at the artwork's bottom-right corner. */
-.vx-media-card { position: relative; display: block; padding: 0; border-radius: 6px; background: transparent; transition: background-color var(--dur-base) var(--ease-standard); }
+.vx-media-card { position: relative; display: block; padding: 0; border-radius: var(--radius-sm); background: transparent; transition: background-color var(--dur-base) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .vx-media-card { padding: 12px; }
   .vx-media-card:not(.w-full) { box-sizing: content-box; }
@@ -346,7 +346,7 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
   box-shadow: 0 8px 8px rgb(0 0 0 / 0.3);
   opacity: 0;
@@ -355,7 +355,7 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
 }
 .card-play svg { width: 22px; height: 22px; margin-left: 1px; }
 .group:hover .card-play, .group:focus-within .card-play { opacity: 1; transform: none; }
-.card-play:hover { background: rgb(var(--ember-400)); transform: scale(1.04); }
+.card-play:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); transform: scale(1.04); }
 .vx-media-art.is-artist .card-play { right: 8%; bottom: 8%; }
 .card-scrim { display: none; }
 @media (hover: none), (pointer: coarse) {

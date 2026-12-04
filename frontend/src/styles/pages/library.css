@@ -345,7 +345,7 @@
 .vx-quiet-btn:hover { background: rgb(var(--ink-100) / 0.13); }
 .vx-quiet-btn:active { transform: scale(0.97); }
 .vx-quiet-btn:disabled { opacity: 0.4; pointer-events: none; }
-.vx-quiet-btn[aria-pressed='true'] { background: rgb(var(--ember-500)); color: var(--vx-on-accent); }
+.vx-quiet-btn[aria-pressed='true'] { background: var(--vx-logo-fill, rgb(var(--ember-500))); color: var(--vx-on-accent); }
 .vx-quiet-btn.is-danger:hover { color: var(--vx-danger); }
 .vx-quiet-btn svg { flex-shrink: 0; }
 
@@ -372,7 +372,7 @@
   border: 1px solid var(--vx-border);
   box-shadow: var(--vx-deck-shadow);
 }
-.vx-select-count { margin-right: 4px; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.vx-select-count { margin-right: 4px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vx-select-bar .vx-lselect { width: min(280px, 100%); }
 .vx-live-strip { padding-block: 12px; }
 .vx-live-spin {
@@ -389,7 +389,7 @@
 /* ------------------------------------------------------- sections and rows */
 .vx-esection { margin-top: 36px; }
 .vx-esection.is-first { margin-top: 4px; }
-.vx-day-label { margin: 28px 0 6px; padding: 0 8px; color: rgb(var(--ink-100)); font-size: 15px; font-weight: 750; letter-spacing: -0.01em; }
+.vx-day-label { margin: 28px 0 6px; padding: 0 8px; color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .vx-tracklist > section:first-of-type > .vx-day-label { margin-top: 8px; }
 
 /* Row with a trailing control outside the SongRow (Done, remove, time ago). */
@@ -428,7 +428,7 @@
 .vx-row-done:hover { border-color: rgb(var(--ember-400)); color: rgb(var(--ember-400)); }
 
 /* Collection rows: a SongRow flanked by the list's own controls. */
-.vx-crow { gap: 2px; border-radius: 8px; transition: background-color var(--dur-quick) var(--ease-standard); }
+.vx-crow { gap: 2px; border-radius: var(--radius-md); transition: background-color var(--dur-quick) var(--ease-standard); }
 .vx-crow.is-picked { background: var(--vx-accent-wash); }
 .vx-crow-check { display: grid; place-items: center; flex: 0 0 36px; height: 44px; }
 .vx-crow-dl { display: grid; place-items: center; flex-shrink: 0; width: 24px; color: rgb(var(--ink-400)); }
@@ -456,7 +456,7 @@
 .vx-edit-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 520px; margin-top: 14px; }
 
 /* Downloads rows: the same rhythm as a track row. */
-.vx-drow { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 4px 0 8px; border-radius: 8px; transition: background-color var(--dur-quick) var(--ease-standard); }
+.vx-drow { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 4px 0 8px; border-radius: var(--radius-md); transition: background-color var(--dur-quick) var(--ease-standard); }
 .vx-drow:hover { background: var(--vx-hover); }
 .vx-drow.is-picked { background: var(--vx-accent-wash); }
 .vx-drow-art { position: relative; }
@@ -472,7 +472,7 @@
 /* Downloads storage estimate. */
 .vx-storage { margin: 0 0 24px; }
 .vx-storage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; }
-.vx-storage-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.vx-storage-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vx-storage-note { color: rgb(var(--ink-400)); font-size: 12.5px; font-weight: 500; }
 .vx-storage-bar { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.1); }
 .vx-storage-bar > i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--ember-500)); }
@@ -536,7 +536,7 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-800));
   color: rgb(var(--ink-200));
   transition: background-color var(--dur-quick) var(--ease-standard);
@@ -611,7 +611,7 @@
 .vx-lp-row:has(.vx-emenu.is-open) { z-index: 3; }
 .vx-lp-row-link { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; min-height: 72px; padding: 8px 0; border-radius: var(--vx-radius-card); }
 .vx-lp-row-link:focus-visible { outline-offset: -2px; }
-.vx-lp-row-art { width: 56px; height: 56px; flex-shrink: 0; overflow: hidden; border-radius: 8px; background: rgb(var(--ink-850)); }
+.vx-lp-row-art { width: 56px; height: 56px; flex-shrink: 0; overflow: hidden; border-radius: var(--radius-md); background: rgb(var(--ink-850)); }
 .vx-lp-row-art > img, .vx-lp-row-art > div { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .vx-lp-row-art.is-round { border-radius: 50%; }
 .vx-lp-row-text { display: block; flex: 1; min-width: 0; }
@@ -638,7 +638,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-850));
   box-shadow: var(--vx-art-shadow);
   transition: transform 220ms var(--vx-ease-out, var(--ease-calm));
@@ -675,7 +675,7 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-100) / 0.16);
   color: rgb(var(--tide-400));
   font-size: 22px;
@@ -702,7 +702,7 @@
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
 .vx-lp-link:hover { background: var(--vx-hover); }
-.vx-lp-link-glyph { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 8px; background: rgb(var(--ink-850)); color: rgb(var(--ink-200)); }
+.vx-lp-link-glyph { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-md); background: rgb(var(--ink-850)); color: rgb(var(--ink-200)); }
 
 .vx-lp-link-text { display: block; flex: 1; min-width: 0; }
 .vx-lp-link-text > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -719,14 +719,14 @@
   min-height: 36px;
   padding: 0 16px 0 12px;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
 }
 .vx-mix-play::after { content: ''; position: absolute; inset: -4px 0; }
-.vx-mix-play:hover { background: rgb(var(--ember-400)); }
+.vx-mix-play:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); }
 .vx-mix-play:active { transform: scale(0.97); }
 
 /* ------------------------------------------------------------------- phone */
@@ -762,7 +762,7 @@
   .vx-lp .vx-page-header { margin-bottom: 18px; }
   .vx-lp-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 24px; }
   .vx-lp-tile { gap: 10px; min-height: 60px; padding: 8px 10px 8px 8px; }
-  .vx-lp-tile-glyph { width: 44px; height: 44px; border-radius: 8px; }
+  .vx-lp-tile-glyph { width: 44px; height: 44px; border-radius: var(--radius-md); }
   .vx-lp-tile-glyph svg { width: 20px; height: 20px; }
   .vx-lp-tile-title { font-size: 14px; }
   .vx-lp-tile-meta { font-size: 12px; }
@@ -800,7 +800,7 @@ html.light .vx-ehead-meta, html.light .vx-ehead-dot, html.light .vx-ehead-desc {
 .vx-artist-songs-head { display: flex; flex-direction: column; gap: 4px; padding: 24px 0 16px; }
 .vx-artist-songs-back { width: fit-content; color: rgb(var(--ink-300)); font-size: 14px; font-weight: 700; }
 .vx-artist-songs-back:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 3px; }
-.vx-artist-songs-head h1 { font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.vx-artist-songs-head h1 { font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .vx-artist-songs-actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 .vx-artist-songs-end { padding: 16px 0 32px; color: rgb(var(--ink-400)); font-size: 13px; text-align: center; }
 .vx-artist-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }

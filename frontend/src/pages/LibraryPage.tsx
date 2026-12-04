@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { Stagger, StaggerItem } from '@/motion/primitives';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { orderCollections, useLibraryStore, type SavedEntity } from '@/store/libraryStore';
@@ -369,9 +370,14 @@ export default function LibraryPage() {
             {items.map((it) => <LibraryRow key={it.key} item={it} meta={metaFor(it)} menu={menuFor(it)} />)}
           </div>
         ) : (
-          <div className="vx-lp-grid">
-            {items.map((it) => <LibraryCard key={it.key} item={it} meta={metaFor(it)} menu={menuFor(it)} onPlay={playFor(it)} />)}
-          </div>
+          // 1.23 Aurora — the cards rise in one after another (Motion; capped, so a big library never waits).
+          <Stagger className="vx-lp-grid">
+            {items.map((it, i) => (
+              <StaggerItem key={it.key} index={i} className="min-w-0">
+                <LibraryCard item={it} meta={metaFor(it)} menu={menuFor(it)} onPlay={playFor(it)} />
+              </StaggerItem>
+            ))}
+          </Stagger>
         )}
       </section>
 

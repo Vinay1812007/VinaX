@@ -12,15 +12,18 @@ type DivProps = ComponentPropsWithoutRef<typeof m.div>;
 
 /**
  * Rises into place when it first scrolls into view. `slideOnly` keeps
- * opacity at 1 (text that an accessibility scan may read mid-animation).
- * Don't wrap the first screen's largest element (LCP): it would wait for
- * the lazy features.
+ * opacity at 1 (text that an accessibility scan may read mid-animation, and
+ * anything on the first screen: content shows at once even before the lazy
+ * Motion features arrive, so it never holds back the largest paint).
+ * Under reduced motion everything renders in its final state: Motion's own
+ * reduced mode still fades opacity, which is still movement on the screen.
  */
 export function Reveal({ slideOnly = false, delay = 0, children, ...rest }: DivProps & { slideOnly?: boolean; delay?: number }) {
+  const reduced = useReducedMotionPref();
   return (
     <m.div
       variants={slideOnly ? lift : rise}
-      initial="hidden"
+      initial={reduced ? false : 'hidden'}
       whileInView="shown"
       viewport={{ once: true, margin: '0px 0px -8% 0px' }}
       custom={delay}
@@ -33,16 +36,17 @@ export function Reveal({ slideOnly = false, delay = 0, children, ...rest }: DivP
 
 /** A list whose items rise one after another, STAGGER_STEP ms apart, all at once after STAGGER_MAX. */
 export function Stagger({ children, ...rest }: DivProps) {
+  const reduced = useReducedMotionPref();
   return (
-    <m.div initial="hidden" whileInView="shown" viewport={{ once: true }} {...rest}>
+    <m.div initial={reduced ? false : 'hidden'} whileInView="shown" viewport={{ once: true }} {...rest}>
       {children}
     </m.div>
   );
 }
 
-export function StaggerItem({ index, children, ...rest }: DivProps & { index: number }) {
+export function StaggerItem({ index, slideOnly = false, children, ...rest }: DivProps & { index: number; slideOnly?: boolean }) {
   return (
-    <m.div variants={rise} custom={staggerDelay(index)} {...rest}>
+    <m.div variants={slideOnly ? lift : rise} custom={staggerDelay(index)} {...rest}>
       {children}
     </m.div>
   );
