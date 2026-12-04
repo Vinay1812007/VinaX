@@ -193,3 +193,42 @@ test('Skills: create one in Settings → Capabilities, pick it in the + menu, an
   await expect.poll(() => posted.length).toBe(3);
   expect(posted[2]).toMatchObject({ skill: '22222222-2222-4222-8222-222222222222', content: [{ type: 'text', text: 'first rain' }] });
 });
+
+test('Skills: Add from GitHub fetches a SKILL.md, fills the form to read, and saves it', async ({ page }) => {
+  await setup(page);
+  const created: Array<Record<string, unknown>> = [];
+  const sources: string[] = [];
+  await page.route('**/api/ai/skills**', async (route) => {
+    const r = route.request();
+    const path = new URL(r.url()).pathname;
+    if (path === '/api/ai/skills/import') {
+      const { source } = r.postDataJSON() as { source: string };
+      sources.push(source);
+      if (source.includes('missing')) return route.fulfill({ status: 404, json: { error: 'skill_not_found' } });
+      return route.fulfill({ json: { url: 'https://raw.githubusercontent.com/NVIDIA/skills/HEAD/skills/data-designer/SKILL.md', text: '---\nname: data-designer\ndescription: >\n  Use when the user wants to create a dataset\n  or generate synthetic data.\n---\n\n# Data Designer\n\n1. Ask what the data is for.\n' } });
+    }
+    if (r.method() === 'POST') {
+      const b = r.postDataJSON() as Record<string, unknown>;
+      created.push(b);
+      return route.fulfill({ status: 201, json: { skill: { id: '44444444-4444-4444-8444-444444444444', triggers: [], enabled: true, createdAt: 'x', updatedAt: 'x', ...b } } });
+    }
+    return route.fulfill({ json: { max: 30, limits: { name: 64, description: 300, instructions: 20000 }, builtin: [], items: [] } });
+  });
+  await page.goto('/vinaxai/settings/capabilities');
+  const settings = page.locator('.vx-ai-setpage');
+  await settings.getByRole('button', { name: 'Add from GitHub' }).click();
+  const gh = settings.getByRole('form', { name: 'Add a skill from GitHub' });
+  await gh.getByLabel('GitHub link or install command').fill('npx skills add NVIDIA/skills --skill missing');
+  await gh.getByRole('button', { name: 'Fetch skill' }).click();
+  await expect(gh.getByRole('alert')).toContainText('No SKILL.md was found there');
+  await gh.getByLabel('GitHub link or install command').fill('npx skills add NVIDIA/skills --skill data-designer');
+  await gh.getByRole('button', { name: 'Fetch skill' }).click();
+  const form = settings.getByRole('form', { name: 'Create skill' });
+  await expect(form.getByLabel('Name')).toHaveValue('Data designer');
+  await expect(form.getByLabel('Description')).toHaveValue('Use when the user wants to create a dataset or generate synthetic data.');
+  await expect(form.getByLabel('Instructions')).toHaveValue(/# Data Designer[\s\S]*\(Added from https:\/\/raw\.githubusercontent\.com\/NVIDIA\/skills\/HEAD\/skills\/data-designer\/SKILL\.md\)$/);
+  await form.getByRole('button', { name: 'Save skill' }).click();
+  await expect.poll(() => created.length).toBe(1);
+  expect(created[0]).toMatchObject({ name: 'Data designer', description: 'Use when the user wants to create a dataset or generate synthetic data.' });
+  expect(sources).toEqual(['npx skills add NVIDIA/skills --skill missing', 'npx skills add NVIDIA/skills --skill data-designer']);
+});

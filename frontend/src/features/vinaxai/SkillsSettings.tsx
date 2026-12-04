@@ -3,15 +3,18 @@
  * section works: "Use skills automatically", the skills that come with
  * VinaX (a switch each, kept on this device), the listener's own skills
  * (a switch, Edit, Download as SKILL.md, Remove; kept with the account),
- * "Create skill" (name, description, trigger words, instructions) and
- * "Upload a skill" (a SKILL.md file with name / description front matter).
+ * "Create skill" (name, description, trigger words, instructions), "Upload a
+ * skill" (a SKILL.md file with name / description front matter) and "Add from
+ * GitHub" (a link to a skill on GitHub, or an install command such as
+ * `npx skills add NVIDIA/skills --skill rag-eval`; the Worker fetches the
+ * SKILL.md and the form opens filled in, to read before saving).
  * In a chat, a skill is used when the message matches it, when it is picked
  * in the + menu, or with /its-name (skills.ts).
  */
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/store/toastStore';
-import { addSkill, AiError, deleteSkill, listSkills, patchSkill, skillNotice, SKILLS_KEY, type Skill, type SkillFields } from './api';
+import { addSkill, AiError, deleteSkill, importSkill, listSkills, patchSkill, skillNotice, SKILLS_KEY, type Skill, type SkillFields } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DownloadIcon, SkillIcon, TrashIcon } from './icons';
 import { usePrefs } from './prefs';
@@ -32,12 +35,12 @@ function Switch({ on, label, sub, disabled, onToggle }: { on: boolean; label: st
 const EMPTY: SkillDraft = { name: '', description: '', triggers: '', instructions: '' };
 
 /** Create or edit a skill. */
-function SkillForm({ initial, busy, error, onCancel, onSave }: { initial: SkillDraft; busy: boolean; error: string | null; onCancel(): void; onSave(d: SkillDraft): void }): ReactNode {
+function SkillForm({ initial, editing, busy, error, onCancel, onSave }: { initial: SkillDraft; editing: boolean; busy: boolean; error: string | null; onCancel(): void; onSave(d: SkillDraft): void }): ReactNode {
   const [d, setD] = useState<SkillDraft>(initial);
   const set = (patch: Partial<SkillDraft>) => setD((x) => ({ ...x, ...patch }));
   const submit = (e: FormEvent) => { e.preventDefault(); onSave(d); };
   return (
-    <form className="vx-ai-conn-form vx-ai-skill-form" onSubmit={submit} aria-label={initial.name ? `Edit ${initial.name}` : 'Create skill'}>
+    <form className="vx-ai-conn-form vx-ai-skill-form" onSubmit={submit} aria-label={editing ? `Edit ${initial.name}` : 'Create skill'}>
       <div className="vx-ai-field">
         <label htmlFor="vx-ai-skill-name">Name</label>
         <input id="vx-ai-skill-name" type="text" required maxLength={64} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Meeting notes" autoComplete="off" aria-describedby="vx-ai-skill-name-hint" />
@@ -111,6 +114,19 @@ export function SkillsSettings(): ReactNode {
   const [error, setError] = useState<string | null>(null);
   const [toRemove, setToRemove] = useState<Skill | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [github, setGithub] = useState<string | null>(null);
+  const [githubError, setGithubError] = useState<string | null>(null);
+  const fromGithub = useMutation({
+    mutationFn: (source: string) => importSkill(source),
+    onSuccess: (r) => {
+      const draft = parseSkillMd(r.text);
+      if (!draft.instructions.trim()) { setGithubError('That SKILL.md has no instructions in it.'); return; }
+      const folder = r.url.split('/').slice(-2, -1)[0] ?? '';
+      setGithub(null); setGithubError(null); setError(null);
+      setForm({ id: null, draft: { ...EMPTY, ...draft, name: draft.name || folder, instructions: `${draft.instructions}\n\n(Added from ${r.url})`.slice(0, 20_000) } });
+    },
+    onError: (e) => setGithubError(skillNotice(e instanceof AiError ? e.code : 'x')),
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: SKILLS_KEY });
   const save = useMutation({
     mutationFn: ({ id, draft }: { id: string | null; draft: SkillDraft }) => {
@@ -159,15 +175,30 @@ export function SkillsSettings(): ReactNode {
         </ul>
       ) : !form && <p className="vx-ai-settings-note">No skills of your own yet. Create one, upload a SKILL.md file, or ask VinaX AI to “create a skill” and it will write one with you.</p>}
       {form ? (
-        <SkillForm key={form.id ?? 'new'} initial={form.draft} busy={save.isPending} error={error} onCancel={() => { setForm(null); setError(null); }} onSave={(draft) => save.mutate({ id: form.id, draft })} />
+        <SkillForm key={form.id ?? 'new'} editing={!!form.id} initial={form.draft} busy={save.isPending} error={error} onCancel={() => { setForm(null); setError(null); }} onSave={(draft) => save.mutate({ id: form.id, draft })} />
       ) : d.items.length < d.max && (
         <div className="vx-ai-skill-add">
           <button type="button" className="vx-ai-chip is-primary" onClick={() => { setError(null); setForm({ id: null, draft: EMPTY }); }}>
             <SkillIcon className="w-4 h-4" /> Create skill
           </button>
           <button type="button" className="vx-ai-chip" onClick={() => file.current?.click()}>Upload a skill</button>
+          <button type="button" className="vx-ai-chip" onClick={() => { setGithubError(null); setGithub(''); }} aria-expanded={github !== null}>Add from GitHub</button>
           <input ref={file} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden aria-label="Upload a SKILL.md file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
+      )}
+      {github !== null && !form && (
+        <form className="vx-ai-conn-form" aria-label="Add a skill from GitHub" onSubmit={(e) => { e.preventDefault(); if (github.trim()) fromGithub.mutate(github.trim()); }}>
+          <div className="vx-ai-field">
+            <label htmlFor="vx-ai-skill-gh">GitHub link or install command</label>
+            <input id="vx-ai-skill-gh" type="text" inputMode="url" autoComplete="off" maxLength={500} value={github} onChange={(e) => setGithub(e.target.value)} placeholder="npx skills add NVIDIA/skills --skill rag-eval" aria-describedby="vx-ai-skill-gh-hint" />
+            <small id="vx-ai-skill-gh-hint">A skill’s SKILL.md file or folder on GitHub, or an install command from a skills catalogue such as build.nvidia.com/agentic-tools. You can read and change it before it is saved. Files the skill points to (references, scripts) are not added.</small>
+          </div>
+          {githubError && <p className="vx-ai-conn-err" role="alert">{githubError}</p>}
+          <div className="vx-ai-dialog-row">
+            <button type="button" className="vx-ai-chip" onClick={() => { setGithub(null); setGithubError(null); }} disabled={fromGithub.isPending}>Cancel</button>
+            <button type="submit" className="vx-ai-chip is-primary" disabled={fromGithub.isPending || !github.trim()}>{fromGithub.isPending ? 'Fetching…' : 'Fetch skill'}</button>
+          </div>
+        </form>
       )}
       <h4 className="vx-ai-conn-h">Skills from VinaX</h4>
       {d.builtin.map((b) => (

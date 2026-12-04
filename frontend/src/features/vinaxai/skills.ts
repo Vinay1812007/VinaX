@@ -116,11 +116,20 @@ export function parseSkillMd(raw: string): SkillDraft {
   let body = text;
   if (fm) {
     body = fm[2];
-    for (const line of fm[1].split('\n')) {
-      const kv = /^([A-Za-z_-]+)\s*:\s*(.*)$/.exec(line);
+    const lines = fm[1].split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const kv = /^([A-Za-z_-]+)\s*:\s*(.*)$/.exec(lines[i]);
       if (!kv) continue;
       const key = kv[1].toLowerCase();
-      const value = unquote(kv[2]);
+      let value = unquote(kv[2]);
+      // A YAML block (`description: >` or `|`), or a value carried on indented lines.
+      if (/^[>|][+-]?$/.test(kv[2].trim()) || kv[2].trim() === '') {
+        const more: string[] = [];
+        while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || (lines[i + 1].trim() === '' && /^\s+\S/.test(lines[i + 2] ?? '')))) more.push(lines[++i].trim());
+        value = more.length && more.every((m) => m.startsWith('- '))
+          ? more.map((m) => unquote(m.slice(2))).join(', ')
+          : kv[2].trim().startsWith('|') ? more.join('\n').trim() : more.join(' ').replace(/\s+/g, ' ').trim();
+      }
       if (key === 'name') name = value;
       else if (key === 'description') description = value;
       else if (key === 'triggers' || key === 'keywords') triggers = value.replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean).join(', ');

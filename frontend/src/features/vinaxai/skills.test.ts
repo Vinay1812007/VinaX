@@ -50,3 +50,10 @@ describe('skills on the page', () => {
     expect(back).toEqual({ name: 'Haiku Poet', description: 'Haiku.', triggers: 'haiku, poem', instructions: 'Write 5-7-5.' });
   });
 });
+
+describe('a SKILL.md from a skills catalogue', () => {
+  it('reads folded and list values in the front matter', () => {
+    const md = '---\nname: boltz2-nim\ndescription: >\n  Use Boltz2 NIM for structure prediction\n  and binding affinity.\nlicense: Apache-2.0\ntriggers:\n  - boltz2\n  - "protein structure"\nallowed-tools: Bash, Read\n---\n\n# Boltz2 NIM\n\nPredict structures.\n';
+    expect(parseSkillMd(md)).toEqual({ name: 'Boltz2 nim', description: 'Use Boltz2 NIM for structure prediction and binding affinity.', triggers: 'boltz2, protein structure', instructions: '# Boltz2 NIM\n\nPredict structures.' });
+  });
+});

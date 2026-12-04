@@ -229,6 +229,8 @@ export const addSkill = (s: SkillFields): Promise<{ skill: Skill }> => call('/sk
 export const patchSkill = (id: string, patch: Partial<SkillFields> & { enabled?: boolean }): Promise<{ skill: Skill }> =>
   call(`/skills/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
 export const deleteSkill = (id: string): Promise<{ ok: true }> => call(`/skills/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** Add from GitHub: the SKILL.md text behind a GitHub link or an install command (nothing is saved). */
+export const importSkill = (source: string): Promise<{ text: string; url: string }> => call('/skills/import', { method: 'POST', body: JSON.stringify({ source }) });
 
 /** What a failed skill request means for the listener. */
 export function skillNotice(code: string): string {
@@ -239,6 +241,10 @@ export function skillNotice(code: string): string {
     case 'duplicate': return 'You already have a skill with that name.';
     case 'too_many': return 'You have as many skills as you can add. Remove one to add another.';
     case 'not_found': return 'That skill is already gone.';
+    case 'bad_source': return 'Paste a GitHub link to a skill (its SKILL.md file or its folder), or an install command like “npx skills add NVIDIA/skills --skill rag-eval”.';
+    case 'skill_not_found': return 'No SKILL.md was found there. Check the link or the skill’s name.';
+    case 'too_large': return 'That skill is too large to add (64 KB at most).';
+    case 'unreachable': return 'GitHub didn’t answer. Try again in a moment.';
     case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
     case 'signed_out': return 'Your sign-in has expired. Sign in again to manage skills.';
     default: return 'Something went wrong. Try again.';

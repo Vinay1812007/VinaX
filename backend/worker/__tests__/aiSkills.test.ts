@@ -158,3 +158,45 @@ describe('a chat that uses a skill', () => {
     expect(events.some((e) => e.event === 'tool')).toBe(false);
   });
 });
+
+describe('Add from GitHub (POST /api/ai/skills/import)', () => {
+  it('reads links, folders, raw links and install commands; refuses anything that is not GitHub', async () => {
+    const { importPlan } = await import('../functions/api/ai/skills/import');
+    expect(importPlan('https://github.com/NVIDIA/skills/blob/main/skills/rag-blueprint/SKILL.md')).toEqual({ files: ['https://raw.githubusercontent.com/NVIDIA/skills/main/skills/rag-blueprint/SKILL.md'] });
+    expect(importPlan('https://github.com/NVIDIA/skills/tree/main/skills/rag-blueprint/')).toEqual({ files: ['https://raw.githubusercontent.com/NVIDIA/skills/main/skills/rag-blueprint/SKILL.md'] });
+    expect(importPlan('https://raw.githubusercontent.com/a/b/main/x/y.md')).toEqual({ files: ['https://raw.githubusercontent.com/a/b/main/x/y.md'] });
+    expect(importPlan('npx skills add NVIDIA/skills --skill data-designer')).toEqual({ repo: 'NVIDIA/skills', ref: 'HEAD', name: 'data-designer' });
+    expect(importPlan('NVIDIA/skills -s rag-eval')).toEqual({ repo: 'NVIDIA/skills', ref: 'HEAD', name: 'rag-eval' });
+    expect(importPlan('https://github.com/NVIDIA/skills')).toBeNull();
+    expect(importPlan('https://example.com/SKILL.md')).toBeNull();
+    expect(importPlan('http://github.com/a/b/blob/main/SKILL.md')).toBeNull();
+    expect(importPlan('https://github.com/a/b/blob/main/../../x')).toBeNull();
+    expect(importPlan('')).toBeNull();
+  });
+
+  it('tries the usual places, then the repository tree; says when it is missing or too large', async () => {
+    const { fetchSkill } = await import('../functions/api/ai/skills/import');
+    const asked: string[] = [];
+    const fake = (files: Record<string, string>) => (async (u: string | URL | Request) => {
+      asked.push(String(u));
+      const body = files[String(u)];
+      return body === undefined ? new Response('no', { status: 404 }) : new Response(body, { status: 200 });
+    }) as typeof fetch;
+    const tree = JSON.stringify({ tree: [{ path: 'plugins/bio/skills/boltz2-nim/SKILL.md' }, { path: 'README.md' }] });
+    const r = await fetchSkill({ repo: 'NVIDIA/skills', ref: 'HEAD', name: 'boltz2-nim' }, fake({
+      'https://api.github.com/repos/NVIDIA/skills/git/trees/HEAD?recursive=1': tree,
+      'https://raw.githubusercontent.com/NVIDIA/skills/HEAD/plugins/bio/skills/boltz2-nim/SKILL.md': '---\nname: boltz2-nim\n---\nBody',
+    }));
+    expect(r).toEqual({ ok: true, text: '---\nname: boltz2-nim\n---\nBody', url: 'https://raw.githubusercontent.com/NVIDIA/skills/HEAD/plugins/bio/skills/boltz2-nim/SKILL.md' });
+    expect(asked.slice(0, 2)).toEqual(['https://raw.githubusercontent.com/NVIDIA/skills/HEAD/skills/boltz2-nim/SKILL.md', 'https://raw.githubusercontent.com/NVIDIA/skills/HEAD/boltz2-nim/SKILL.md']);
+    expect(await fetchSkill({ files: ['https://raw.githubusercontent.com/a/b/main/SKILL.md'] }, fake({}))).toEqual({ ok: false, error: 'skill_not_found' });
+    expect(await fetchSkill({ files: ['https://raw.githubusercontent.com/a/b/main/SKILL.md'] }, fake({ 'https://raw.githubusercontent.com/a/b/main/SKILL.md': 'x'.repeat(70_000) }))).toEqual({ ok: false, error: 'too_large' });
+  });
+
+  it('the route needs a session and a GitHub source', async () => {
+    const { onRequestPost: importPost } = await import('../functions/api/ai/skills/import');
+    fakeDb({ accounts: [{ id: '1001' }] });
+    expect((await importPost({ request: await req('/api/ai/skills/import', { method: 'POST', body: JSON.stringify({ source: 'https://example.com/x' }) }), env: ENV as never })).status).toBe(400);
+    expect((await importPost({ request: await req('/api/ai/skills/import', { method: 'POST', body: JSON.stringify({ source: 'a/b x' }), sub: null }), env: ENV as never })).status).toBe(401);
+  });
+});
