@@ -318,6 +318,58 @@
     }
   };
 
+  /* -------------------------------------------------------------- motion */
+
+  // 1.23 Aurora — the console's motion, on Motion (formerly Framer Motion),
+  // loaded as the library's own UMD build from vendor/motion.js (async; the
+  // console has no build step: npm run gen:admin-motion refreshes it). Every
+  // helper does nothing until window.Motion has arrived, and nothing at all
+  // under reduced motion, so the console never waits on it. Each returns
+  // true when it animated, so a caller can switch its CSS entrance off.
+  VX.motion = (function () {
+    var EASE_IN = [0.05, 0.7, 0.1, 1];
+    var SPRING = { type: 'spring', stiffness: 420, damping: 34 };
+    function lib() { return window.Motion && typeof window.Motion.animate === 'function' ? window.Motion : null; }
+    function reduced() {
+      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    }
+    function run(target, keyframes, options) {
+      var M = lib();
+      if (!M || !target || reduced()) return null;
+      try { return M.animate(target, keyframes, options); } catch (e) { return null; }
+    }
+    return {
+      ready: function () { return !!lib() && !reduced(); },
+      /** A page arriving: up 8px and in. */
+      enter: function (el) { return !!run(el, { opacity: [0, 1], y: [8, 0] }, { duration: 0.26, ease: EASE_IN }); },
+      /** A dialog: a small spring pop. */
+      pop: function (el) { return !!run(el, { opacity: [0, 1], scale: [0.97, 1], y: [6, 0] }, SPRING); },
+      /** The drill-down drawer: in from the right edge on a spring. */
+      slideIn: function (el) { return !!run(el, { x: [48, 0], opacity: [0, 1] }, { type: 'spring', stiffness: 360, damping: 36 }); },
+      /** A chart line drawing itself left to right. */
+      draw: function (path) { return !!run(path, { pathLength: [0, 1] }, { duration: 0.7, ease: EASE_IN }); },
+      /** A whole number ("18,240") counting up to itself; anything else is left as it is. */
+      count: function (el, text) {
+        var M = lib();
+        var str = String(text == null ? '' : text);
+        if (!M || reduced() || !/^\d{1,3}(,\d{3})*$|^\d+$/.test(str)) return false;
+        var to = Number(str.replace(/,/g, ''));
+        if (!(to > 0)) return false;
+        try {
+          M.animate(0, to, { duration: 0.8, ease: EASE_IN, onUpdate: function (v) { el.textContent = Math.round(v).toLocaleString('en-US'); } });
+          return true;
+        } catch (e) { return false; }
+      },
+      /** count() once the element is on screen; returns the element, so it wraps a builder call. */
+      countUp: function (el, value) {
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(function () { if (el.isConnected) VX.motion.count(el, value); });
+        }
+        return el;
+      }
+    };
+  })();
+
   /* -------------------------------------------------------------- toasts */
 
   VX.toast = function (msg, tone) {
@@ -377,6 +429,7 @@
     scrim.addEventListener('mousedown', function (e) { if (e.target === scrim) close(); });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(scrim);
+    if (VX.motion.pop(box)) box.classList.add('m');
     var f = VX.$('input, select, textarea, .modal-foot button:last-child', box) || box.querySelector('button');
     if (f) setTimeout(function () { f.focus(); }, 20);
     return { el: box, close: close };
@@ -423,6 +476,7 @@
     var onKey = trapKeys(panel, close);
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(wrap);
+    if (VX.motion.slideIn(panel)) panel.classList.add('m');
     setTimeout(function () { var b = panel.querySelector('button'); if (b) b.focus(); }, 20);
     return { body: body, close: close, setTitle: function (t) { titleEl.textContent = t; } };
   };
@@ -510,7 +564,7 @@
       }
       return h('div.kpi' + (k.tone ? '.tone-' + k.tone : ''), { title: k.hint },
         h('div.kpi-label', k.label),
-        h('div.kpi-value', k.value == null ? '—' : k.value),
+        VX.motion.countUp(h('div.kpi-value', k.value == null ? '—' : k.value), k.value),
         h('div.kpi-foot', delta, k.sub ? h('span.kpi-sub', k.sub) : null),
         k.spark && k.spark.length > 1 && k.spark.some(function (v) { return Number(v) > 0; }) ? ui.spark(k.spark) : null);
     }));
@@ -841,7 +895,9 @@
         var pts = sr.values.map(function (v, i) { return [xAt(i), yAt(v)]; });
         var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
         if (type === 'area' && series.length <= 2) svg.appendChild(s('path', { d: d + ' L' + pts[pts.length - 1][0] + ' ' + (padT + ih) + ' L' + pts[0][0] + ' ' + (padT + ih) + ' Z', fill: color, class: 'area' }));
-        svg.appendChild(s('path', { d: d, stroke: color, class: 'line' }));
+        var line = s('path', { d: d, stroke: color, class: 'line' });
+        svg.appendChild(line);
+        VX.motion.draw(line);
       });
     }
     host.classList.add('has-axes');

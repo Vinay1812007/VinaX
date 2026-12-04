@@ -273,6 +273,8 @@
     }
     drawRange(page);
     renderBody();
+    // 1.23 Aurora — a new page rises in (VX.motion; not on a refresh or a range change).
+    VX.motion.enter($('pageBody'));
     openNav(false);
     $('profilePop').hidden = true; $('autoPop').hidden = true; $('autoBtn').setAttribute('aria-expanded', 'false');
     var main = $('main'); if (main && main.scrollTo) main.scrollTo(0, 0);

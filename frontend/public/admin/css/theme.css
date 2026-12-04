@@ -1,4 +1,7 @@
-/* VinaX owner console — colours (the pro admin look, 2026-11-16).
+/* VinaX owner console — colours. 1.23 Aurora, the dense flavour: the app's
+   cool OLED inks and the logo's orange as the one accent (was the pro admin
+   look's blue, 2026-11-16). No glass and no aurora here: a console is for
+   reading numbers.
 
    The ONLY console stylesheet allowed to hold colour literals
    (src/__tests__/adminStyle.test.ts guards it). Dark is the default; `html.light`
@@ -15,30 +18,31 @@
   color-scheme: dark;
 
   /* Ground and panels */
-  --bg: #0a0a0b;
-  --sidebar: #0d0d0f;
-  --surface: #111113;
-  --surface-solid: #111113;
-  --surface-2: #18181b;
-  --surface-3: #222226;
-  --pop: #151517;
-  --border: #232327;
-  --border-strong: #34343a;
+  --bg: #050507;
+  --sidebar: #08080b;
+  --surface: #0b0b0f;
+  --surface-solid: #0b0b0f;
+  --surface-2: #141419;
+  --surface-3: #1c1c23;
+  --pop: #111116;
+  --border: #1f1f27;
+  --border-strong: #2e2e38;
 
   /* Ink */
-  --text: #ededef;
+  --text: #f5f5f7;
   --text-2: #a1a1aa;
-  --text-3: #8b8b94;
+  --text-3: #8e8e9a;
 
-  /* The one accent: --accent for text, icons and lines; --accent-fill behind
-     white text (primary buttons, switches, selected steps). */
-  --accent: #5b9cf8;
-  --accent-hover: #7db1fa;
-  --accent-fill: #2563eb;
-  --accent-fill-hover: #3b74f0;
-  --accent-soft: rgb(59 130 246 / 0.16);
-  --accent-line: rgb(91 156 248 / 0.45);
-  --on-accent: #ffffff;
+  /* The one accent, the logo's orange: --accent for text, icons and lines;
+     --accent-fill behind black text (primary buttons, switches, selected
+     steps; 10:1). */
+  --accent: #ffb85c;
+  --accent-hover: #ffcb85;
+  --accent-fill: #ffa42e;
+  --accent-fill-hover: #ffb85c;
+  --accent-soft: rgb(255 164 46 / 0.14);
+  --accent-line: rgb(255 164 46 / 0.45);
+  --on-accent: #000000;
 
   /* Status (never used as a chart series) */
   --ok: #4ade80;   --ok-soft: rgb(74 222 128 / 0.13);
@@ -56,33 +60,35 @@
   --shadow-edge: -8px 0 8px -8px rgb(0 0 0 / 0.6);
   --scrim: rgb(0 0 0 / 0.62);
   --hover: rgb(255 255 255 / 0.04);
-  --theme-color: #0a0a0b;
+  --theme-color: #050507;
 }
 
 html.light {
   color-scheme: light;
 
-  --bg: #fafafa;
-  --sidebar: #f6f6f7;
+  --bg: #f6f6f9;
+  --sidebar: #f0f0f4;
   --surface: #ffffff;
   --surface-solid: #ffffff;
-  --surface-2: #f4f4f5;
-  --surface-3: #e9e9ec;
+  --surface-2: #f4f4f7;
+  --surface-3: #e8e8ee;
   --pop: #ffffff;
-  --border: #e4e4e7;
-  --border-strong: #d0d0d6;
+  --border: #e4e4ea;
+  --border-strong: #cfcfd8;
 
-  --text: #18181b;
-  --text-2: #52525b;
-  --text-3: #66666f;
+  --text: #101016;
+  --text-2: #4e4e5a;
+  --text-3: #62626e;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-fill: #2563eb;
-  --accent-fill-hover: #1d4ed8;
-  --accent-soft: rgb(37 99 235 / 0.08);
-  --accent-line: rgb(37 99 235 / 0.4);
-  --on-accent: #ffffff;
+  /* Accent text a deep burnt orange (4.7:1 and up on every light tier);
+     fills the logo's orange with black text (8:1). */
+  --accent: #a84a08;
+  --accent-hover: #8f3e06;
+  --accent-fill: #f08a24;
+  --accent-fill-hover: #e8780f;
+  --accent-soft: rgb(240 138 36 / 0.12);
+  --accent-line: rgb(168 74 8 / 0.4);
+  --on-accent: #000000;
 
   --ok: #13773a;   --ok-soft: rgb(21 128 61 / 0.09);
   --warn: #8f5400; --warn-soft: rgb(202 138 4 / 0.12);
@@ -97,24 +103,24 @@ html.light {
   --shadow-edge: -8px 0 8px -8px rgb(9 9 11 / 0.18);
   --scrim: rgb(9 9 11 / 0.32);
   --hover: rgb(9 9 11 / 0.03);
-  --theme-color: #fafafa;
+  --theme-color: #f6f6f9;
 }
 
-/* Phone previews: the listener app as it looks on a phone (always dark,
-   black and green since 1.15.0). */
+/* Phone previews: the listener app as it looks on a phone (always dark;
+   1.23 Aurora: OLED black and the logo's orange). */
 :root {
-  --ph-frame: #050505;
-  --ph-notch: #1f1f1f;
-  --ph-screen: #121212;
-  --ph-tile: #1f1f1f;
-  --ph-tile-2: #2a2a2a;
-  --ph-pop: #282828;
-  --ph-text: #ffffff;
-  --ph-note: #cfcfcf;
-  --ph-sub: #b3b3b3;
-  --ph-muted: #8f8f8f;
-  --ph-line: #2a2a2a;
-  --ph-brand: #1ed760;
+  --ph-frame: #000000;
+  --ph-notch: #16161b;
+  --ph-screen: #0a0a0d;
+  --ph-tile: #16161b;
+  --ph-tile-2: #20202a;
+  --ph-pop: #1c1c23;
+  --ph-text: #f7f7fa;
+  --ph-note: #d0d0d8;
+  --ph-sub: #b8b8c2;
+  --ph-muted: #8e8e9a;
+  --ph-line: #20202a;
+  --ph-brand: #ffa42e;
   --ph-on-brand: #000000;
   --ph-info: #3b82f6;
   --ph-glass: rgb(255 255 255 / 0.12);

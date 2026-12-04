@@ -108,7 +108,7 @@
       var tag = k.onClick ? 'button' : 'div';
       var card = h(tag + '.kpi.stat' + (k.tone ? '.tone-' + k.tone : '') + (k.onClick ? '.clickable' : ''), k.onClick ? { type: 'button', onclick: k.onClick, title: 'Open details' } : {},
         h('div.kpi-label', h('span', k.label)),
-        h('div.kpi-value', k.loading ? h('span.sk-line', { style: { width: '60%', display: 'inline-block' } }) : (k.value == null || k.value === '' ? '—' : k.value)),
+        k.loading ? h('div.kpi-value', h('span.sk-line', { style: { width: '60%', display: 'inline-block' } })) : VX.motion.countUp(h('div.kpi-value', k.value == null || k.value === '' ? '—' : k.value), k.value),
         h('div.kpi-foot', delta, k.sub ? h('span.kpi-sub', k.sub) : null),
         k.spark && k.spark.length > 1 && k.spark.some(function (v) { return Number(v) > 0; }) ? ui.spark(k.spark) : null);
       // The ⓘ sits beside the card so it is not a button inside a button.
