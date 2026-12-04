@@ -102,6 +102,11 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
     const r = await db.rpc<number>(env, 'purge_kind', { p_kind: kind, p_keep_days: d });
     out[`${kind}Purged`] = r.ok ? r.value : `failed: ${r.error}`;
   }
+  // Schema 28: finished India days of events become activity_days, which the
+  // Dashboard reads instead of months of raw events. Usually one day, under a
+  // second; the first run after the update may roll many. Not fatal before the update.
+  const rolled = await db.rpc<number>(env, 'activity_rollup', {}, { timeoutMs: 60_000 });
+  out.activityDaysRolled = rolled.ok ? rolled.value : `failed: ${rolled.error}`;
   // Not fatal: before schema v4 is applied the table does not exist yet.
   out.aiChatsPurged = chats.chats;
   out.aiFilesPurged = chats.files;

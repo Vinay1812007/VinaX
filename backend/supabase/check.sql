@@ -127,6 +127,23 @@ begin
   assert jsonb_array_length(v) = 14, 'stats_timeline: 14 days';
   assert (v -> 13 ->> 'day') = to_char(_ist_today(), 'YYYY-MM-DD'), 'stats_timeline: ends today in India';
 
+  -- version 28: rolling finished days into activity_days changes no number
+  -- (now() is fixed inside this transaction, so both answers are comparable).
+  insert into events (at, listener_id, kind) values
+    (now() - interval '4 days', 'check_l1', 'play'), (now() - interval '9 days', 'check_l1', 'play'),
+    (now() - interval '20 days', 'check_l1', 'search'), (now() - interval '40 days', 'check_l1', 'heartbeat'),
+    (now() - interval '5 days', null, 'error');
+  declare before_ov jsonb := stats_overview(); before_tl jsonb := stats_timeline(60);
+  begin
+    assert activity_rollup() > 0 or exists (select 1 from activity_rolled where day < _ist_today() - 40), 'activity_rollup: rolls the finished days';
+    assert activity_rollup() = 0, 'activity_rollup: a day is rolled once';
+    assert not exists (select 1 from activity_rolled where day > _ist_today() - 2), 'activity_rollup: leaves yesterday and today raw';
+    assert (select sum(plays) from activity_days where listener_id = 'check_l1') >= 2, 'activity_days: plays counted';
+    assert (select sum(errors) from activity_days where listener_id = '') >= 1, 'activity_days: errors without a device';
+    assert stats_overview() = before_ov, format('stats_overview unchanged by the rollup: %s vs %s', stats_overview(), before_ov);
+    assert stats_timeline(60) = before_tl, 'stats_timeline unchanged by the rollup';
+  end;
+
   v := stats_music(7, 25);
   assert jsonb_array_length(v -> 'songs') > 0 and jsonb_array_length(v -> 'artists') > 0 and jsonb_array_length(v -> 'languages') > 0, 'stats_music';
 
@@ -677,7 +694,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 27, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 28, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');

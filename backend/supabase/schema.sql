@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 27
+-- VinaX database · schema version 28
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,13 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 28 adds activity_days (section 3): one row per device per India
+--  day, rolled up hourly by activity_rollup(); the Dashboard's tiles and
+--  timeline read it instead of two months of raw events (that scan took 8
+--  to 18 seconds on the free database and the console showed "Could not
+--  load"). The 7, 14, 30 and 60-day tiles now count whole India days
+--  ending today; today, yesterday, 24 and 48 hours stay exact. events is
+--  vacuumed after 2% new rows instead of 20%;
 --  version 27 adds ai_connectors and ai_messages.tools (VinaX AI connectors);
 --  version 26 makes weekly_summary light enough to answer: it reads two
 --  weeks of listening (not 38 days) and no longer runs the 120-day At risk
@@ -353,6 +360,33 @@ create index if not exists events_kind_at_idx on events (kind, at desc);
 create index if not exists events_listener_at_idx on events (listener_id, at desc);
 create index if not exists events_song_idx on events (song_id) where kind = 'play';
 comment on table events is 'Consented usage events. Purged by housekeeping after settings.retention.eventsDays (default 180).';
+-- Version 28: events only grows, and Postgres vacuums an insert-only table
+-- after 20% new rows; until then index-only scans go back to the table for
+-- every unmarked row (on 2026-12-04, 100k rows and a 10-second Dashboard).
+alter table events set (autovacuum_vacuum_insert_scale_factor = 0.02, autovacuum_analyze_scale_factor = 0.02);
+
+-- Version 28 — one row per device per India-time day: how many events,
+-- plays, searches, heartbeats and errors it sent. activity_rollup() writes a
+-- day once it is two days old (events always carry the server's clock, so a
+-- finished day never changes); activity_rolled lists the days it finished.
+-- listener_id '' holds events sent without a device (some error reports).
+create table if not exists activity_days (
+  day          date not null,
+  listener_id  text not null,
+  events       int  not null default 0,
+  plays        int  not null default 0,
+  searches     int  not null default 0,
+  heartbeats   int  not null default 0,
+  errors       int  not null default 0,
+  primary key (day, listener_id)
+);
+create index if not exists activity_days_listener_idx on activity_days (listener_id, day);
+comment on table activity_days is 'Per device, per India day: event counts rolled up from events (v28). Removed with the device and with purged usage.';
+create table if not exists activity_rolled (
+  day        date primary key,
+  rolled_at  timestamptz not null default now()
+);
+comment on table activity_rolled is 'India days activity_rollup() has finished (v28).';
 
 -- ------------------------------------------- 4. feedback, blocked content --
 
@@ -1137,23 +1171,95 @@ $$;
 create or replace function _ist_today() returns date
 language sql stable as $$ select (now() at time zone 'Asia/Kolkata')::date $$;
 
+-- Version 28 — roll finished India days of events into activity_days.
+-- Days from the oldest event (at most p_max_days back) up to the day before
+-- yesterday; each day once. Hourly from housekeeping, and at the end of this
+-- file. A second caller while one is running simply returns 0.
+create or replace function activity_rollup(p_max_days int default 400) returns int
+language plpgsql set search_path = public, pg_temp as $$
+declare
+  v_last  date := _ist_today() - 2;
+  v_first date;
+  v_day   date;
+  n       int := 0;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('vinax.activity_rollup')) then return 0; end if;
+  select (min(e.at) at time zone 'Asia/Kolkata')::date into v_first from events e;
+  if v_first is null then return 0; end if;
+  v_first := greatest(v_first, v_last - (least(greatest(coalesce(p_max_days, 400), 1), 3650) - 1));
+  for v_day in
+    select g::date from generate_series(v_first, v_last, interval '1 day') g
+    where not exists (select 1 from activity_rolled r where r.day = g::date)
+    order by 1
+  loop
+    delete from activity_days a where a.day = v_day;
+    insert into activity_days (day, listener_id, events, plays, searches, heartbeats, errors)
+    select v_day, coalesce(e.listener_id, ''), count(*),
+           count(*) filter (where e.kind = 'play'), count(*) filter (where e.kind = 'search'),
+           count(*) filter (where e.kind = 'heartbeat'), count(*) filter (where e.kind = 'error')
+    from events e
+    where e.at >= (v_day::timestamp at time zone 'Asia/Kolkata')
+      and e.at <  ((v_day + 1)::timestamp at time zone 'Asia/Kolkata')
+    group by 2;
+    insert into activity_rolled (day) values (v_day) on conflict (day) do nothing;
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+-- Version 28 — per device, per India day, from p_from to today: rolled days
+-- from activity_days, every later day counted from raw events. Raw starts
+-- at the first day that is not rolled, so a missed day is slower, never lost.
+create or replace function activity_by_day(p_from date)
+returns table (day date, listener_id text, events int, plays int, searches int, heartbeats int, errors int)
+language sql stable set search_path = public, pg_temp as $$
+  with r as (
+    select coalesce((select min(g::date) from generate_series(p_from, _ist_today(), interval '1 day') g
+                     where not exists (select 1 from activity_rolled x where x.day = g::date)), _ist_today() + 1) as raw_from
+  )
+  select a.day, a.listener_id, a.events, a.plays, a.searches, a.heartbeats, a.errors
+  from activity_days a, r
+  where a.day >= p_from and a.day < r.raw_from
+  union all
+  select (e.at at time zone 'Asia/Kolkata')::date, coalesce(e.listener_id, ''), count(*)::int,
+         (count(*) filter (where e.kind = 'play'))::int, (count(*) filter (where e.kind = 'search'))::int,
+         (count(*) filter (where e.kind = 'heartbeat'))::int, (count(*) filter (where e.kind = 'error'))::int
+  from events e, r
+  where e.at >= (r.raw_from::timestamp at time zone 'Asia/Kolkata')
+  group by 1, 2;
+$$;
+
 -- Dashboard tiles. Old key names (listeners, newListeners24h) are kept and
--- now mean signed-in users too.
+-- now mean signed-in users too. Version 28: the 7 / 14 / 30 / 60-day tiles
+-- count whole India days ending today, from activity_by_day (a few thousand
+-- rows); today, yesterday, 24 and 48 hours still come from raw events.
 create or replace function stats_overview() returns jsonb
 language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
-  ev as (
+  t as (select _ist_today() as d, (_ist_today()::timestamp at time zone 'Asia/Kolkata') as t0),
+  per as (
+    select s.account_id,
+           sum(a.plays) filter (where a.day > t.d - 7)                     as plays7,
+           sum(a.plays) filter (where a.day <= t.d - 7 and a.day > t.d - 14) as plays_prev7,
+           bool_or(a.day > t.d - 7)                                         as w,
+           bool_or(a.day <= t.d - 7 and a.day > t.d - 14)                   as w_prev,
+           bool_or(a.day > t.d - 30)                                        as m,
+           bool_or(a.day <= t.d - 30)                                       as m_prev
+    from activity_by_day(_ist_today() - 59) a join s on s.listener_id = a.listener_id, t
+    group by s.account_id
+  ),
+  ev as materialized (
     select e.kind, e.at, s.account_id
-    from events e join s on s.listener_id = e.listener_id
-    where e.at > now() - interval '60 days'
+    from events e join s on s.listener_id = e.listener_id, t
+    where e.at > least(t.t0 - interval '1 day', now() - interval '48 hours')
   ),
   live as (
     select s.account_id, bool_or(l.is_playing) as playing
     from listeners l join s on s.listener_id = l.id
     where l.last_seen > now() - interval '90 seconds'
     group by 1
-  ),
-  today as (select (_ist_today()::timestamp at time zone 'Asia/Kolkata') as t0)
+  )
   select jsonb_build_object(
     'activeNow',         (select count(*) from live),
     'playingNow',        (select count(*) from live where playing),
@@ -1163,19 +1269,19 @@ language sql stable set search_path = public, pg_temp as $$
     'newListeners24h',   (select count(*) from accounts where created_at > now() - interval '24 hours'),
     'newAccounts7d',     (select count(*) from accounts where created_at > now() - interval '7 days'),
     'newAccountsPrev7d', (select count(*) from accounts where created_at <= now() - interval '7 days' and created_at > now() - interval '14 days'),
-    'playsToday',        (select count(*) from ev, today where kind = 'play' and at >= today.t0),
-    'playsYesterday',    (select count(*) from ev, today where kind = 'play' and at >= today.t0 - interval '1 day' and at < today.t0),
+    'playsToday',        (select count(*) from ev, t where kind = 'play' and at >= t.t0),
+    'playsYesterday',    (select count(*) from ev, t where kind = 'play' and at >= t.t0 - interval '1 day' and at < t.t0),
     'plays24h',          (select count(*) from ev where kind = 'play' and at > now() - interval '24 hours'),
-    'plays7d',           (select count(*) from ev where kind = 'play' and at > now() - interval '7 days'),
-    'playsPrev7d',       (select count(*) from ev where kind = 'play' and at <= now() - interval '7 days' and at > now() - interval '14 days'),
+    'plays7d',           (select coalesce(sum(plays7), 0) from per),
+    'playsPrev7d',       (select coalesce(sum(plays_prev7), 0) from per),
     'errors24h',         (select count(*) from events where kind = 'error' and at > now() - interval '24 hours'),
     'errorsPrev24h',     (select count(*) from events where kind = 'error' and at <= now() - interval '24 hours' and at > now() - interval '48 hours'),
     'dau',               (select count(distinct account_id) from ev where at > now() - interval '24 hours'),
     'dauPrev',           (select count(distinct account_id) from ev where at <= now() - interval '24 hours' and at > now() - interval '48 hours'),
-    'wau',               (select count(distinct account_id) from ev where at > now() - interval '7 days'),
-    'wauPrev',           (select count(distinct account_id) from ev where at <= now() - interval '7 days' and at > now() - interval '14 days'),
-    'mau',               (select count(distinct account_id) from ev where at > now() - interval '30 days'),
-    'mauPrev',           (select count(distinct account_id) from ev where at <= now() - interval '30 days' and at > now() - interval '60 days'),
+    'wau',               (select count(*) from per where w),
+    'wauPrev',           (select count(*) from per where w_prev),
+    'mau',               (select count(*) from per where m),
+    'mauPrev',           (select count(*) from per where m_prev),
     'feedbackNew',       (select count(*) from feedback where status = 'new'),
     'pushDevices',       (select count(*) from push_devices where active and account_id is not null),
     'pushPeople',        (select count(distinct account_id) from push_devices where active and account_id is not null),
@@ -1193,22 +1299,14 @@ language sql stable set search_path = public, pg_temp as $$
     select generate_series((select d0 from bounds), _ist_today(), '1 day')::date as day
   ),
   s as (select * from signed_devices()),
+  act as materialized (select * from activity_by_day((select d0 from bounds))),
   ev as (
-    select (e.at at time zone 'Asia/Kolkata')::date as day,
-           count(*) filter (where e.kind = 'play')   as plays,
-           count(*) filter (where e.kind = 'search') as searches,
-           count(*) filter (where e.kind = 'heartbeat') as heartbeats,
-           count(distinct s.account_id)              as listeners
-    from events e join s on s.listener_id = e.listener_id
-    where e.at >= ((select d0 from bounds)::timestamp at time zone 'Asia/Kolkata')
+    select a.day, sum(a.plays) as plays, sum(a.searches) as searches, sum(a.heartbeats) as heartbeats,
+           count(distinct s.account_id) as listeners
+    from act a join s on s.listener_id = a.listener_id
     group by 1
   ),
-  err as (
-    select (at at time zone 'Asia/Kolkata')::date as day, count(*) as errors
-    from events
-    where kind = 'error' and at >= ((select d0 from bounds)::timestamp at time zone 'Asia/Kolkata')
-    group by 1
-  ),
+  err as (select a.day, sum(a.errors) as errors from act a group by 1),
   fresh as (
     select (created_at at time zone 'Asia/Kolkata')::date as day, count(*) as new_users
     from accounts
@@ -1879,6 +1977,7 @@ declare
 begin
   if v_listener is not null then
     delete from events where listener_id = v_listener; get diagnostics n_events = row_count;
+    delete from activity_days where listener_id = v_listener; -- v28
     delete from room_members where member_id = v_listener; get diagnostics n_members = row_count;
     update feedback set listener_id = null where listener_id = v_listener; get diagnostics n_feedback = row_count;
   end if;
@@ -2407,8 +2506,14 @@ declare n bigint := 0; v_cut timestamptz := now() - make_interval(days => greate
 begin
   if p_kind = 'plays' then
     delete from events where kind <> 'error' and at < v_cut; get diagnostics n = row_count;
+    -- v28: the daily counts go with them; a day's error count stays.
+    delete from activity_days where day < (v_cut at time zone 'Asia/Kolkata')::date and errors = 0;
+    update activity_days set events = errors, plays = 0, searches = 0, heartbeats = 0
+      where day < (v_cut at time zone 'Asia/Kolkata')::date and events <> errors;
   elsif p_kind = 'errors' then
     delete from events where kind = 'error' and at < v_cut; get diagnostics n = row_count;
+    update activity_days set events = events - errors, errors = 0 where day < (v_cut at time zone 'Asia/Kolkata')::date and errors > 0; -- v28
+    delete from activity_days where day < (v_cut at time zone 'Asia/Kolkata')::date and events = 0;
   elsif p_kind = 'feedback' then
     delete from feedback where at < v_cut; get diagnostics n = row_count;
   elsif p_kind = 'notifications' then
@@ -2554,6 +2659,7 @@ declare n bigint;
 begin
   delete from events where at < now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650));
   get diagnostics n = row_count;
+  delete from activity_days where day < ((now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650))) at time zone 'Asia/Kolkata')::date; -- v28
   return n;
 end;
 $$;
@@ -2904,7 +3010,7 @@ begin
     'admins', 'error_status',
     'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
     'ai_feedback', 'ai_connectors',
-    'owner_notes', 'outreach', 'account_passwords', 'email_codes']
+    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -2929,7 +3035,8 @@ begin
                         'ai_conversation_search', 'ai_artifact_list', 'ai_export', 'ai_take_daily', 'ai_feedback_stats',
                         'profile_extras', 'owner_tags',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
-                        'account_set_password', 'account_check_password', 'account_has_password')
+                        'account_set_password', 'account_check_password', 'account_has_password',
+                        'activity_rollup', 'activity_by_day')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
@@ -2941,9 +3048,13 @@ alter default privileges in schema public revoke all on tables from anon, authen
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke all on functions from anon, authenticated;
 
+-- v28: fill activity_days for every finished day (the first run rolls the
+-- whole history; later runs find nothing to do).
+select activity_rollup() as activity_days_rolled;
+
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 27, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 27, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 28, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 28, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 27 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 28 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

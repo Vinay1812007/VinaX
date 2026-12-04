@@ -436,7 +436,7 @@ Status page `frontend/public/status/` reads `/api/status`; console Dashboard, Se
 
 ## Database
 
-One file, `backend/supabase/schema.sql`, **schema version 25** (in `meta.schema`). RLS enabled **and forced** on every table with no policy, so the anon key gets nothing; functions are service-role only. Only server code talks to the database.
+One file, `backend/supabase/schema.sql`, **schema version 28** (in `meta.schema`). The Dashboard reads `activity_days` (one row per device per India day, rolled hourly by `activity_rollup()` from housekeeping, two days behind) through `activity_by_day()`, never months of raw events: on the free Aiven database that scan took 8–18 s and the console showed "Could not load · db_unavailable". RLS enabled **and forced** on every table with no policy, so the anon key gets nothing; functions are service-role only. Only server code talks to the database.
 
 **Where it lives (since 2026-12-01):** the tables are on **Aiven** (free plan, PostgreSQL 18, `vinax-db`, Bengaluru, 1 GB storage, 20 connections), behind our own **PostgREST v14.18** on the API VM (`postgrest.service`, `/etc/postgrest/vinax.conf`, 127.0.0.1:3000, TLS verified with Aiven's CA). The Worker reaches the same PostgREST at `db.vinaxmusic.online` through the tunnel. Only a request signed with PostgREST's `jwt-secret` (role `service_role`) gets in; that token is `DB_REST_KEY`, the base URL `DB_REST_URL` (no `/rest/v1`). Both set = tables come from there; unset = the old Supabase path. Supabase still serves Storage (`console-media`, `ai-attachments`) and Realtime (Listen Together), so `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` stay. Moved because Supabase's free egress (5 GB) and log (1 GB) quotas were exceeded; Aiven's free plan has no egress cap.
 
