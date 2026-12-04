@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.3': {
+    title: 'Aurora reaches Home, Search and Library: rounder cards, shelves that glide in',
+    changes: [
+      { type: 'improved', text: 'Home\'s shelves glide up into place as you scroll to them.' },
+      { type: 'improved', text: 'Search results and your Library\'s cards arrive one after another instead of all at once.' },
+      { type: 'new', text: 'Cards, rows and tiles across Home, Search, Library and Flow have rounder corners and the new type.' },
+      { type: 'improved', text: 'Play buttons and the main actions on these pages wear the VinaX orange-to-pink gradient.' },
+    ],
+  },
   '1.23.2': {
     title: 'Aurora reaches the player: artwork that grows out of the mini player, and a smoother…',
     changes: [
