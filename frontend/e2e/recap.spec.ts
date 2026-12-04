@@ -1,0 +1,172 @@
+import { test, expect, type Page } from './support/test';
+import { latestNotesFingerprint } from '../src/constants/changelog';
+
+/**
+ * VinaX Recap: the Home card in season (the clock is fixed to 10 Dec 2026),
+ * the full-screen story at /recap/2026 driven by keys, taps and its own
+ * timer, the summary's Play and Share, hiding the card for the year, the
+ * empty state, a phone in light mode with reduced motion — and no AI or
+ * personal-engine call anywhere (the music side has no AI).
+ */
+interface Song {
+  kind: 'song'; id: string; title: string; subtitle: string; artists: { id: string; name: string }[];
+  album: { id: string; name: string }; images: { quality: string; url: string }[]; audio: { quality: string; url: string }[];
+  duration: number; language: string; year: string; explicit: boolean; hasLyrics: boolean; playCount: number;
+}
+const mk = (base: string, i: number): Song => ({
+  kind: 'song', id: `r${i}`, title: `Song ${i}`, subtitle: `Artist ${i % 5}`, artists: [{ id: `a${i % 5}`, name: `Artist ${i % 5}` }],
+  album: { id: 'al1', name: 'Album One' }, images: [{ quality: '500x500', url: `${base}/icons/icon.svg` }], audio: [{ quality: '160kbps', url: `${base}/x.mp4` }],
+  duration: 200, language: i % 3 === 0 ? 'hindi' : 'telugu', year: '2024', explicit: false, hasLyrics: false, playCount: 5,
+});
+
+const NOW = new Date('2026-12-10T12:00:00+05:30');
+
+async function setup(page: Page, baseURL: string, o: { plays: number; theme: 'dark' | 'light' }): Promise<string[]> {
+  const songs = Array.from({ length: 10 }, (_, i) => mk(baseURL, i));
+  // Song 0 every fourth play: the clear favourite. Spread over the year, newest first.
+  const entries = Array.from({ length: o.plays }, (_, i) => ({
+    song: i % 4 === 0 ? songs[0] : songs[(i % 9) + 1],
+    ts: new Date(2026, i % 12, 1 + (i % 27), 8 + (i % 14)).getTime(),
+    completed: true,
+  })).sort((a, b) => b.ts - a.ts);
+  await page.clock.setFixedTime(NOW);
+  await page.addInitScript(
+    ({ entries, theme, fp }) => {
+      if (localStorage.getItem('recap-seeded')) return;
+      localStorage.setItem('recap-seeded', '1');
+      localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme, pinnedLanguages: ['telugu'] }, version: 3 }));
+      localStorage.setItem('vinax.history.v1', JSON.stringify({ state: { entries }, version: 0 }));
+      localStorage.setItem('vinax.onboarded.v1', 'true');
+      localStorage.setItem('vinax.user-name', JSON.stringify('Tester'));
+      localStorage.setItem('vinax.user-handle', JSON.stringify('tester'));
+      localStorage.setItem('vinax.analytics-consent', 'false');
+      localStorage.setItem('vinax.last-seen-version', JSON.stringify(fp));
+    },
+    { entries, theme: o.theme, fp: latestNotesFingerprint() },
+  );
+  // No OS share sheet in the test browser: Share saves the picture instead.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  const aiCalls: string[] = [];
+  page.on('request', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (p.startsWith('/api/ai/') || p.startsWith('/api/personal/') || p === '/api/vinaxai') aiCalls.push(p);
+  });
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (!url.origin.startsWith('http://localhost')) return route.abort();
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+    return route.continue();
+  });
+  return aiCalls;
+}
+
+const story = (page: Page) => page.getByRole('dialog', { name: 'VinaX Recap 2026' });
+const screen = (page: Page) => story(page).locator('[aria-roledescription="slide"]');
+
+test('Home card opens the recap; keys, the timer, pause, Play, Share and Close all work', async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const aiCalls = await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+
+  await page.goto('/');
+  const card = page.getByRole('link', { name: /Your VinaX Recap 2026 is here/ });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.click();
+  await expect(page).toHaveURL(/\/recap\/2026$/);
+  await expect(story(page)).toBeVisible();
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of \d+: VinaX Recap 2026$/);
+  await expect(screen(page)).toContainText('so far');
+
+  // It moves on by itself…
+  await expect(screen(page)).toContainText('minutes of music', { timeout: 12_000 });
+  // …and holds still while paused.
+  await page.getByRole('button', { name: 'Pause the recap' }).click();
+  await expect(page.getByRole('button', { name: 'Resume the recap' })).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(8_000);
+  await expect(screen(page)).toContainText('minutes of music');
+  await expect(screen(page)).toContainText('60 plays');
+
+  // Arrow keys walk the screens.
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('Your first song of 2026');
+  await expect(screen(page)).toContainText('Song 0');
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('Your top songs');
+  await expect(screen(page).locator('li').first()).toContainText('Song 0');
+  await expect(screen(page).locator('li').first()).toContainText('15 plays');
+  await page.keyboard.press('ArrowLeft');
+  await expect(screen(page)).toContainText('Your first song of 2026');
+
+  // The last screen is the summary.
+  await page.keyboard.press('End');
+  await expect(screen(page)).toContainText('Your 2026 at a glance');
+  await expect(screen(page)).toContainText('Hindi');
+
+  await page.getByRole('button', { name: 'Play my top songs' }).click();
+  await expect(page.getByText(/Playing your top 10 songs of 2026/)).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Share' }).click();
+  expect((await download).suggestedFilename()).toBe('vinax-recap-2026.png');
+
+  // Escape closes, back to Home.
+  await page.keyboard.press('Escape');
+  await expect(story(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+
+  // Hidden for the year, also after a reload.
+  await page.getByRole('button', { name: 'Hide the Recap 2026 card' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.vx-home')).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  expect(aiCalls).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('a phone in light mode with reduced motion: taps move it, nothing moves by itself', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const aiCalls = await setup(page, baseURL!, { plays: 40, theme: 'light' });
+
+  await page.goto('/recap');
+  await expect(story(page)).toBeVisible();
+  await expect(screen(page)).toContainText('2026');
+  // No timer, so no pause button; the stage fits the phone.
+  await expect(page.getByRole('button', { name: /Pause the recap/ })).toHaveCount(0);
+  await page.waitForTimeout(8_000);
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // A tap on the right goes on, on the left goes back.
+  await page.mouse.click(330, 500);
+  await expect(screen(page)).toContainText('minutes of music');
+  await page.mouse.click(40, 500);
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+
+  await page.getByRole('button', { name: 'Close the recap' }).click();
+  await expect(story(page)).toHaveCount(0);
+  expect(aiCalls).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('too few plays: no Home card and a plain empty state', async ({ page, baseURL }) => {
+  await setup(page, baseURL!, { plays: 5, theme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('.vx-home')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Your VinaX Recap 2026/ })).toHaveCount(0);
+
+  await page.goto('/recap/2026');
+  await expect(story(page)).toContainText('Not enough listening yet');
+  await expect(story(page)).toContainText('This device has 5 so far');
+  // A year that cannot have a recap goes to this year's.
+  await page.goto('/recap/1999');
+  await expect(page).toHaveURL(/\/recap$/);
+  await expect(story(page)).toContainText('Not enough listening yet');
+});

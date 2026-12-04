@@ -1,0 +1,279 @@
+/* ============================================================================
+   VinaX Recap (pages/RecapPage.tsx, features/recap/RecapStory.tsx).
+   A full-screen story over the app. Tokens only (styles/tokens.css): the
+   colours follow System / Light / Dark, durations collapse with reduced
+   motion. Phones: edge to edge. Wider screens: one tall card in the middle.
+   ========================================================================= */
+.vxr {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: grid;
+  place-items: center;
+  background: var(--surface-0);
+  color: var(--text-1);
+  outline: none;
+}
+
+.vxr-stage {
+  --vxr-glass: rgb(var(--ink-100) / 0.07);
+  --vxr-glass-strong: rgb(var(--ink-100) / 0.12);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 70% at 0% 0%, rgb(var(--ember-500) / 0.34), transparent 62%),
+    radial-gradient(110% 60% at 100% 100%, rgb(var(--tide-500) / 0.22), transparent 64%),
+    var(--surface-1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vxr-stage[data-tone='2'] {
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgb(var(--tide-500) / 0.26), transparent 62%),
+    radial-gradient(130% 70% at 0% 100%, rgb(var(--ember-500) / 0.3), transparent 64%),
+    var(--surface-1);
+}
+.vxr-stage[data-tone='3'] {
+  background:
+    radial-gradient(150% 60% at 50% 110%, rgb(var(--ember-500) / 0.36), transparent 66%),
+    radial-gradient(90% 50% at 50% -10%, rgb(var(--tide-500) / 0.18), transparent 62%),
+    var(--surface-1);
+}
+@media (min-width: 768px) {
+  .vxr-stage {
+    max-width: 460px;
+    height: min(880px, calc(100dvh - 48px));
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--elev-4);
+  }
+}
+
+/* ---- top: progress, name, pause, close --------------------------------- */
+.vxr-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  padding: calc(var(--safe-top) + var(--space-3)) var(--space-3) 0;
+  pointer-events: none;
+}
+.vxr-top button { pointer-events: auto; }
+.vxr-progress { display: flex; gap: var(--space-1); }
+.vxr-progress-track {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.22);
+}
+.vxr-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--text-1);
+  transform-origin: left center;
+}
+.vxr-top-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.vxr-brand { flex: 1; min-width: 0; padding-left: var(--space-1); font-size: var(--type-meta); font-weight: 800; letter-spacing: var(--tracking-title); }
+.vxr-count { color: var(--text-3); font-size: var(--type-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
+.vxr-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--text-1);
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.vxr-icon:hover { background: var(--vxr-glass-strong); }
+.vxr-icon:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---- tap zones: under the content, which lets taps through ------------- */
+.vxr-zone {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.vxr-zone.is-prev { left: 0; width: 30%; }
+.vxr-zone.is-next { right: 0; width: 70%; }
+.vxr-zone:disabled { cursor: default; }
+.vxr-zone:focus-visible { outline: 2px solid var(--text-1); outline-offset: -6px; }
+
+/* ---- one screen ---------------------------------------------------------- */
+.vxr-slide {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: calc(var(--safe-top) + 96px) var(--space-6) calc(var(--safe-bottom) + var(--space-8));
+  pointer-events: none;
+  animation: vxr-in var(--dur-slow) var(--ease-enter) both;
+}
+.vxr-slide a, .vxr-slide button { pointer-events: auto; }
+/* The summary scrolls on short screens, so it takes its own touches. */
+.vxr-slide.is-summary { justify-content: flex-start; overflow-y: auto; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+@keyframes vxr-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.vxr-over {
+  color: var(--accent-text);
+  font-size: var(--type-overline);
+  font-weight: 800;
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+.vxr-year, .vxr-type {
+  margin-top: var(--space-2);
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: var(--tracking-display);
+}
+.vxr-year { font-size: clamp(96px, 30vw, 156px); font-variant-numeric: tabular-nums; }
+.vxr-type { font-size: clamp(40px, 11vw, 58px); padding-bottom: 0.08em; }
+.vxr-big { margin-top: var(--space-2); font-size: clamp(64px, 19vw, 104px); font-weight: 900; line-height: 1; letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+.vxr-approx { margin-right: 0.08em; color: var(--text-3); font-size: 0.6em; vertical-align: 0.2em; }
+.vxr-big-unit { margin-top: var(--space-1); font-size: var(--type-title); font-weight: 800; }
+.vxr-title { margin-top: var(--space-2); font-size: clamp(28px, 8vw, 38px); font-weight: 850; line-height: var(--leading-tight); letter-spacing: var(--tracking-title); }
+.vxr-lede { max-width: 34ch; margin-top: var(--space-3); color: var(--text-2); font-size: var(--type-body-lg); font-weight: 600; line-height: var(--leading-body); }
+.vxr-note { margin-top: var(--space-3); color: var(--text-3); font-size: var(--type-meta); font-weight: 600; line-height: var(--leading-snug); }
+.vxr-hint { margin-top: var(--space-10); color: var(--text-3); font-size: var(--type-caption); font-weight: 700; letter-spacing: var(--tracking-overline); text-transform: uppercase; }
+
+/* A song or an artist on its own. */
+.vxr-feature { display: flex; flex-direction: column; align-items: center; margin-top: var(--space-6); text-align: center; }
+.vxr-feature-title { max-width: 100%; margin-top: var(--space-4); overflow: hidden; font-size: var(--type-title); font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.vxr-feature-sub { max-width: 100%; margin-top: var(--space-1); overflow: hidden; color: var(--text-2); font-size: var(--type-body); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+.vxr-cover {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 800;
+  object-fit: cover;
+}
+.vxr-cover.is-lg { width: min(56vw, 240px); height: min(56vw, 240px); border-radius: var(--radius-lg); box-shadow: var(--elev-3); font-size: 64px; }
+.vxr-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 800;
+  object-fit: cover;
+}
+.vxr-avatar.is-lg { width: min(40vw, 168px); height: min(40vw, 168px); box-shadow: var(--elev-3); font-size: 56px; }
+
+/* Ranked rows. */
+.vxr-list { display: grid; gap: var(--space-1); margin-top: var(--space-5); list-style: none; }
+.vxr-row { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--vxr-glass); }
+.vxr-row.is-first { border-color: var(--accent-line); background: var(--accent-soft); }
+.vxr-rank { width: 20px; flex-shrink: 0; color: var(--accent-text); font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.vxr-row-text { display: block; flex: 1; min-width: 0; }
+.vxr-row-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vxr-row-title { font-size: var(--type-body); font-weight: 750; }
+.vxr-row-sub { margin-top: 2px; color: var(--text-3); font-size: var(--type-meta); font-weight: 600; }
+.vxr-row-count { flex-shrink: 0; color: var(--text-3); font-size: var(--type-caption); font-weight: 700; white-space: nowrap; }
+
+/* Language shares. */
+.vxr-bars { display: grid; gap: var(--space-4); margin-top: var(--space-6); list-style: none; }
+.vxr-bar-row { display: grid; grid-template-columns: minmax(0, 7rem) 1fr 3rem; align-items: center; gap: var(--space-3); }
+.vxr-bar-label { overflow: hidden; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.vxr-bar { height: 12px; overflow: hidden; border-radius: var(--radius-pill); background: var(--vxr-glass-strong); }
+.vxr-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); background: rgb(var(--ember-500) / 0.5); transform-origin: left center; animation: vxr-grow var(--dur-page) var(--ease-enter) both; }
+.vxr-bar-row.is-first .vxr-bar > span { background: var(--accent); }
+.vxr-bar-value { color: var(--text-2); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes vxr-grow { from { transform: scaleX(0); } to { transform: none; } }
+
+/* Plays per month. */
+.vxr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-1); height: 168px; margin-top: var(--space-6); }
+.vxr-month { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; height: 100%; }
+.vxr-month-col { display: flex; flex: 1; align-items: flex-end; }
+.vxr-month-bar { display: block; width: 100%; border-radius: var(--radius-xs) var(--radius-xs) 2px 2px; background: var(--vxr-glass-strong); transform-origin: bottom center; animation: vxr-rise var(--dur-page) var(--ease-enter) both; }
+.vxr-month.is-top .vxr-month-bar { background: var(--accent); }
+.vxr-month-label { color: var(--text-3); font-size: var(--type-overline); font-weight: 700; text-align: center; }
+.vxr-month.is-top .vxr-month-label { color: var(--accent-text); }
+@keyframes vxr-rise { from { transform: scaleY(0); } to { transform: none; } }
+
+/* Facts. */
+.vxr-facts { display: grid; gap: var(--space-3); margin-top: var(--space-6); }
+.vxr-fact { padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--vxr-glass); }
+.vxr-fact dt { color: var(--text-3); font-size: var(--type-caption); font-weight: 800; letter-spacing: var(--tracking-overline); text-transform: uppercase; }
+.vxr-fact dd { margin-top: var(--space-1); font-size: var(--type-title-lg); font-weight: 850; }
+.vxr-fact dd.vxr-fact-sub { margin-top: 2px; color: var(--text-3); font-size: var(--type-meta); font-weight: 600; }
+
+/* The summary card. */
+.vxr-summary { margin-top: var(--space-4); padding: var(--space-5); border: 1px solid var(--line-2); border-radius: var(--radius-xl); background: var(--vxr-glass); }
+.vxr-summary-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.vxr-summary h3 { color: var(--text-3); font-size: var(--type-overline); font-weight: 800; letter-spacing: var(--tracking-overline); text-transform: uppercase; }
+.vxr-summary ol { display: grid; gap: var(--space-1); margin-top: var(--space-2); list-style: none; counter-reset: vxr; }
+.vxr-summary li { overflow: hidden; font-size: var(--type-meta); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; counter-increment: vxr; }
+.vxr-summary li::before { content: counter(vxr) ' '; color: var(--accent-text); font-weight: 900; }
+.vxr-summary-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.vxr-summary-tiles > div { min-width: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--vxr-glass); }
+.vxr-summary-tiles dt { color: var(--text-3); font-size: var(--type-overline); font-weight: 700; }
+.vxr-summary-tiles dd { margin-top: 2px; overflow: hidden; font-size: var(--type-body); font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+
+.vxr-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-5); }
+.vxr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--vxr-glass-strong);
+  color: var(--text-1);
+  font-weight: 800;
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
+}
+.vxr-btn:hover { background: rgb(var(--ink-100) / 0.18); }
+.vxr-btn:active { transform: scale(var(--press-scale)); }
+.vxr-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vxr-btn:disabled { opacity: 0.6; }
+.vxr-btn.is-primary { flex: 1 1 100%; background: var(--accent); color: var(--text-on-accent); }
+.vxr-btn.is-primary:hover { background: var(--accent-hover); }
+.vxr-btn.is-quiet { background: transparent; }
+.vxr-btn.is-quiet:hover { background: var(--vxr-glass); }
+
+/* Loading and the empty state. */
+.vxr-plain { justify-content: center; padding: calc(var(--safe-top) + var(--space-12)) var(--space-6) var(--space-8); }
+.vxr-plain-close { position: absolute; top: calc(var(--safe-top) + var(--space-3)); right: var(--space-3); }
+
+/* Short phones (an SE, landscape): smaller pictures so every screen fits. */
+@media (max-height: 720px) {
+  .vxr-slide { padding-top: calc(var(--safe-top) + 84px); padding-bottom: var(--space-5); }
+  .vxr-cover.is-lg { width: min(44vw, 168px); height: min(44vw, 168px); }
+  .vxr-avatar.is-lg { width: min(28vw, 112px); height: min(28vw, 112px); font-size: 40px; }
+  .vxr-feature { margin-top: var(--space-4); }
+  .vxr-row { min-height: 52px; padding-block: var(--space-1); }
+  .vxr-months { height: 128px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vxr-slide, .vxr-bar > span, .vxr-month-bar { animation: none; }
+}

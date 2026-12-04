@@ -13,7 +13,8 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { IconButton } from '@/components/IconButton';
 import { Chip } from '@/components/Chip';
 import type { EntityMenuItem } from '@/components/EntityHeader';
-import { ChevronRightIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, SparkleIcon, UsersIcon, XIcon } from '@/components/Icons';
+import { ChevronRightIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, SparkleIcon, UsersIcon, WaveIcon, XIcon } from '@/components/Icons';
+import { recapYearFor } from '@/features/recap/season';
 import { ImportPlaylistSheet } from '@/components/ImportPlaylistSheet';
 import { flagOn, useFeatureFlags } from '@/features/home/useAppConfig';
 import { CollageCover } from '@/features/library/CollageCover';
@@ -77,6 +78,7 @@ export default function LibraryPage() {
   const smart = useSmartCollectionStore((s) => s.rules);
   const { createCollection, deleteCollection, restoreCollection, purgeTrash, togglePinCollection, toggleSaved } = useLibraryStore.getState();
   const flags = useFeatureFlags();
+  const recapYear = recapYearFor();
   // Phones keep Import and Create in the top bar's actions slot (two icon
   // buttons); wider screens show them as labelled pills beside the title.
   const phone = useMediaQuery('(max-width: 767px)');
@@ -430,16 +432,26 @@ export default function LibraryPage() {
         </section>
       )}
 
-      {showAll && !searching && flagOn(flags, 'listenTogether') && (
+      {showAll && !searching && (
         <div className="vx-lp-links vx-lp-section">
-          <Link to="/together" className="vx-lp-link">
-            <span className="vx-lp-link-glyph" aria-hidden><UsersIcon className="w-5 h-5" /></span>
+          <Link to="/recap" className="vx-lp-link">
+            <span className="vx-lp-link-glyph" aria-hidden><WaveIcon className="w-5 h-5" /></span>
             <span className="vx-lp-link-text">
-              <span className="t">Listen Together</span>{' '}
-              <span className="m">Play in sync with friends</span>
+              <span className="t">VinaX Recap {recapYear}</span>{' '}
+              <span className="m">Your year in music: top songs, artists and more</span>
             </span>
             <ChevronRightIcon className="vx-lp-link-go" />
           </Link>
+          {flagOn(flags, 'listenTogether') && (
+            <Link to="/together" className="vx-lp-link">
+              <span className="vx-lp-link-glyph" aria-hidden><UsersIcon className="w-5 h-5" /></span>
+              <span className="vx-lp-link-text">
+                <span className="t">Listen Together</span>{' '}
+                <span className="m">Play in sync with friends</span>
+              </span>
+              <ChevronRightIcon className="vx-lp-link-go" />
+            </Link>
+          )}
         </div>
       )}
 

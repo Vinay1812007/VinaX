@@ -37,6 +37,8 @@ export const KEYS = {
   /** Package D10 — recent karaoke sessions ("Sing again" on the Karaoke page). */
   karaoke: `${STORAGE_PREFIX}.karaoke.v1`,
   weekly: `${STORAGE_PREFIX}.weekly.v1`,
+  /** VinaX Recap — the year whose Home card the listener hid (features/recap/RecapHomeCard). */
+  recapHidden: `${STORAGE_PREFIX}.recap-hidden.v1`,
   /** 15.0 — which week's Weekly Mix the smart downloads hold, and its ids. */
   smartDownloads: `${STORAGE_PREFIX}.smart-downloads.v1`,
   /** 15.0 — the own public profile and following list (features/social/store.ts). */

@@ -15,6 +15,7 @@ import type { Song } from '@/types';
 import { formatHours, listeningTotal } from '@/features/stats/listening';
 import { LOG_LIMIT, STATS_RANGES, inRange, mergePlays, mergedCoverage, mergedCoverageNote, rangeStart, staleClearNote, type MergedPlays, type StatsRange } from '@/features/stats/playLog';
 import { forgetPlays, readForgotten } from '@/features/stats/forgotten';
+import { recapYearFor } from '@/features/recap/season';
 import { getRecentEvents, type StoredEvent } from '@/services/storage/idb';
 import { resolveSongs } from '@/features/social/resolve';
 import { useAccount } from '@/components/useAccount';
@@ -298,6 +299,7 @@ export default function StatsPage() {
         subtitle="Computed on this device · never uploaded"
         actions={
           <>
+            <Link to="/recap" className="vx-sec-pill">Recap {recapYearFor()}</Link>
             <Link to="/taste-profile" className="vx-sec-pill">What shapes your mixes</Link>
             <button type="button" onClick={share} className="vx-sec-pill">
               <ShareIcon className="w-4 h-4" /> Share

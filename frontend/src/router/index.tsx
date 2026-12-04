@@ -88,6 +88,8 @@ const CacheInfoPage = lazy(() => import('@/pages/CacheInfoPage'));
 const AboutPage = lazy(() => import('@/pages/AboutPage'));
 const HelpPage = lazy(() => import('@/pages/HelpPage'));
 const StatsPage = lazy(() => import('@/pages/StatsPage'));
+// VinaX Recap: the year in music (features/recap).
+const RecapPage = lazy(() => import('@/pages/RecapPage'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const SharedPlaylistPage = lazy(() => import('@/pages/SharedPlaylistPage'));
 const OfflinePage = lazy(() => import('@/pages/OfflinePage'));
@@ -234,9 +236,10 @@ export const router = createBrowserRouter([
       { path: 'dmca', element: <DmcaPage /> },
       { path: 'help', element: <HelpPage /> },
       { path: 'stats', element: <StatsPage /> },
-      // 2.0 — the year recap and the quiz are gone; their old addresses land somewhere useful.
-      { path: 'recap', element: <Navigate to="/stats" replace /> },
-      { path: 'recap/story', element: <Navigate to="/stats" replace /> },
+      // VinaX Recap: a year of listening as a full-screen story; /recap opens the year in season.
+      { path: 'recap', element: <RecapPage /> },
+      { path: 'recap/story', element: <Navigate to="/recap" replace /> },
+      { path: 'recap/:year', element: <RecapPage /> },
       { path: 'u/:handle', element: <ProfilePage /> },
       { path: 'p/:id', element: <SharedPlaylistPage /> },
       { path: 'offline', element: <OfflinePage /> },

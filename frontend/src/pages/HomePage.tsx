@@ -39,6 +39,7 @@ import { HomeHero, JumpBackIn } from '@/features/home/HomeHero';
 import { HomeFeatures, HomeWelcome } from '@/features/home/HomeWelcome';
 import { ListeningGuide } from '@/features/home/ListeningGuide';
 import { FlowEntryCard } from '@/features/flow/FlowEntryCard';
+import { RecapHomeCard } from '@/features/recap/RecapHomeCard';
 import { HomeStudio } from '@/features/home/HomeStudio';
 import { HomeAbout } from '@/features/home/HomeAbout';
 import { composeHomeLayout } from '@/features/home/homeLayout';
@@ -409,6 +410,8 @@ function SignedInHome() {
             onSurprise={surprise}
           />
           {firstVisit && <HomeFeatures />}
+          {/* VinaX Recap: in season (1 Dec – 15 Jan) with enough plays, until hidden. */}
+          <RecapHomeCard />
 
           {primary.map((k, i) => (
             <Fragment key={k}>
