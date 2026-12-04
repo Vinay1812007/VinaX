@@ -123,9 +123,6 @@ html[data-template] .animate-fade-up { animation: var(--tpl-enter) var(--tpl-ent
 html[data-template] :is(.vx-play-fab, .np-play-desktop, .vx-np-play, .card-play):active { transform: scale(var(--tpl-press)); }
 @keyframes tplRise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes tplFade { from { opacity: 0; } }
-@keyframes tplZoom { from { opacity: 0; transform: scale(0.985); } }
-@keyframes tplSlide { from { opacity: 0; transform: translateX(14px); } }
-@keyframes tplPop { 0% { opacity: 0; transform: translateY(14px) scale(0.97); } 70% { opacity: 1; transform: translateY(-2px) scale(1.004); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   html[data-template] .animate-fade-up { animation: none !important; }
 }

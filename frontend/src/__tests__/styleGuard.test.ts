@@ -23,29 +23,28 @@ const code = (p: string) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g,
 const hex = (s: string) => (s.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length;
 const ms = (s: string) => (s.match(/\b\d{2,4}ms\b/g) ?? []).length;
 
-/** [raw hex colours, raw ms durations] per stylesheet, measured 2026-11-13. */
+/** [raw hex colours, raw ms durations] per stylesheet, re-measured 2026-12-04 at the end of the
+ *  Aurora redesign (was 2026-11-13). Lower a number when you remove one; never raise one. */
 const BASELINE: Record<string, [number, number]> = {
-  'features.css': [0, 2],
-  'index.css': [13, 9],
+  'index.css': [8, 9],
   'overlays.css': [5, 8],
   'pages/browse.css': [1, 1],
-  'pages/design.css': [19, 1],
+  'pages/design.css': [19, 0],
   'pages/home.css': [2, 1],
   'pages/language-picker.css': [0, 1],
-  'pages/library.css': [3, 2],
-  'pages/player.css': [17, 6],
-  'pages/radio.css': [2, 1],
-  'pages/secondary.css': [11, 2],
-  'pages/settings.css': [16, 0],
+  'pages/library.css': [2, 2],
+  'pages/player.css': [15, 5],
+  'pages/radio.css': [0, 1],
+  'pages/secondary.css': [0, 1],
   'pages/together.css': [5, 2],
-  'pages/tracklist.css': [3, 7],
+  'pages/tracklist.css': [2, 5],
   'pages/vinaxai.css': [27, 25],
-  'shell.css': [5, 3],
-  'signin.css': [5, 0],
-  'templates/base.css': [2, 1],
-  'templates/vinax.css': [2, 1],
+  'shell.css': [2, 3],
+  'signin.css': [3, 0],
+  'templates/base.css': [0, 1],
+  'templates/vinax.css': [1, 1],
   'tokens.css': [6, 6],
-  'ui.css': [4, 1]
+  'ui.css': [4, 0]
 };
 /** Stylesheets still allowed a raw pill (none since UI rebuild Phase 9 moved sign-in onto the tokens). */
 const PILL_PENDING = new Set<string>();

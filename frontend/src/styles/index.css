@@ -1175,19 +1175,6 @@ html.device-tv :focus-visible {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
-@keyframes aurora-drift {
-  0%   { transform: translate3d(-3%, -2%, 0) scale(1.05); }
-  50%  { transform: translate3d(3%, 2%, 0) scale(1.13); }
-  100% { transform: translate3d(-2%, 3%, 0) scale(1.07); }
-}
-@keyframes aura-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
-}
-@keyframes avatar-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--ember-500) / 0.4); }
-  50% { transform: scale(1.08); box-shadow: 0 0 16px 2px rgb(var(--ember-500) / 0.35); }
-}
 @keyframes heart-pop {
   0% { transform: scale(0.7); }
   45% { transform: scale(1.32); }
@@ -1197,11 +1184,6 @@ html.device-tv :focus-visible {
 @keyframes lyr-pop {
   from { transform: scale(0.96) rotateX(18deg); opacity: 0.4; }
   to { transform: scale(1) rotateX(0); opacity: 1; }
-}
-@keyframes dock-bloom {
-  0% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.06); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
 }
 @keyframes npMiniPulse {
   0% { transform: scale(1); }
@@ -1228,20 +1210,6 @@ html.device-tv :focus-visible {
 @keyframes vx-bounce {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
   30% { transform: translateY(-4px); opacity: 1; }
-}
-@keyframes orb-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
-}
-@keyframes orb-ping {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  100% { transform: scale(1.45); opacity: 0; }
-}
-@keyframes orb-spin { to { transform: rotate(360deg); } }
-@keyframes orb-bounce {
-  0%, 100% { transform: scale(1); }
-  30% { transform: scale(1.12); }
-  65% { transform: scale(0.96); }
 }
 
 /* ============================================================================
