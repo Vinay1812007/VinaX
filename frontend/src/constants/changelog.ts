@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.1': {
+    title: 'Aurora reaches the app frame: a floating tab bar, rounder panels and a new player bar',
+    changes: [
+      { type: 'improved', text: 'On phones the tab bar floats as a glass capsule, and a lit pill slides to the tab you pick.' },
+      { type: 'improved', text: 'The mini player is a matching capsule with a play button and progress line in the VinaX colours.' },
+      { type: 'improved', text: 'Panels, the library and the Now playing panel have rounder corners and softer lit edges.' },
+      { type: 'improved', text: 'Play, Sign in and your profile picture wear the VinaX orange-to-pink gradient.' },
+    ],
+  },
   '1.23.0': {
     title: 'A new look begins: Aurora, with new type, deeper blacks and smoother motion',
     changes: [
