@@ -57,14 +57,14 @@
 .vx-email-form { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; text-align: left; }
 .vx-email-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--ink-300)); }
 .vx-email-field input { width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--radius-input); font-size: 15px; font-weight: 400; color: var(--text-1); background: rgb(var(--ink-100) / 0.06); border: 1px solid var(--line-2); }
-.vx-email-field input:focus { outline: none; border-color: var(--accent-line); box-shadow: var(--focus-ring); }
+.vx-email-field input:focus { outline: none; border-color: rgb(var(--ember-500)); box-shadow: 0 0 0 4px var(--accent-soft); }
 .vx-email-pw { position: relative; display: block; }
 .vx-email-pw input { padding-right: 64px; }
 .vx-email-pw .vx-email-link { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
-.vx-email-submit { min-height: 46px; border-radius: var(--radius-control); font-size: 15px; font-weight: 750; color: var(--text-on-accent); background: var(--accent); transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring); }
-.vx-email-submit:hover:not(:disabled) { background: var(--accent-hover); }
+.vx-email-submit { min-height: 46px; border-radius: var(--radius-control); font-size: 15px; font-weight: 700; color: var(--text-on-accent); background: var(--vx-logo-fill, var(--accent)); transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring); }
+.vx-email-submit:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); }
 .vx-email-submit:active:not(:disabled) { transform: scale(var(--press-scale)); filter: none; }
-.vx-email-submit:disabled { opacity: 0.45; }
+.vx-email-submit:disabled { opacity: 0.6; }
 .vx-email-link { min-height: 32px; padding: 0 2px; font-size: 13px; font-weight: 600; color: rgb(var(--ink-200)); text-decoration: underline; text-underline-offset: 2px; background: none; }
 .vx-email-link:disabled { opacity: .5; }
 .vx-email-error { font-size: 13px; line-height: 1.5; color: var(--danger); }

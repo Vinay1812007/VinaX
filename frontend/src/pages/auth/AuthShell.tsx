@@ -15,6 +15,9 @@ import { rememberGuestBrowse } from '@/services/auth/gate';
 import { authHref, safeNext, type AuthPath } from '@/services/auth/next';
 import { takeResume } from '@/services/auth/resume';
 import { useT } from '@/i18n';
+import * as m from 'motion/react-m';
+import { lift } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import '@/styles/auth.css';
 
 /** `next` and the email typed so far, read once from the address. */
@@ -28,6 +31,7 @@ export function useAuthQuery(): { next: string; email: string; setEmail: (v: str
 export function AuthShell({ title, lede, next, google = false, children, switcher }: { title: string; lede: string; next: string; google?: boolean; children: ReactNode; switcher: ReactNode }): ReactNode {
   const t = useT();
   const account = useAccount();
+  const reduced = useReducedMotionPref();
   // Signed in: back on `next`, finish what the sign-in sheet interrupted (play, like).
   // Navigate's own effect runs first, so this lands after the page change.
   useEffect(() => {
@@ -46,7 +50,9 @@ export function AuthShell({ title, lede, next, google = false, children, switche
           <img src="/icons/icon.svg?v=14" alt="" width={40} height={40} />
           <span>VinaX</span>
         </a>
-        <section className="vx-auth-card vx-mat-thick">
+        {/* 1.23 Aurora — the card slides up into place (Motion, slide only: the
+            title is the page's largest paint and an axe scan reads it at once). */}
+        <m.section className="vx-auth-card vx-mat-thick" variants={lift} initial={reduced ? false : 'hidden'} animate="shown">
           <h1 id="vx-auth-title" className="vx-auth-title">
             {t(title)}
           </h1>
@@ -62,7 +68,7 @@ export function AuthShell({ title, lede, next, google = false, children, switche
             </>
           )}
           {children}
-        </section>
+        </m.section>
         <p className="vx-auth-switch">{switcher}</p>
         <footer className="vx-auth-foot">
           <p>

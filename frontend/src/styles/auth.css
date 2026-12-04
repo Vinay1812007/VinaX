@@ -3,7 +3,11 @@
    below. Loaded with those pages only.
    UI rebuild Phase 9: shapes, motion, focus and colours read the design
    tokens (styles/tokens.css), so the pages follow every theme and app style;
-   the main action is the app's accent button, like <Button>. */
+   the main action is the app's accent button, like <Button>.
+   1.23 Aurora: the window is the aurora (the logo's orange and pink rising
+   from the top) over the canvas, the card is a lit panel on it, titles are
+   in Outfit, and the main action wears the logo gradient. The card slides
+   up into place with Motion (pages/auth/AuthShell.tsx). */
 .vx-auth {
   min-height: 100dvh;
   display: flex;
@@ -11,12 +15,14 @@
   align-items: center;
   gap: 20px;
   padding: max(40px, 8dvh, var(--safe-top)) 16px max(32px, var(--safe-bottom));
-  /* 1.15 — a dark grey that falls to black, the card in #121212 on it. */
-  background: linear-gradient(180deg, rgb(var(--ink-700)) 0%, rgb(var(--ink-950)) 100%);
+  background:
+    radial-gradient(70% 45% at 15% -5%, rgb(var(--ember-500) / 0.26), transparent 70%),
+    radial-gradient(55% 40% at 90% -5%, rgb(var(--tide-500) / 0.22), transparent 72%),
+    rgb(var(--ink-950));
   background-repeat: no-repeat;
   color: rgb(var(--ink-300));
 }
-.vx-auth-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }
+.vx-auth-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }
 .vx-auth-brand img { border-radius: var(--radius-lg); }
 .vx-auth-card {
   width: min(420px, 100%);
@@ -25,37 +31,36 @@
   align-items: center;
   gap: 16px;
   padding: 40px 32px 32px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-2xl);
   border: 0;
-  background: rgb(var(--ink-900));
-  box-shadow: none;
+  background: rgb(var(--ink-900) / 0.88);
+  box-shadow: var(--elev-3), var(--rim);
 }
 @media (max-width: 600px) {
-  /* Phones: no card, the form sits on the page. */
-  .vx-auth { background: rgb(var(--ink-900)); }
-  .vx-auth-card { padding: 16px 0; background: transparent; }
+  /* Phones: no card, the form sits on the aurora. */
+  .vx-auth-card { padding: 16px 0; background: transparent; box-shadow: none; }
 }
 @media (max-width: 400px) {
   .vx-auth-card { padding: 24px 18px 20px; }
 }
-.vx-auth-title { font-size: clamp(28px, 7vw, 32px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; text-align: center; color: rgb(var(--ink-100)); }
+.vx-auth-title { font-family: var(--font-display); font-size: clamp(28px, 7vw, 34px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; text-align: center; color: rgb(var(--ink-100)); }
 .vx-auth-lede { margin-top: -8px; font-size: 14.5px; line-height: 1.55; text-align: center; color: rgb(var(--ink-300)); }
 .vx-auth-google { width: 100%; display: flex; justify-content: center; min-height: 44px; }
 .vx-auth-card .vx-or { max-width: none; }
 
 .vx-auth-form { display: flex; flex-direction: column; gap: 14px; width: 100%; text-align: left; }
-.vx-auth-field { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 700; color: rgb(var(--ink-100)); }
+.vx-auth-field { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; color: rgb(var(--ink-100)); }
 .vx-auth-field em { font-style: normal; font-weight: 400; color: rgb(var(--ink-400)); }
 .vx-auth-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .vx-auth-field input {
-  width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-sm);
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-input);
   font-size: 16px; font-weight: 400; color: var(--text-1);
-  background: rgb(var(--ink-900)); border: 1px solid rgb(var(--ink-600));
+  background: rgb(var(--ink-100) / 0.05); border: 1px solid var(--line-2);
   transition: border-color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
 }
 .vx-auth-field input::placeholder { color: var(--text-4); }
-.vx-auth-field input:hover { border-color: rgb(var(--ink-100)); }
-.vx-auth-field input:focus { outline: none; border-color: rgb(var(--ink-100)); box-shadow: inset 0 0 0 1px rgb(var(--ink-100)); }
+.vx-auth-field input:hover { border-color: var(--line-3); }
+.vx-auth-field input:focus { outline: none; border-color: rgb(var(--ember-500)); box-shadow: 0 0 0 4px var(--accent-soft); }
 .vx-auth-code { font-variant-numeric: tabular-nums; letter-spacing: 0.4em; font-size: 20px !important; text-align: center; }
 .vx-auth-pw { position: relative; display: block; }
 .vx-auth-pw input { padding-right: 68px; }
@@ -68,14 +73,16 @@
 .vx-auth-error a { color: inherit; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
 .vx-auth-submit {
   min-height: 48px; border-radius: var(--radius-control); font-size: 16px; font-weight: 700;
-  color: var(--text-on-accent); background: var(--accent);
+  color: var(--text-on-accent); background: var(--vx-logo-fill, var(--accent));
+  box-shadow: 0 10px 24px -12px rgb(var(--tide-500) / 0.75);
   transition: background-color var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring);
 }
-.vx-auth-submit:hover:not(:disabled) { background: var(--accent-hover); transform: scale(1.04); }
+.vx-auth-submit:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); transform: translateY(-1px); }
 .vx-auth-submit:active:not(:disabled) { transform: scale(var(--press-scale)); filter: none; }
 .vx-auth-submit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-/* Not ready yet (empty fields): still the accent, just quieter — a flat grey bar read as broken. */
-.vx-auth-submit:disabled { opacity: 0.45; }
+/* Not ready yet (empty fields): still the accent, just quieter — a flat grey
+   bar read as broken, and 45% turned the gradient a muddy brown on black. */
+.vx-auth-submit:disabled { opacity: 0.6; box-shadow: none; }
 .vx-auth-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
 .vx-auth-link {
   display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px;
@@ -88,7 +95,7 @@
 .vx-auth-switch a { margin-left: 4px; font-weight: 700; color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 3px; }
 .vx-auth-foot { width: min(420px, 100%); margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 12px; text-align: center; font-size: 12.5px; line-height: 1.5; color: rgb(var(--ink-400)); }
 .vx-auth-foot a { color: rgb(var(--ink-200)); text-decoration: underline; text-underline-offset: 2px; }
-.vx-auth-foot .vx-auth-explore { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: var(--radius-control); font-size: 14px; font-weight: 700; text-decoration: none; color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.08); }
+.vx-auth-foot .vx-auth-explore { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: var(--radius-control); font-size: 14px; font-weight: 600; text-decoration: none; color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.08); box-shadow: var(--rim); }
 .vx-auth-foot .vx-auth-explore:hover { background: rgb(var(--ink-100) / 0.14); }
 @media (prefers-reduced-motion: reduce) {
   .vx-auth-field input, .vx-auth-submit { transition: none; }

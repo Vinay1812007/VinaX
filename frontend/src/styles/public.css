@@ -1,12 +1,14 @@
 /* 13.5.0 — public pages for signed-out visitors (components/PublicPage.tsx):
    the server's text for the URL, the VinaX bar and a sign-in card.
-   UI rebuild Phase 9: radii, shadows and hairlines read the design tokens. */
+   UI rebuild Phase 9: radii, shadows and hairlines read the design tokens.
+   1.23 Aurora: the same aurora as the app (the logo's orange and pink from
+   the top), Outfit headings, the logo gradient on the main action. */
 .vx-public {
   min-height: 100dvh;
   color: rgb(var(--ink-200));
   background:
-    radial-gradient(55% 40dvh at 15% 0, rgb(var(--ink-100) / 0.16), transparent 70%),
-    radial-gradient(45% 40dvh at 95% 100%, rgb(var(--ink-100) / 0.14), transparent 70%),
+    radial-gradient(60% 42dvh at 12% 0, rgb(var(--ember-500) / 0.22), transparent 70%),
+    radial-gradient(45% 38dvh at 92% 0, rgb(var(--tide-500) / 0.18), transparent 72%),
     rgb(var(--ink-950));
   background-attachment: fixed;
 }
@@ -22,8 +24,8 @@
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border-bottom: 1px solid var(--vx-border);
 }
-.vx-public-brand { display: inline-flex; align-items: center; gap: 10px; color: rgb(var(--ink-100)); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.vx-public-brand img { border-radius: 9px; }
+.vx-public-brand { display: inline-flex; align-items: center; gap: 10px; color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.vx-public-brand img { border-radius: var(--radius-sm); }
 .vx-public-nav { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vx-public-nav::-webkit-scrollbar { display: none; }
 .vx-public-nav a {
@@ -39,7 +41,7 @@
 .vx-public-explore + .vx-public-cta { margin-left: 8px; }
 .vx-public-cta {
   margin-left: auto; flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px;
-  border-radius: var(--radius-pill); font-size: 14px; font-weight: 800; color: var(--text-on-accent); background: var(--accent-gradient);
+  border-radius: var(--radius-pill); font-size: 14px; font-weight: 700; color: var(--text-on-accent); background: var(--vx-logo-fill, var(--accent-gradient));
 }
 
 .vx-public-body {
@@ -54,8 +56,8 @@
 
 /* The server's text. Its markup is plain (h1, p, h2, h3, ol/ul, dl, img, nav). */
 .vx-public-content { min-width: 0; font-size: 16px; line-height: 1.65; }
-.vx-public-content h1 { font-family: var(--vx-font-display, inherit); font-size: clamp(30px, 5vw, 46px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; color: rgb(var(--ink-100)); margin: 4px 0 12px; }
-.vx-public-content h2 { font-size: clamp(20px, 3vw, 24px); font-weight: 800; letter-spacing: -0.015em; color: rgb(var(--ink-100)); margin: 32px 0 10px; }
+.vx-public-content h1 { font-family: var(--vx-font-display, inherit); font-size: clamp(30px, 5vw, 46px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.08; color: rgb(var(--ink-100)); margin: 4px 0 12px; }
+.vx-public-content h2 { font-family: var(--font-display); font-size: clamp(20px, 3vw, 24px); font-weight: 700; letter-spacing: -0.015em; color: rgb(var(--ink-100)); margin: 32px 0 10px; }
 .vx-public-content h3 { font-size: 17px; font-weight: 700; color: rgb(var(--ink-100)); margin: 20px 0 6px; }
 .vx-public-content p { max-width: 68ch; margin: 0 0 12px; color: rgb(var(--ink-300)); }
 .vx-public-content strong { color: rgb(var(--ink-100)); }
@@ -72,11 +74,11 @@
 .vx-public-content ol { list-style: none; counter-reset: vxpub; margin: 12px 0 20px; padding: 0; display: grid; gap: 2px; }
 .vx-public-content ol > li {
   counter-increment: vxpub; position: relative; margin: 0;
-  padding: 10px 12px 10px 48px; border-radius: 8px; color: rgb(var(--ink-400));
+  padding: 10px 12px 10px 48px; border-radius: var(--radius-md); color: rgb(var(--ink-400));
 }
 .vx-public-content ol > li::before {
   content: counter(vxpub); position: absolute; left: 12px; top: 10px; width: 2.4ch; text-align: right;
-  font-weight: 800; color: rgb(var(--ink-400)); font-variant-numeric: tabular-nums;
+  font-weight: 700; color: rgb(var(--ink-400)); font-variant-numeric: tabular-nums;
 }
 .vx-public-content ol > li:hover { background: rgb(var(--ink-100) / 0.05); }
 .vx-public-content ol > li > a { font-weight: 700; text-decoration: none; }
@@ -92,8 +94,8 @@
   padding: 24px 22px 20px; border-radius: var(--radius-2xl); text-align: center; border: 1px solid var(--line-1);
   scroll-margin-top: 88px;
 }
-.vx-public-signin-logo { margin: 0 auto 12px; border-radius: 8px; }
-.vx-public-signin h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }
+.vx-public-signin-logo { margin: 0 auto 12px; border-radius: var(--radius-md); }
+.vx-public-signin h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }
 .vx-public-signin > p { margin-top: 6px; font-size: 14.5px; line-height: 1.55; color: rgb(var(--ink-300)); }
 .vx-public-signin-button { margin-top: 18px; display: flex; justify-content: center; min-height: 44px; }
 .vx-public-perks { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; text-align: left; font-size: 13.5px; color: rgb(var(--ink-300)); }
@@ -109,7 +111,7 @@
 .vx-public-dock {
   position: fixed; left: 16px; right: 16px; bottom: max(16px, var(--safe-bottom)); z-index: 40;
   display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: var(--radius-pill);
-  font-size: 15px; font-weight: 800; color: var(--text-on-accent); background: var(--accent-gradient);
+  font-size: 15px; font-weight: 700; color: var(--text-on-accent); background: var(--vx-logo-fill, var(--accent-gradient));
   box-shadow: var(--elev-4);
 }
 .vx-public-dock[hidden] { display: none; }
