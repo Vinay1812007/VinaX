@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.6': {
+    title: 'VinaX AI gets the Aurora look: calm, clean and easier to read',
+    changes: [
+      { type: 'improved', text: 'VinaX AI now matches the rest of VinaX: deep black in dark mode and a clean white page in light mode, in place of the warm cream look.' },
+      { type: 'improved', text: 'Replies read in the same clear type as the app, with headings and the greeting in the VinaX title font.' },
+      { type: 'improved', text: 'The send button wears the VinaX gradient, and the message box glows softly in orange while you type.' },
+      { type: 'improved', text: 'The model and Thinking menus open and close smoothly, and "Thinking" folds open and shut instead of jumping.' },
+    ],
+  },
   '1.23.5': {
     title: 'Aurora reaches sign-in: a glowing welcome and a gradient Sign in button',
     changes: [
