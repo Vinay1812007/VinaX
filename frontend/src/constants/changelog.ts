@@ -18,6 +18,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.21.10': {
+    title: 'Connectors read large answers, and a failed call says why',
+    changes: [
+      { type: 'improved', text: 'Tested live with DeepWiki: its read_wiki_contents on facebook/react answers with megabytes, past the 400 KB VinaX read, so the call failed as "The connector did not answer." Answers up to 6 MB are now read and the model still gets only…' },
+    ],
+  },
   '1.21.9': {
     title: 'VinaX AI connectors on the page, and three models approved after today\'s live check',
     changes: [
