@@ -1,8 +1,9 @@
 /* ============================================================================
-   VinaX 1.15 — the app shell and the shared primitives, black and green.
-   Design system v2: radii, timings, curves and focus read the tokens in
-   styles/tokens.css; page changes are View Transitions (end of this file,
-   utils/pageTransitions.ts).
+   VinaX 1.23 — the app shell in Aurora. Radii, timings, curves and focus
+   read the tokens in styles/tokens.css; page changes are View Transitions on
+   a computer and a CSS entrance on a phone (end of this file,
+   utils/pageTransitions.ts). The shell's motion is CSS on purpose: it ships
+   in first load, and Motion (src/motion) stays in the lazy pages.
 
    One file for the frame every listener screen sits in. Tokens live only in
    index.css; this file reads them. Page styles live in
@@ -10,19 +11,21 @@
    chunk. Track rows and media cards: styles/pages/tracklist.css.
 
    The language:
-   - a true-black window (ink-950). From 768px: a window bar across the top,
-     then three rounded #121212 panels (ink-900) side by side with 8px
-     between them (Your Library, the page, Now playing), and from 1024px the
-     player bar across the bottom on the black;
-   - white type; secondary copy #b3b3b3 (ink-300); hover tiers are
-     white at low alpha, never a colour;
-   - green (ember) is for play, the playing row, switches, progress on
-     hover, focus and the chosen chip, with black labels (--vx-on-accent);
+   - a true-black window lit from above by the aurora (templates/vinax.css).
+     From 768px: a window bar across the top, then three rounded panels
+     (20px, ink-900 glass) side by side with 10px between them (Your
+     Library, the page, Now playing), and from 1024px the player bar across
+     the bottom;
+   - near-white type; secondary copy ink-300; hover tiers are white at low
+     alpha, never a colour; raised controls carry a 1px lit rim (--rim);
+   - the logo's orange (ember) is for the playing row, switches, the chosen
+     tab and focus; play and the main actions wear the logo gradient with
+     black labels (--vx-on-accent);
    - two faces: Outfit for titles, DM Sans for everything else;
    - shapes: pills for actions and filters, circles for play and people,
-     4px artwork, 8px panels and cards;
-   - motion 90–240 ms on the standard curve, and none at all under either
-     reduced-motion switch. Solid surfaces: no frosted glass on the chrome.
+     8–12px artwork, 10px rows, 20px panels;
+   - motion 90–360 ms on the token curves, and none at all under either
+     reduced-motion switch.
    ========================================================================= */
 
 :root {
@@ -31,16 +34,16 @@
   --vx-player-h: 72px;
   --vx-deck-gap: 0px;
   --vx-winbar-h: 64px;
-  --vx-panel-gap: 8px;
+  --vx-panel-gap: 10px;
   --vx-gutter: 24px;
   --vx-shelf-gap: 40px;
   --vx-card-gap: 12px;
   --vx-hover: rgb(var(--ink-100) / 0.07);
   --vx-pressed: rgb(var(--ink-100) / 0.12);
   --vx-accent-wash: rgb(var(--ink-100) / 0.1);
-  --vx-art-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  --vx-art-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --vx-deck-shadow: none;
-  --vx-glow: linear-gradient(135deg, rgb(var(--ember-600)), rgb(var(--ember-400)));
+  --vx-glow: var(--vx-logo-fill, linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500))));
   --vx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* The chrome's hover: a white wash, as everywhere else. */
   --vx-hover-warm: rgb(var(--ink-100) / 0.07);
@@ -69,9 +72,9 @@
   scrollbar-gutter: stable;
 }
 @media (min-width: 768px) {
-  /* Three rounded panels on the black, 8px apart. */
+  /* Three rounded panels on the aurora, 10px apart. */
   .vx-panels { gap: var(--vx-panel-gap); padding: 0 var(--vx-panel-gap); }
-  .vx-workspace { border-radius: var(--radius-md, 8px); }
+  .vx-workspace { border-radius: var(--vx-radius-panel, 20px); }
 }
 @media (min-width: 1024px) {
   /* 1.20.1 — like Spotify: 8px of window between the panels and the player
@@ -88,14 +91,14 @@
   align-items: center;
   gap: 8px;
   height: var(--vx-winbar-h);
-  padding: 8px 8px 8px 20px;
-  background: rgb(var(--ink-950));
+  padding: 8px 10px 8px 20px;
+  background: transparent;
 }
 .vx-winbar-brand { display: inline-flex; flex: none; align-items: center; gap: 10px; height: 48px; margin-right: 8px; color: rgb(var(--ink-100)); text-decoration: none; }
-.vx-winbar-brand img { flex: none; border-radius: 8px; transition: transform var(--dur-quick) var(--ease-standard); }
+.vx-winbar-brand img { flex: none; border-radius: var(--radius-sm); transition: transform var(--dur-quick) var(--ease-standard); }
 .vx-winbar-brand:hover img { transform: scale(1.06); }
 /* 1.19 — "VinaX Music" beside the mark: the name in the display face, "Music" in the accent. */
-.vx-wordmark { font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+.vx-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 .vx-wordmark em { font-style: normal; font-weight: 700; color: var(--accent-text); }
 .vx-topbar-brand { display: inline-flex; align-items: center; gap: 8px; color: rgb(var(--ink-100)); text-decoration: none; }
 .vx-topbar-brand .vx-wordmark { font-size: 18px; }
@@ -114,16 +117,17 @@
   place-items: center;
   border-radius: 50%;
   color: rgb(var(--ink-300));
-  background: rgb(var(--ink-800));
-  transition: transform var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+  background: rgb(var(--ink-100) / 0.07);
+  box-shadow: var(--rim);
+  transition: transform var(--dur-quick) var(--ease-spring), color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
 }
 .vx-winbar-home { width: 48px; height: 48px; }
-.vx-winbar-link { width: 40px; height: 40px; background: transparent; }
-.vx-winbar-home:hover, .vx-winbar-link:hover { color: rgb(var(--ink-100)); transform: scale(1.04); }
-.vx-winbar-home:hover { background: rgb(var(--ink-700)); }
-.vx-winbar-link:hover { background: rgb(var(--ink-800)); }
-:is(.vx-winbar-home, .vx-winbar-link).is-active { color: rgb(var(--ink-100)); }
-.vx-winbar-link.is-active { background: rgb(var(--ink-800)); }
+.vx-winbar-link { width: 40px; height: 40px; background: transparent; box-shadow: none; }
+.vx-winbar-home:hover, .vx-winbar-link:hover { color: rgb(var(--ink-100)); transform: translateY(-1px); }
+.vx-winbar-home:hover { background: rgb(var(--ink-100) / 0.12); }
+.vx-winbar-link:hover { background: rgb(var(--ink-100) / 0.08); }
+:is(.vx-winbar-home, .vx-winbar-link).is-active { color: var(--accent-text); }
+.vx-winbar-link.is-active { background: var(--accent-soft); }
 .vx-winbar-search {
   display: flex;
   flex: 0 1 474px;
@@ -131,12 +135,12 @@
   min-width: 0;
   height: 48px;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ink-800));
-  box-shadow: inset 0 0 0 1px transparent;
+  background: rgb(var(--ink-100) / 0.07);
+  box-shadow: var(--rim);
   transition: background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
 }
-.vx-winbar-search:hover { background: rgb(var(--ink-700)); box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.1); }
-.vx-winbar-search.is-active, .vx-winbar-search:focus-within { box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
+.vx-winbar-search:hover { background: rgb(var(--ink-100) / 0.11); }
+.vx-winbar-search.is-active, .vx-winbar-search:focus-within { background: rgb(var(--ink-100) / 0.11); box-shadow: inset 0 0 0 2px rgb(var(--ember-500) / 0.9), 0 0 0 4px var(--accent-soft); }
 .vx-winbar-search-field {
   display: flex;
   flex: 1;
@@ -154,7 +158,7 @@
 .vx-winbar-search-field span { overflow: hidden; text-overflow: ellipsis; }
 .vx-winbar-search-field:hover { color: rgb(var(--ink-100)); }
 .vx-winbar-search-field:focus-visible { outline: none; }
-.vx-winbar-search-rule { flex: none; width: 1px; height: 24px; background: rgb(var(--ink-600)); }
+.vx-winbar-search-rule { flex: none; width: 1px; height: 24px; background: var(--line-2); }
 .vx-winbar-browse {
   display: grid;
   flex: none;
@@ -177,9 +181,9 @@
   width: var(--vx-sidebar-w);
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--vx-radius-panel, 20px);
   background: rgb(var(--ink-900));
-  transition: width var(--dur-slow) var(--ease-standard);
+  transition: width var(--dur-slow) var(--ease-spring);
 }
 /* Phones and tablets: the floating player covers the panel's foot. */
 @media (max-width: 1023px) { .vx-sidebar { padding-bottom: var(--player-safe-offset); } }
@@ -195,16 +199,17 @@
   min-width: 0;
   min-height: 40px;
   padding: 0 8px;
-  border-radius: var(--radius-sm, 4px);
-  color: rgb(var(--ink-300));
-  font-size: 16px;
-  font-weight: 700;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--ink-200));
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
   transition: color var(--dur-quick) var(--ease-standard);
 }
 .vx-library-title:hover { color: rgb(var(--ink-100)); }
 .vx-library-tools { display: flex; align-items: center; gap: 4px; }
-.vx-library-tools .vx-library-create { background: rgb(var(--ink-800)); color: rgb(var(--ink-100)); }
-.vx-library-tools .vx-library-create:hover { background: rgb(var(--ink-700)); }
+.vx-library-tools .vx-library-create { background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-100)); box-shadow: var(--rim); }
+.vx-library-tools .vx-library-create:hover { background: rgb(var(--ink-100) / 0.14); }
 .vx-library-open {
   display: grid;
   place-items: center;
@@ -224,10 +229,11 @@
   padding: 0 12px;
   border-radius: var(--radius-pill);
   background: rgb(var(--ink-100) / 0.07);
+  box-shadow: var(--rim);
   color: rgb(var(--ink-100));
   font-size: 14px;
-  font-weight: 400;
-  transition: background-color var(--dur-quick) var(--ease-standard);
+  font-weight: 500;
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
 .vx-lib-chip:hover { background: rgb(var(--ink-100) / 0.12); }
 .vx-lib-chip.is-on { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
@@ -239,9 +245,9 @@
   align-items: center;
   gap: 8px;
   height: 32px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm, 4px);
-  background: rgb(var(--ink-700));
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.07);
   color: rgb(var(--ink-300));
 }
 .vx-library-find-field input { flex: 1; min-width: 0; background: transparent; color: rgb(var(--ink-100)); font-size: 14px; outline: none; }
@@ -255,17 +261,17 @@
   gap: 12px;
   min-height: 64px;
   padding: 8px;
-  border-radius: var(--radius-sm, 4px);
-  transition: background-color var(--dur-quick) var(--ease-standard);
+  border-radius: var(--tpl-r-row, 10px);
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring);
 }
 .vx-lib-row:hover { background: rgb(var(--ink-100) / 0.07); }
-.vx-lib-row:active { background: rgb(var(--ink-950)); }
+.vx-lib-row:active { background: rgb(var(--ink-100) / 0.1); transform: scale(0.99); }
 .vx-lib-row.is-active { background: rgb(var(--ink-100) / 0.1); }
 .vx-lib-row.is-active:hover { background: rgb(var(--ink-100) / 0.14); }
-.vx-lib-row.is-playing .vx-lib-title { color: rgb(var(--ember-500)); }
-.vx-lib-now { display: grid; flex: none; place-items: center; margin-left: auto; color: rgb(var(--ember-500)); }
+.vx-lib-row.is-playing .vx-lib-title { color: var(--accent-text); }
+.vx-lib-now { display: grid; flex: none; place-items: center; margin-left: auto; color: var(--accent-text); }
 .vx-sidebar.is-collapsed .vx-lib-row { justify-content: center; padding: 8px 0; }
-.vx-lib-art { width: 48px; height: 48px; border-radius: var(--radius-sm, 4px); flex-shrink: 0; object-fit: cover; }
+.vx-lib-art { width: 48px; height: 48px; border-radius: var(--tpl-r-art-sm, 8px); flex-shrink: 0; object-fit: cover; box-shadow: var(--rim); }
 .vx-lib-art.rounded-full { border-radius: 50%; }
 .vx-lib-glyph {
   display: grid;
@@ -276,9 +282,11 @@
   font-weight: 700;
 }
 .vx-lib-glyph.is-liked { color: rgb(0 0 0); background: var(--vx-logo-fill, linear-gradient(135deg, rgb(255 164 46), rgb(255 99 132))); }
-.vx-lib-glyph.is-later { color: var(--vx-on-accent); background: rgb(var(--ember-500)); }
-.vx-lib-glyph.is-downloads { color: var(--vx-on-accent); background: rgb(var(--ember-600)); }
-.vx-lib-glyph.is-history { color: rgb(var(--ink-100)); background: rgb(var(--ink-700)); }
+/* Black glyphs on the 500/600 tiers: 3:1 and up in both themes (the light
+   400 tiers are deep text inks, too dark under a black glyph). */
+.vx-lib-glyph.is-later { color: var(--vx-on-accent); background: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600))); }
+.vx-lib-glyph.is-downloads { color: var(--vx-on-accent); background: linear-gradient(135deg, rgb(var(--tide-500)), rgb(var(--ember-500))); }
+.vx-lib-glyph.is-history { color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.1); }
 .vx-lib-text { min-width: 0; }
 .vx-lib-title { display: block; overflow: hidden; color: rgb(var(--ink-100)); font-size: 16px; font-weight: 400; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .vx-lib-meta { display: block; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-300)); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
@@ -323,15 +331,16 @@
 /* A zero-height marker 8px into the page: once it leaves the scroller, the
    page is scrolled. */
 .vx-topbar-sentinel { height: 8px; margin-bottom: -8px; pointer-events: none; }
-.vx-topbar-nav { width: 32px; height: 32px; background: rgb(var(--ink-950) / 0.7); color: rgb(var(--ink-100)); }
+.vx-topbar-nav { width: 32px; height: 32px; background: rgb(var(--ink-950) / 0.6); box-shadow: var(--rim); color: rgb(var(--ink-100)); }
 .vx-topbar-nav:hover { background: rgb(var(--ink-950) / 0.85); color: rgb(var(--ink-100)); }
 .vx-topbar-context {
   min-width: 0;
   overflow: hidden;
   color: rgb(var(--ink-100));
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0;
@@ -347,15 +356,16 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgb(var(--ember-500));
-  color: rgb(var(--ink-950));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
+  color: var(--vx-on-accent);
+  box-shadow: 0 8px 18px -8px rgb(var(--tide-500) / 0.7);
   opacity: 0;
   pointer-events: none;
   transform: translateY(4px);
   transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
 }
 .vx-topbar.is-scrolled .vx-topbar-play { opacity: 1; pointer-events: auto; transform: none; }
-.vx-topbar-play:hover { background: rgb(var(--ember-400)); transform: scale(1.04); }
+.vx-topbar-play:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); transform: scale(1.04); }
 @media (max-width: 767px) { .vx-topbar-play { display: none; } }
 @media (max-width: 767px) {
   /* Phones: the page's own title says where you are; the bar's name fades in once it scrolls away. */
@@ -371,7 +381,7 @@
   color: rgb(var(--ink-300));
   background: transparent;
 }
-.vx-command-key:hover { color: rgb(var(--ink-100)); transform: scale(1.04); }
+.vx-command-key:hover { color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.06); }
 .vx-command-key kbd {
   min-width: 20px;
   padding: 3px 5px;
@@ -390,17 +400,17 @@
   height: 32px;
   margin: 8px;
   border-radius: 50%;
-  background: rgb(var(--ember-600));
-  color: rgb(var(--ink-950));
+  background: var(--vx-logo-fill, rgb(var(--ember-600)));
+  color: var(--vx-on-accent);
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 0 0 8px rgb(var(--ink-800));
-  transition: transform var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
+  box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.07);
+  transition: transform var(--dur-quick) var(--ease-spring), box-shadow var(--dur-quick) var(--ease-standard);
 }
 .vx-avatar::after { content: ''; position: absolute; inset: -8px; }
-.vx-avatar:hover { transform: scale(1.04); box-shadow: 0 0 0 8px rgb(var(--ink-700)); }
-.vx-avatar.is-open { box-shadow: 0 0 0 8px rgb(var(--ink-700)); }
-.vx-avatar:focus-visible { outline: none; box-shadow: 0 0 0 8px rgb(var(--ink-800)), 0 0 0 10px rgb(var(--ink-100)); }
+.vx-avatar:hover { transform: scale(1.04); box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
+.vx-avatar.is-open { box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
+.vx-avatar:focus-visible { outline: none; box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.07), 0 0 0 10px rgb(var(--ink-100)); }
 @media (max-width: 767px) {
   .vx-avatar { margin: 0; box-shadow: none; }
   .vx-avatar:hover { box-shadow: none; }
@@ -409,10 +419,10 @@
 /* The "Music languages" button (TopBar → LanguagePicker). */
 .vx-langbtn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 220px; padding: 0 12px;
-  border-radius: var(--radius-pill); color: rgb(var(--ink-100)); background: rgb(var(--ink-800)); text-align: left;
-  transition: transform var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+  border-radius: var(--radius-pill); color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.07); box-shadow: var(--rim); text-align: left;
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
 }
-.vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-700)); transform: scale(1.04); }
+.vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-100) / 0.12); transform: translateY(-1px); }
 .vx-langbtn-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
 .vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 11.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 767px) { .vx-langbtn-text small { color: rgb(var(--ink-100)); font-size: 12.5px; font-weight: 700; } }
@@ -425,19 +435,20 @@
   min-height: 32px;
   padding: 0 14px 0 10px;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ink-800));
+  background: rgb(var(--ink-100) / 0.07);
+  box-shadow: var(--rim);
   color: rgb(var(--ink-100));
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-  transition: transform var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
 }
 .vx-topbar-feedback-icon { flex-shrink: 0; width: 18px; height: 18px; color: rgb(var(--ink-100)); }
-.vx-topbar-feedback:hover { transform: scale(1.04); background: rgb(var(--ink-700)); }
+.vx-topbar-feedback:hover { transform: translateY(-1px); background: rgb(var(--ink-100) / 0.12); }
 .vx-topbar-feedback:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (max-width: 1199px) { .vx-winbar .vx-topbar-feedback { justify-content: center; width: 32px; padding: 0; } .vx-winbar .vx-topbar-feedback span { display: none; } }
 /* Phones: a round 32px button like its neighbours, the bulb centred. */
-@media (max-width: 767px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; } .vx-topbar-feedback span { display: none; } }
+@media (max-width: 767px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; box-shadow: none; } .vx-topbar-feedback span { display: none; } }
 
 /* 13.9 — a visitor browsing signed out: Sign in where the avatar goes. */
 .vx-topbar-signin {
@@ -446,13 +457,14 @@
   min-height: 48px;
   padding: 0 32px;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ink-100));
-  color: rgb(var(--ink-950));
+  background: var(--vx-logo-fill, rgb(var(--ink-100)));
+  color: var(--vx-on-accent);
   font-size: 16px;
   font-weight: 700;
-  transition: transform var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+  box-shadow: 0 8px 20px -10px rgb(var(--tide-500) / 0.7);
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
 }
-.vx-topbar-signin:hover { transform: scale(1.04); background: rgb(var(--ink-200)); }
+.vx-topbar-signin:hover { transform: translateY(-1px); background: var(--vx-logo-fill-hover, rgb(var(--ink-200))); }
 .vx-topbar-signin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (max-width: 767px) { .vx-topbar-signin { min-height: 32px; padding: 0 16px; font-size: 14px; } }
 
@@ -467,21 +479,21 @@
   width: min(300px, calc(100vw - 24px));
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
-  padding: 4px;
-  border-radius: var(--radius-sm, 4px);
+  padding: 6px;
+  border-radius: var(--radius-lg);
   background-color: var(--vx-mat-thick);
   -webkit-backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
-  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline), 0 16px 24px rgb(0 0 0 / 0.3), 0 6px 8px rgb(0 0 0 / 0.2);
-  animation: vx-pmenu-in var(--dur-quick) var(--ease-enter);
+  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline), var(--elev-3), var(--rim);
+  animation: vx-pmenu-in var(--dur-base) var(--ease-spring);
   transform-origin: top right;
 }
 
-@keyframes vx-pmenu-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes vx-pmenu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
 .vx-pmenu-who { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid rgb(var(--ink-100) / 0.1); }
 .vx-pmenu-avatar {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden;
-  border-radius: 50%; background: rgb(var(--ember-600)); color: rgb(var(--ink-950)); font-size: 17px; font-weight: 700;
+  border-radius: 50%; background: var(--vx-logo-fill, rgb(var(--ember-600))); color: var(--vx-on-accent); font-size: 17px; font-weight: 700;
 }
 .vx-pmenu-avatar > img { width: 100%; height: 100%; object-fit: cover; }
 .vx-pmenu-id { display: flex; flex-direction: column; min-width: 0; }
@@ -490,12 +502,12 @@
 .vx-pmenu-label { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink-300)); }
 .vx-pmenu-item {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
-  border-radius: 2px; text-align: left; font-size: 14px; font-weight: 400; color: rgb(var(--ink-100)); outline: none;
+  border-radius: var(--radius-sm); text-align: left; font-size: 14px; font-weight: 400; color: rgb(var(--ink-100)); outline: none;
 }
 .vx-pmenu-item > svg { flex: none; color: rgb(var(--ink-300)); }
 .vx-pmenu-item:hover, .vx-pmenu-item:focus-visible { background: rgb(var(--ink-100) / 0.1); }
 .vx-pmenu-item:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
-.vx-pmenu-item.is-out { margin-top: 4px; border-top: 1px solid rgb(var(--ink-100) / 0.1); border-radius: 0 0 2px 2px; }
+.vx-pmenu-item.is-out { margin-top: 4px; border-top: 1px solid rgb(var(--ink-100) / 0.1); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .vx-pmenu-item.is-out > svg { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .vx-pmenu { animation: none; } }
 html.reduce-motion .vx-pmenu { animation: none; }
@@ -512,36 +524,62 @@ html.reduce-motion .vx-pmenu { animation: none; }
 }
 
 /* ------------------------------------------------------- phone tab bar */
-/* 1.15.1 — frosted glass along the bottom edge: the page blurs through it,
-   the fill floored so the labels keep AA. Icon over label; the current tab
-   is the text colour and bold. */
+/* 1.23 Aurora — a floating capsule of glass 12px in from the edges, the
+   page blurring through it (the fill is floored so labels keep AA). The
+   current tab sits on a lit pill that slides from tab to tab: one element
+   (.vx-dock-slider) moved by --dock-i on a spring curve, so it is all CSS. */
 .vx-dock {
-  background: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.04), 1));
+  margin: 0 12px 8px;
+  border-radius: 28px;
+  background: rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.06), 1));
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
-  box-shadow: inset 0 1px 0 var(--vx-mat-hairline);
+  box-shadow: var(--rim), 0 18px 40px -18px rgb(0 0 0 / 0.8);
+}
+.vx-dock-list { position: relative; padding: 6px; }
+.vx-dock-slider {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / var(--dock-n, 5));
+  pointer-events: none;
+  transform: translateX(calc(100% * var(--dock-i, 0)));
+  transition: transform var(--dur-slow) var(--ease-spring), opacity var(--dur-base) var(--ease-standard);
+}
+.vx-dock-list:not([data-active]) .vx-dock-slider { opacity: 0; }
+.vx-dock-slider > i {
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 22px;
+  background: rgb(var(--ink-100) / 0.1);
+  box-shadow: var(--rim);
 }
 .vx-dock-item {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 60px;
-  padding: 8px 2px 6px;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 2px 5px;
+  border-radius: 22px;
   color: rgb(var(--ink-300));
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
+  transition: color var(--dur-base) var(--ease-standard);
 }
 .vx-dock-pill {
   display: grid;
   place-items: center;
   width: 32px;
   height: 28px;
-  transition: transform var(--dur-quick) var(--ease-standard);
+  transition: transform var(--dur-quick) var(--ease-spring);
 }
-.vx-dock-item:active .vx-dock-pill { transform: scale(0.9); }
-.vx-dock-active, .vx-dock-active:hover { color: rgb(var(--ink-100)); font-weight: 700; }
+.vx-dock-item:active .vx-dock-pill { transform: scale(0.88); }
+.vx-dock-active, .vx-dock-active:hover { color: var(--accent-text); font-weight: 700; }
 /* 1.18.2 — the tab just chosen gives its icon a small bounce. */
 .vx-dock-active .vx-dock-pill { animation: vxDockPop var(--dur-slow) var(--ease-bounce); }
 
@@ -567,7 +605,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
   padding: 0 16px 0 8px;
 }
 .vx-pb-track { display: flex; align-items: center; gap: 12px; min-width: 0; padding-left: 8px; }
-.vx-pb-art { position: relative; display: block; overflow: hidden; border-radius: var(--radius-sm, 4px); box-shadow: 0 4px 12px rgb(0 0 0 / 0.5); }
+.vx-pb-art { position: relative; display: block; overflow: hidden; border-radius: var(--tpl-r-art-sm, 8px); box-shadow: 0 6px 16px -4px rgb(0 0 0 / 0.6), var(--rim); }
 .vx-pb-art-hint {
   position: absolute;
   inset: 0;
@@ -579,21 +617,21 @@ html.reduce-motion .vx-pmenu { animation: none; }
   transition: opacity var(--dur-quick) var(--ease-standard);
 }
 .vx-pb-art:hover .vx-pb-art-hint, .vx-pb-art:focus-visible .vx-pb-art-hint { opacity: 1; }
-.vx-pb-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 400; }
+.vx-pb-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 600; }
 .vx-pb-title:hover { text-decoration: underline; text-underline-offset: 2px; }
 .vx-pb-sub { overflow: hidden; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .vx-pb-sub a:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 2px; }
 .vx-pb-track > button[aria-pressed] { color: rgb(var(--ink-300)); }
 .vx-pb-track > button[aria-pressed]:hover { color: rgb(var(--ink-100)); }
-.vx-pb-track > button[aria-pressed='true'] { color: rgb(var(--ember-500)); }
+.vx-pb-track > button[aria-pressed='true'] { color: var(--accent-text); }
 .vx-pb-center { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .vx-pb-center > div:first-child { gap: 16px; }
 .vx-pb-center > div:last-child { width: 100%; max-width: 722px; }
 .vx-pb-center .vx-icon-btn, .vx-pb-center > div:first-child > button:not(.np-play-desktop) { color: rgb(var(--ink-300)); }
-.vx-pb-center > div:first-child > button:not(.np-play-desktop):hover { color: rgb(var(--ink-100)); transform: scale(1.04); }
-/* Shuffle and repeat on: green, with a dot under the icon. */
-.vx-pb-center > div:first-child > button[aria-pressed='true'] { position: relative; color: rgb(var(--ember-500)); }
-.vx-pb-center > div:first-child > button[aria-pressed='true']:hover { color: rgb(var(--ember-400)); }
+.vx-pb-center > div:first-child > button:not(.np-play-desktop):hover { color: rgb(var(--ink-100)); transform: scale(1.06); }
+/* Shuffle and repeat on: the accent, with a dot under the icon. */
+.vx-pb-center > div:first-child > button[aria-pressed='true'] { position: relative; color: var(--accent-text); }
+.vx-pb-center > div:first-child > button[aria-pressed='true']:hover { color: var(--accent-hover); }
 .vx-pb-center > div:first-child > button[aria-pressed='true']::before {
   content: '';
   position: absolute;
@@ -619,7 +657,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
 }
 .vx-pb-link::after { content: ''; position: absolute; inset: -6px; }
 .vx-pb-link:hover { color: rgb(var(--ink-100)); transform: scale(1.04); }
-.vx-pb-link:is([aria-current='page'], [aria-pressed='true']) { color: rgb(var(--ember-500)); }
+.vx-pb-link:is([aria-current='page'], [aria-pressed='true']) { color: var(--accent-text); }
 .vx-pb-link:is([aria-current='page'], [aria-pressed='true'])::before {
   content: '';
   position: absolute;
@@ -634,47 +672,52 @@ html.reduce-motion .vx-pmenu { animation: none; }
 .vx-pb-tools .vx-icon-btn { color: rgb(var(--ink-300)); }
 .vx-pb-tools .vx-icon-btn:hover { color: rgb(var(--ink-100)); }
 .vx-volume { width: 93px; }
-/* Play: a white circle with a black glyph. */
+/* Play: the logo gradient with a black glyph, a little glow under it. */
 .np-play-desktop {
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: rgb(var(--ink-100));
-  color: rgb(var(--ink-950));
-  transition: transform var(--dur-quick) var(--ease-standard);
+  background: var(--vx-logo-fill, rgb(var(--ink-100)));
+  color: var(--vx-on-accent);
+  box-shadow: 0 6px 16px -6px rgb(var(--tide-500) / 0.7);
+  transition: transform var(--dur-quick) var(--ease-spring);
 }
 .np-play-desktop svg { width: 16px; height: 16px; }
 .np-play-desktop::after { content: ''; position: absolute; inset: -6px; }
-.np-play-desktop:hover { transform: scale(1.06); }
+.np-play-desktop:hover { transform: scale(1.08); }
 .np-play-desktop:active { transform: scale(0.96); }
 /* Play ⇄ pause: the new glyph springs in (the icons swap, so each mounts fresh). */
 :is(.np-play-desktop, .np-mini-play) > svg { animation: vx-glyph-in var(--dur-base) var(--ease-spring) backwards; }
 @keyframes vx-glyph-in { from { opacity: 0; transform: scale(0.6); } }
 
-/* Phone: the mini player, a card in the artwork's colour (--art, darkened)
-   floating above the tab bar, with a white progress line along its foot. */
+/* Phone: the mini player, a capsule of glass in the artwork's colour
+   (--art) floating above the tab bar, the same width, with a progress line
+   in the logo's colours along its foot. */
+.vx-bottom-chrome > [data-tour='player'] { padding: 0 12px 8px; }
+@media (min-width: 1024px) { .vx-bottom-chrome > [data-tour='player'] { padding: 0; } }
 .np-mini {
-  border-radius: 6px;
+  border-radius: 22px;
   /* 1.15.1 — glass in the artwork's colour. */
   background: linear-gradient(rgb(var(--art) / 0.5), rgb(var(--art) / 0.5)), rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.08), 1));
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
-  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline);
+  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline), 0 16px 32px -16px rgb(0 0 0 / 0.8);
 }
 /* 1.18.2 — the card rises in when the first song starts. */
 .np-mini { animation: vx-mini-in var(--dur-slow) var(--ease-enter) backwards; }
 @keyframes vx-mini-in { from { opacity: 0; transform: translateY(12px); } }
-.np-mini-thumb { border-radius: 4px; }
-.np-mini-thumb img { border-radius: 4px; }
-.np-mini .np-mini-play { width: 40px; height: 40px; border-radius: 50%; background: transparent; color: rgb(var(--ink-100)); }
-.np-mini .np-mini-play svg { width: 26px; height: 26px; }
+.np-mini > div:first-child { padding: 7px 7px 9px 8px; }
+.np-mini-thumb { border-radius: 12px; }
+.np-mini-thumb img { border-radius: 12px; }
+.np-mini .np-mini-play { width: 40px; height: 40px; border-radius: 50%; background: var(--vx-logo-fill, transparent); color: var(--vx-on-accent); box-shadow: 0 6px 14px -6px rgb(var(--tide-500) / 0.6); }
+.np-mini .np-mini-play svg { width: 22px; height: 22px; }
 .np-mini .np-mini-tool { color: rgb(var(--ink-100)); }
-.np-mini .np-mini-tool[aria-pressed='true'] { color: rgb(var(--ember-500)); }
-.np-mini-progress { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-100) / 0.25); }
-.np-mini-progress > i { display: block; width: 100%; height: 100%; border-radius: 2px; background: rgb(var(--ink-100)); transform-origin: left; transition: transform 300ms linear; }
+.np-mini .np-mini-tool[aria-pressed='true'] { color: var(--accent-text); }
+.np-mini-progress { position: absolute; left: 18px; right: 18px; bottom: 3px; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-100) / 0.18); }
+.np-mini-progress > i { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--vx-logo-fill, rgb(var(--ink-100))); transform-origin: left; transition: transform 300ms linear; }
 
 /* --------------------------------------------- page and section headers */
 .vx-eyebrow { font-size: var(--vx-type-caption); font-weight: 700; letter-spacing: 0.01em; color: rgb(var(--ink-400)); }
@@ -799,7 +842,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
 .glass-input, .glass-search { border-radius: 4px; }
 
 /* Wide screens: the Now playing panel, the third panel on the black. */
-.vx-playing-rail { display: flex; width: clamp(280px, 22vw, 420px); padding: 0 16px 16px; border-radius: var(--radius-md, 8px); background: rgb(var(--ink-900)); }
+.vx-playing-rail { display: flex; width: clamp(280px, 22vw, 420px); padding: 0 16px 16px; border-radius: var(--vx-radius-panel, 20px); background: rgb(var(--ink-900)); }
 
 /* A short control (a 40px button, a 24px switch) with a 44px touch target:
    an invisible, centred pad, the same trick IconButton uses. */
@@ -854,21 +897,22 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
 @media (min-width: 1024px) {
   .vx-snackbar-region { bottom: calc(var(--vx-player-h) + 16px); }
 }
-/* 1.15 — a solid blue notice with white type (contrast 4.9:1), lifted off
-   the page by one shadow. */
+/* 1.23 Aurora — an inverted pill: the text colour as its fill and the
+   window colour as its type (near-white on black in dark, near-black on
+   white in light, 15:1 either way), lifted off the page by one shadow. */
 .vx-snack {
-  --mat-fill: rgb(32 107 196);
-  --mat-lift: 0 8px 24px rgb(0 0 0 / 0.5);
-  background: rgb(32 107 196 / 0.94);
+  --mat-fill: rgb(var(--ink-100));
+  --mat-lift: 0 12px 28px -6px rgb(0 0 0 / 0.55);
+  background: rgb(var(--ink-100));
   display: flex;
   align-items: center;
   gap: 12px;
   width: max-content;
   max-width: min(480px, 100%);
   min-height: 48px;
-  padding: 6px 6px 6px 16px;
-  border-radius: var(--radius-md, 8px);
-  color: #fff;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--radius-xl);
+  color: rgb(var(--ink-950));
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -882,7 +926,7 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   background: rgb(var(--ink-700));
 }
@@ -896,21 +940,22 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-/* The one action: bold white text on the blue, 44px to hit. */
+/* The one action: bold, in the accent's deep ink, on a faint wash; 44px to hit. */
 .vx-snack-action {
   position: relative;
   flex-shrink: 0;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
-  color: #fff;
+  background: rgb(var(--ink-950) / 0.08);
+  color: rgb(var(--ink-950));
   font-size: 14px;
   font-weight: 700;
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
 .vx-snack-action::after { content: ''; position: absolute; inset: -4px 0; }
-.vx-snack-action:hover { background: rgb(255 255 255 / 0.14); }
-.vx-snack-action:active { background: rgb(255 255 255 / 0.22); }
+.vx-snack-action:hover { background: rgb(var(--ink-950) / 0.14); }
+.vx-snack-action:active { background: rgb(var(--ink-950) / 0.2); }
 @keyframes vx-snack-in {
   from { opacity: 0; transform: translateY(14px) scale(0.96); }
   to { opacity: 1; transform: none; }

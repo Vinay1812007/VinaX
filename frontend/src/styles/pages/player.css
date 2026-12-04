@@ -506,14 +506,14 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 }
 .vx-upnext-row:hover { background: var(--vx-hover); }
 .vx-upnext-row:active { background: var(--vx-pressed); }
-.vx-upnext-row img { width: 48px; height: 48px; flex-shrink: 0; border-radius: 4px; object-fit: cover; }
+.vx-upnext-row img { width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--tpl-r-art-sm, 8px); object-fit: cover; }
 .vx-upnext-text { min-width: 0; flex: 1; }
 .vx-upnext-title, .vx-upnext-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vx-upnext-title { color: rgb(var(--ink-100)); font-size: 16px; font-weight: 400; line-height: 1.45; }
 .vx-upnext-meta { margin-top: 1px; color: rgb(var(--ink-300)); font-size: 14px; font-weight: 400; line-height: 1.45; }
 .vx-upnext.is-rail { margin: 0 -8px; }
-.vx-upnext.is-rail .vx-upnext-row { gap: 12px; min-height: 56px; padding: 8px; border-radius: 4px; }
-.vx-upnext.is-rail .vx-upnext-row img { width: 48px; height: 48px; border-radius: 4px; }
+.vx-upnext.is-rail .vx-upnext-row { gap: 12px; min-height: 56px; padding: 8px; border-radius: var(--tpl-r-row, 10px); }
+.vx-upnext.is-rail .vx-upnext-row img { width: 48px; height: 48px; border-radius: var(--tpl-r-art-sm, 8px); }
 .vx-upnext.is-rail .vx-upnext-title { font-size: 16px; }
 .vx-upnext.is-rail .vx-upnext-meta { color: rgb(var(--ink-300)); font-size: 14px; }
 
@@ -1110,10 +1110,10 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur));
   backdrop-filter: blur(var(--vx-mat-chrome-blur));
 }
-.vx-rail-bar h2, .vx-rail-context { min-width: 0; overflow: hidden; color: rgb(var(--ink-100)); font-size: 16px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.vx-rail-bar h2, .vx-rail-context { min-width: 0; overflow: hidden; color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 16px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 a.vx-rail-context:hover { text-decoration: underline; text-underline-offset: 2px; }
 .vx-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
-.vx-rail-head h2, .vx-rail-head h3 { color: rgb(var(--ink-100)); font-size: 16px; font-weight: 700; }
+.vx-rail-head h2, .vx-rail-head h3 { color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .vx-rail-head.is-section { margin: 24px 0 4px; }
 .vx-rail-link {
   position: relative;
@@ -1132,25 +1132,25 @@ a.vx-rail-context:hover { text-decoration: underline; text-underline-offset: 2px
   display: block;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--radius-md, 8px);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--vx-art-shadow), var(--rim);
 }
 .vx-rail-art img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .vx-rail-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
 .vx-rail-now-text { min-width: 0; }
-.vx-rail-title { color: rgb(var(--ink-100)); font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.vx-rail-title { color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
 .vx-rail-artist { display: block; width: fit-content; max-width: 100%; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-300)); font-size: 16px; font-weight: 400; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 a.vx-rail-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 3px; }
 .vx-rail-now button[aria-pressed] { margin-right: -8px; }
 .vx-rail-now button[aria-pressed] svg { width: 20px; height: 20px; }
 .vx-rail-now button[aria-pressed='false'] { color: rgb(var(--ink-300)); }
-.vx-rail-now button[aria-pressed='true'] { color: rgb(var(--ember-500)); }
+.vx-rail-now button[aria-pressed='true'] { color: var(--accent-text); }
 .vx-rail-why { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; color: rgb(var(--ink-300)); font-size: 13px; line-height: 1.45; }
-.vx-rail-why svg { flex: none; width: 13px; height: 13px; margin-top: 2px; color: rgb(var(--ember-500)); }
+.vx-rail-why svg { flex: none; width: 13px; height: 13px; margin-top: 2px; color: var(--accent-text); }
 .vx-rail-empty { padding: 8px 0; color: rgb(var(--ink-300)); font-size: 14px; line-height: 1.5; }
 .vx-rail-mix { margin: 0 0 6px; color: rgb(var(--ink-300)); font-size: 12.5px; font-weight: 400; }
 /* A card on the panel: #1f1f1f with an 8px corner (the lyrics card takes the artwork's colour). */
-.vx-rail-card { margin-top: 16px; padding: 16px; border-radius: var(--radius-md, 8px); background: rgb(var(--ink-100) / 0.07); box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline); }
+.vx-rail-card { margin-top: 16px; padding: 16px; border-radius: var(--radius-lg); background: rgb(var(--ink-100) / 0.07); box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline); }
 /* 1.18.2 — the lyrics card is the artwork's colour as a gradient: in the
    dark look a black wash keeps white words readable on a pale cover, in the
    light look a white wash turns the colour pastel under dark words. */

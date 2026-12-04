@@ -100,12 +100,14 @@ describe('frosted materials keep text legible over any backdrop', () => {
     expect(index).toContain('--vx-mat-thin: rgb(var(--ink-950) / calc(var(--glass-alpha)');
     expect(index).toContain('--vx-mat-chrome: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.06), 0.97))');
     expect(index).toContain('--vx-mat-thick: rgb(var(--ink-850) / clamp(0.86, calc(var(--glass-alpha) + 0.12), 0.98))');
-    // 1.15 — the snackbar is a solid blue notice, whatever the dial says.
-    expect(shell).toContain('--mat-fill: rgb(32 107 196);');
+    // 1.23 — the snackbar is an inverted solid pill, whatever the dial says.
+    expect(shell).toContain('--mat-fill: rgb(var(--ink-100));');
   });
 
-  it('1.15 — the snackbar\'s white text clears AA on its blue', () => {
-    expect(ratio(WHITE, [32, 107, 196])).toBeGreaterThanOrEqual(4.5);
+  it('1.23 — the snackbar\'s type (ink-950) clears AA on its fill (ink-100) in both themes', () => {
+    // dark: #f7f7fa fill, black type; light: #101016 fill, white type.
+    expect(ratio([0, 0, 0], [247, 247, 250])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(WHITE, [16, 16, 22])).toBeGreaterThanOrEqual(4.5);
   });
 
   it('1.15.1 — the look is glass that follows the dial, solid at Solid, and floored where text sits', () => {

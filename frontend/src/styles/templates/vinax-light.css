@@ -203,13 +203,11 @@ html.light[data-template='vinax'] .vx-dock {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 14px 22px -16px rgb(255 255 255 / 0.7), 0 -10px 30px -20px rgb(70 36 28 / 0.4);
 }
 html.light[data-template='vinax'] .np-mini {
-  border-radius: var(--tpl-r-mini);
   background: var(--vx-sheen), linear-gradient(rgb(var(--art) / 0.16), rgb(var(--art) / 0.16)), var(--vx-mat-chrome);
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   box-shadow: var(--vx-rim), var(--vx-lift);
 }
-html.light[data-template='vinax'] :is(.np-mini-thumb, .np-mini-thumb img) { border-radius: var(--radius-sm); }
 
 /* --------------------------------------------------------------- overlays */
 /* Sheets and dialogs: liquid glass with the same rim and sheen, rounder, a soft green
@@ -291,43 +289,21 @@ html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-
   html.light[data-template='vinax'] .vx-topbar-actions .vx-icon-btn { color: rgb(var(--ink-100)); }
   html.light[data-template='vinax'] .vx-avatar { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 10px -4px rgb(200 70 60 / 0.5); }
 
-  /* The tab bar floats: a rounded pane of glass, 12px in from the edges. */
+  /* The tab bar (its floating shape is shell.css's): lit glass, and the
+     sliding pill under the current tab is a brighter pane. */
   html.light[data-template='vinax'] .vx-dock {
-    margin: 0 12px 8px;
-    border-radius: 30px;
     background: var(--vx-sheen), var(--vx-mat-chrome);
     box-shadow: var(--vx-rim), 0 18px 40px -18px rgb(70 36 28 / 0.55), 0 2px 8px -4px rgb(70 36 28 / 0.2);
   }
-  html.light[data-template='vinax'] .vx-dock ul { padding: 6px; }
-  html.light[data-template='vinax'] .vx-dock-item {
-    min-height: 54px;
-    padding: 6px 2px 5px;
-    border-radius: 24px;
-    color: rgb(var(--ink-300));
-    transition: background-color var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard);
-  }
-  /* The current tab: a lit glass pill, its icon and label in the logo's orange. */
-  html.light[data-template='vinax'] .vx-dock-active,
-  html.light[data-template='vinax'] .vx-dock-active:hover {
+  html.light[data-template='vinax'] .vx-dock-slider > i {
     background: var(--vx-sheen), rgb(255 255 255 / 0.62);
     box-shadow: var(--vx-pill-rim), 0 6px 14px -8px rgb(200 70 60 / 0.45);
-    color: rgb(var(--ember-400));
   }
 
-  /* The mini player: a glass capsule the width of the tab bar, above it. */
-  html.light[data-template='vinax'] .vx-bottom-chrome > [data-tour='player'] { padding: 0 12px 8px; }
-  html.light[data-template='vinax'] .np-mini { border-radius: 22px; }
-  html.light[data-template='vinax'] .np-mini > div:first-child { padding: 7px 7px 9px 8px; }
-  html.light[data-template='vinax'] :is(.np-mini-thumb, .np-mini-thumb img) { border-radius: 12px; }
+  /* The mini player (its capsule shape is shell.css's): warm shadows. */
   html.light[data-template='vinax'] .np-mini-thumb { box-shadow: 0 6px 14px -6px rgb(70 36 28 / 0.55); }
-  html.light[data-template='vinax'] .np-mini .np-mini-play {
-    background: var(--vx-logo-fill);
-    color: rgb(0 0 0);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -6px rgb(200 70 60 / 0.6);
-  }
-  html.light[data-template='vinax'] .np-mini .np-mini-play svg { width: 22px; height: 22px; }
-  html.light[data-template='vinax'] .np-mini-progress { left: 18px; right: 18px; bottom: 3px; height: 3px; background: rgb(var(--ink-100) / 0.14); }
-  html.light[data-template='vinax'] .np-mini-progress > i { background: var(--vx-logo-fill); }
+  html.light[data-template='vinax'] .np-mini .np-mini-play { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -6px rgb(200 70 60 / 0.6); }
+  html.light[data-template='vinax'] .np-mini-progress { background: rgb(var(--ink-100) / 0.14); }
 
   /* Fields: glass pills with dark type (Search's was a near-black slab). */
   html.light[data-template='vinax'] .vx-browse .search-field input {
