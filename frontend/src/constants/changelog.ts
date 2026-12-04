@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.4': {
+    title: 'Aurora reaches every other page: sheets that glide in and out, rounder pages everywhere',
+    changes: [
+      { type: 'improved', text: 'Sheets and dialogs now glide up from the bottom on phones and pop in on computers, and animate away when they close.' },
+      { type: 'new', text: 'Album, artist, playlist and song pages, Settings, Listen Together, Radio and Podcasts have the rounder Aurora look and new type.' },
+      { type: 'improved', text: 'Switches, the chosen option in Settings and the main buttons in Listen Together wear the VinaX gradient.' },
+      { type: 'improved', text: 'Sheet.tsx: AnimatePresence + m.div (backdrop fade, panel = presets.sheet.' },
+    ],
+  },
   '1.23.3': {
     title: 'Aurora reaches Home, Search and Library: rounder cards, shelves that glide in',
     changes: [
