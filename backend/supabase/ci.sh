@@ -73,6 +73,12 @@ if [ "$(psql_ -At -c "select count(*) from pg_roles where rolname = 'supabase_ad
   step "plain-postgres.sql — service_role grants (not a Supabase database)"
   psql_ -f "$here/plain-postgres.sql"
 fi
+# PostgREST keeps the tables and columns it saw at start-up. Supabase reloads it
+# on every DDL change; our own PostgREST (the VM, since 2026-12) does not, so a
+# new table or column answers "not found" until it is told to reload. It
+# listens on the "pgrst" channel of this same database.
+step "PostgREST — reload its schema cache"
+psql_ -c "notify pgrst, 'reload schema'"
 step "verify"
 psql_ -At <<'SQL'
 select 'schema version ' || (value ->> 'version') || ', applied ' || (value ->> 'appliedAt') from meta where key = 'schema';
