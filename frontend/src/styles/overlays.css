@@ -15,17 +15,20 @@
   --mat-lift: 0 -16px 48px -16px rgb(0 0 0 / 0.6);
   position: relative;
   color: rgb(var(--ink-100));
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   animation: vx-sheet-up 240ms var(--vx-ease-out) backwards;
 }
 @media (min-width: 640px) {
   .vx-sheet {
     --mat-lift: 0 24px 64px -16px rgb(0 0 0 / 0.65);
-    border-radius: 8px;
+    border-radius: var(--radius-xl);
     animation-name: vx-dialog-in;
     animation-duration: 200ms;
   }
 }
+/* 1.23 — components/Sheet.tsx moves its panel with Motion; only sheets
+   hand-built on .vx-sheet keep the CSS entrance. */
+.vx-sheet.is-motion { animation: none; }
 
 .vx-sheet-grab {
   position: absolute;
@@ -52,8 +55,9 @@
 .vx-sheet-title {
   padding-top: 5px;
   color: rgb(var(--ink-100));
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.015em;
 }
@@ -95,7 +99,7 @@
   width: 256px;
   padding: 4px;
   color: rgb(var(--ink-100));
-  border-radius: 4px;
+  border-radius: var(--radius-lg);
   max-height: min(420px, calc(100dvh - 16px));
   animation: vx-dialog-in 160ms var(--vx-ease-out) backwards;
 }
@@ -146,7 +150,7 @@
   width: auto;
   max-height: min(78dvh, calc(100dvh - var(--safe-top) - 48px));
   padding: 0 8px max(12px, var(--safe-bottom));
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   animation: vx-sheet-up 240ms var(--vx-ease-out) backwards;
 }
 .vx-menu.is-sheet .vx-menu-head {
@@ -263,7 +267,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   white-space: nowrap;
   color: rgb(255 245 236 / 0.16);
   font-size: 34px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -276,7 +280,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   width: 52px;
   height: 52px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6);
 }
 @media (min-width: 640px) { .vx-welcome-logo { left: 28px; } }
@@ -289,14 +293,14 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   background: #1a0e06;
   color: #ffc066;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.7);
 }
 .vx-welcome-title {
   font-family: var(--vx-font-display);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.04em;
 }
@@ -327,7 +331,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-900));
 }
 
@@ -380,7 +384,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--vx-on-accent);
   background: var(--vx-glow);
   box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.50);
@@ -391,7 +395,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-800));
   transition: transform 140ms var(--ease-calm);
 }
@@ -438,7 +442,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   padding: 0 10px 6px;
   color: rgb(var(--ink-300));
   font-size: 12.5px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 .vx-inbox-empty { padding: 12px 10px; color: rgb(var(--ink-400)); font-size: 14px; }
@@ -449,7 +453,7 @@ html.reduce-motion .vx-welcome-scrim, html.reduce-motion .vx-welcome-track span 
   width: 100%;
   min-height: 64px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-align: left;
   background: rgb(var(--ink-100) / 0.04);
   transition: background-color 160ms var(--ease-calm);
@@ -464,7 +468,7 @@ button.vx-inbox-row:active { background: var(--vx-pressed); }
   width: 48px;
   height: 48px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--vx-on-accent);
   background: var(--vx-glow);
   box-shadow: var(--vx-art-shadow);
@@ -493,22 +497,22 @@ html.reduce-motion .vx-inbox-row { transition: none; }
 
 /* 11.0 — guided tours (TutorialRunner). The card is frosted like every sheet;
    the spotlight ring takes the accent of whichever app style is on. */
-.vx-tut-card { padding: 20px; border-radius: 8px; max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.65); }
+.vx-tut-card { padding: 20px; border-radius: var(--radius-md); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.65); }
 .vx-tut-card:focus-visible { outline: 2px solid rgb(var(--ember-500)); outline-offset: 2px; }
-.vx-tut-spot { border-radius: 8px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 0 2px rgb(var(--ember-500)); transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease; }
+.vx-tut-spot { border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 0 2px rgb(var(--ember-500)); transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease; }
 html.reduce-motion .vx-tut-spot { transition: none; }
 html.reduce-motion .vx-tut-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .vx-tut-spot { transition: none; } .vx-tut-card { animation: none; } }
 
 /* 1.12 — Ideas & bugs popup (components/FeedbackSheet.tsx). */
 .vx-fb-title { display: inline-flex; align-items: center; gap: 10px; }
-.vx-fb-title img { width: 28px; height: 28px; border-radius: 8px; }
+.vx-fb-title img { width: 28px; height: 28px; border-radius: var(--radius-md); }
 .vx-fb-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
 .vx-fb-text {
   width: 100%;
   min-height: 132px;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid rgb(var(--ink-100) / 0.12);
   background: rgb(var(--ink-100) / 0.05);
   color: rgb(var(--ink-100));
@@ -532,5 +536,5 @@ html.reduce-motion .vx-tut-card { animation: none; }
 .vx-fb-btn.is-quiet { border: 1px solid rgb(var(--ink-100) / 0.14); color: rgb(var(--ink-100)); }
 
 .vx-fb-done { padding: 12px 0 4px; }
-.vx-fb-done-title { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+.vx-fb-done-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
 .vx-fb-done-sub { margin: 0; font-size: 14px; line-height: 1.5; color: rgb(var(--ink-300)); }

@@ -5,6 +5,11 @@ import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { cn } from '@/utils/cn';
 import { IconButton } from './IconButton';
 import { XIcon } from './Icons';
+// 1.23 Aurora — enter and exit with Motion (this chunk is lazy; see the bundle note in check-bundle-size.mjs).
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { fade, pop, sheet } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 // The overlay language (sheet shell, header, menus) ships with this chunk, not first load.
 import '@/styles/overlays.css';
 
@@ -79,6 +84,12 @@ function lockBodyScroll(): () => void {
  * Owns: dialog semantics, focus trap + focus return, Escape, hardware back,
  * backdrop dismissal, body scroll lock, the bottom safe-area inset and the
  * max-height / internal scroll.
+ *
+ * 1.23 Aurora: Motion runs the entrance and the exit. Phones: the panel
+ * springs up from the bottom edge; from 640px it pops in as a dialog; the
+ * backdrop fades. A sheet driven by `open` plays its exit before it leaves
+ * the DOM (a sheet its parent unmounts simply goes). Under reduced motion it
+ * appears and goes at once.
  */
 export function Sheet({
   open = true,
@@ -99,41 +110,52 @@ export function Sheet({
   useFocusTrap(panelRef, open, onClose);
   useDismissOnBack(open, onClose);
   useEffect(() => (open ? lockBodyScroll() : undefined), [open]);
+  const reduced = useReducedMotionPref();
+  const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches === true;
 
-  if (!open) return null;
   return createPortal(
-    <div
-      // Marks this as VinaX's own overlay: AppLayout's wheel rescue must not scroll the page behind it.
-      data-vx-overlay
-      className={cn('fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-6', Z[z], backdropClassName)}
-      // Portals still bubble through the REACT tree: without this, a backdrop
-      // click also fires whatever clickable row the sheet was rendered inside.
-      onClick={(e) => {
-        e.stopPropagation();
-        if (closeOnBackdrop) onClose();
-      }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : label}
-        className={cn(
-          'vx-sheet vx-mat-thick w-full overscroll-contain',
-          SIZE[size],
-          PADDING[padding],
-          MAX_HEIGHT[maxHeight],
-          layout === 'scroll' ? 'overflow-y-auto' : 'flex flex-col',
-          className,
-        )}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Phones only: the bottom sheet's grab handle (decorative — Escape, back and the backdrop dismiss). */}
-        <span aria-hidden className="vx-sheet-grab" />
-        {children}
-      </div>
-    </div>,
+    <AnimatePresence>
+      {open && (
+        <m.div
+          key="vx-sheet"
+          // Marks this as VinaX's own overlay: AppLayout's wheel rescue must not scroll the page behind it.
+          data-vx-overlay
+          className={cn('fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-6', Z[z], backdropClassName)}
+          variants={fade}
+          initial={reduced ? false : 'hidden'}
+          animate="shown"
+          exit={reduced ? undefined : 'gone'}
+          // Portals still bubble through the REACT tree: without this, a backdrop
+          // click also fires whatever clickable row the sheet was rendered inside.
+          onClick={(e) => {
+            e.stopPropagation();
+            if (closeOnBackdrop) onClose();
+          }}
+        >
+          <m.div
+            variants={phone ? sheet : pop}
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={labelledBy}
+            aria-label={labelledBy ? undefined : label}
+            className={cn(
+              'vx-sheet is-motion vx-mat-thick w-full overscroll-contain',
+              SIZE[size],
+              PADDING[padding],
+              MAX_HEIGHT[maxHeight],
+              layout === 'scroll' ? 'overflow-y-auto' : 'flex flex-col',
+              className,
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Phones only: the bottom sheet's grab handle (decorative — Escape, back and the backdrop dismiss). */}
+            <span aria-hidden className="vx-sheet-grab" />
+            {children}
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

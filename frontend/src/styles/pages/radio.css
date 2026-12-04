@@ -54,7 +54,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-100) / 0.07);
   color: rgb(var(--ink-200));
 }
@@ -200,7 +200,7 @@
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-850));
   box-shadow: var(--vx-art-shadow);
   transition: transform 220ms var(--vx-ease-out, var(--ease-calm));
@@ -215,7 +215,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--tide-400));
   color: rgb(var(--ink-950));
   box-shadow: 0 10px 22px -8px rgb(0 0 0 / 0.65);
@@ -232,7 +232,7 @@
   .vx-radio-seed:hover .vx-radio-seed-art { transform: translateY(-3px); }
 }
 @media (hover: none), (pointer: coarse) {
-  .vx-radio-seed-badge { opacity: 1; transform: none; width: 34px; height: 34px; border-radius: 8px; }
+  .vx-radio-seed-badge { opacity: 1; transform: none; width: 34px; height: 34px; border-radius: var(--radius-md); }
   .vx-radio-seed-badge svg { width: 17px; height: 17px; }
 }
 .vx-radio-seed-title,
@@ -311,4 +311,4 @@ html.reduce-motion .vx-shimmer { background: none; color: rgb(var(--ink-100)); }
   .vx-radio-seed.is-station .vx-radio-seed-badge { opacity: 0; }
   .vx-radio-seed.is-station[aria-busy='true'] .vx-radio-seed-badge { opacity: 1; }
 }
-.vx-radio-surprise { min-height: 40px; padding: 0 20px; border-radius: var(--radius-pill); font-weight: 750; }
+.vx-radio-surprise { min-height: 40px; padding: 0 20px; border-radius: var(--radius-pill); font-weight: 700; }

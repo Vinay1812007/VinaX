@@ -116,7 +116,7 @@
   height: 48px;
   padding: 0 48px 0 46px;
   border: 1px solid var(--set-line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   outline: none;
   color: rgb(var(--ink-100));
   background: var(--set-raised);
@@ -159,7 +159,7 @@
 /* The section card. */
 .vx-set-section > .vx-set-rows {
   padding: 4px 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background:
     radial-gradient(90% 70% at 0% 0%, rgb(var(--ink-100) / 0.06), rgb(var(--ink-100) / 0.00) 60%),
     var(--set-card);
@@ -173,7 +173,7 @@
 .vx-set-section .vx-set-input,
 .vx-set-section .vx-set-select { background-color: var(--set-inset); }
 @media (max-width: 767px) {
-  .vx-set-section > .vx-set-rows { padding: 2px 16px; border-radius: 8px; }
+  .vx-set-section > .vx-set-rows { padding: 2px 16px; border-radius: var(--radius-md); }
 }
 .vx-set-sub {
   display: flex;
@@ -293,7 +293,7 @@
   background: rgb(var(--ink-600));
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
-.vx-settings [role='switch'][aria-checked='true'] { background: rgb(var(--ember-500)); }
+.vx-settings [role='switch'][aria-checked='true'] { background: var(--vx-logo-fill, rgb(var(--ember-500))); }
 .vx-settings [role='switch'] > span {
   position: absolute;
   top: 3px;
@@ -332,7 +332,7 @@
   top: 0;
   left: 0;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 4px 12px -6px rgb(0 0 0 / 0.50);
   pointer-events: none;
 }
@@ -355,9 +355,9 @@
 .vx-settings .vx-seg-item::after { content: ''; position: absolute; inset: -4px 0; }
 .vx-settings .vx-seg-item:hover:not([aria-checked='true']) { color: rgb(var(--ink-100)); background: var(--set-fill-hover); }
 .vx-settings .vx-seg-item:active { transform: scale(0.96); }
-.vx-settings .vx-seg-item[aria-checked='true'] { color: var(--vx-on-accent); font-weight: 750; }
+.vx-settings .vx-seg-item[aria-checked='true'] { color: var(--vx-on-accent); font-weight: 700; }
 /* Before the thumb is measured (or without layout, as in tests), the chosen button paints itself. */
-.vx-settings .vx-seg:not(.has-thumb) .vx-seg-item[aria-checked='true'] { background: rgb(var(--ember-500)); }
+.vx-settings .vx-seg:not(.has-thumb) .vx-seg-item[aria-checked='true'] { background: var(--vx-logo-fill, rgb(var(--ember-500))); }
 .vx-settings .vx-seg-item:focus-visible { outline-offset: 1px; }
 
 /* --------------------------------------------------------- theme picker
@@ -438,7 +438,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
   opacity: 0;
   transform: scale(0.6);
@@ -474,7 +474,7 @@
 .vx-set-choice:hover { background: var(--set-fill-hover); }
 .vx-set-choice[aria-checked='true'] { background: var(--vx-accent-wash); box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
 .vx-set-choice-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.vx-set-choice-title { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 750; letter-spacing: -0.01em; }
+.vx-set-choice-title { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 /* A real radio mark, so the choice does not rest on colour alone. */
 .vx-set-choice-radio {
   flex-shrink: 0;
@@ -529,13 +529,13 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
 }
 .vx-set-color::-webkit-color-swatch-wrapper { padding: 0; }
-.vx-set-color::-webkit-color-swatch { border: 0; border-radius: 8px; }
-.vx-set-color::-moz-color-swatch { border: 0; border-radius: 8px; }
+.vx-set-color::-webkit-color-swatch { border: 0; border-radius: var(--radius-md); }
+.vx-set-color::-moz-color-swatch { border: 0; border-radius: var(--radius-md); }
 
 .vx-set-btn {
   flex-shrink: 0;
@@ -555,7 +555,7 @@
 .vx-set-btn.is-danger { color: var(--vx-danger); }
 .vx-set-btn.is-danger-solid { color: var(--vx-danger); background: color-mix(in srgb, var(--vx-danger) 14%, transparent); }
 .vx-set-btn.is-danger-solid:hover { background: color-mix(in srgb, var(--vx-danger) 22%, transparent); }
-.vx-set-btn.is-accent { color: var(--vx-on-accent); background: rgb(var(--ember-500)); }
+.vx-set-btn.is-accent { color: var(--vx-on-accent); background: var(--vx-logo-fill, rgb(var(--ember-500))); }
 
 /* Accent swatches. */
 .vx-set-swatches { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -572,7 +572,7 @@
 .vx-set-swatch[aria-checked='true'] { box-shadow: 0 0 0 3px var(--set-card), 0 0 0 5px rgb(var(--ink-100)); }
 /* The chosen accent's name, under the swatches. */
 .vx-set-swatch-name { margin-top: 10px; color: rgb(var(--ink-300)); font-size: 13px; font-weight: 650; }
-.vx-set-swatch-name b { color: rgb(var(--ink-100)); font-weight: 750; }
+.vx-set-swatch-name b { color: rgb(var(--ink-100)); font-weight: 700; }
 
 /* Sliders with words at both ends. */
 .vx-set-range { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; }
@@ -597,7 +597,7 @@
 .vx-settings .vx-set-sound section > div:nth-child(2) {
   padding: 4px 20px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background:
     radial-gradient(90% 70% at 0% 0%, rgb(var(--ink-100) / 0.06), rgb(var(--ink-100) / 0.00) 60%),
     var(--set-card);
@@ -606,7 +606,7 @@
   backdrop-filter: none;
 }
 @media (max-width: 767px) {
-  .vx-settings .vx-set-sound section > div:nth-child(2) { padding: 2px 16px; border-radius: 8px; }
+  .vx-settings .vx-set-sound section > div:nth-child(2) { padding: 2px 16px; border-radius: var(--radius-md); }
 }
 .vx-settings .vx-set-sound section > div:nth-child(2) > div {
   position: relative;
@@ -644,7 +644,7 @@
   font-size: 13px;
   line-height: 1.45;
 }
-.vx-erase-list:focus-visible { outline: 2px solid var(--vx-focus); outline-offset: 2px; border-radius: 4px; }
+.vx-erase-list:focus-visible { outline: 2px solid var(--vx-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .vx-erase-list li { display: flex; gap: 10px; }
 .vx-settings-erase .vx-sheet-actions { flex-shrink: 0; }
 .vx-erase-list li::before { content: ''; flex-shrink: 0; width: 5px; height: 5px; margin-top: 7px; border-radius: 50%; background: var(--vx-danger); }
@@ -709,7 +709,7 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
 /* Section heads. */
 .vx-set-section { margin-bottom: 44px; }
 .vx-set-head { margin-bottom: 12px; }
-.vx-set-title { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+.vx-set-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .vx-set-lede { margin-top: 4px; font-size: 13.5px; max-width: 64ch; }
 
 /* The section card: a plain panel with a hairline edge. */
