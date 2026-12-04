@@ -12,13 +12,31 @@ import { TOOL_NAME, TOOL_RESULT_MAX_CHARS, type JsonSchema, type ToolDef } from 
 export const MCP_PROTOCOL = '2025-06-18';
 export const LIST_TIMEOUT_MS = 10_000;
 export const CALL_TIMEOUT_MS = 30_000;
-/** The most of a server's answer that is read (bytes). */
-export const MAX_RESPONSE_BYTES = 400_000;
+/**
+ * The most of a server's answer that is read (bytes). Generous on purpose: a
+ * whole-document tool (DeepWiki's read_wiki_contents on a big repository) answers
+ * with megabytes, and the JSON must arrive whole to be parsed; only the text the
+ * model sees is cut (TOOL_RESULT_MAX_CHARS).
+ */
+export const MAX_RESPONSE_BYTES = 6_000_000;
 export const MAX_TOOLS = 60;
 
 export interface McpTarget {
   url: string;
   headers?: Record<string, string>;
+}
+
+/** What the listener and the model read when a call to a connector fails. */
+export function mcpErrorText(e: unknown, name: string): string {
+  if (!(e instanceof McpError)) return `${name} did not answer.`;
+  switch (e.kind) {
+    case 'timeout': return `${name} did not answer within ${CALL_TIMEOUT_MS / 1000} seconds.`;
+    case 'too_large': return `${name}'s answer was too large to read (over ${MAX_RESPONSE_BYTES / 1_000_000} MB). Ask it for a smaller part.`;
+    case 'refused': return `${name} refused the request${e.status ? ` (HTTP ${e.status})` : ''}: check its key.`;
+    case 'http': return `${name} answered with an error (HTTP ${e.status ?? '?'}).`;
+    case 'protocol': return `${name} sent an answer that is not valid MCP.`;
+    default: return `${name} could not be reached.`;
+  }
 }
 
 export class McpError extends Error {

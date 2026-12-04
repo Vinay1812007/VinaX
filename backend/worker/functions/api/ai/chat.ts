@@ -90,7 +90,7 @@ import {
 } from '../../_lib/ai/store';
 import { ProviderError } from '../../_lib/ai/errors';
 import { orderByRest } from '../../_lib/ai/router';
-import { activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, runBuiltinTool, runToolLoop, supportsToolLoop, type ActiveConnector, type ToolCallRecord, type ToolOutcome } from '../../_lib/ai/connectors';
+import { activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, mcpErrorText, runBuiltinTool, runToolLoop, supportsToolLoop, type ActiveConnector, type ToolCallRecord, type ToolOutcome } from '../../_lib/ai/connectors';
 import type { AiEnv, MessagePart, ModelSpec, Source } from '../../_lib/ai/types';
 
 /** Files travel separately (POST /api/ai/attachments, by id), so a chat body is only text. */
@@ -636,8 +636,12 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
           }
           const mcp = await client;
           if (!mcp) return { text: 'The connector’s key could not be read.', error: true };
-          const r = await mcp.callTool(tool, args);
-          return { text: r.text, error: r.isError };
+          try {
+            const r = await mcp.callTool(tool, args);
+            return { text: r.text, error: r.isError };
+          } catch (e) {
+            return { text: mcpErrorText(e, c.name), error: true };
+          }
         };
         const order = mode === 'model' ? candidates.slice(0, 1) : orderByRest(candidates);
         let lastErr: ProviderError | null = null;

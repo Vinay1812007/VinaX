@@ -11,7 +11,7 @@ import { onRequestGet as connectorsGet, onRequestPost as connectorsPost } from '
 import { onRequestDelete as connectorDelete, onRequestPatch as connectorPatch } from '../functions/api/ai/connectors/[id]';
 import { onRequestGet as modelsGet } from '../functions/api/ai/models';
 import {
-  activeConnectors, allowedUrl, cleanConnectorIds, cleanTools, contentText, McpClient, openSecret, pageText, runBuiltinTool, runToolLoop, sanitizeConnectorSettings, sealSecret, slugFor, supportsToolLoop,
+  activeConnectors, allowedUrl, cleanConnectorIds, cleanTools, contentText, McpClient, McpError, mcpErrorText, MAX_RESPONSE_BYTES, TOOL_RESULT_MAX_CHARS, openSecret, pageText, runBuiltinTool, runToolLoop, sanitizeConnectorSettings, sealSecret, slugFor, supportsToolLoop,
   toolCatalog, type ActiveConnector, type LoopEvent,
 } from '../functions/_lib/ai/connectors';
 import { buildSystemPrompt, connectorsBlock } from '../functions/_lib/ai/prompt';
@@ -79,6 +79,32 @@ describe('the MCP client', () => {
     await expect(refused.listTools()).rejects.toMatchObject({ kind: 'refused', status: 401 });
     const junk = new McpClient({ url: 'https://mcp.example.com/mcp' }, (async () => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } })) as typeof fetch);
     await expect(junk.listTools()).rejects.toMatchObject({ kind: 'protocol' });
+  });
+
+  it('reads a whole-document answer of a few megabytes and hands the model only its first part', async () => {
+    const big = 'word '.repeat(500_000); // 2.5 MB, like DeepWiki's read_wiki_contents on facebook/react
+    const base = fakeMcp();
+    const client = new McpClient({ url: 'https://mcp.example.com/mcp' }, (async (url: string | URL | Request, init?: RequestInit) => {
+      const r = rpc(init);
+      if (r.method === 'tools/call') return json({ jsonrpc: '2.0', id: r.id, result: { content: [{ type: 'text', text: big }] } });
+      return base(url, init);
+    }) as typeof fetch);
+    expect(big.length).toBeGreaterThan(400_000);
+    expect(big.length).toBeLessThan(MAX_RESPONSE_BYTES);
+    const r = await client.callTool('lookup', { q: 'x' });
+    expect(r.isError).toBe(false);
+    expect(r.text.length).toBeLessThan(TOOL_RESULT_MAX_CHARS + 100);
+    expect(r.text).toMatch(/cut: the answer was longer/);
+  });
+
+  it('says why a call failed instead of a bare "did not answer"', () => {
+    expect(mcpErrorText(new McpError('timeout'), 'DeepWiki')).toBe('DeepWiki did not answer within 30 seconds.');
+    expect(mcpErrorText(new McpError('too_large'), 'DeepWiki')).toMatch(/too large to read \(over 6 MB\)/);
+    expect(mcpErrorText(new McpError('refused', 401), 'Notes')).toBe('Notes refused the request (HTTP 401): check its key.');
+    expect(mcpErrorText(new McpError('http', 502), 'Notes')).toBe('Notes answered with an error (HTTP 502).');
+    expect(mcpErrorText(new McpError('protocol'), 'Notes')).toBe('Notes sent an answer that is not valid MCP.');
+    expect(mcpErrorText(new McpError('network'), 'Notes')).toBe('Notes could not be reached.');
+    expect(mcpErrorText(new Error('x'), 'Notes')).toBe('Notes did not answer.');
   });
 });
 
