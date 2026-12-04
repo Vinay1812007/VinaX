@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.0': {
+    title: 'A new look begins: Aurora, with new type, deeper blacks and smoother motion',
+    changes: [
+      { type: 'new', text: 'VinaX starts its new look, Aurora: deep OLED black lit by a soft glow in the colour of the song you are playing.' },
+      { type: 'new', text: 'New type: titles in Outfit and everything you read in DM Sans, with steady-width numbers for times and counts.' },
+      { type: 'improved', text: 'Light mode is redesigned as the same aurora on a clean, near-white window, replacing the meadow.' },
+      { type: 'improved', text: 'Rounder cards, artwork and panels, and buttons that wear the VinaX orange-to-pink gradient.' },
+    ],
+  },
   '1.22.1': {
     title: 'VinaX AI Settings scrolls again',
     changes: [
