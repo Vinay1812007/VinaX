@@ -140,6 +140,7 @@ begin
     assert not exists (select 1 from activity_rolled where day > _ist_today() - 2), 'activity_rollup: leaves yesterday and today raw';
     assert (select sum(plays) from activity_days where listener_id = 'check_l1') >= 2, 'activity_days: plays counted';
     assert (select sum(errors) from activity_days where listener_id = '') >= 1, 'activity_days: errors without a device';
+    assert activity_raw_from(_ist_today() - 59) = _ist_today() - 1, format('activity_raw_from: raw from yesterday only, not %s', activity_raw_from(_ist_today() - 59));
     assert stats_overview() = before_ov, format('stats_overview unchanged by the rollup: %s vs %s', stats_overview(), before_ov);
     assert stats_timeline(60) = before_tl, 'stats_timeline unchanged by the rollup';
   end;

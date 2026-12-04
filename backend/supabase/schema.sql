@@ -1208,25 +1208,34 @@ begin
 end;
 $$;
 
+-- Version 28 — the first day activity_by_day(p_from) counts from raw events:
+-- the first day from p_from that is not rolled. Days before the first rolled
+-- day are skipped (they held no events when the rollup started; without this
+-- a 60-day window that reaches back before the first event read every event).
+create or replace function activity_raw_from(p_from date) returns date
+language sql stable set search_path = public, pg_temp as $$
+  select coalesce((
+    select min(g::date)
+    from generate_series(greatest(p_from, coalesce((select min(x.day) from activity_rolled x), p_from)), _ist_today(), interval '1 day') g
+    where not exists (select 1 from activity_rolled x where x.day = g::date)
+  ), _ist_today() + 1);
+$$;
+
 -- Version 28 — per device, per India day, from p_from to today: rolled days
 -- from activity_days, every later day counted from raw events. Raw starts
 -- at the first day that is not rolled, so a missed day is slower, never lost.
 create or replace function activity_by_day(p_from date)
 returns table (day date, listener_id text, events int, plays int, searches int, heartbeats int, errors int)
 language sql stable set search_path = public, pg_temp as $$
-  with r as (
-    select coalesce((select min(g::date) from generate_series(p_from, _ist_today(), interval '1 day') g
-                     where not exists (select 1 from activity_rolled x where x.day = g::date)), _ist_today() + 1) as raw_from
-  )
   select a.day, a.listener_id, a.events, a.plays, a.searches, a.heartbeats, a.errors
-  from activity_days a, r
-  where a.day >= p_from and a.day < r.raw_from
+  from activity_days a
+  where a.day >= p_from and a.day < (select activity_raw_from(p_from))
   union all
   select (e.at at time zone 'Asia/Kolkata')::date, coalesce(e.listener_id, ''), count(*)::int,
          (count(*) filter (where e.kind = 'play'))::int, (count(*) filter (where e.kind = 'search'))::int,
          (count(*) filter (where e.kind = 'heartbeat'))::int, (count(*) filter (where e.kind = 'error'))::int
-  from events e, r
-  where e.at >= (r.raw_from::timestamp at time zone 'Asia/Kolkata')
+  from events e
+  where e.at >= ((select activity_raw_from(p_from))::timestamp at time zone 'Asia/Kolkata')
   group by 1, 2;
 $$;
 
@@ -3036,7 +3045,7 @@ begin
                         'profile_extras', 'owner_tags',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
-                        'activity_rollup', 'activity_by_day')
+                        'activity_rollup', 'activity_by_day', 'activity_raw_from')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
