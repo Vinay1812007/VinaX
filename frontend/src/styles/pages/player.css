@@ -43,11 +43,11 @@
 }
 
 /* Backdrop: blurred artwork under the artwork's colour, settling into the
-   canvas towards the bottom so the controls always read.
-   10.1 — two heavily blurred copies of the cover, oversized, drifting slowly
-   against each other (26 s and 31 s, eased, back and forth), so the stage
-   breathes like light through frosted glass. Transform-only motion on two
-   promoted layers; nothing moves under either reduced-motion switch. */
+   canvas towards the bottom so the controls always read. Two heavily
+   blurred copies of the cover, oversized and turned against each other.
+   1.23 Aurora: they hold still (they used to drift, 26 s and 31 s, for
+   ever): a full-screen blurred layer that never stops moving costs a phone
+   battery and frames, and Aurora's rule is that nothing loops on its own. */
 .vx-np-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: rgb(var(--ink-950)); }
 .vx-np-bg-art {
   position: absolute;
@@ -57,22 +57,12 @@
   object-fit: cover;
   opacity: 0.55;
   filter: blur(80px) saturate(1.35);
-  transform: translateZ(0);
-  will-change: transform;
-  animation: vx-np-drift-a 26s ease-in-out infinite alternate;
+  transform: translate3d(-2%, -2%, 0) scale(1.12);
 }
 .vx-np-bg-art.is-echo {
   opacity: 0.4;
   filter: blur(96px) saturate(1.5);
-  animation: vx-np-drift-b 31s ease-in-out infinite alternate;
-}
-@keyframes vx-np-drift-a {
-  from { transform: translate3d(-5%, -4%, 0) scale(1.08) rotate(0deg); }
-  to { transform: translate3d(5%, 3%, 0) scale(1.2) rotate(10deg); }
-}
-@keyframes vx-np-drift-b {
-  from { transform: translate3d(6%, 5%, 0) scale(1.4) rotate(180deg); }
-  to { transform: translate3d(-6%, -3%, 0) scale(1.25) rotate(162deg); }
+  transform: translate3d(3%, 2%, 0) scale(1.3) rotate(170deg);
 }
 @media (max-width: 767px) {
   /* Phones: the same look from a lighter blur. */
@@ -135,7 +125,7 @@
   min-width: 0;
   min-height: 44px;
   padding: 2px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-align: center;
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
@@ -188,7 +178,7 @@ button.vx-np-context:hover { background: var(--vx-hover); }
   max-width: 100%;
   max-height: 100%;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--tpl-r-np-art, 20px);
   background: rgb(var(--ink-950)) center / cover no-repeat;
   box-shadow: 0 32px 72px -24px rgb(0 0 0 / 0.72), 0 12px 28px -14px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.06);
   transition: scale var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), aspect-ratio var(--dur-base) var(--ease-standard);
@@ -205,7 +195,7 @@ button.vx-np-context:hover { background: var(--vx-hover); }
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   object-fit: cover;
   box-shadow: 0 32px 72px -24px rgb(0 0 0 / 0.72), 0 12px 28px -14px rgb(0 0 0 / 0.5);
   transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
@@ -230,9 +220,9 @@ button.vx-np-context:hover { background: var(--vx-hover); }
 }
 /* The three invisible gesture thirds over the artwork / clip. */
 .vx-np-zone { position: absolute; top: 0; bottom: 0; width: 33.334%; border-radius: 0; }
-.vx-np-zone.is-left { left: 0; border-radius: 8px 0 0 8px; }
+.vx-np-zone.is-left { left: 0; border-radius: var(--tpl-r-np-art, 20px) 0 0 var(--tpl-r-np-art, 20px); }
 .vx-np-zone.is-middle { left: 33.333%; }
-.vx-np-zone.is-right { right: 0; border-radius: 0 8px 8px 0; }
+.vx-np-zone.is-right { right: 0; border-radius: 0 var(--tpl-r-np-art, 20px) var(--tpl-r-np-art, 20px) 0; }
 .vx-np-zone:focus-visible { outline-offset: -3px; }
 /* The full-screen view's media frame: it fills the fixed layer. (1.13 — the
    in-page clip left the backdrop for the artwork card, above.) */
@@ -334,10 +324,11 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   background: rgb(var(--ember-500));
   color: var(--vx-on-accent);
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
-/* The play button: a white circle with a black glyph. */
+/* The play button: the logo gradient with a black glyph (templates/vinax.css
+   paints the gradient; this is the shape and the fallback). */
 .vx-np-play {
   position: relative;
   display: grid;
@@ -352,10 +343,10 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   transition: transform var(--dur-quick) var(--ease-standard);
 }
 .vx-np-play:hover { filter: brightness(1.06); transform: scale(1.04); }
-.vx-np-play:active { transform: scale(0.92); }
+.vx-np-play:active { transform: scale(0.92); transition-timing-function: var(--ease-spring); }
 .vx-np-play svg { width: 32px; height: 32px; }
 .vx-np-play .vx-np-play-glyph { margin-left: 3px; }
-.vx-np-play.is-compact { width: 64px; height: 64px; border-radius: 8px; }
+.vx-np-play.is-compact { width: 64px; height: 64px; border-radius: var(--radius-md); }
 .vx-np-play.is-compact svg { width: 28px; height: 28px; }
 
 .vx-np-spinner {
@@ -395,7 +386,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   background: rgb(var(--ember-500));
   color: var(--vx-on-accent);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 15px;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -428,6 +419,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   padding: 4px;
   border-radius: var(--radius-pill);
   background: rgb(var(--ink-100) / 0.08);
+  box-shadow: var(--rim);
 }
 .vx-np-tabs [role='tab'] {
   position: relative;
@@ -449,7 +441,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 .vx-np-tab-icon { width: 16px; height: 16px; }
 .vx-np-tabs [role='tab'].is-together:not([aria-selected='true']) { color: rgb(var(--ember-400)); }
 .vx-np-tabs [role='tab'].is-live:not([aria-selected='true']) { color: rgb(var(--tide-400)); }
-.vx-np-tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: rgb(var(--tide-500)); color: var(--vx-on-accent); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.vx-np-tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: rgb(var(--tide-500)); color: var(--vx-on-accent); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vx-np-tab-live { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--tide-400)); box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35); }
 /* Four tabs and a link: on a phone the tab strip scrolls sideways before anything is cut off. */
 .vx-np-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -500,7 +492,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   width: 100%;
   min-height: 64px;
   padding: 8px;
-  border-radius: 4px;
+  border-radius: var(--tpl-r-row, 10px);
   text-align: left;
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
@@ -559,9 +551,9 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   width: calc(100% + 24px);
   margin: 0 -12px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.34;
   letter-spacing: -0.02em;
   transform: none;
@@ -572,7 +564,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 .vx-lyrics-stage [data-line]:not(:disabled):hover { background: var(--vx-hover); }
 .vx-lyrics-stage [data-line]:focus-visible { outline-offset: 0; }
 .vx-lyrics-stage .karaoke-fill {
-  font-weight: 800;
+  font-weight: 700;
 }
 @media (max-width: 380px) {
   .vx-lyrics-stage [data-line] { font-size: 23px; }
@@ -581,7 +573,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 .vx-np-lyrics-plain { white-space: pre-wrap; color: rgb(var(--ink-100)); font-size: 22px; font-weight: 700; line-height: 1.55; }
 .vx-np-lyrics-loading { display: grid; gap: 16px; padding: 12px 0 24px; }
 .vx-np-lyrics-loading.is-immersive { padding-top: 18vh; }
-.vx-np-lyrics-loading .skeleton { display: block; height: 26px; border-radius: 8px; background: rgb(var(--ink-100) / 0.1); }
+.vx-np-lyrics-loading .skeleton { display: block; height: 26px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.1); }
 .vx-np-lyrics-empty { display: flex; flex-direction: column; align-items: center; padding: 48px 16px; text-align: center; }
 .vx-np-lyrics-empty.is-immersive { padding-top: 22vh; }
 .vx-np-lyrics-empty-badge {
@@ -678,7 +670,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   background: rgb(0 0 0 / 0.55);
   color: #fff;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.02em;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -692,7 +684,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   z-index: 3;
   min-width: 240px;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(18 18 22 / 0.94);
   color: #fff;
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
@@ -707,7 +699,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   gap: 12px;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 600;
   text-align: left;
@@ -817,8 +809,8 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 }
 .vx-np-pill::after { content: ''; position: absolute; inset: -4px 0; }
 .vx-np-pill:hover { background: rgb(var(--ink-100) / 0.14); }
-.vx-np-pill[aria-pressed='true'], .vx-np-pill.is-on { background: rgb(var(--ember-500)); color: var(--vx-on-accent); }
-.vx-np-pill[aria-pressed='true']:hover, .vx-np-pill.is-on:hover { background: rgb(var(--ember-400)); }
+.vx-np-pill[aria-pressed='true'], .vx-np-pill.is-on { background: var(--vx-logo-fill, rgb(var(--ember-500))); color: var(--vx-on-accent); }
+.vx-np-pill[aria-pressed='true']:hover, .vx-np-pill.is-on:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); }
 .vx-np-pill.is-quiet { background: transparent; color: rgb(var(--ink-300)); }
 /* 15.0 — a plain range in the options sheets (focus sound volume). */
 .vx-np-range { width: min(100%, 260px); accent-color: rgb(var(--ember-500)); }
@@ -911,7 +903,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   }
 }
 @keyframes vx-queue-head-fill { to { background-color: rgb(var(--ink-900) / 0.92); } }
-.vx-queue-head h1 { font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; }
+.vx-queue-head h1 { font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }
 .vx-queue-head p { margin-top: 6px; color: rgb(var(--ink-400)); font-size: 14px; font-weight: 500; }
 .vx-queue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vx-queue-btn {
@@ -929,8 +921,8 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard);
 }
 .vx-queue-btn::after { content: ''; position: absolute; inset: -2px 0; }
-.vx-queue-btn.is-primary { background: rgb(var(--ember-500)); color: var(--vx-on-accent); }
-.vx-queue-btn.is-primary:hover { background: rgb(var(--ember-400)); }
+.vx-queue-btn.is-primary { background: var(--vx-logo-fill, rgb(var(--ember-500))); color: var(--vx-on-accent); }
+.vx-queue-btn.is-primary:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); }
 .vx-queue-btn.is-outline { border: 1px solid var(--glass-border-strong); color: rgb(var(--ink-100)); }
 .vx-queue-btn.is-outline:hover { background: var(--vx-hover); border-color: rgb(var(--ink-100) / 0.4); }
 .vx-queue-btn:disabled { opacity: 0.6; }
@@ -957,7 +949,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 }
 
 .vx-queue-now-art { position: relative; flex-shrink: 0; }
-.vx-queue-now-art img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; box-shadow: var(--vx-art-shadow); }
+.vx-queue-now-art img { width: 64px; height: 64px; border-radius: var(--radius-md); object-fit: cover; box-shadow: var(--vx-art-shadow); }
 .vx-queue-now-text { min-width: 0; flex: 1; }
 .vx-queue-now-title { display: block; overflow: hidden; color: rgb(var(--ink-100)); font-size: 17px; font-weight: 750; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .vx-queue-now-meta { display: block; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-300)); font-size: 13.5px; font-weight: 500; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
@@ -1012,7 +1004,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   position: relative;
   margin: 0 -8px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--tpl-r-row, 10px);
   list-style: none;
   transition: background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
 }
@@ -1030,15 +1022,15 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   height: 28px;
   flex-shrink: 0;
   margin-left: -4px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: rgb(var(--ink-400));
   cursor: grab;
   touch-action: none;
 }
 .vx-queue-grip:hover, .vx-queue-row.is-dragging .vx-queue-grip { color: rgb(var(--ink-100)); }
 .vx-queue-grip:active { cursor: grabbing; }
-.vx-queue-play { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; min-height: 56px; padding-left: 4px; text-align: left; border-radius: 8px; }
-.vx-queue-play img { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }
+.vx-queue-play { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; min-height: 56px; padding-left: 4px; text-align: left; border-radius: var(--radius-md); }
+.vx-queue-play img { width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--tpl-r-art-sm, 8px); object-fit: cover; }
 .vx-queue-row-text { min-width: 0; flex: 1; }
 .vx-queue-row-title { display: block; overflow: hidden; color: rgb(var(--ink-100)); font-size: 15px; font-weight: 650; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 .vx-queue-row-meta { display: block; overflow: hidden; margin-top: 1px; color: rgb(var(--ink-400)); font-size: 13px; font-weight: 500; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
@@ -1070,7 +1062,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 .vx-queue-mode:hover { color: rgb(var(--ink-100)); background: var(--vx-hover); }
 .vx-queue-mode.is-on { color: rgb(var(--ember-400)); }
 .vx-queue-mode.is-on::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
-.vx-queue-mode-one { position: absolute; top: 6px; right: 6px; font-size: 9px; font-weight: 800; line-height: 1; }
+.vx-queue-mode-one { position: absolute; top: 6px; right: 6px; font-size: 9px; font-weight: 700; line-height: 1; }
 .vx-queue-autoplay { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: var(--vx-radius-card); background: rgb(var(--ink-850)); }
 .vx-queue-autoplay .vx-queue-note { margin: 2px 0 0; }
 .vx-queue-autoplay-title { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 750; }
@@ -1087,7 +1079,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   }
   .vx-queue-actions::-webkit-scrollbar { display: none; }
   .vx-queue-now { gap: 14px; padding: 10px; }
-  .vx-queue-now-art img { width: 56px; height: 56px; border-radius: 8px; }
+  .vx-queue-now-art img { width: 56px; height: 56px; border-radius: var(--radius-md); }
 }
 
 /* ================================================================ the rail */
@@ -1171,7 +1163,7 @@ html.light .vx-rail-card.is-lyrics { --rail-lyrics-wash: rgb(255 255 255 / 0.5);
 .vx-rail-more:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 2px; }
 .vx-upnext-row.is-now { cursor: default; margin: 0 -8px; }
 .vx-upnext-row.is-now:hover { background: transparent; }
-.vx-upnext-row.is-now .vx-upnext-title { color: rgb(var(--ember-500)); }
+.vx-upnext-row.is-now .vx-upnext-title { color: var(--accent-text); }
 .vx-rail-lyrics-card {
   display: block;
   width: 100%;
@@ -1189,10 +1181,10 @@ html.light .vx-rail-lyrics-card p.is-now { text-shadow: none; }
 /* ============================================================ lyrics page */
 .vx-lyrics-page { max-width: 760px; margin: 0 auto; padding-bottom: 32px; }
 .vx-lyrics-hero { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
-.vx-lyrics-hero img { width: 96px; height: 96px; flex-shrink: 0; border-radius: 8px; object-fit: cover; box-shadow: var(--vx-art-shadow); }
+.vx-lyrics-hero img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-md); object-fit: cover; box-shadow: var(--vx-art-shadow); }
 .vx-lyrics-hero-text { min-width: 0; flex: 1; }
 .vx-lyrics-hero-label { color: rgb(var(--ink-400)); font-size: 13px; font-weight: 650; }
-.vx-lyrics-hero-title { display: block; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-100)); font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 800; line-height: 1.2; letter-spacing: -0.035em; white-space: nowrap; text-overflow: ellipsis; }
+.vx-lyrics-hero-title { display: block; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-100)); font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; white-space: nowrap; text-overflow: ellipsis; }
 a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset: 4px; }
 .vx-lyrics-hero-artist { overflow: hidden; margin-top: 4px; color: rgb(var(--ink-300)); font-size: 15px; font-weight: 550; white-space: nowrap; text-overflow: ellipsis; }
 .vx-lyrics-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -1224,16 +1216,16 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-lyrics-meaning-title svg { width: 14px; height: 14px; color: rgb(var(--tide-400)); }
 .vx-lyrics-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-200)); font-size: 12px; font-weight: 650; }
 .vx-lyrics-page-scroll { max-height: 64vh; }
-.vx-lyrics-page [data-line] { width: calc(100% + 24px); margin: 0 -12px; border-radius: 8px; font-weight: 700; }
+.vx-lyrics-page [data-line] { width: calc(100% + 24px); margin: 0 -12px; border-radius: var(--radius-md); font-weight: 700; }
 .vx-lyrics-page [data-line].vx-lyric-dim { color: rgb(var(--ink-100) / 0.45); }
 .vx-lyrics-page [data-line].vx-lyric-passed { color: rgb(var(--ink-100) / 0.32); }
-.vx-lyrics-page [data-line].vx-lyric-active { color: rgb(var(--ink-100)); font-weight: 800; }
+.vx-lyrics-page [data-line].vx-lyric-active { color: rgb(var(--ink-100)); font-weight: 700; }
 .vx-lyrics-page [data-line]:not(:disabled):hover { background: var(--vx-hover); }
 .vx-lyrics-plain { white-space: pre-wrap; color: rgb(var(--ink-100)); font-family: inherit; font-weight: 700; }
 .vx-lyrics-foot { margin-top: 16px; color: rgb(var(--ink-400)); font-size: 12px; }
 @media (max-width: 767px) {
   .vx-lyrics-hero { gap: 16px; margin-bottom: 20px; }
-  .vx-lyrics-hero img { width: 80px; height: 80px; border-radius: 8px; }
+  .vx-lyrics-hero img { width: 80px; height: 80px; border-radius: var(--radius-md); }
   .vx-lyrics-hero-title { font-size: 1.625rem; }
 }
 
@@ -1295,9 +1287,9 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-drive { align-items: center; justify-content: center; padding: max(24px, var(--safe-top)) max(24px, var(--safe-right)) max(24px, var(--safe-bottom)) max(24px, var(--safe-left)); text-align: center; }
 .vx-drive-close { position: absolute; top: max(12px, var(--safe-top)); left: max(12px, var(--safe-left)); width: 56px; height: 56px; color: rgb(var(--ink-300)); }
 .vx-drive-close svg { width: 32px; height: 32px; }
-.vx-drive-art { width: min(220px, 34vh); height: min(220px, 34vh); margin-bottom: 32px; border-radius: 8px; object-fit: cover; box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.75); }
+.vx-drive-art { width: min(220px, 34vh); height: min(220px, 34vh); margin-bottom: 32px; border-radius: var(--radius-md); object-fit: cover; box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.75); }
 
-.vx-drive-title { max-width: 100%; font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; }
+.vx-drive-title { max-width: 100%; font-family: var(--vx-font-display); font-size: var(--vx-type-page); font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; }
 .vx-drive-artist { max-width: 100%; overflow: hidden; margin-top: 8px; color: rgb(var(--ink-300)); font-size: 18px; font-weight: 550; white-space: nowrap; text-overflow: ellipsis; }
 .vx-drive-transport { display: flex; align-items: center; justify-content: center; gap: 24px; width: 100%; margin-top: 48px; }
 /* 15.0 — the voice button and its one-line status. */
@@ -1305,14 +1297,14 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-drive-mic { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: rgb(var(--ink-800)); color: rgb(var(--ink-100)); transition: background-color var(--dur-quick) var(--ease-standard), transform 120ms var(--ease-calm), box-shadow var(--dur-quick) var(--ease-standard); }
 .vx-drive-mic svg { width: 36px; height: 36px; }
 .vx-drive-mic:active { transform: scale(0.96); }
-.vx-drive-mic.is-live { background: rgb(var(--ember-500)); color: var(--vx-on-accent); box-shadow: 0 0 0 10px rgb(0 0 0 / 0.28); }
+.vx-drive-mic.is-live { background: var(--vx-logo-fill, rgb(var(--ember-500))); color: var(--vx-on-accent); box-shadow: 0 0 0 10px rgb(0 0 0 / 0.28); }
 .vx-drive-voice-line { max-width: 34ch; min-height: 1.5em; color: rgb(var(--ink-300)); font-size: 17px; font-weight: 550; line-height: 1.4; }
 .vx-drive-skip {
   display: grid;
   place-items: center;
   width: 96px;
   height: 96px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-800));
   color: rgb(var(--ink-100));
   transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
@@ -1325,7 +1317,7 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
   width: 128px;
   height: 128px;
   border-radius: 42px;
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
   box-shadow: 0 20px 44px -18px rgb(0 0 0 / 0.50);
   transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
@@ -1334,8 +1326,8 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-drive-play:active { transform: scale(0.96); }
 .vx-drive-play svg { width: 60px; height: 60px; }
 @media (max-width: 380px) {
-  .vx-drive-skip { width: 80px; height: 80px; border-radius: 8px; }
-  .vx-drive-play { width: 112px; height: 112px; border-radius: 8px; }
+  .vx-drive-skip { width: 80px; height: 80px; border-radius: var(--radius-md); }
+  .vx-drive-play { width: 112px; height: 112px; border-radius: var(--radius-md); }
 }
 
 /* ------------------------------------------------------------------ motion */
@@ -1352,9 +1344,6 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
   }
 }
 html.reduce-motion .vx-np-art-img.is-paused { transform: none; }
-/* The drifting backdrop holds still under either switch. */
-@media (prefers-reduced-motion: reduce) { .vx-np-bg-art { animation: none !important; } }
-html.reduce-motion .vx-np-bg-art { animation: none !important; }
 html.reduce-motion .vx-np-immersive, html.reduce-motion .vx-np-canvas-layer { animation: none !important; }
 
 /* 1.4 — the "AI generated" label on a song the old music AI made (one a
@@ -1450,7 +1439,7 @@ html.light .vx-rail-card.is-lyrics { background: linear-gradient(rgb(255 255 255
 }
 .vx-disco-top > * { pointer-events: auto; }
 .vx-disco-head { min-width: 0; text-align: center; text-shadow: 0 1px 8px rgb(0 0 0 / 0.75); }
-.vx-disco-name { font-family: var(--vx-font-display); font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.vx-disco-name { font-family: var(--vx-font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .vx-disco-status { margin-top: 2px; overflow: hidden; color: rgb(var(--disco-light) / 0.78); font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .vx-disco-btn {
   display: grid;
@@ -1481,7 +1470,7 @@ html.light .vx-rail-card.is-lyrics { background: linear-gradient(rgb(255 255 255
 }
 .vx-disco-bottom > * { pointer-events: auto; }
 .vx-disco-song { max-width: min(100%, 520px); text-align: center; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
-.vx-disco-title { font-family: var(--vx-font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.vx-disco-title { font-family: var(--vx-font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .vx-disco-artist { margin-top: 2px; color: rgb(var(--disco-light) / 0.75); font-size: 14px; font-weight: 550; }
 .vx-disco-transport { display: flex; align-items: center; gap: 28px; }
 .vx-disco-play {

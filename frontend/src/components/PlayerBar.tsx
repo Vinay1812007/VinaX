@@ -13,6 +13,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useUiStore } from '@/store/uiStore';
 import { useT } from '@/i18n';
+import { rememberArtOrigin } from '@/utils/artOrigin';
 const DeviceSheet = lazy(() => import('./DeviceSheet').then(m => ({ default: m.DeviceSheet })));
 // Lazy: the live lyric line pulls the synced-lyrics hook, which the first paint never needs.
 const NowLine = lazy(() => import('./NowLine').then((m) => ({ default: m.NowLine })));
@@ -116,6 +117,7 @@ export function PlayerBar() {
       if (dx < 0) next(true);
       else prev();
     } else if (dy < -48 && Math.abs(dx) < 48) {
+      rememberArtOrigin((e.currentTarget as HTMLElement).querySelector('.np-mini-thumb'));
       navigate('/now-playing'); // swipe up → full screen
     }
   };
@@ -161,7 +163,10 @@ export function PlayerBar() {
         >
           <div className="flex items-center gap-2.5 pl-2 pr-1 py-1.5">
             <button
-              onClick={() => navigate('/now-playing')}
+              onClick={(e) => {
+                rememberArtOrigin(e.currentTarget.querySelector('.np-mini-thumb'));
+                navigate('/now-playing');
+              }}
               className="flex items-center gap-3.5 flex-1 min-w-0 text-left"
               aria-label={t('Open full screen player')}
             >

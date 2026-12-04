@@ -66,6 +66,10 @@ import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { Sheet, SheetHeader } from '@/components/Sheet';
 import { reducedMotion, scrollBehavior } from '@/utils/motion';
+// Motion's animate() (lazy: this page's chunk only) on the Aurora presets.
+import { animate } from 'motion/react';
+import { SPRING, TWEEN } from '@/motion/presets';
+import { takeArtOrigin } from '@/utils/artOrigin';
 import { useT } from '@/i18n';
 import '@/styles/pages/player.css';
 
@@ -163,7 +167,9 @@ export default function NowPlayingPage() {
   const isFav = useLibraryStore((s) => (song ? isFavoriteIn(s.favorites, song.id) : false));
   const navigate = useNavigate();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const artRef = useRef<HTMLDivElement>(null);
+  // The finger's last two samples give the release velocity (px/s).
+  const drag = useRef<{ y: number; dy: number; t: number; v: number } | null>(null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const repeat = usePlayerStore((s) => s.repeat);
@@ -369,25 +375,28 @@ export default function NowPlayingPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate, chromeHidden]);
 
-  // Slide-up entrance: start off-screen before paint, then rise. Skipped
-  // entirely when the listener asked for less motion.
+  // 1.23 Aurora — the entrance, with Motion. Opened from the phone's mini
+  // player, the artwork grows out of the mini player's thumbnail (its box
+  // is remembered by PlayerBar, utils/artOrigin.ts) while the rest of the
+  // stage rises and fades in. Otherwise the sheet springs up from the
+  // bottom edge. Nothing moves when the listener asked for less motion.
   useLayoutEffect(() => {
     const el = sheetRef.current;
+    const origin = takeArtOrigin();
     if (!el || reducedMotion()) return;
-    el.style.transform = 'translateY(100%)';
-    el.style.willChange = 'transform';
-    const id = requestAnimationFrame(() => {
-      el.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
-      el.style.transform = 'translateY(0)';
-    });
-    const done = () => {
-      el.style.willChange = '';
-    };
-    el.addEventListener('transitionend', done, { once: true });
-    return () => {
-      cancelAnimationFrame(id);
-      el.removeEventListener('transitionend', done);
-    };
+    const art = artRef.current;
+    const box = art?.getBoundingClientRect();
+    const runs: { stop: () => void }[] = [];
+    if (origin && art && box && box.width > 0) {
+      art.style.transformOrigin = '0 0';
+      runs.push(
+        animate(art, { x: [origin.x - box.left, 0], y: [origin.y - box.top, 0], scale: [origin.w / box.width, 1] }, SPRING.gentle),
+        animate(el, { opacity: [0, 1] }, TWEEN.base),
+      );
+    } else {
+      runs.push(animate(el, { y: ['100%', '0%'] }, SPRING.gentle));
+    }
+    return () => runs.forEach((r) => r.stop());
   }, []);
 
   const artUrl = song ? bestImage(song.images, 500) : null;
@@ -537,8 +546,10 @@ export default function NowPlayingPage() {
     pickTab(TABS[to][0], true);
   };
 
-  // sheet: drag down to dismiss with the finger, animated slide-down on close.
-  const closeSheet = () => {
+  // sheet: drag down to dismiss with the finger. 1.23 — on Motion springs:
+  // let go past 110px (or with a flick) and it carries on down at the
+  // finger's speed; otherwise it springs back.
+  const closeSheet = (velocity = 0) => {
     const el = sheetRef.current;
     if (!el || reducedMotion()) {
       navigate(-1);
@@ -550,36 +561,40 @@ export default function NowPlayingPage() {
       fired = true;
       navigate(-1);
     };
-    el.style.transition = 'transform 300ms cubic-bezier(0.4, 0, 1, 1)';
-    el.style.transform = 'translateY(100%)';
-    el.addEventListener('transitionend', go, { once: true });
-    window.setTimeout(go, 380);
+    const from = drag.current?.dy ?? 0;
+    void animate(el, { y: [from, window.innerHeight] }, { ...SPRING.gentle, velocity, restDelta: 40 }).finished.then(go);
+    window.setTimeout(go, 600);
   };
   const onSheetTouchStart = (e: React.TouchEvent) => {
     // Only the upper area starts a dismiss-drag, so the lists/lyrics scroll freely.
     const y = e.touches[0].clientY;
     const scrolled = (document.getElementById('main-content')?.scrollTop ?? 0) > 4;
-    drag.current = !scrolled && y < window.innerHeight * 0.45 ? { y, dy: 0 } : null;
-    if (drag.current && sheetRef.current) sheetRef.current.style.transition = 'none';
+    drag.current = !scrolled && y < window.innerHeight * 0.45 ? { y, dy: 0, t: performance.now(), v: 0 } : null;
   };
   const onSheetTouchMove = (e: React.TouchEvent) => {
     const d = drag.current;
     const el = sheetRef.current;
     if (!d || !el) return;
     const dy = e.touches[0].clientY - d.y;
+    const now = performance.now();
+    d.v = ((dy - d.dy) / Math.max(1, now - d.t)) * 1000;
+    d.t = now;
     d.dy = dy;
     if (dy > 0) el.style.transform = `translateY(${dy}px)`;
   };
   const onSheetTouchEnd = () => {
     const d = drag.current;
-    drag.current = null;
     const el = sheetRef.current;
-    if (!d || !el) return;
-    if (d.dy > 110) {
-      closeSheet();
+    if (!d || !el) {
+      drag.current = null;
+      return;
+    }
+    if (d.dy > 110 || (d.dy > 40 && d.v > 900)) {
+      closeSheet(d.v);
+      drag.current = null;
     } else {
-      el.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
-      el.style.transform = 'translateY(0)';
+      drag.current = null;
+      if (d.dy > 0) animate(el, { y: [Math.max(0, d.dy), 0] }, { ...SPRING.snappy, velocity: d.v });
     }
   };
 
@@ -607,7 +622,7 @@ export default function NowPlayingPage() {
       <div className="vx-np-inner">
         {/* Top bar: close, where this is playing from, the song menu */}
         <header className={cn('vx-np-top', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
-          <IconButton label={tx('Close player')} onClick={closeSheet} className="vx-np-icon">
+          <IconButton label={tx('Close player')} onClick={() => closeSheet()} className="vx-np-icon">
             <ChevronDownIcon className="w-6 h-6" />
           </IconButton>
           <button type="button" onClick={toggleFullscreen} className="vx-np-context" title={tx('Toggle fullscreen')}>
@@ -631,7 +646,7 @@ export default function NowPlayingPage() {
                 gesture. The full-screen view is a separate viewport-fixed
                 layer (see the portal below), so nothing here re-flows when it
                 comes and goes. */}
-            <div className="vx-np-art">
+            <div className="vx-np-art" ref={artRef}>
               <div
                 className={cn(
                   'vx-np-art-pane touch-pan-y',
