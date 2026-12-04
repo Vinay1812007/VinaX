@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.2': {
+    title: 'Aurora reaches the player: artwork that grows out of the mini player, and a smoother…',
+    changes: [
+      { type: 'improved', text: 'On phones, the artwork now grows out of the mini player into the full-screen player.' },
+      { type: 'improved', text: 'Drag the full player down to close it: it follows your finger\'s speed, and springs back if you let go early.' },
+      { type: 'improved', text: 'The full player, the queue and lyrics have rounder artwork and rows, and Play wears the VinaX gradient.' },
+      { type: 'improved', text: 'The blurred background behind the player holds still, saving battery and keeping scrolling smooth.' },
+    ],
+  },
   '1.23.1': {
     title: 'Aurora reaches the app frame: a floating tab bar, rounder panels and a new player bar',
     changes: [
