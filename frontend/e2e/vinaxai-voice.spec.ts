@@ -153,7 +153,9 @@ test('VinaX AI settings: the chosen voices go with Read aloud, and the mic test 
   await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'More options' }).click();
   await page.getByRole('menuitem', { name: /Settings/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  // The + menu's Settings opens the Voice section of the Settings page.
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/voice$/);
+  const dialog = page.locator('.vx-ai-setpage');
   await dialog.getByLabel('Read aloud voice').selectOption('hannah');
   await dialog.getByLabel('Live voice', { exact: true }).selectOption('Puck');
   // The fake mic plays a tone: the test hears it and names the device.
@@ -162,7 +164,7 @@ test('VinaX AI settings: the chosen voices go with Read aloud, and the mic test 
   await dialog.getByRole('button', { name: 'Stop test' }).click();
   await expect(dialog.getByText(/works\.$/)).toBeVisible();
   await dialog.getByLabel('Live voice model').selectOption('gemini-2.5-flash-native-audio-latest');
-  await dialog.getByRole('button', { name: 'Close settings' }).click();
+  await page.goto('/vinaxai');
   const box = page.getByRole('textbox', { name: 'Message VinaX AI' });
   await box.fill('Hi');
   await box.press('Enter');
@@ -243,14 +245,14 @@ test('Live voice web search: the setting goes with the token, sources show and a
   });
   await page.goto('/vinaxai');
   // On by default in Settings; switched off there, the token is asked without it.
-  await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const settings = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  await page.goto('/vinaxai/settings/voice');
+  const settings = page.locator('.vx-ai-setpage');
   const sw = settings.getByRole('switch', { name: /Search the web in Live voice/ });
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   await sw.click();
-  await settings.getByRole('button', { name: 'Close settings' }).click();
+  await page.goto('/vinaxai');
 
   await page.getByRole('button', { name: 'Start Live voice' }).click();
   const live = page.getByRole('dialog', { name: 'Live voice' });
@@ -291,11 +293,11 @@ test('Live voice without the owner’s search switch offers no web search', asyn
     ws.onMessage((raw) => { if (JSON.parse(String(raw)).setup) ws.send(JSON.stringify({ setupComplete: {} })); });
   });
   await page.goto('/vinaxai');
-  await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const settings = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  await page.goto('/vinaxai/settings/voice');
+  const settings = page.locator('.vx-ai-setpage');
   await expect(settings.getByLabel('Live voice model')).toBeVisible();
   await expect(settings.getByRole('switch', { name: /Search the web in Live voice/ })).toHaveCount(0);
-  await settings.getByRole('button', { name: 'Close settings' }).click();
+  await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'Start Live voice' }).click();
   const live = page.getByRole('dialog', { name: 'Live voice' });
   await expect(live.getByRole('status')).toHaveText('Listening', { timeout: 10_000 });
@@ -390,13 +392,13 @@ for (const theme of ['dark', 'light'] as const) {
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
     await page.getByRole('button', { name: 'Cancel dictation' }).click();
     // VinaX AI settings, with the mic test running.
-    await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-    const settings = page.getByRole('dialog', { name: 'VinaX AI settings' });
+    await page.goto('/vinaxai/settings/voice');
+    const settings = page.locator('.vx-ai-setpage');
     await settings.getByRole('button', { name: 'Test microphone' }).click();
     await expect(settings.getByRole('button', { name: 'Stop test' })).toBeVisible();
     results = await new AxeBuilder({ page }).withTags(tags).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
-    await settings.getByRole('button', { name: 'Close settings' }).click();
+    await page.goto('/vinaxai');
     await page.getByRole('button', { name: 'Start Live voice' }).click();
     await expect(page.getByRole('dialog', { name: 'Live voice' }).getByRole('status')).toHaveText('Listening', { timeout: 10_000 });
     results = await new AxeBuilder({ page }).withTags(tags).analyze();

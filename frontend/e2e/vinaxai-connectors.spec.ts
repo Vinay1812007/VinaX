@@ -91,7 +91,8 @@ test('Settings → Connectors adds a custom MCP server (and says when one cannot
   await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'More options' }).click();
   await page.getByRole('menuitem', { name: 'Manage connectors…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/connectors$/);
+  const dialog = page.locator('.vx-ai-setpage');
   await expect(dialog.getByRole('heading', { name: 'Connectors', exact: true })).toBeVisible();
   await expect(dialog.getByRole('switch', { name: /^VinaX Music/ })).toBeVisible();
   await dialog.getByRole('button', { name: 'Add custom connector' }).click();
@@ -109,7 +110,7 @@ test('Settings → Connectors adds a custom MCP server (and says when one cannot
   const sent = posted.find((p) => (p as { connector?: unknown }).connector && String((p as { connector: { url: string } }).connector.url).includes('notes')) as { connector: { name: string; auth: { token: string } } };
   expect(sent.connector).toMatchObject({ name: 'Notes', auth: { token: 'tok-123' } });
   // A connector just added is on for new messages, and listed in the + menu.
-  await dialog.getByRole('button', { name: 'Close settings' }).click();
+  await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'More options' }).click();
   await expect(page.getByRole('menuitemcheckbox', { name: /Notes/ })).toHaveAttribute('aria-checked', 'true');
 });

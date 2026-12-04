@@ -62,6 +62,14 @@ export const ChatsIcon = ({ className }: P) => (<svg {...base(className)}><path 
 export const ResearchIcon = ({ className }: P) => (<svg {...base(className)}><circle cx="10.5" cy="10.5" r="6" /><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5" /></svg>);
 export const QuoteIcon = ({ className }: P) => (<svg {...base(className)}><path d="M9.5 7.5H6a2 2 0 0 0-2 2V12a2 2 0 0 0 2 2h2v2.5a2 2 0 0 1-2 2M20 7.5h-3.5a2 2 0 0 0-2 2V12a2 2 0 0 0 2 2h2v2.5a2 2 0 0 1-2 2" /></svg>);
 export const PlugIcon = ({ className }: P) => (<svg {...base(className)}><path d="M9 3v4M15 3v4M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0zM12 16v5" /></svg>);
+/** A skill: a page of instructions with a spark. */
+export const SkillIcon = ({ className }: P) => (<svg {...base(className)}><path d="M6 3.5h8l4 4v13H6z" /><path d="M14 3.5v4h4M12 11l1 2.2 2.2 1-2.2 1L12 17.4l-1-2.2-2.2-1 2.2-1z" /></svg>);
+/** A person (Settings → Account). */
+export const PersonIcon = ({ className }: P) => (<svg {...base(className)}><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>);
+/** A shield (Settings → Privacy). */
+export const ShieldIcon = ({ className }: P) => (<svg {...base(className)}><path d="M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6z" /></svg>);
+/** Sliders (Settings → General). */
+export const SlidersIcon = ({ className }: P) => (<svg {...base(className)}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>);
 export const KeyboardIcon = ({ className }: P) => (<svg {...base(className)}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" /></svg>);
 export const ThumbUpIcon = ({ className, filled }: P & { filled?: boolean }) => (<svg {...base(className)} fill={filled ? 'currentColor' : 'none'}><path d="M7.5 10.5v9H5a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 5 10.5zM7.5 10.5 11 3.5a2.5 2.5 0 0 1 2.5 2.5v3h5a2 2 0 0 1 2 2.3l-1.1 6.5a2 2 0 0 1-2 1.7H7.5" /></svg>);
 export const ThumbDownIcon = ({ className, filled }: P & { filled?: boolean }) => (<svg {...base(className)} fill={filled ? 'currentColor' : 'none'}><path d="M16.5 13.5v-9H19a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5zM16.5 13.5 13 20.5a2.5 2.5 0 0 1-2.5-2.5v-3h-5a2 2 0 0 1-2-2.3l1.1-6.5a2 2 0 0 1 2-1.7h9.9" /></svg>);

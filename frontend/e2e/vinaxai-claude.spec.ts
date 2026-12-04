@@ -224,16 +224,16 @@ test('settings: a reply language goes with each message; Delete all chats emptie
   const server = await setup(page);
   await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  const panel = page.locator('.vx-ai-setpage');
   await panel.getByLabel('Reply language').selectOption('te');
   await expect(panel.getByRole('button', { name: 'Keyboard shortcuts' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Close settings' }).click();
+  await page.goto('/vinaxai');
   await composer(page).fill('Namaskaram');
   await composer(page).press('Enter');
   await expect.poll(() => server.posted.length).toBe(1);
   expect(server.posted[0]).toMatchObject({ personal: { language: 'te' } });
 
-  await page.getByRole('button', { name: 'VinaX AI settings' }).click();
+  await page.goto('/vinaxai/settings/privacy');
   await panel.getByRole('button', { name: 'Delete all chats' }).click();
   await panel.getByRole('button', { name: 'Delete all my chats' }).click();
   await expect.poll(() => server.bulkDeleted).toEqual([{ all: true }]);

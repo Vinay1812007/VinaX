@@ -91,9 +91,10 @@ async function setup(page: Page, opts: { theme?: 'dark' | 'light'; highContrast?
 }
 
 const openMemory = async (page: Page) => {
+  // Settings is a page; Memory is under Privacy.
   await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const dialog = page.getByRole('dialog', { name: 'VinaX AI settings' });
-  await dialog.getByRole('button', { name: 'Memory', exact: true }).click();
+  const dialog = page.locator('.vx-ai-setpage');
+  await dialog.getByRole('link', { name: 'Privacy', exact: true }).click();
   await expect(dialog.getByRole('heading', { name: 'Memory' })).toBeVisible();
   return dialog;
 };
@@ -196,7 +197,7 @@ for (const look of LOOKS) {
     await axe(page);
     const dialog = await openMemory(page);
     await expect(dialog.getByText('Is learning Carnatic vocals')).toBeVisible();
-    await axe(page, '.vx-ai-settings');
+    await axe(page, '.vx-ai-setpage');
   });
 }
 
@@ -210,7 +211,7 @@ test('phone width: Memory settings fit and the incognito chat passes a scan', as
   const add = dialog.getByRole('button', { name: 'Add', exact: true });
   await dialog.getByLabel('Add a memory').scrollIntoViewIfNeeded();
   await expect(add).toBeInViewport();
-  const overflow = await page.evaluate(() => document.querySelector('.vx-ai-settings-body')!.scrollWidth - document.querySelector('.vx-ai-settings-body')!.clientWidth);
+  const overflow = await page.evaluate(() => document.querySelector('.vx-ai-setpage-main')!.scrollWidth - document.querySelector('.vx-ai-setpage-main')!.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await axe(page, '.vx-ai-settings');
+  await axe(page, '.vx-ai-setpage');
 });

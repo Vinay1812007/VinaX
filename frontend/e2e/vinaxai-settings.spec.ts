@@ -47,43 +47,65 @@ async function setup(page: Page, theme: 'dark' | 'light' = 'dark'): Promise<Arra
   return posted;
 }
 
-const openSettings = async (page: Page) => {
+/** Settings is a page (/vinaxai/settings/<section>): the gear opens General; the left list opens the rest. */
+const openSettings = async (page: Page, section?: string) => {
   await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  return page.getByRole('dialog', { name: 'VinaX AI settings' });
+  const settings = page.locator('.vx-ai-setpage');
+  await expect(settings.getByRole('navigation', { name: 'Settings' })).toBeVisible();
+  if (section) await settings.getByRole('link', { name: section, exact: true }).click();
+  return settings;
 };
 
-test('Appearance changes the whole app’s theme', async ({ page }) => {
+test('the gear opens Settings as a page with a section list, and each section has its own address', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
-  const dialog = await openSettings(page);
-  await expect(dialog.getByRole('heading', { name: 'General' })).toBeVisible();
-  await dialog.getByLabel('Appearance').selectOption('light');
-  await expect(page.locator('html')).toHaveClass(/\blight\b/);
-  await dialog.getByLabel('Appearance').selectOption('dark');
-  await expect(page.locator('html')).not.toHaveClass(/\blight\b/);
+  const settings = await openSettings(page);
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/general$/);
+  await expect(settings.getByRole('link', { name: 'General', exact: true })).toHaveAttribute('aria-current', 'page');
+  for (const [name, path] of [['Account', 'account'], ['Privacy', 'privacy'], ['Capabilities', 'capabilities']] as const) {
+    await settings.getByRole('link', { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/vinaxai/settings/${path}$`));
+  }
+  await expect(settings.getByRole('heading', { name: 'Skills' })).toBeVisible();
+  // An old section name still lands on the right page.
+  await page.goto('/vinaxai/settings/memory');
+  await expect(page.locator('.vx-ai-setpage').getByRole('heading', { name: 'Memory' })).toBeVisible();
 });
 
-test('Personalisation and the Artifacts switch go with each message', async ({ page }) => {
+test('Colour mode changes the whole app’s theme', async ({ page }) => {
+  await setup(page);
+  await page.goto('/vinaxai');
+  const settings = await openSettings(page);
+  await expect(settings.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+  await settings.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveClass(/\blight\b/);
+  await settings.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/\blight\b/);
+  await expect(settings.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('Profile, work and the Artifacts switch go with each message', async ({ page }) => {
   const posted = await setup(page);
   await page.goto('/vinaxai');
-  const dialog = await openSettings(page);
-  await dialog.getByRole('button', { name: 'Personalisation' }).click();
-  await dialog.getByLabel('What should VinaX AI call you?').fill('Ash');
-  await dialog.getByLabel('What should VinaX AI know about you?').fill('I play the sitar.');
-  await dialog.getByLabel('How should VinaX AI reply?').fill('Keep it short.');
-  await dialog.getByLabel('Reply style').selectOption('learning');
-  await page.keyboard.press('Escape');
+  const settings = await openSettings(page);
+  await settings.getByLabel('What should VinaX AI call you?').fill('Ash');
+  await settings.getByLabel('What best describes your work?').selectOption('Music and the arts');
+  await settings.getByLabel('What should VinaX AI know about you?').fill('I play the sitar.');
+  await settings.getByLabel('What personal preferences should VinaX AI consider in replies?').fill('Keep it short.');
+  await settings.getByLabel('Reply style').selectOption('learning');
+  await page.goto('/vinaxai');
   await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Teach me a raga');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect.poll(() => posted.length).toBe(1);
-  expect(posted[0]).toMatchObject({ artifacts: true, personal: { name: 'Ash', about: 'I play the sitar.', instructions: 'Keep it short.', style: 'learning' } });
-  // Kept on this device across a fresh load (the test server knows no saved chats, so start a new one).
+  expect(posted[0]).toMatchObject({ artifacts: true, personal: { name: 'Ash', about: 'Work: Music and the arts. I play the sitar.', instructions: 'Keep it short.', style: 'learning' } });
+  // Kept on this device across a fresh load.
   await page.goto('/vinaxai');
   const again = await openSettings(page);
   await expect(again.getByLabel('What should VinaX AI call you?')).toHaveValue('Ash');
+  await again.getByRole('link', { name: 'Capabilities', exact: true }).click();
   await again.getByRole('switch', { name: /^Artifacts/ }).click();
   await expect(again.getByRole('switch', { name: /Live previews in replies/ })).toBeDisabled();
-  await page.keyboard.press('Escape');
+  await page.goto('/vinaxai');
   await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Again');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect.poll(() => posted.length).toBe(2);
@@ -98,20 +120,76 @@ test('a finished page or chart shows as a live preview in the reply, unless swit
   const preview = page.locator('.vx-ai-inline-preview');
   await expect(preview).toHaveCount(1);
   await expect(preview.locator('iframe[title="Preview: Plays by month (in the reply)"]')).toHaveAttribute('sandbox', 'allow-scripts allow-modals');
-  const dialog = await openSettings(page);
-  await dialog.getByRole('switch', { name: /Live previews in replies/ }).click();
-  await page.keyboard.press('Escape');
-  await expect(preview).toHaveCount(0);
-  // The card that opens the full panel stays.
+  await page.goto('/vinaxai/settings/capabilities');
+  await page.locator('.vx-ai-setpage').getByRole('switch', { name: /Live previews in replies/ }).click();
+  await page.goto('/vinaxai');
+  await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Chart my plays');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  // The card that opens the full panel shows; the live preview does not.
   await expect(page.getByRole('button', { name: /Plays by month/ })).toBeVisible();
+  await expect(preview).toHaveCount(0);
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`the settings panel has no WCAG A/AA violations: ${theme}`, async ({ page }) => {
-    await setup(page, theme);
-    await page.goto('/vinaxai');
-    await openSettings(page);
-    const results = await new AxeBuilder({ page }).include('.vx-ai-settings').withTags(['wcag2a', 'wcag2aa']).analyze();
-    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-  });
+  for (const section of ['general', 'account', 'privacy', 'capabilities'] as const) {
+    test(`Settings → ${section} has no WCAG A/AA violations: ${theme}`, async ({ page }) => {
+      await setup(page, theme);
+      await page.goto(`/vinaxai/settings/${section}`);
+      await expect(page.locator('.vx-ai-setpage-main h2')).toBeVisible();
+      await page.waitForTimeout(300);
+      const results = await new AxeBuilder({ page }).include('.vx-ai-setpage').withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
 }
+
+test('Skills: create one in Settings → Capabilities, pick it in the + menu, and a message carries it; a matching message picks a built-in skill', async ({ page }) => {
+  const posted = await setup(page);
+  const items: Array<Record<string, unknown>> = [];
+  const BUILTIN = [{ id: 'docs', name: 'Document writer', description: 'Reports and letters.', triggers: ['report', 'cover letter'] }];
+  // Registered after setup, so it answers first.
+  await page.route('**/api/ai/skills**', async (route) => {
+    const r = route.request();
+    if (r.method() === 'POST') {
+      const b = r.postDataJSON() as { name: string; description: string; instructions: string; triggers?: string };
+      const skill = { id: '22222222-2222-4222-8222-222222222222', name: b.name, description: b.description, instructions: b.instructions, triggers: (b.triggers ?? '').split(',').map((t) => t.trim()).filter(Boolean), enabled: true, createdAt: 'x', updatedAt: 'x' };
+      items.push(skill);
+      return route.fulfill({ status: 201, json: { skill } });
+    }
+    return route.fulfill({ json: { max: 30, limits: { name: 64, description: 300, instructions: 20000 }, builtin: BUILTIN, items } });
+  });
+  await page.goto('/vinaxai/settings/capabilities');
+  const settings = page.locator('.vx-ai-setpage');
+  await expect(settings.getByRole('switch', { name: /Document writer/ })).toHaveAttribute('aria-checked', 'true');
+  await settings.getByRole('button', { name: 'Create skill' }).click();
+  const form = settings.getByRole('form', { name: 'Create skill' });
+  await form.getByLabel('Name').fill('Haiku Poet');
+  await expect(form.getByText('In a chat, type /haiku-poet to use it.')).toBeVisible();
+  await form.getByLabel('Description').fill('Answers as a haiku.');
+  await form.getByLabel('When to use it').fill('haiku, poem');
+  await form.getByLabel('Instructions').fill('Answer as a 5-7-5 haiku.');
+  await form.getByRole('button', { name: 'Save skill' }).click();
+  await expect(settings.getByText('Answers as a haiku.')).toBeVisible();
+
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitemradio', { name: /Haiku Poet/ }).click();
+  await expect(page.getByRole('group', { name: 'Skill for the next message: Haiku Poet' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('The monsoon');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0].skill).toBe('22222222-2222-4222-8222-222222222222');
+  await expect(page.getByRole('group', { name: /Skill for the next message/ })).toHaveCount(0);
+
+  // A message that names a built-in skill's task picks it by itself; a /command does too and is taken off.
+  await page.goto('/vinaxai');
+  await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Write a report on our Q3 plays');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect.poll(() => posted.length).toBe(2);
+  expect(posted[1].skill).toBe('docs');
+  await page.goto('/vinaxai');
+  await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('/haiku-poet first rain');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect.poll(() => posted.length).toBe(3);
+  expect(posted[2]).toMatchObject({ skill: '22222222-2222-4222-8222-222222222222', content: [{ type: 'text', text: 'first rain' }] });
+});

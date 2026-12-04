@@ -98,8 +98,8 @@ describe('OpenAI-compatible adapters', () => {
   });
 
   it('models without a system role get the system text in the first user turn', () => {
-    const noSystem = { ...spec('openrouter:google/gemma-4-31b-it:free'), flags: { ...spec('openrouter:google/gemma-4-31b-it:free').flags, systemRole: false } };
-    const body = requestBody({ ...req('openrouter:google/gemma-4-31b-it:free'), model: noSystem }) as { messages: Array<{ role: string; content: string }> };
+    const noSystem = { ...spec('openrouter:google/gemma-4-26b-a4b-it:free'), flags: { ...spec('openrouter:google/gemma-4-26b-a4b-it:free').flags, systemRole: false } };
+    const body = requestBody({ ...req('openrouter:google/gemma-4-26b-a4b-it:free'), model: noSystem }) as { messages: Array<{ role: string; content: string }> };
     expect(body.messages).toEqual([{ role: 'user', content: 'SYSTEM\n\n---\n\nhi' }]);
   });
 });

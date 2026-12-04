@@ -2,12 +2,16 @@
  * VinaX AI — the composer's + menu: Add photos and files, Create image when
  * the owner has it on, Research (a switch) and Web search (Auto, On, Off) when they are offered,
  * the connectors (each a switch: VinaX Music, Web, the listener's own MCP servers, with
- * Manage connectors…), and Settings (the VinaX AI settings panel). Thinking has its own menu
+ * Manage connectors…), the skills (pick one for the next message, Manage skills…), and
+ * Settings (the VinaX AI settings page). Thinking has its own menu
  * (ThinkingPicker.tsx).
  */
 import { useRef, useState, type ReactNode } from 'react';
 import { moveFocus, useDismiss } from './useDismiss';
-import { GlobeSmallIcon, ImageIcon, PaperclipIcon, PlugIcon, PlusSmallIcon, ResearchIcon, SettingsIcon } from './icons';
+import { GlobeSmallIcon, ImageIcon, PaperclipIcon, PlugIcon, PlusSmallIcon, ResearchIcon, SettingsIcon, SkillIcon } from './icons';
+
+/** A skill as the menu lists it. */
+export interface MenuSkill { id: string; name: string; slash: string }
 
 /** A connector as the menu lists it. */
 export interface MenuConnector { id: string; name: string; sub?: string; on: boolean }
@@ -32,10 +36,12 @@ interface Props {
   onSettings?(): void;
   /** The connectors to switch on or off for new messages, and how to manage them. */
   connectors?: { items: MenuConnector[]; onToggle(id: string, on: boolean): void; onManage(): void };
+  /** The skills to pick for the next message (skills.ts), the one picked, and how to manage them. */
+  skills?: { items: MenuSkill[]; pinned: string | null; onPick(id: string | null): void; onManage(): void };
   disabled?: boolean;
 }
 
-export function PlusMenu({ search, onAddFiles, onCreateImage, research, onSettings, connectors, disabled }: Props): ReactNode {
+export function PlusMenu({ search, onAddFiles, onCreateImage, research, onSettings, connectors, skills, disabled }: Props): ReactNode {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -170,6 +176,41 @@ export function PlusMenu({ search, onAddFiles, onCreateImage, research, onSettin
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(false); connectors.onManage(); } }}
               >
                 <span className="vx-ai-menu-text"><span>Manage connectors…</span></span>
+              </div>
+            </div>
+          )}
+          {skills && (
+            <div role="group" aria-labelledby="vx-ai-skills-h">
+              <div id="vx-ai-skills-h" className="vx-ai-pop-head"><SkillIcon className="w-3.5 h-3.5" /> Use a skill</div>
+              {skills.items.map((k) => {
+                const on = skills.pinned === k.id;
+                const pick = () => { close(false); skills.onPick(on ? null : k.id); };
+                return (
+                  <div
+                    key={k.id}
+                    role="menuitemradio"
+                    aria-checked={on}
+                    tabIndex={-1}
+                    className="vx-ai-menu-item"
+                    onClick={pick}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }}
+                  >
+                    <span className={`vx-ai-radio${on ? ' is-on' : ''}`} aria-hidden />
+                    <span className="vx-ai-menu-text">
+                      <span>{k.name}</span>
+                      <span className="vx-ai-opt-sub">/{k.slash}</span>
+                    </span>
+                  </div>
+                );
+              })}
+              <div
+                role="menuitem"
+                tabIndex={-1}
+                className="vx-ai-menu-item vx-ai-menu-quiet"
+                onClick={() => { close(false); skills.onManage(); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(false); skills.onManage(); } }}
+              >
+                <span className="vx-ai-menu-text"><span>Manage skills…</span></span>
               </div>
             </div>
           )}

@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 28
+-- VinaX database · schema version 29
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,8 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 29 adds ai_skills (section 9): a listener's own VinaX AI skills,
+--  instructions VinaX AI follows when a request calls for them;
 --  version 28 adds activity_days (section 3): one row per device per India
 --  day, rolled up hourly by activity_rollup(); the Dashboard's tiles and
 --  timeline read it instead of two months of raw events (that scan took 8
@@ -1073,6 +1075,30 @@ alter table ai_connectors enable row level security;
 alter table ai_connectors force row level security;
 comment on table ai_connectors is 'A listener''s own VinaX AI connectors: remote MCP servers with a sealed key and a cached tool list. Cascades with the account.';
 alter table ai_messages add column if not exists tools jsonb;
+
+-- Version 29: a listener's own VinaX AI skills (Settings → Capabilities →
+-- Skills): a name, a one-line description, trigger words (comma-separated)
+-- and the instructions VinaX AI follows when the page picks the skill for a
+-- reply. The skills that come with VinaX live in the Worker, not here.
+create table if not exists ai_skills (
+  id            uuid primary key,
+  account_id    text not null references accounts (id) on delete cascade,
+  name          text not null,
+  description   text not null,
+  triggers      text not null default '',
+  instructions  text not null,
+  enabled       boolean not null default true,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  constraint ai_skills_name_len check (char_length(name) between 1 and 64),
+  constraint ai_skills_description_len check (char_length(description) between 1 and 300),
+  constraint ai_skills_triggers_len check (char_length(triggers) <= 500),
+  constraint ai_skills_instructions_len check (char_length(instructions) between 1 and 20000)
+);
+create index if not exists ai_skills_account_idx on ai_skills (account_id, created_at);
+alter table ai_skills enable row level security;
+alter table ai_skills force row level security;
+comment on table ai_skills is 'A listener''s own VinaX AI skills (v29): instructions used for a reply when picked. Cascades with the account.';
 
 -- Each model's thumbs in the last p_days days (1–365): [{ model, up, down,
 -- reasons: { wrong, not_helpful, too_slow, other } }], most rated first.
@@ -2758,6 +2784,7 @@ language sql stable set search_path = public, pg_temp as $$
     'ai_memories', (select count(*) from ai_memories),
     'ai_feedback', (select count(*) from ai_feedback),
     'ai_connectors', (select count(*) from ai_connectors),
+    'ai_skills', (select count(*) from ai_skills),
     'events', (select greatest(reltuples, 0)::bigint from pg_class where oid = 'public.events'::regclass)
   );
 $$;
@@ -3019,7 +3046,7 @@ begin
     'admins', 'error_status',
     'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
     'ai_feedback', 'ai_connectors',
-    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled']
+    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled', 'ai_skills']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -3063,7 +3090,7 @@ select activity_rollup() as activity_days_rolled;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 28, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 28, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 29, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 29, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 28 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 29 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

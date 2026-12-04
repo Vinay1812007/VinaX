@@ -5,12 +5,14 @@
  * each opening to the input it sent and the answer it got back.
  */
 import { useState, type ReactNode } from 'react';
-import { CheckIcon, ChevronDownSmallIcon, CloseIcon, PlugIcon } from './icons';
+import { CheckIcon, ChevronDownSmallIcon, CloseIcon, PlugIcon, SkillIcon } from './icons';
 import type { ToolCall } from './types';
 
 /** "Searching VinaX Music" / "Searched VinaX Music" style line for a call. */
 export function toolLine(call: ToolCall): string {
   const verb = (base: string, done: string) => (call.status === 'calling' ? base : done);
+  // A skill the reply followed (skills.ts), listed like Claude lists the SKILL.md it read.
+  if (call.connector === 'skills') return `${verb('Using', 'Used')} the ${call.connectorName} skill`;
   const n = call.name.toLowerCase();
   if (/search|lookup|find|query/.test(n)) return `${verb('Searching', 'Searched')} ${call.connectorName}`;
   if (/read|fetch|get|open/.test(n)) return `${verb('Reading from', 'Read from')} ${call.connectorName}`;
@@ -46,9 +48,12 @@ function Row({ call }: { call: ToolCall }): ReactNode {
 export function ToolCalls({ calls }: { calls: ToolCall[] }): ReactNode {
   if (!calls.length) return null;
   const running = calls.filter((c) => c.status === 'calling').length;
+  const skills = calls.filter((c) => c.connector === 'skills').length;
+  const tools = calls.length - skills;
+  const heading = [skills ? (skills === 1 ? 'Skill' : `${skills} skills`) : '', tools ? (tools === 1 ? '1 tool call' : `${tools} tool calls`) : ''].filter(Boolean).join(' · ');
   return (
     <section className="vx-ai-tools" aria-label={`Tool calls${running ? ', some still running' : ''}`}>
-      <h3 className="vx-ai-tools-h"><PlugIcon className="w-3.5 h-3.5" /> {calls.length === 1 ? '1 tool call' : `${calls.length} tool calls`}</h3>
+      <h3 className="vx-ai-tools-h">{tools ? <PlugIcon className="w-3.5 h-3.5" /> : <SkillIcon className="w-3.5 h-3.5" />} {heading}</h3>
       <ul>
         {calls.map((c) => <Row key={c.id} call={c} />)}
       </ul>

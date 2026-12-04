@@ -23,7 +23,8 @@ import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { haptic } from '@/services/native';
-import { AiError, CONNECTORS_KEY, getConversation, getModels, listConnectors, listProjects, PROJECTS_KEY } from './api';
+import { AiError, CONNECTORS_KEY, getConversation, getModels, listConnectors, listProjects, listSkills, PROJECTS_KEY, SKILLS_KEY } from './api';
+import { onPinChange, pickableSkills, pinnedSkill, pinSkill } from './skills';
 import { toggleConnector } from './ConnectorsSettings';
 import { pathTo } from './chatState';
 import { chatContext } from './live/liveOptions';
@@ -42,10 +43,10 @@ import type { FileRef } from './types';
 import { ArtifactPanel } from './ArtifactPanel';
 import { usePanel } from './artifactStore';
 import { artifactsOf, collectVersions, hasPreview, type Artifact, mayHaveArtifacts } from './artifacts';
-import { ArrowDownIcon, CloseIcon, CodeIcon, DiagramIcon, FolderIcon, IncognitoIcon, MenuIcon, NewChatIcon, PencilIcon, QuoteIcon, ResearchIcon, SettingsIcon, ShareIcon, SparkIcon, ThinkIcon, WaveIcon } from './icons';
+import { ArrowDownIcon, CloseIcon, CodeIcon, DiagramIcon, FolderIcon, IncognitoIcon, MenuIcon, NewChatIcon, PencilIcon, QuoteIcon, ResearchIcon, SettingsIcon, ShareIcon, SkillIcon, SparkIcon, ThinkIcon, WaveIcon } from './icons';
 import { useVoiceDictation } from './useVoiceDictation';
 import { dismissReadNotice, stopReading, useReadAloud } from './readAloud';
-import { SettingsPanel, type SettingsSection } from './SettingsPanel';
+import { settingsPageOf, type SettingsSection } from './settingsPages';
 import { PaneSkeleton } from './Skeleton';
 import { ShareDialog } from './ShareDialog';
 import { RecentChats } from './RecentChats';
@@ -57,6 +58,7 @@ import { toast } from '@/store/toastStore';
 /** Projects load only when a project page opens; the Chats page and the shortcuts dialog likewise. */
 const ProjectsArea = lazy(() => import('./Projects'));
 const AllChatsArea = lazy(() => import('./AllChats'));
+const SettingsArea = lazy(() => import('./SettingsPage').then((m) => ({ default: m.SettingsView })));
 const ShortcutsDialog = lazy(() => import('./ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })));
 
 /** A system notification for a reply that finished while the tab was in the background (Settings → General). */
@@ -126,10 +128,10 @@ function useKeyboardInset(el: React.RefObject<HTMLDivElement | null>): void {
 }
 
 export function ChatView(): ReactNode {
-  const { id, projectId: projectPage } = useParams();
+  const { id, projectId: projectPage, section: settingsSection } = useParams();
   const { pathname } = useLocation();
   // Which page: a chat, every chat, the projects list or one project.
-  const view: 'chat' | 'chats' | 'projects' | 'project' = projectPage ? 'project' : pathname.startsWith('/vinaxai/projects') ? 'projects' : pathname.startsWith('/vinaxai/chats') ? 'chats' : 'chat';
+  const view: 'chat' | 'chats' | 'projects' | 'project' | 'settings' = projectPage ? 'project' : pathname.startsWith('/vinaxai/projects') ? 'projects' : pathname.startsWith('/vinaxai/chats') ? 'chats' : pathname.startsWith('/vinaxai/settings') ? 'settings' : 'chat';
   const navigate = useNavigate();
   const account = useAccount();
   const firstName = account?.user.name?.trim().split(/\s+/)[0] ?? null;
@@ -176,7 +178,7 @@ export function ChatView(): ReactNode {
   // Another chat closes the panel.
   useEffect(() => { usePanel.getState().close(); }, [conversationId]);
 
-  usePageTitle(view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? 'Chats' : 'Projects');
+  usePageTitle(view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? 'Chats' : view === 'settings' ? 'Settings' : 'Projects');
   // The project a chat is in, named in the header with a link back to it.
   const projects = useQuery({ queryKey: PROJECTS_KEY, queryFn: listProjects, staleTime: 60_000, enabled: view === 'chat' && !!chatProject });
   const inProject = view === 'chat' && chatProject ? projects.data?.items.find((p) => p.id === chatProject) ?? null : null;
@@ -238,7 +240,8 @@ export function ChatView(): ReactNode {
     requestAnimationFrame(() => composer.current?.focus());
   });
   const readNotice = useReadAloud((s) => s.notice);
-  const [settings, setSettings] = useState<SettingsSection | null>(null);
+  // Settings is a page of its own (SettingsPage.tsx): opening a section goes there.
+  const setSettings = (section: SettingsSection | null): void => { if (section) navigate(`/vinaxai/settings/${settingsPageOf(section)}`); };
   const [sharing, setSharing] = useState(false);
   // Share is offered for a saved chat with messages.
   const canShare = !!conversationId && thread.some((m) => !m.local);
@@ -276,6 +279,15 @@ export function ChatView(): ReactNode {
     ];
   }, [connectorsInfo, myConnectors.data, connectorPrefs]);
   const connectors = connectorsInfo?.enabled ? { items: connectorItems, onToggle: toggleConnector, onManage: () => setSettings('connectors') } : undefined;
+
+  // Skills (skills.ts): the list is loaded with the chat so a message can be matched as it is sent;
+  // one picked in the + menu is shown above the message box until it is sent or removed.
+  const skillsList = useQuery({ queryKey: SKILLS_KEY, queryFn: listSkills, staleTime: 5 * 60_000, enabled: !!account });
+  const skillItems = useMemo(() => pickableSkills(skillsList.data, prefs.skillsOff), [skillsList.data, prefs.skillsOff]);
+  const [pinned, setPinned] = useState<string | null>(pinnedSkill);
+  useEffect(() => onPinChange(() => setPinned(pinnedSkill())), []);
+  const pinnedItem = skillItems.find((k) => k.id === pinned) ?? null;
+  const skills = skillItems.length ? { items: skillItems.map((k) => ({ id: k.id, name: k.name, slash: k.slash })), pinned, onPick: (id: string | null) => { pinSkill(id); requestAnimationFrame(() => composer.current?.focus()); }, onManage: () => setSettings('capabilities') } : undefined;
 
   // Create image (the + menu), when the owner has it on: the next Send makes a picture.
   const imagesInfo = models.data?.images?.enabled ? models.data.images : null;
@@ -484,6 +496,15 @@ export function ChatView(): ReactNode {
       search={models.data?.search ? { value: prefs.webSearch, onChange: (v) => prefs.set({ webSearch: v }) } : undefined}
       tray={(
         <>
+          {pinnedItem && (
+            <div className="vx-ai-quote vx-ai-skill-pin" role="group" aria-label={`Skill for the next message: ${pinnedItem.name}`}>
+              <SkillIcon className="w-4 h-4" />
+              <span className="vx-ai-quote-text">Using the {pinnedItem.name} skill</span>
+              <button type="button" className="vx-ai-pill-x vx-ai-quote-x" onClick={() => pinSkill(null)} aria-label={`Don’t use the ${pinnedItem.name} skill`}>
+                <CloseIcon className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {quote && (
             <div className="vx-ai-quote" role="group" aria-label="Quoted from the reply">
               <QuoteIcon className="w-4 h-4" />
@@ -505,6 +526,7 @@ export function ChatView(): ReactNode {
       image={imagesInfo ? { on: imageMode, maxPrompt: imagesInfo.maxPrompt, onChange: (on) => { setImageMode(on); requestAnimationFrame(() => composer.current?.focus()); } } : undefined}
       research={researchOffered && view !== 'project' ? { on: research, onChange: (on) => { toggleResearch(on); requestAnimationFrame(() => composer.current?.focus()); } } : undefined}
       connectors={connectors}
+      skills={skills}
       placeholder={quote ? 'Ask about the quoted part' : undefined}
     />
   );
@@ -548,7 +570,21 @@ export function ChatView(): ReactNode {
   if (models.isPending) body = <PaneSkeleton kind={view !== 'chat' ? 'cards' : needLoad || !empty ? 'chat' : 'welcome'} />;
   else if (models.isError || !models.data?.configured) body = <Calm title="VinaX AI is unavailable right now" body="Please try again in a little while." action={<button type="button" className="vx-ai-chip" onClick={() => void models.refetch()}>Try again</button>} />;
   else if (!models.data.enabled) body = <Calm title="VinaX AI is taking a break" body="It will be back soon. Your music keeps playing in the meantime." />;
-  else if (view === 'chats') {
+  else if (view === 'settings') {
+    body = (
+      <Suspense fallback={<PaneSkeleton kind="cards" />}>
+        <SettingsArea
+          page={settingsPageOf(settingsSection)}
+          models={pickerModels}
+          groups={models.data?.groups ?? []}
+          voice={voice}
+          search={!!models.data?.search}
+          connectors={!!connectorsInfo?.enabled}
+          onShortcuts={() => setShortcuts(true)}
+        />
+      </Suspense>
+    );
+  } else if (view === 'chats') {
     body = (
       <Suspense fallback={<PaneSkeleton kind="cards" />}>
         <AllChatsArea />
@@ -695,7 +731,7 @@ export function ChatView(): ReactNode {
                 <span><span className="sr-only">Project: </span>{inProject.name}</span>
               </Link>
             )}
-            {view !== 'chat' ? <span className="vx-ai-title">{view === 'chats' ? 'Chats' : 'Projects'}</span> : title && <span className="vx-ai-title" title={title}>{title}</span>}
+            {view !== 'chat' ? <span className="vx-ai-title">{view === 'chats' ? 'Chats' : view === 'settings' ? 'Settings' : 'Projects'}</span> : title && <span className="vx-ai-title" title={title}>{title}</span>}
             {incognito && !empty && <span className="vx-ai-incognito-badge"><IncognitoIcon className="w-4 h-4" /> Incognito</span>}
           </div>
           <div className="vx-ai-header-end">
@@ -743,18 +779,6 @@ export function ChatView(): ReactNode {
         <Suspense fallback={null}>
           <ShortcutsDialog onClose={() => setShortcuts(false)} />
         </Suspense>
-      )}
-      {settings && (
-        <SettingsPanel
-          models={pickerModels}
-          groups={models.data?.groups ?? []}
-          voice={voice}
-          search={!!models.data?.search}
-          connectors={!!connectorsInfo?.enabled}
-          section={settings}
-          onClose={() => setSettings(null)}
-          onShortcuts={() => { setSettings(null); setShortcuts(true); }}
-        />
       )}
       {sharing && conversationId && <ShareDialog conversationId={conversationId} title={title} onClose={() => setSharing(false)} />}
     </div>

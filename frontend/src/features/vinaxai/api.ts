@@ -204,6 +204,45 @@ export interface ChatRequestBody {
   incognito?: boolean;
   /** The connectors this reply may call (built-in ids and the listener's own). */
   connectors?: string[];
+  /** The skill this reply uses (skills.ts picks it): a built-in id or one of the listener's. */
+  skill?: string;
+  /** The built-in skills the listener switched off. */
+  skillsOff?: string[];
+}
+
+// ---------- skills ----------
+
+export const SKILLS_KEY = ['vinaxai', 'skills'] as const;
+
+export interface BuiltinSkillInfo { id: string; name: string; description: string; triggers: string[] }
+export interface Skill { id: string; name: string; description: string; triggers: string[]; instructions: string; enabled: boolean; createdAt: string; updatedAt: string }
+export interface SkillsList {
+  max: number;
+  limits: { name: number; description: number; instructions: number };
+  builtin: BuiltinSkillInfo[];
+  items: Skill[];
+}
+export interface SkillFields { name: string; description: string; instructions: string; triggers?: string }
+
+export const listSkills = (): Promise<SkillsList> => call('/skills');
+export const addSkill = (s: SkillFields): Promise<{ skill: Skill }> => call('/skills', { method: 'POST', body: JSON.stringify(s) });
+export const patchSkill = (id: string, patch: Partial<SkillFields> & { enabled?: boolean }): Promise<{ skill: Skill }> =>
+  call(`/skills/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+export const deleteSkill = (id: string): Promise<{ ok: true }> => call(`/skills/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** What a failed skill request means for the listener. */
+export function skillNotice(code: string): string {
+  switch (code) {
+    case 'bad_name': return 'Give the skill a name.';
+    case 'bad_description': return 'Add a one-line description: it is how VinaX AI knows when to use the skill.';
+    case 'bad_instructions': return 'Add the instructions VinaX AI should follow.';
+    case 'duplicate': return 'You already have a skill with that name.';
+    case 'too_many': return 'You have as many skills as you can add. Remove one to add another.';
+    case 'not_found': return 'That skill is already gone.';
+    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
+    case 'signed_out': return 'Your sign-in has expired. Sign in again to manage skills.';
+    default: return 'Something went wrong. Try again.';
+  }
 }
 
 // ---------- connectors ----------

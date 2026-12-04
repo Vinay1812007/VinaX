@@ -17,9 +17,9 @@ import { DB_ENV, fakeDb } from './helpers/fakeDb';
 import type { AiEnv, ModelSpec } from '../functions/_lib/ai/types';
 
 const NOW = Date.UTC(2026, 10, 12, 12, 0);
-const DEEPSEEK = 'nvidia:moonshotai/kimi-k3.1-pro';
-const GLM = 'nvidia:minimaxai/minimax-m3.1-flash';
-const GEMINI38 = 'gemini:gemini-3.8-flash';
+const DEEPSEEK = 'nvidia:z-ai/glm-5.3-flash';
+const GLM = 'nvidia:poolside/laguna-xs-2.1';
+const GEMINI38 = 'gemini:gemma-4-26b-a4b-it';
 
 beforeEach(() => { resetSettingsMemo(); _resetRateLimitsForTests(); _resetOpenRouterList(); });
 

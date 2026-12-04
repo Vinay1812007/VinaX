@@ -200,11 +200,12 @@ test('Open chat on a reply from another branch switches to that branch', async (
   await expect(page.getByRole('complementary', { name: 'Artifact: Login flow' })).toBeVisible();
 });
 
-test('VinaX AI settings → Your chats links to the gallery', async ({ page }) => {
+test('VinaX AI settings → Privacy links to the gallery', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
   await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const settings = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  const settings = page.locator('.vx-ai-setpage');
+  await settings.getByRole('link', { name: 'Privacy', exact: true }).click();
   await settings.getByRole('link', { name: 'Your artifacts' }).click();
   await expect(page).toHaveURL(/\/vinaxai\/artifacts$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);

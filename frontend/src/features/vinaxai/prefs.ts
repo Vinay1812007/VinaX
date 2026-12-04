@@ -57,6 +57,12 @@ export interface ChatPrefs {
   notifyDone: boolean;
   /** The connectors switched on in the + menu (built-in ids and the listener's own), sent with each message. */
   connectors: string[];
+  /** Skills: VinaX AI picks a matching skill by itself (off = only a skill picked by hand or with /name). */
+  skillsAuto: boolean;
+  /** The built-in skills switched off in Settings → Capabilities → Skills. */
+  skillsOff: string[];
+  /** Settings → General: what best describes the listener's work (sent with Personalisation). */
+  personalWork: string;
 }
 
 export type ChatFont = 'default' | 'system' | 'serif';
@@ -65,12 +71,14 @@ export const CHAT_FONTS: readonly ChatFont[] = ['default', 'system', 'serif'];
 export type ReplyStyle = 'normal' | 'concise' | 'explanatory' | 'formal' | 'learning';
 export const REPLY_STYLES: readonly ReplyStyle[] = ['normal', 'concise', 'explanatory', 'formal', 'learning'];
 export const PERSONAL_MAX = Object.freeze({ name: 40, about: 1_500, instructions: 1_500 });
+/** Settings → General → "What best describes your work?" ('' = not said). */
+export const WORK_CHOICES: readonly string[] = ['Student', 'Software engineering', 'Design', 'Data and analytics', 'Education', 'Research', 'Writing and content', 'Marketing and sales', 'Business and finance', 'Healthcare', 'Law', 'Music and the arts', 'Other'];
 
 const DEFAULTS: ChatPrefs = {
   liveLanguage: deviceLanguage(), liveCaptions: true, replyLanguage: 'auto', font: 'default', largeText: false, notifyDone: false,
   model: 'auto', webSearch: 'auto', thinking: 'auto', sidebarCollapsed: false, voice: 'troy', liveVoice: 'Kore', liveModel: 'auto', micId: '',
   artifacts: true, inlinePreviews: true, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal', liveSearch: true, liveSpeaker: true,
-  connectors: [],
+  connectors: [], skillsAuto: true, skillsOff: [], personalWork: '',
 };
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
 const VOICE_ID = /^[A-Za-z]{2,20}$/;
@@ -106,6 +114,9 @@ function load(): ChatPrefs {
       largeText: raw.largeText === true,
       notifyDone: raw.notifyDone === true,
       connectors: Array.isArray(raw.connectors) ? raw.connectors.filter((c): c is string => typeof c === 'string' && c.length <= 60).slice(0, 20) : [],
+      skillsAuto: raw.skillsAuto !== false,
+      skillsOff: Array.isArray(raw.skillsOff) ? raw.skillsOff.filter((c): c is string => typeof c === 'string' && c.length <= 40).slice(0, 40) : [],
+      personalWork: WORK_CHOICES.includes(raw.personalWork as string) ? (raw.personalWork as string) : '',
     };
   } catch {
     return DEFAULTS;
@@ -117,9 +128,9 @@ interface PrefsStore extends ChatPrefs {
 }
 
 /** The Personalisation block a chat request carries, or undefined when nothing is set. */
-export function personalOf(p: Pick<ChatPrefs, 'personalName' | 'personalAbout' | 'personalInstructions' | 'style' | 'replyLanguage'>): { name?: string; about?: string; instructions?: string; style?: ReplyStyle; language?: string } | undefined {
+export function personalOf(p: Pick<ChatPrefs, 'personalName' | 'personalAbout' | 'personalInstructions' | 'style' | 'replyLanguage'> & { personalWork?: string }): { name?: string; about?: string; instructions?: string; style?: ReplyStyle; language?: string } | undefined {
   const name = p.personalName.trim();
-  const about = p.personalAbout.trim();
+  const about = [p.personalWork ? `Work: ${p.personalWork}.` : '', p.personalAbout.trim()].filter(Boolean).join(' ').slice(0, PERSONAL_MAX.about);
   const instructions = p.personalInstructions.trim();
   const language = p.replyLanguage !== 'auto' ? p.replyLanguage : '';
   if (!name && !about && !instructions && p.style === 'normal' && !language) return undefined;

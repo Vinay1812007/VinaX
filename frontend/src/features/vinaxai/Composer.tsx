@@ -12,7 +12,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type ClipboardEvent
 import { ACCEPT } from './files';
 import { ArrowUpIcon, CheckIcon, CloseIcon, ImageIcon, MicIcon, ResearchIcon, StopIcon, WaveIcon } from './icons';
 import { ModelPicker } from './ModelPicker';
-import { PlusMenu, type MenuConnector, type WebSearch } from './PlusMenu';
+import { PlusMenu, type MenuConnector, type MenuSkill, type WebSearch } from './PlusMenu';
 import { ThinkingPicker } from './ThinkingPicker';
 import type { PickerModel, ThinkingChoice, ThinkingLevel } from './types';
 import type { Dictation } from './useVoiceDictation';
@@ -54,6 +54,8 @@ interface Props {
   research?: { on: boolean; onChange(on: boolean): void };
   /** Connectors (the + menu): the ones to offer, which are on, and Manage connectors…. */
   connectors?: { items: MenuConnector[]; onToggle(id: string, on: boolean): void; onManage(): void };
+  /** Skills to pick for the next message (the + menu). */
+  skills?: { items: MenuSkill[]; pinned: string | null; onPick(id: string | null): void; onManage(): void };
 }
 
 export interface ComposerHandle { focus(): void }
@@ -84,7 +86,7 @@ function RecordingBar({ d }: { d: Dictation }): ReactNode {
   );
 }
 
-export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, disabled, placeholder, models, model, onModel, thinking, onThinking, autoThinking, search, tray, onFiles, hasFiles, sendBlocked, dictation, onLive, onSettings, image, research, connectors }, ref): ReactNode {
+export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, disabled, placeholder, models, model, onModel, thinking, onThinking, autoThinking, search, tray, onFiles, hasFiles, sendBlocked, dictation, onLive, onSettings, image, research, connectors, skills }, ref): ReactNode {
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => ({
@@ -169,7 +171,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
       {dictation && dictating ? <RecordingBar d={dictation} /> : (
       <div className="vx-ai-composer-row">
         <div className="vx-ai-composer-tools">
-          <PlusMenu search={search} onAddFiles={onFiles ? () => picker.current?.click() : undefined} onCreateImage={image && !imaging ? () => image.onChange(true) : undefined} research={research} onSettings={onSettings} connectors={connectors} />
+          <PlusMenu search={search} onAddFiles={onFiles ? () => picker.current?.click() : undefined} onCreateImage={image && !imaging ? () => image.onChange(true) : undefined} research={research} onSettings={onSettings} connectors={connectors} skills={skills} />
           {onThinking && (
             <ThinkingPicker
               value={thinking ?? 'auto'}

@@ -229,7 +229,8 @@ test('settings list the shared links; stop sharing one there', async ({ page }) 
   const server = await setup(page, { shared: true });
   await page.goto(`/vinaxai/c/${C1}`);
   await page.getByRole('button', { name: 'VinaX AI settings' }).click();
-  const settings = page.getByRole('dialog', { name: 'VinaX AI settings' });
+  const settings = page.locator('.vx-ai-setpage');
+  await settings.getByRole('link', { name: 'Privacy', exact: true }).click();
   await expect(settings.getByRole('heading', { name: 'Shared links' })).toBeVisible();
   await expect(settings.getByRole('link', { name: 'Raga Yaman' })).toHaveAttribute('href', `/vinaxai/share/${SID}`);
   await expect(settings.getByRole('button', { name: 'Copy link to Raga Yaman' })).toBeVisible();

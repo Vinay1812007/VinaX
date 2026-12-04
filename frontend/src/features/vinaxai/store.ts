@@ -6,7 +6,8 @@
  */
 import { create } from 'zustand';
 import { queryClient } from '@/services/queryClient';
-import { AiError, createImageTurn, imageNotice, keepReply, noticeFor, patchConversation, streamChat, type ChatRequestBody, type KeepBody } from './api';
+import { AiError, createImageTurn, imageNotice, keepReply, noticeFor, patchConversation, streamChat, SKILLS_KEY, type ChatRequestBody, type KeepBody, type SkillsList } from './api';
+import { chooseSkill, pickableSkills, pinnedSkill, pinSkill, slashSkill } from './skills';
 import { chatReducer, initialChat, leafUnder, parentForNext, unansweredQuestion, type ChatAction, type ChatState } from './chatState';
 import { personalOf, usePrefs } from './prefs';
 import { parseArtifacts, mayHaveArtifacts } from './artifacts';
@@ -68,6 +69,24 @@ function requestBase(choice?: ModelChoice): Pick<ChatRequestBody, 'mode' | 'mode
   const personal = personalOf(prefs);
   const incognito = useChatStore.getState().incognito;
   return { ...pick, thinking: prefs.thinking, webSearch: prefs.webSearch, ...(researchOn ? { research: true } : {}), artifacts: prefs.artifacts, timezone, locale: typeof navigator !== 'undefined' ? navigator.language : 'en', ...(personal ? { personal } : {}), ...(incognito ? { incognito: true } : {}), ...(prefs.connectors.length ? { connectors: prefs.connectors } : {}) };
+}
+
+/**
+ * The skill for a message (skills.ts): the one pinned in the + menu, a
+ * /command, or (with Auto skills on) the best match. `text` loses a
+ * /command. The pin is used once.
+ */
+function skillFor(text: string, usePin: boolean): { skill?: string; skillsOff?: string[]; text: string } {
+  const prefs = usePrefs.getState();
+  const skills = pickableSkills(queryClient.getQueryData<SkillsList>(SKILLS_KEY), prefs.skillsOff);
+  const pin = usePin ? pinnedSkill() : null;
+  if (pin) pinSkill(null);
+  const off = prefs.skillsOff.length ? { skillsOff: prefs.skillsOff } : {};
+  const picked = chooseSkill(text, skills, pin);
+  // A pin or a /command always counts; a match on the words only with Auto skills on.
+  const byHand = !!pin || !!slashSkill(text, skills);
+  if (!picked.skill || (!byHand && !prefs.skillsAuto)) return { ...off, text };
+  return { ...off, skill: picked.skill.id, text: picked.text };
 }
 
 /** `beforeStart`: nothing was saved, so the page puts the text back in the composer. */
@@ -248,11 +267,15 @@ export function sendMessage(text: string, opts: { parentId?: string | null; file
   const unanswered = opts.parentId === undefined && !files.length ? unansweredQuestion(s) : null;
   if (unanswered && unanswered.text.trim() === text.trim()) return retryReply(unanswered.id);
   const parent = opts.parentId !== undefined ? opts.parentId : parentForNext(s);
+  const picked = skillFor(text, opts.parentId === undefined);
+  text = picked.text;
   dispatch({ type: 'send', text, parentId: parent, now: new Date().toISOString(), files, projectId: opts.projectId });
   // A new chat starts in the project it was sent from.
   const projectId = s.conversationId ? null : opts.projectId ?? null;
   return run({
     ...requestBase(opts.choice),
+    ...(picked.skill ? { skill: picked.skill } : {}),
+    ...(picked.skillsOff ? { skillsOff: picked.skillsOff } : {}),
     conversationId: s.conversationId,
     ...(projectId ? { projectId } : {}),
     ...(s.conversationId ? { parentMessageId: parent ?? 'root' } : {}),
@@ -311,7 +334,9 @@ export function retryReply(userId: string, choice?: ModelChoice): Promise<RunOut
   const s = useChatStore.getState();
   if (s.streaming || !s.conversationId) return Promise.resolve({ ok: true });
   dispatch({ type: 'retry', userId, now: new Date().toISOString() });
-  return run({ ...requestBase(choice), conversationId: s.conversationId, parentMessageId: userId, content: [] });
+  // The new answer uses the skill the question matches, as the first one did.
+  const picked = skillFor(s.messages[userId]?.text ?? '', false);
+  return run({ ...requestBase(choice), ...(picked.skill ? { skill: picked.skill } : {}), ...(picked.skillsOff ? { skillsOff: picked.skillsOff } : {}), conversationId: s.conversationId, parentMessageId: userId, content: [] });
 }
 
 /** Carry on a reply that was cut off; the new text joins it. */

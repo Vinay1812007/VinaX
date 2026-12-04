@@ -16,7 +16,9 @@
  *     personal?: { name?, about?, instructions?, style?, language? },    // VinaX AI settings → Personalisation; used for this reply only, never stored
  *     projectId?: uuid,                   // a new conversation starts in this project (its instructions and files join every reply)
  *     incognito?: true,                    // a chat that never reads or writes memory; kept on a new chat (memory.ts)
- *     connectors?: ["vinax-music" | "web" | <connector uuid>] }   // connectors/: tools this reply may call
+ *     connectors?: ["vinax-music" | "web" | <connector uuid>],   // connectors/: tools this reply may call
+ *     skill?: "<built-in skill id>" | <skill uuid>,   // skills/: the skill this reply uses (the page picks it)
+ *     skillsOff?: ["<built-in skill id>"] }            // built-in skills the listener switched off
  *
  *   → 200 text/event-stream, named events, one JSON object per data line:
  *       meta     { conversationId, userMessageId, assistantMessageId, model: { id, name, provider }, continued?,
@@ -90,6 +92,7 @@ import {
 } from '../../_lib/ai/store';
 import { ProviderError } from '../../_lib/ai/errors';
 import { orderByRest } from '../../_lib/ai/router';
+import { activeSkill, BUILTIN_SKILL_IDS, cleanSkillId, type ActiveSkill } from '../../_lib/ai/skills';
 import { activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, mcpErrorText, runBuiltinTool, runToolLoop, supportsToolLoop, type ActiveConnector, type ToolCallRecord, type ToolOutcome } from '../../_lib/ai/connectors';
 import type { AiEnv, MessagePart, ModelSpec, Source } from '../../_lib/ai/types';
 
@@ -150,6 +153,8 @@ interface ChatBody {
   projectId?: unknown;
   incognito?: unknown;
   connectors?: unknown;
+  skill?: unknown;
+  skillsOff?: unknown;
 }
 
 interface Ctx {
@@ -435,6 +440,13 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     }
   }
 
+  // Skills (skills/): the one skill this reply uses, picked by the page; a Continue keeps the reply's own.
+  const skillsOff = Array.isArray(body.skillsOff) ? body.skillsOff.filter((v): v is string => typeof v === 'string' && BUILTIN_SKILL_IDS.includes(v)) : [];
+  const skill: ActiveSkill | null = continuing ? null : await activeSkill(env, sub, cleanSkillId(body.skill), skillsOff).catch(() => null);
+  const skillCall: ToolCallRecord | null = skill
+    ? { id: `skill-${skill.id}`, connector: 'skills', connectorName: skill.name, name: 'use_skill', input: JSON.stringify({ skill: skill.name }), output: `Followed the "${skill.name}" skill${skill.custom ? ' (yours)' : ''}.`, status: 'done', ms: 0 }
+    : null;
+
   // Web search: at most one per turn, never for a Continue. Research
   // (research.ts): several planned searches through the search API, within
   // the person's daily allowance; past it, one search like any other turn.
@@ -528,7 +540,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     // The nearest level this model has, sent through its own switch (thinking.ts).
     const level = forceLevel ?? resolveLevel(spec, wanted);
     const asked = specAtLevel(spec, level);
-    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider] }, artifacts: body.artifacts !== false, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })) });
+    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider] }, artifacts: body.artifacts !== false, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })), skill });
     const messages = withKnowledge(await materialize(env, turns, spec, fileRows, memo), knowledge);
     return {
       model: asked,
@@ -584,7 +596,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     /** The reply ended but was too large to read again here: the page saves it (`saved: false`). */
     let tooBig = false;
     /** The connector tool calls this reply made (the tool path). */
-    let toolCalls: ToolCallRecord[] = [];
+    let toolCalls: ToolCallRecord[] = skillCall ? [skillCall] : [];
     const metaOf = (m: ModelSpec) => ({
       conversationId: conversation.id, userMessageId: userMsg.id, assistantMessageId: assistantId, model: modelInfo(m), wire: ADAPTERS[m.provider].wire,
       thinking: { choice: thinkingChoice, level: wanted, used: resolveLevel(m, wanted) },
@@ -595,6 +607,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     });
     send('meta', metaOf(model));
     if (connectorsNote) send('note', { message: connectorsNote });
+    if (skillCall) send('tool', skillCall);
     // A new conversation gets a generated title, written in parallel with the reply.
     let titleJob: Promise<void> | null = null;
     if (isNew) {
@@ -670,7 +683,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
             text = result.text;
             thinking = result.thinking;
             usage = result.usage;
-            toolCalls = result.calls;
+            toolCalls = [...(skillCall ? [skillCall] : []), ...result.calls];
             stop = result.stop === 'length' ? 'length' : 'end';
             if (thinking) thinkMs = Math.round((Date.now() - t0) * 0.5);
             // The answer, in a few pieces (no per-token work here).

@@ -145,6 +145,16 @@ begin
     assert stats_timeline(60) = before_tl, 'stats_timeline unchanged by the rollup';
   end;
 
+  -- version 29: a listener's own skill; bad sizes are refused; it goes with the account
+  insert into ai_skills (id, account_id, name, description, triggers, instructions) values
+    ('00000000-0000-4000-8000-0000000000a1', 'check_a1', 'Check skill', 'A skill for the check.', 'check, test', 'Say check.');
+  begin
+    insert into ai_skills (id, account_id, name, description, instructions) values ('00000000-0000-4000-8000-0000000000a2', 'check_a1', '', 'x', 'y');
+    raise exception 'ai_skills_name_len did not refuse an empty name';
+  exception when check_violation then null;
+  end;
+  assert (select count(*) from ai_skills where account_id = 'check_a1') = 1, 'ai_skills: one skill';
+
   v := stats_music(7, 25);
   assert jsonb_array_length(v -> 'songs') > 0 and jsonb_array_length(v -> 'artists') > 0 and jsonb_array_length(v -> 'languages') > 0, 'stats_music';
 
@@ -695,7 +705,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 28, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 29, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');

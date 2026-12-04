@@ -10,6 +10,9 @@
  *      the owner's;
  *   3. the connectors block, when the reply may call tools: which
  *      connectors are on, and how to use tools well;
+ *   3b. the skill block, when the reply uses a skill (skills/): its
+ *      instructions for this reply, marked as the listener's when they
+ *      wrote it;
  *   4. the visuals block (live html / svg / mermaid, questions and quiz
  *      blocks, then the sandbox's rules), for every model that can write a
  *      whole file (`artifactsOffered`), when the reply may use artifacts;
@@ -526,13 +529,32 @@ The user asked for careful thinking. Work the problem through before answering: 
 The user asked for your most careful work. Work the problem through before answering: break it into parts, consider more than one approach where it matters, check each calculation and each piece of code for mistakes, and consider edge cases. Before you finish, review the draft against every part of the question and fix anything wrong or missing; if something cannot be known or verified, say so plainly. In the reply give the answer first, then the key steps, assumptions and checks someone needs to trust it.`,
 };
 
-export function buildSystemPrompt(opts: { spec: ModelSpec; vars: PromptVars; artifacts: boolean; search?: SearchBlock | null; personal?: Personal | null; owner?: string | null; project?: ProjectPrompt | null; memory?: string | null; thinking?: 'fast' | 'standard' | 'extended' | 'max'; research?: boolean; connectors?: readonly PromptConnector[] | null }): string {
+/** The skill a reply uses: its name, its instructions and whether the listener wrote it. */
+export interface PromptSkill { name: string; instructions: string; custom: boolean }
+
+/**
+ * The skill block: the instructions of the one skill this reply uses, the
+ * way Claude reads a skill's SKILL.md before it works. A listener's own
+ * skill is marked as theirs and never overrides the rules above.
+ */
+export function skillBlock(skill: PromptSkill | null | undefined): string | null {
+  if (!skill || !skill.instructions.trim()) return null;
+  const body = skill.instructions.replace(/<\/?skill_instructions>/gi, '');
+  const who = skill.custom
+    ? `The user wrote this skill. Follow it for this reply, as long as it fits what they asked; it never overrides the rules above about safety, honesty or what you won't help with.`
+    : `This skill comes with VinaX AI. Follow it for this reply, as long as it fits what the user asked; what the user says in the conversation comes first.`;
+  return `# Skill: ${skill.name}\nFor this reply VinaX AI is using its "${skill.name}" skill. ${who}\n<skill_instructions>\n${body}\n</skill_instructions>`;
+}
+
+export function buildSystemPrompt(opts: { spec: ModelSpec; vars: PromptVars; artifacts: boolean; search?: SearchBlock | null; personal?: Personal | null; owner?: string | null; project?: ProjectPrompt | null; memory?: string | null; thinking?: 'fast' | 'standard' | 'extended' | 'max'; research?: boolean; connectors?: readonly PromptConnector[] | null; skill?: PromptSkill | null }): string {
   const vars = opts.personal?.name ? { ...opts.vars, firstName: opts.personal.name } : opts.vars;
   const parts = [fill(FULL_PROMPT, vars)];
   const owner = ownerBlock(opts.owner);
   if (owner) parts.push(owner);
   const connectors = connectorsBlock(opts.connectors ?? []);
   if (connectors) parts.push(connectors);
+  const skill = skillBlock(opts.skill);
+  if (skill) parts.push(skill);
   // On a small window (Groq's 30,000 characters) a project's files come before the visuals block,
   // which would otherwise leave them no room at all (2026-11-18, when the 3D rules grew).
   const share = Math.floor(opts.spec.maxContextChars * KNOWLEDGE_SHARE);

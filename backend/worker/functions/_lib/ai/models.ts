@@ -90,38 +90,26 @@ const gemini = (upstream: string, name: string, group: ModelGroup | null, tier: 
 
 /**
  * Approved but paused: offered nowhere and in no ladder until the daily
- * check (modelCheck.ts) sees it answer. Two kinds: models that failed the
- * owner's live check on 2026-11-12 (Gemini 3.6/3.8 Flash and the Gemma 4 31Bs
- * answered with quota errors or timed out; MiniMax M3.1 Flash on NVIDIA timed
- * out; GLM 5.3 Flash and the Gemma 4 26Bs were paused too but passed the daily
- * check on the live site on 2026-12-03 and are approved again), and models their provider started listing
- * since, which nobody has tested yet (2026-12-03). Move an id into
+ * check (modelCheck.ts) sees it answer. On 2026-12-04 every model was probed
+ * twice from the console: GLM 5.3 Flash (NVIDIA) timed out and both Gemma 4
+ * 26Bs answered 503 / 429 both times, so they are paused again; models that
+ * failed both times and were already paused were removed for good (Kimi
+ * K3.1 Pro, Gemini 3.8 Flash, MiniMax M3.1 Flash, Particle 1, the Gemma 4
+ * 31Bs, Gemma 3 12B, and on Workers AI DeepSeek V4.1 Flash, Inkling 2 Small,
+ * Clairic, Clairic Flash and Clef Omni). Also here: models NVIDIA started
+ * listing, untested until the daily check runs. Move an id into
  * APPROVED_MODELS once it answers reliably.
  */
 export const PAUSED_MODELS: ReadonlySet<string> = new Set([
-  // Failed the 2026-11-12 live check
-  'nvidia:minimaxai/minimax-m3.1-flash',
-  'cloudflare:@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-  'gemini:gemini-3.8-flash',
-  'gemini:gemini-3.6-flash',
-  'gemini:gemma-4-31b-it',
-  'openrouter:google/gemma-4-31b-it:free',
-  // Newly listed by their provider on 2026-12-03, waiting for the daily check
-  'nvidia:moonshotai/kimi-k3.1-pro',
-  'nvidia:stepfun-ai/step-5-preview',
-  'nvidia:nvidia/nemotron-3-ultra-550b-a55b',
-  'nvidia:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-  'nvidia:google/gemma-3-12b-it',
-  'openrouter:baidu/ernie-5.5-flash-preview:free',
-  'openrouter:particle-ai/particle-1:free',
-  'openrouter:recursive/flint-v1.1:free',
-  'openrouter:liquid/lfm-3-1.7b:free',
-  'cloudflare:@cf/thinkingmachines/inkling-2-small',
-  'cloudflare:@cf/mistralai/mistral-small-3.1-24b-instruct',
-  'cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  'cloudflare:@cf/cloudflare/clairic',
-  'cloudflare:@cf/cloudflare/clairic-flash',
-  'cloudflare:@cf/cloudflare/clef-omni',
+  // Approved until the 2026-12-04 live check, when each failed twice (timeout; 503; 429)
+  'nvidia:z-ai/glm-5.3-flash',
+  'gemini:gemma-4-26b-a4b-it',
+  'openrouter:google/gemma-4-26b-a4b-it:free',
+  // Newly listed by NVIDIA, added 2026-12-04, waiting for the daily check
+  'nvidia:google/gemma-3-4b-it',
+  'nvidia:nvidia/cosmos-reason2-8b',
+  'nvidia:poolside/laguna-xs-2.1',
+  'nvidia:thinkingmachines/inkling-2-small',
 ]);
 
 /**
@@ -137,10 +125,16 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia:mistralai/mistral-large-4-1t-a52b',
   'nvidia:nvidia/nemotron-3.5-bolt-e4b',
-  // Passed the daily check on the live site on 2026-12-03 (paused since 2026-11-12 until then)
-  'nvidia:z-ai/glm-5.3-flash',
-  'gemini:gemma-4-26b-a4b-it',
-  'openrouter:google/gemma-4-26b-a4b-it:free',
+  // Paused until they answered twice in the 2026-12-04 live check
+  'nvidia:stepfun-ai/step-5-preview',
+  'nvidia:nvidia/nemotron-3-ultra-550b-a55b',
+  'nvidia:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  'gemini:gemini-3.6-flash',
+  'openrouter:recursive/flint-v1.1:free',
+  'openrouter:baidu/ernie-5.5-flash-preview:free',
+  'openrouter:liquid/lfm-3-1.7b:free',
+  'cloudflare:@cf/mistralai/mistral-small-3.1-24b-instruct',
+  'cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   // Cloudflare Workers AI (10,000 neurons a day for the account): picked by hand only, never in a ladder
   'cloudflare:@cf/openai/gpt-oss-120b',
   'cloudflare:@cf/qwen/qwen3.8-27b',
@@ -227,12 +221,10 @@ export const MODELS: readonly ModelSpec[] = [
   openrouter('baidu/ernie-5.5-flash-preview:free', 'ERNIE 5.5 Flash', 'balanced', 'Baidu’s quick model with a very long memory', { maxContextChars: 400_000 }),
   openrouter('recursive/flint-v1.1:free', 'Flint 1.1', 'balanced', 'A new general model from Recursive'),
   cf('@cf/openai/gpt-oss-120b', 'GPT-OSS 120B (Cloudflare)', 'balanced', 'GPT-OSS 120B with a longer memory'),
-  // ---- Smart (the two Gemini Flash models allow about 20 messages a day: picked by hand only)
+  // ---- Smart (Gemini 3.6 Flash allows about 20 messages a day: picked by hand only)
   nvidia('mistralai/mistral-large-4-1t-a52b', 'Mistral Large 4', 'smart', 'Mistral’s largest model, strong at writing'),
-  nvidia('moonshotai/kimi-k3.1-pro', 'Kimi K3.1 Pro', 'smart', 'Moonshot’s flagship: careful, long answers'),
   nvidia('stepfun-ai/step-5-preview', 'Step 5 Preview', 'smart', 'StepFun’s newest model, in preview'),
   nvidia('nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra 550B', 'smart', 'NVIDIA’s biggest, careful and thorough'),
-  gemini('gemini-3.8-flash', 'Gemini 3.8 Flash', 'smart', 'full', 'Google’s newest Flash, a few messages a day'),
   gemini('gemini-3.6-flash', 'Gemini 3.6 Flash', 'smart', 'full', 'Careful answers, images and long documents'),
   openrouter('nvidia/nemotron-3-ultra-550b-a55b:free', 'Nemotron 3 Ultra 550B (OpenRouter)', 'smart', 'Big and careful, through OpenRouter'),
   cf('@cf/zai-org/glm-4.7-flash', 'GLM 4.7 Flash', 'smart', 'Reasons step by step (slower)'),
@@ -241,31 +233,25 @@ export const MODELS: readonly ModelSpec[] = [
   openrouter('nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (OpenRouter)', 'vision', 'The same model through OpenRouter', { flags: { vision: true } }),
   openrouter('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano Omni (OpenRouter)', 'vision', 'Small model that sees images and reasons', { flags: { vision: true } }),
   nvidia('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'Nemotron 3 Nano Omni', 'vision', 'The same small vision model, straight from NVIDIA', { flags: { vision: true } }),
-  openrouter('particle-ai/particle-1:free', 'Particle 1', 'vision', 'Sees images, with a very long memory', { maxContextChars: 400_000, flags: { vision: true } }),
+  nvidia('nvidia/cosmos-reason2-8b', 'Cosmos Reason 2 8B', 'vision', 'NVIDIA’s small model that reasons about images', { maxOutput: 4_096, flags: { vision: true, tools: false } }),
   // ---- Code
+  nvidia('poolside/laguna-xs-2.1', 'Laguna XS 2.1', 'code', 'Poolside’s small coding model', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
   cf('@cf/openai/gpt-oss-20b', 'GPT-OSS 20B (Cloudflare)', 'code', 'Light reasoning for everyday code'),
   // ---- More models (never in a ladder)
-  nvidia('minimaxai/minimax-m3.1-flash', 'MiniMax M3.1 Flash', 'more', 'Long, thorough answers (slow)', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
-  nvidia('google/gemma-3-12b-it', 'Gemma 3 12B', 'more', 'Google’s open model, quick and tidy', { maxOutput: 8_192, flags: { reasoning: false, tools: false, thinkFormat: 'none' } }),
-  gemmaOnGemini('gemma-4-31b-it', 'Gemma 4 31B (Google AI)', 'Gemma 4 31B straight from Google'),
+  nvidia('google/gemma-3-4b-it', 'Gemma 3 4B', 'more', 'Google’s small open model, quick', { maxOutput: 4_096, flags: { reasoning: false, tools: false, thinkFormat: 'none' } }),
+  nvidia('thinkingmachines/inkling-2-small', 'Inkling 2 Small', 'more', 'Thinking Machines’ small model with a huge memory'),
   gemmaOnGemini('gemma-4-26b-a4b-it', 'Gemma 4 26B (Google AI)', 'Smaller Gemma 4 straight from Google'),
-  openrouter('google/gemma-4-31b-it:free', 'Gemma 4 31B (OpenRouter)', 'more', 'Gemma 4 31B through OpenRouter', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
   openrouter('google/gemma-4-26b-a4b-it:free', 'Gemma 4 26B (OpenRouter)', 'more', 'Gemma 4 26B through OpenRouter', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
   // ---- Claude (Anthropic; picked by hand only, locked to the accounts in claudeAccess.ts). Haiku only.
   claude('claude-haiku-5-5', 'Claude Haiku 5.5', 'Anthropic’s quick Claude: sees images, thinks when it helps, uses tools well'),
   // The previous Haiku: 200K context, 64K output, thinking by token budget (thinking.ts), no effort.
   claude('claude-haiku-4-5', 'Claude Haiku 4.5', 'The previous Haiku: quick, sees images', { params: {}, offParams: {}, maxOutput: 32_768 }),
   // ---- Cloudflare Workers AI (picked by hand only)
-  cf('@cf/deepseek-ai/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash (Cloudflare)', 'cloudflare', 'DeepSeek V4.1 Flash on the edge network'),
   cf('@cf/qwen/qwen3.8-27b', 'Qwen 3.8 27B', 'cloudflare', 'Alibaba’s Qwen, thinks first'),
   cf('@cf/meta/llama-4-scout-17b-16e-instruct', 'Llama 4 Scout', 'cloudflare', 'Meta’s Llama 4, quick and capable', { maxOutput: 4_096, flags: { reasoning: false, thinkFormat: 'none' } }),
   cf('@cf/google/gemma-4-26b-a4b-it', 'Gemma 4 26B', 'cloudflare', 'Google’s open model, thinks first (slower)', { maxOutput: 4_096 }),
-  cf('@cf/thinkingmachines/inkling-2-small', 'Inkling 2 Small', 'cloudflare', 'Thinking Machines’ small model with a huge memory'),
   cf('@cf/mistralai/mistral-small-3.1-24b-instruct', 'Mistral Small 3.1', 'cloudflare', 'Mistral’s small model on the edge network', { flags: { reasoning: false, thinkFormat: 'none' } }),
   cf('@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B Fast', 'cloudflare', 'Meta’s Llama 3.3, quick on the edge network', { maxContextChars: 20_000, maxOutput: 4_096, flags: { reasoning: false, thinkFormat: 'none' } }),
-  cf('@cf/cloudflare/clairic', 'Clairic', 'cloudflare', 'Cloudflare’s own model', { flags: { reasoning: false, thinkFormat: 'none' } }),
-  cf('@cf/cloudflare/clairic-flash', 'Clairic Flash', 'cloudflare', 'Cloudflare’s own quick model', { maxOutput: 4_096, flags: { reasoning: false, thinkFormat: 'none' } }),
-  cf('@cf/cloudflare/clef-omni', 'Clef Omni', 'cloudflare', 'Cloudflare’s own model for text and more', { flags: { reasoning: false, thinkFormat: 'none' } }),
 ];
 
 /**

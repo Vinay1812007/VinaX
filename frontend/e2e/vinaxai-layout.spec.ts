@@ -106,5 +106,6 @@ test('the header has a settings button, drawn as a cog, and no theme button', as
   await expect(settings).toBeVisible();
   await expect(page.getByRole('button', { name: 'Toggle theme' })).toHaveCount(0);
   await settings.click();
-  await expect(page.getByRole('heading', { name: 'VinaX AI settings' })).toBeVisible();
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/general$/);
+  await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible();
 });
