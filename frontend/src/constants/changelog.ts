@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.23.5': {
+    title: 'Aurora reaches sign-in: a glowing welcome and a gradient Sign in button',
+    changes: [
+      { type: 'improved', text: 'Sign in, Sign up and Forgot password open on the VinaX aurora, with a rounder card that slides gently into place.' },
+      { type: 'improved', text: 'Fields glow softly in the VinaX orange while you type, and Sign in wears the VinaX gradient.' },
+      { type: 'improved', text: 'The pages visitors see before signing in (charts, languages and more) get the same aurora, headings and gradient Sign in.' },
+      { type: 'improved', text: 'auth.css: aurora window (ember/tide radials over ink-950), lit card.' },
+    ],
+  },
   '1.23.4': {
     title: 'Aurora reaches every other page: sheets that glide in and out, rounder pages everywhere',
     changes: [
