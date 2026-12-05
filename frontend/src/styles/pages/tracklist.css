@@ -155,11 +155,11 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-@media (min-width: 1536px) { .vx-track-row .vx-track-album { display: block; } }
-@media (min-width: 1024px) { .vx-tracklist .vx-track-row .vx-track-album { display: block; } }
+@container page (min-width: 1100px) { .vx-track-row .vx-track-album { display: block; } }
+@container page (min-width: 720px) { .vx-tracklist .vx-track-row .vx-track-album { display: block; } }
 /* v2 — the album rides after the artists only where its column is hidden. */
-@media (min-width: 1536px) { .vx-track-row .vx-track-sub-album { display: none; } }
-@media (min-width: 1024px) { .vx-tracklist .vx-track-row .vx-track-sub-album { display: none; } }
+@container page (min-width: 1100px) { .vx-track-row .vx-track-sub-album { display: none; } }
+@container page (min-width: 720px) { .vx-tracklist .vx-track-row .vx-track-sub-album { display: none; } }
 .vx-tracklist.no-album .vx-track-sub-album { display: none; }
 
 .vx-track-like, .vx-track-more { display: inline-flex; flex: 0 0 var(--vx-col-btn); justify-content: center; }
@@ -177,7 +177,7 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-@media (min-width: 640px) { .vx-track-duration { display: block; } }
+@container page (min-width: 600px) { .vx-track-duration { display: block; } }
 
 /* Equaliser glyph for the playing row (quiet, one accent, off for reduced motion). */
 .vx-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
@@ -198,7 +198,7 @@
 html.reduce-motion .vx-eq i { animation: none; transform: scaleY(0.7); }
 
 /* Phone: art + title + artist + ♥ + ⋯ (no number, no duration). */
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-track-row { padding: 0 2px 0 6px; gap: 2px; }
   .vx-track-play { gap: 12px; }
   .vx-track-number { display: none; }
@@ -213,7 +213,7 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
 
 /* -------------------------------------------------- track-list header row */
 .vx-tracklist { margin: 0 -8px; }
-@media (max-width: 767px) { .vx-tracklist { margin: 0 -6px; } }
+@container page (max-width: 599px) { .vx-tracklist { margin: 0 -6px; } }
 .vx-tracklist-head {
   display: none;
   align-items: center;
@@ -225,13 +225,13 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
   font-weight: 700;
   letter-spacing: 0.01em;
 }
-@media (min-width: 768px) { .vx-tracklist-head { display: flex; } }
+@container page (min-width: 600px) { .vx-tracklist-head { display: flex; } }
 .vx-tracklist-head .h-row { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 0 8px; }
 .vx-tracklist-head .h-num { width: 26px; flex-shrink: 0; text-align: center; }
 .vx-tracklist-head .h-title { flex: 1; min-width: 0; margin-left: 14px; }
 .vx-tracklist-head.no-num .h-title { margin-left: 0; }
 .vx-tracklist-head .h-album { display: none; flex: 0 0 28%; padding-right: 12px; }
-@media (min-width: 1024px) { .vx-tracklist-head .h-album { display: block; } }
+@container page (min-width: 720px) { .vx-tracklist-head .h-album { display: block; } }
 .vx-tracklist-head .h-btn { flex: 0 0 36px; }
 .vx-tracklist-head .h-dur { display: flex; flex: 0 0 52px; justify-content: flex-end; }
 .vx-tracklist-head .h-dur svg { width: 16px; height: 16px; }

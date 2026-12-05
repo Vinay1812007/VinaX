@@ -219,7 +219,7 @@ html[data-template='vinax'] .vx-home .vxh-jump .vxh-tiles { grid-template-column
 }
 html[data-template='vinax'] .vx-home .vxh-tile { min-height: 48px; border-radius: var(--radius-md); overflow: hidden; }
 html[data-template='vinax'] .vx-home .vxh-tile img { width: 48px; height: 48px; margin: 0; border-radius: 0; }
-@media (min-width: 768px) {
+@container home (min-width: 600px) {
   html[data-template='vinax'] .vx-home .vxh-tile { min-height: 64px; }
   html[data-template='vinax'] .vx-home .vxh-tile img { width: 64px; height: 64px; }
 }

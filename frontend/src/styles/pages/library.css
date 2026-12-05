@@ -44,7 +44,7 @@
 }
 .vx-ehead-art {
   position: relative;
-  width: clamp(192px, 18vw, 232px);
+  width: clamp(168px, 24cqi, 232px);
   aspect-ratio: 1;
   flex-shrink: 0;
   overflow: hidden;
@@ -65,7 +65,7 @@
   margin: 6px 0 12px;
   overflow: hidden;
   color: rgb(var(--ink-100));
-  font-size: clamp(2.5rem, 6vw, 6rem);
+  font-size: clamp(2.25rem, 7cqi, 5.5rem);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.04em;
@@ -74,7 +74,7 @@
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
-.vx-ehead-title.is-long { font-size: clamp(2rem, 4vw, 4.5rem); line-height: 1.08; }
+.vx-ehead-title.is-long { font-size: clamp(2rem, 5cqi, 4.25rem); line-height: 1.08; }
 /* The catalogue's verified tick, beside an artist's name. */
 .vx-verified {
   display: inline-grid;
@@ -89,7 +89,7 @@
   background: rgb(80 155 245);
   color: rgb(var(--ink-100));
 }
-.vx-ehead-title.is-xlong { font-size: clamp(1.75rem, 3vw, 3rem); line-height: 1.12; letter-spacing: -0.03em; }
+.vx-ehead-title.is-xlong { font-size: clamp(1.75rem, 3.6cqi, 3rem); line-height: 1.12; letter-spacing: -0.03em; }
 .vx-ehead-desc {
   display: -webkit-box;
   max-width: 72ch;
@@ -247,7 +247,7 @@
 .vx-glyph-cover.is-history,
 .vx-glyph-cover.is-downloads { background: linear-gradient(150deg, rgb(var(--ink-700)), rgb(var(--ink-850))); color: rgb(var(--ink-200)); }
 /* A glyph says less than artwork, so it takes less room. */
-.vx-ehead-art:has(> .vx-glyph-cover) { width: clamp(168px, 16vw, 208px); }
+.vx-ehead-art:has(> .vx-glyph-cover) { width: clamp(160px, 20cqi, 208px); }
 
 /* The loading header (components/Skeletons HeaderSkeleton) mirrors the real one. */
 .vx-entity-hero { display: flex; align-items: flex-end; gap: 32px; padding: 20px 0 32px; }
@@ -396,7 +396,7 @@
 .vx-row-with { display: flex; align-items: center; gap: 4px; }
 .vx-row-with > .vx-row-main { flex: 1; min-width: 0; }
 .vx-row-when { flex-shrink: 0; width: 64px; color: rgb(var(--ink-400)); font-size: 12.5px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 639px) { .vx-row-when { display: none; } }
+@container page (max-width: 599px) { .vx-row-when { display: none; } }
 .vx-row-x {
   position: relative;
   display: grid;
@@ -438,14 +438,14 @@
   .vx-crow .vx-row-x:disabled { opacity: 0; }
   .vx-crow:hover .vx-row-x:disabled { opacity: 0.25; }
 }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   /* Phone: the heart stays in the ⋯ menu; Move up / down show only while reordering. */
   .vx-crow .vx-track-like { display: none; }
   .vx-ctracks:not(.is-reordering) .vx-crow-move { display: none; }
   .vx-ctracks.is-reordering .vx-crow-remove { display: none; }
   .vx-ctracks.is-reordering .vx-crow-move { width: 40px; height: 40px; color: rgb(var(--ink-200)); }
 }
-@media (min-width: 768px) { .vx-phone-only.vx-phone-only { display: none; } }
+@container page (min-width: 600px) { .vx-phone-only.vx-phone-only { display: none; } }
 
 /* "Recommended songs" under a playlist: a SongRow with an always-visible + to add it. */
 .vx-recs .vx-tracklist { transition: opacity var(--dur-base) var(--ease-standard); }
@@ -467,7 +467,7 @@
   .vx-drow .vx-drow-remove { opacity: 0; }
   .vx-drow:hover .vx-drow-remove, .vx-drow:focus-within .vx-drow-remove { opacity: 1; }
 }
-@media (max-width: 767px) { .vx-drow { padding: 0 0 0 2px; gap: 12px; } }
+@container page (max-width: 599px) { .vx-drow { padding: 0 0 0 2px; gap: 12px; } }
 
 /* Downloads storage estimate. */
 .vx-storage { margin: 0 0 24px; }
@@ -730,12 +730,12 @@
 .vx-mix-play:active { transform: scale(0.97); }
 
 /* ------------------------------------------------------------------- phone */
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   /* Phones: the cover centred with its shadow, the title under it on the
      left, and the play button at the right end of the action row. */
   .vx-ehead-main { flex-direction: column; align-items: stretch; gap: 16px; padding: 8px 0 8px; }
-  .vx-ehead-art { align-self: center; width: min(240px, 64vw); border-radius: var(--radius-sm, 4px); }
-  .vx-ehead-art.is-round { width: min(200px, 54vw); border-radius: 50%; }
+  .vx-ehead-art { align-self: center; width: min(240px, 68cqi); border-radius: var(--radius-sm, 4px); }
+  .vx-ehead-art.is-round { width: min(200px, 58cqi); border-radius: 50%; }
   .vx-ehead:has(.vx-ehead-art > .vx-glyph-cover) .vx-ehead-main { flex-direction: row; align-items: flex-end; gap: 16px; padding-top: 12px; }
   .vx-ehead-art:has(> .vx-glyph-cover) { align-self: flex-end; width: 108px; border-radius: var(--radius-sm, 4px); }
   .vx-ehead-kind { display: none; }
@@ -778,7 +778,7 @@
 }
 /* Phones: one toggle replaces the two-button layout switch. */
 .vx-lp-view-toggle.vx-lp-view-toggle { display: none; }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-lp-view.vx-lp-view { display: none; }
   .vx-lp-view-toggle.vx-lp-view-toggle { display: inline-flex; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--vx-border); background: rgb(var(--ink-850)); color: rgb(var(--ink-300)); }
   .vx-lp-view-toggle.vx-lp-view-toggle[aria-pressed='true'] { color: rgb(var(--ember-400)); background: var(--vx-accent-wash); }
@@ -804,3 +804,12 @@ html.light .vx-ehead-meta, html.light .vx-ehead-dot, html.light .vx-ehead-desc {
 .vx-artist-songs-actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 .vx-artist-songs-end { padding: 16px 0 32px; color: rgb(var(--ink-400)); font-size: 13px; text-align: center; }
 .vx-artist-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+
+/* Adaptive redesign: a short window (a laptop at 768px tall, a tablet on
+   its side) keeps the header compact, so the first songs are on screen. */
+@media (min-width: 600px) and (max-height: 820px) {
+  .vx-ehead-main { padding: 8px 0 16px; }
+  .vx-ehead-art { width: clamp(148px, 20cqi, 200px); }
+  .vx-ehead-title { margin-bottom: 8px; font-size: clamp(2rem, 5.5cqi, 4rem); }
+  .vx-ehead-actions { padding: 8px 0 16px; }
+}

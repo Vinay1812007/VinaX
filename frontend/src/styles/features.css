@@ -124,7 +124,7 @@
 .vx-fresh-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--vx-type-meta); color: var(--vx-text-secondary); }
 .vx-wave-loader { display: flex; align-items: center; gap: 3px; height: 24px; }
 .vx-wave-loader i { width: 3px; height: 14px; background: var(--vx-accent); border-radius: var(--radius-sm); }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-home .vx-hero { gap: 16px; padding: 16px; min-height: 0; align-items: start; }
   .vx-hero-cover { width: 88px; height: 88px; }
   .vx-hero-title { font-size: 1.5rem; }

@@ -95,7 +95,7 @@
 .vx-continue-play:focus-visible .vx-continue-glyph { opacity: 1; }
 @media (hover: none) { .vx-continue-glyph { opacity: 1; } }
 
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-episode .vx-track-play { gap: 12px; }
   .vx-episode .vx-track-art { width: 56px; height: 56px; }
 }

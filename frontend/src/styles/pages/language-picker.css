@@ -62,7 +62,7 @@
 .vx-langpick-clear:disabled { opacity: 0.4; }
 .vx-langpick-update { min-height: 40px; padding: 0 22px; border-radius: var(--radius-pill); }
 .vx-langpick-update:disabled { opacity: 0.5; cursor: default; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-langpick {
     inset: auto 0 0 0 !important;
     width: 100%;

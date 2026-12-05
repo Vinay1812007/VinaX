@@ -23,7 +23,7 @@
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-studio-section { margin-top: 32px; }
   .vx-studio-title { font-size: 20px; }
 }
@@ -194,7 +194,7 @@
   scroll-snap-align: start;
   text-align: left;
 }
-@media (max-width: 767px) { .vx-radio-seed { flex-basis: 128px; } }
+@container page (max-width: 599px) { .vx-radio-seed { flex-basis: 128px; } }
 .vx-radio-seed-art {
   position: relative;
   display: block;
@@ -300,7 +300,7 @@ html.reduce-motion .vx-shimmer { background: none; color: rgb(var(--ink-100)); }
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 20px var(--vx-card-gap);
 }
-@media (max-width: 767px) { .vx-radio-stations { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 12px; } }
+@container page (max-width: 599px) { .vx-radio-stations { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 12px; } }
 .vx-radio-seed.is-station { text-align: center; }
 .vx-radio-seed.is-station .vx-radio-seed-art { border-radius: 50%; }
 .vx-radio-seed.is-station .vx-radio-seed-badge { right: 50%; bottom: 50%; transform: translate(50%, 50%) scale(0.85); border-radius: 50%; }

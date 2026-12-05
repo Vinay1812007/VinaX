@@ -5,6 +5,9 @@ import { cn } from '@/utils/cn';
 import { IconButton } from './IconButton';
 import { DotsIcon, PlayIcon } from './Icons';
 import { useUiStore } from '@/store/uiStore';
+import * as m from 'motion/react-m';
+import { useTransform } from 'motion/react';
+import { useCollapsingHeader } from '@/motion/useCollapsingHeader';
 import '@/styles/pages/library.css';
 
 /**
@@ -89,18 +92,24 @@ export function EntityHeader({ kind, title, titleText, art, artUrl, tone, round,
     useUiStore.getState().setPage({ pageTone: triplet, pageTitle: name });
     return () => useUiStore.getState().setPage({ pageTone: null, pageTitle: null });
   }, [triplet, name]);
+  // Scroll-linked (motion/useCollapsingHeader): as the page scrolls the cover
+  // drifts down a little slower than the page and shrinks, and the title
+  // fades while the top bar takes the name over. Transform and opacity only;
+  // no parallax on compact or under reduced motion.
+  const { artY, artScale, progress } = useCollapsingHeader(280);
+  const bodyOpacity = useTransform(progress, [0.35, 1], [1, 0.25]);
   return (
     <section className={cn('vx-ehead', round && 'is-person', className)} style={{ '--hero': hero } as CSSProperties}>
       <div className="vx-ehead-wash" aria-hidden />
       <header className="vx-ehead-main">
-        <div className={cn('vx-ehead-art', round && 'is-round')}>{art}</div>
-        <div className="vx-ehead-body">
+        <m.div className={cn('vx-ehead-art', round && 'is-round')} style={{ y: artY, scale: artScale }}>{art}</m.div>
+        <m.div className="vx-ehead-body" style={{ opacity: bodyOpacity }}>
           <p className="vx-ehead-kind">{kind}</p>
           <h1 className={cn('vx-display vx-ehead-title', titleSize(titleText))}>{title}</h1>
           {description && <p className="vx-ehead-desc">{description}</p>}
           {meta}
           {children}
-        </div>
+        </m.div>
       </header>
       {actions && <div className="vx-ehead-actions">{actions}</div>}
     </section>

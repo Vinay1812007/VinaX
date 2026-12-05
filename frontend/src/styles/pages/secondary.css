@@ -30,7 +30,7 @@
 .vx-sec.is-wide { max-width: 960px; }
 .vx-sec-block { margin-bottom: 48px; }
 .vx-sec-block:last-child { margin-bottom: 0; }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-sec-block { margin-bottom: 40px; }
 }
 /* A section title without SectionHeader's flex row (inside cards, forms). */
@@ -42,13 +42,13 @@
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
-@media (max-width: 767px) { .vx-sec-title { font-size: 20px; } }
+@container page (max-width: 599px) { .vx-sec-title { font-size: 20px; } }
 .vx-sec-sub { margin: 0 0 4px; color: rgb(var(--ink-100)); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .vx-sec-meta { color: rgb(var(--ink-400)); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vx-sec-lede { max-width: 64ch; margin: -6px 0 16px; color: rgb(var(--ink-400)); font-size: 14px; line-height: 1.5; }
 .vx-sec-foot { max-width: 68ch; margin-top: 14px; color: rgb(var(--ink-400)); font-size: 13px; line-height: 1.55; }
 .vx-two { display: grid; gap: 40px; }
-@media (min-width: 900px) { .vx-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; } }
+@container page (min-width: 760px) { .vx-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; } }
 
 /* --------------------------------------------------------------- rows */
 /* A list is rows between hairlines — no box around it. */
@@ -131,12 +131,12 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
   background: var(--sec-raised);
 }
 
-@media (min-width: 768px) { .vx-panel { padding: 24px; } }
+@container page (min-width: 600px) { .vx-panel { padding: 24px; } }
 
 /* ------------------------------------------------------------- numbers */
 /* Big tabular numbers with their label underneath (dt after dd, visually). */
 .vx-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
-@media (min-width: 768px) {
+@container page (min-width: 600px) {
   .vx-kpis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .vx-kpis.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -146,7 +146,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
 .vx-kpi-value {
   display: block;
   color: rgb(var(--ink-100));
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-size: clamp(1.75rem, 4cqi, 2.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -154,7 +154,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
   overflow-wrap: anywhere;
 }
 .vx-kpi-delta { display: block; order: -1; margin-top: 6px; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-kpis.is-three-always { gap: 16px 14px; }
   .vx-kpis.is-three-always .vx-kpi-value { font-size: 24px; }
 }
@@ -188,7 +188,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
 }
 .vx-collage img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vx-collage.is-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-@media (max-width: 639px) { .vx-collage { --collage: 128px; border-radius: var(--radius-md); } }
+@container page (max-width: 599px) { .vx-collage { --collage: 128px; border-radius: var(--radius-md); } }
 .vx-avatar-img { flex-shrink: 0; border-radius: 50%; object-fit: cover; background: rgb(var(--ink-800)); }
 .vx-avatar-initial {
   display: grid;
@@ -204,7 +204,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
 /* A hero: artwork beside the headline, for stats / recap / taste. */
 .vx-hero-row { display: flex; align-items: center; gap: 28px; }
 .vx-hero-row > div { min-width: 0; flex: 1; }
-@media (max-width: 639px) {
+@container page (max-width: 599px) {
   .vx-hero-row { align-items: flex-start; flex-direction: column; gap: 20px; }
   /* Stats and taste keep the cover beside the numbers, smaller. */
   .vx-hero-row.is-inline { flex-direction: row; gap: 16px; }
@@ -230,7 +230,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
     rgb(var(--ink-850));
 }
 
-@media (min-width: 768px) { .vx-sec-feature { padding: 32px; } }
+@container page (min-width: 600px) { .vx-sec-feature { padding: 32px; } }
 
 /* --------------------------------------------------- long-form pages */
 /* Legal, help and about copy: a comfortable measure and clear headings. */
@@ -258,7 +258,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
 .vx-doc strong, .vx-doc b { color: rgb(var(--ink-100)); font-weight: 700; }
 .vx-doc .vx-doc-end { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--sec-line); color: rgb(var(--ink-400)); font-size: 14px; }
 .vx-doc-meta { margin: -16px 0 32px; color: rgb(var(--ink-400)); font-size: 13px; font-weight: 600; }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-doc { font-size: 15.5px; }
   .vx-doc h2 { margin-top: 36px; font-size: 1.1875rem; }
 }
@@ -417,7 +417,7 @@ textarea.vx-sec-field { min-height: 128px; padding: 12px 16px; line-height: 1.55
 .vx-weekgoal-meter > span { display: block; height: 100%; border-radius: inherit; background: rgb(var(--ember-500)); transition: width 400ms var(--ease-calm); }
 .vx-weekgoal-sub { margin-top: 6px; font-size: 12.5px; font-weight: 500; color: rgb(var(--ink-400)); }
 
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-delta-ctx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 

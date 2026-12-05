@@ -276,7 +276,7 @@ html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-
    feel: a liquid-glass header once the page scrolls, a floating glass tab
    bar with a lit pill under the current tab, the mini player as a matching
    capsule above it, glass fields and glass cards instead of flat ones. */
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   /* Header: clear at the top, liquid glass once content runs under it. */
   html.light[data-template='vinax'] .vx-topbar.is-scrolled {
     background-color: rgb(255 255 255 / clamp(0.66, calc(var(--glass-alpha) - 0.08), 1));

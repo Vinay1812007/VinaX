@@ -35,7 +35,10 @@ export function ContextMenu() {
       const t = e.target as HTMLElement | null;
       if (!t || typeof t.closest !== 'function') return;
       if (t.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      // A long-press with a finger keeps touch behaviour; a right-click (a
+      // mouse or trackpad, a touch laptop included) gets the VinaX menu.
+      const viaTouch = 'pointerType' in e ? (e as PointerEvent).pointerType === 'touch' : !window.matchMedia('(any-pointer: fine)').matches;
+      if (viaTouch) {
         if (t.closest(HOLD_SURFACES)) e.preventDefault();
         return;
       }

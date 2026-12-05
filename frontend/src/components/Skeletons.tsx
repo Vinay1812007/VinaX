@@ -51,17 +51,24 @@ export function ListSkeleton({ rows = 8 }: { rows?: number }) {
 
 export function HeaderSkeleton() {
   return (
-    // Mirrors the real hero (.vx-entity-hero on Album / Artist / Playlist): a
-    // column with centred 200px art on phones, an end-aligned row with fluid
-    // art from md up — so nothing jumps when the data lands.
-    <div className="vx-entity-hero" role="status" aria-label="Loading">
-      <div className="skeleton skeleton-art shrink-0 aspect-square w-[200px] self-center md:self-auto md:w-[clamp(160px,18vw,232px)] rounded-xl" />
-      <div className="flex-1 w-full min-w-0">
-        <div className="skeleton h-3 w-16 mb-4 rounded" />
-        <div className="skeleton h-10 w-2/3 mb-4 rounded-md" />
-        <div className="skeleton h-3.5 w-1/3 rounded" />
+    // The real header's own boxes (EntityHeader: .vx-ehead-main, .vx-ehead-art,
+    // the title and meta lines, then the action row), sized by the same page
+    // container rules, so nothing below moves when the data lands.
+    <section className="vx-ehead" role="status" aria-label="Loading">
+      <div className="vx-ehead-main">
+        <div className="vx-ehead-art skeleton skeleton-art" />
+        <div className="vx-ehead-body">
+          <div className="skeleton h-3.5 w-16 mb-3 rounded" />
+          <div className="skeleton h-12 w-2/3 mb-4 rounded-md" />
+          <div className="skeleton h-3.5 w-1/3 rounded" />
+        </div>
       </div>
-    </div>
+      <div className="vx-ehead-actions" aria-hidden>
+        <div className="skeleton w-14 h-14 rounded-full" />
+        <div className="skeleton w-8 h-8 rounded-full" />
+        <div className="skeleton w-8 h-8 rounded-full" />
+      </div>
+    </section>
   );
 }
 

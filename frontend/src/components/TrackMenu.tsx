@@ -27,7 +27,7 @@ import { audioEngine } from '@/services/audio/engine';
 import { DotsIcon } from './Icons';
 import { MENU_GLYPHS, type MenuGlyph } from './MenuIcons';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { cn } from '@/utils/cn';
 import '@/styles/overlays.css';
@@ -166,8 +166,8 @@ function TrackMenuPanel({ song, anchorRef, onClose, onShowMemories, leadItems }:
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<PanelPos | null>(null);
-  // 8.0.0 — on phones the same menu opens as a bottom sheet with the song on top.
-  const asSheet = useMediaQuery('(max-width: 767px)');
+  // 8.0.0 — on compact screens (under 600px) the same menu opens as a bottom sheet with the song on top; from medium up it is a popover by its button.
+  const asSheet = useLayoutClass() === 'compact';
   // 7.2 — "Less like this" asks for how long in a second view of the same menu.
   // 9.1.0 — "Snooze this song" asks the same way, in its own view.
   // 1.11 — the menu opens short ("main"); "More…" holds the rest, and Add to
