@@ -1146,3 +1146,20 @@ html.reduce-motion .vx-shell * { animation: none !important; transition: none !i
 /* Full-screen player (no tab bar, no mini player, no rail): notices sit at
    the very foot, clear of the play controls, centred on the window. */
 body:has(.vx-now-playing) .vx-snackbar-region { bottom: calc(var(--safe-bottom) + 12px); left: 0; }
+
+/* Adaptive redesign, batch 4 — the page is a size container ("page"): a
+   page lays itself out by the width it is given (the sidebar and the right
+   panel take their share), never by the window's. Pages query it with
+   @container page (…). The VinaX AI page lays out its own way. */
+.vx-route, .vx-cold-boot { container: page / inline-size; }
+/* Shelf paging buttons: wherever a fine pointer is present (Shelf.tsx). */
+.vx-shelf-pager { display: none; }
+@media (any-hover: hover) and (any-pointer: fine) {
+  .vx-shelf-pager { display: flex; }
+}
+/* Compact: a shelf's cards arrive almost together (a short stagger, the
+   first four only); the phone screen is small and busy. */
+@media (max-width: 599px) {
+  .vx-media-rail > :nth-child(n + 5) { --vx-stagger: 4; }
+  .vx-media-rail > * { animation-delay: calc(var(--dur-base) * 0.08 * var(--vx-stagger, 0)); }
+}

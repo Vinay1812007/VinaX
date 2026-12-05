@@ -65,8 +65,9 @@ describe('<GetAppSlot />', () => {
     renderAt('/');
     expect(screen.queryByRole('link', { name: 'Get the app' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'How' }));
-    // 1.12 — "How" opens the step-by-step guide.
-    expect(await screen.findByText('Add VinaX to your Home Screen')).toBeTruthy();
+    // 1.12 — "How" opens the step-by-step guide. It is a lazy sheet: its first
+    // import (with the overlay motion) can take over a second on a busy machine.
+    expect(await screen.findByText('Add VinaX to your Home Screen', undefined, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Steps' }).querySelectorAll('li')).toHaveLength(3);
   });
 

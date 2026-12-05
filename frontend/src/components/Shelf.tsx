@@ -18,8 +18,9 @@ interface Props {
 }
 
 export function Shelf({ title, explanation, seeAllTo, action, children, layout = 'rail' }: Props) {
-  // Desktop paging: a horizontal rail has no mouse affordance without a
-  // trackpad or shift+wheel, so from md up the header carries prev / next.
+  // Mouse paging: a horizontal rail has no mouse affordance without a
+  // trackpad or shift+wheel, so wherever a fine pointer is present (any
+  // width, a touch laptop too) the header carries prev / next. Touch swipes.
   const railRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ atStart: true, atEnd: true });
   const measure = useCallback(() => {
@@ -69,7 +70,7 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout =
       viewport={{ once: true, margin: '0px 0px -6% 0px' }}
     >
       <SectionHeader title={title} explanation={explanation} seeAllTo={seeAllTo} action={<>
-        {scrollable && <div className="hidden md:flex items-center">
+        {scrollable && <div className="vx-shelf-pager items-center">
           <IconButton size="sm" className="vx-shelf-nav" label={`Scroll ${title} back`} onClick={() => page(-1)} disabled={edges.atStart}><ChevronDownIcon className="w-5 h-5 rotate-90" /></IconButton>
           <IconButton size="sm" className="vx-shelf-nav ml-2" label={`Scroll ${title} forward`} onClick={() => page(1)} disabled={edges.atEnd}><ChevronDownIcon className="w-5 h-5 -rotate-90" /></IconButton>
         </div>}

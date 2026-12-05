@@ -1,4 +1,5 @@
 import { LanguageGrid } from '@/components/LanguageGrid';
+import { MoodIcon } from '@/components/MoodIcon';
 import { DestinationGrid } from '@/components/DestinationGrid';
 
 import { playlistPath, songPath } from '@/utils/slug';
@@ -112,7 +113,7 @@ export default function DiscoverPage() {
               meta={label}
               onClick={() => setMood(m.id)}
               pressed={mood === m.id}
-              visual={<TileGlyph emoji>{m.emoji}</TileGlyph>}
+              visual={<TileGlyph><MoodIcon mood={m.id} /></TileGlyph>}
             />
           ))}
         </div>

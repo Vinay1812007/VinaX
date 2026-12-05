@@ -1,4 +1,5 @@
 import { DestinationGrid } from '@/components/DestinationGrid';
+import { MoodIcon } from '@/components/MoodIcon';
 import { SearchWorkspace, SavedSearches } from '@/features/search/SearchWorkspace';
 import { RecentSearches } from '@/features/search/RecentSearches';
 import { ArtistTopResult, ResultsSkeleton, SongTopResult } from '@/features/search/TopResult';
@@ -730,10 +731,10 @@ export default function SearchPage() {
   // The four "moments": each one searches for a feeling, in the listener's
   // first language where it has one.
   const moments = [
-    { title: 'After hours', detail: 'Slow down. Tune in.', query: 'late night chill melodies', art: 'night', glyph: '☾', tone: 8 },
-    { title: 'The golden years', detail: 'Forever on repeat.', query: `${pinnedLangs[0] || 'Telugu'} 90s hits`, art: 'gold', glyph: '◎', tone: 11 },
-    { title: 'Full volume', detail: 'Find your second wind.', query: 'workout energetic hits', art: 'energy', glyph: '↗', tone: 7 },
-    { title: 'Heart on sleeve', detail: 'For all the feelings.', query: `${pinnedLangs[0] || 'Telugu'} love melodies`, art: 'love', glyph: '♡', tone: 3 },
+    { title: 'After hours', detail: 'Slow down. Tune in.', query: 'late night chill melodies', art: 'night', glyph: 'chill', tone: 8 },
+    { title: 'The golden years', detail: 'Forever on repeat.', query: `${pinnedLangs[0] || 'Telugu'} 90s hits`, art: 'gold', glyph: 'retro', tone: 11 },
+    { title: 'Full volume', detail: 'Find your second wind.', query: 'workout energetic hits', art: 'energy', glyph: 'workout', tone: 7 },
+    { title: 'Heart on sleeve', detail: 'For all the feelings.', query: `${pinnedLangs[0] || 'Telugu'} love melodies`, art: 'love', glyph: 'romance', tone: 3 },
   ];
 
   // Package D4 — cold-box suggestions straight from the on-device taste
@@ -987,16 +988,14 @@ export default function SearchPage() {
                   title={tx(v.title)}
                   meta={tx(v.detail)}
                   onClick={() => applySuggestion(v.query)}
-                  visual={<TileGlyph>{v.glyph}</TileGlyph>}
+                  visual={<TileGlyph><MoodIcon mood={v.glyph} /></TileGlyph>}
                 />
               ))}
             </div>
             <div className="vx-chip-rail search-moods" role="group" aria-label={tx('In the mood for')}>
               {MOODS.map((m) => (
                 <Chip key={m.id} onClick={() => setInput(m.query)}>
-                  <span aria-hidden className="mr-1">
-                    {m.emoji}
-                  </span>
+                  <MoodIcon mood={m.id} className="w-4 h-4 mr-1.5 -ml-0.5 shrink-0" />
                   {tx(m.label)}
                 </Chip>
               ))}

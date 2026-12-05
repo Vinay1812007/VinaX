@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MoodIcon } from './MoodIcon';
 import type { Song } from '@/types';
 import { NAV_GROUPS } from '@/constants/nav';
 import { MOODS } from '@/constants/seeds';
@@ -82,7 +83,7 @@ export function DestinationGrid({ area, chartSongs }: { area: 'discover' | 'libr
           tone="vx-tone-3"
           title="Moods"
           meta="For how you feel"
-          visual={<GlyphFan emoji items={[MOODS[0].emoji, MOODS[2].emoji, MOODS[3].emoji]} />}
+          visual={<GlyphFan icons={[MOODS[0], MOODS[2], MOODS[3]].map((mo) => ({ key: mo.id, node: <MoodIcon mood={mo.id} className="w-5 h-5" /> }))} />}
         />
         {DESTINATIONS.map(({ to, title, meta, tone, icon: Icon }) => (
           <DestTile key={to} to={to} title={title} meta={meta} tone={`vx-tone-${tone}`} icon={<Icon />} />

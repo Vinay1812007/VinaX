@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { MoodIcon } from '@/components/MoodIcon';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -23,7 +24,6 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { BrowseTile, TileGlyph } from '@/features/discover/BrowseTile';
 import { languageTone, moodTone } from '@/features/discover/tones';
 import { NATIVE_NAMES } from '@/features/discover/scripts';
-import { MOODS as MOOD_SEEDS } from '@/constants/seeds';
 import { Shelf } from '@/components/Shelf';
 import { MediaCard } from '@/components/MediaCard';
 import { playPlaylist } from '@/features/player/playEntity';
@@ -474,7 +474,7 @@ export default function ChartsPage() {
                   shape="mood"
                   tone={moodTone(m.id)}
                   title={m.label}
-                  visual={<TileGlyph emoji>{MOOD_SEEDS.find((x) => x.id === m.id)?.emoji}</TileGlyph>}
+                  visual={<TileGlyph><MoodIcon mood={m.id} /></TileGlyph>}
                 />
               ))}
             </div>

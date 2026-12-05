@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { MoodIcon } from '@/components/MoodIcon';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { MOODS, moodSeed } from '@/constants/seeds';
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
@@ -130,7 +131,7 @@ export default function MoodsPage() {
               setMood(m.id);
             }}
             pressed={mood === m.id}
-            visual={<TileGlyph emoji>{m.emoji}</TileGlyph>}
+            visual={<TileGlyph><MoodIcon mood={m.id} /></TileGlyph>}
           />
         ))}
       </div>

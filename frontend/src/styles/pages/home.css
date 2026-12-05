@@ -331,7 +331,7 @@
 /* ---------------------------------------------------- daily cards (More…) */
 .vx-home .vxh-daily { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: var(--vxh-section); }
 .vx-home .vxh-daily:empty { display: none; }
-@media (min-width: 768px) { .vx-home .vxh-daily { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@container home (min-width: 600px) { .vx-home .vxh-daily { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 .vx-home .vxh-card {
   position: relative;
   display: flex;
@@ -430,7 +430,7 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-chips::-webkit-scrollbar { display: none; }
 /* 1.19 — on a computer the chips wrap onto a second line instead of running
    off the edge with no way to tell more were there. Phones keep the swipe. */
-@media (min-width: 1024px) {
+@container home (min-width: 900px) {
   .vx-home .vxh-chips { flex-wrap: wrap; row-gap: 8px; margin-inline: 0; padding-inline: 0; overflow: visible; }
 }
 /* 15.0 — the same chips as a row under the greeting; off unless the app
@@ -460,8 +460,8 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 
 /* ----------------------------------------------------- category tiles */
 .vx-home .vxh-cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 768px) { .vx-home .vxh-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
-@media (min-width: 1536px) { .vx-home .vxh-cat-grid.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@container home (min-width: 600px) { .vx-home .vxh-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@container home (min-width: 1200px) { .vx-home .vxh-cat-grid.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .vx-home .vxh-cat {
   --tone: var(--vxh-t1);
   position: relative;
@@ -541,9 +541,9 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-cat.tone-8 { --tone: var(--vxh-t8); }
 /* Genre tiles ride a shelf rail: fixed card width like the other rails. */
 .vx-home .vxh-cat.is-rail { flex: 0 0 168px; height: 100px; }
-@media (min-width: 640px) { .vx-home .vxh-cat.is-rail { flex-basis: 184px; } }
+@container home (min-width: 600px) { .vx-home .vxh-cat.is-rail { flex-basis: 184px; } }
 .vx-home .vxh-section { margin-bottom: var(--vxh-section); }
-@media (max-width: 639px) {
+@container home (max-width: 599px) {
   .vx-home .vxh-cat-grid.is-rail-phone {
     display: flex;
     margin: 0 calc(-1 * var(--vx-gutter));
@@ -570,7 +570,7 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 
 /* ------------------------------------------------- endless feed grid */
 .vx-home .vxh-feed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px var(--vx-card-gap); }
-@media (min-width: 768px) { .vx-home .vxh-feed-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
+@container home (min-width: 600px) { .vx-home .vxh-feed-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
 
 /* ------------------------------------------- first visit: the welcome */
 /* The welcome takes the opening's first column; the Aura Mix sits beside it. */
@@ -910,7 +910,7 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-friends { margin-bottom: var(--vxh-section); }
 .vx-home .vxh-friends-row { display: flex; gap: 10px; margin: 0 calc(-1 * var(--vx-gutter)); padding: 2px var(--vx-gutter); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .vx-home .vxh-friends-row::-webkit-scrollbar { display: none; }
-.vx-home .vxh-friend { flex: 0 0 auto; width: min(260px, 78vw); padding: 10px; border-radius: var(--tpl-r-tile, 8px); background: var(--vxh-tile-bg); }
+.vx-home .vxh-friend { flex: 0 0 auto; width: min(260px, 78cqi); padding: 10px; border-radius: var(--tpl-r-tile, 8px); background: var(--vxh-tile-bg); }
 .vx-home .vxh-friend-who { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; color: rgb(var(--ink-300)); font-size: 12.5px; font-weight: 700; }
 /* v23 — a friend's jam you may join. */
 .vx-home .vxh-friend-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }

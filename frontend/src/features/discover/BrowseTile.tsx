@@ -81,11 +81,18 @@ export function TileGlyph({ children, emoji, lang }: { children: ReactNode; emoj
   );
 }
 
-/** Up to three short glyphs fanned like covers (scripts, mood faces). */
-export function GlyphFan({ items, emoji }: { items: NativeName[] | string[]; emoji?: boolean }) {
+/** Up to three short glyphs fanned like covers (scripts, mood icons). */
+export function GlyphFan({ items, emoji, icons }: { items?: NativeName[] | string[]; emoji?: boolean; icons?: { key: string; node: ReactNode }[] }) {
+  if (icons) {
+    return (
+      <span className="bx-glyph-fan is-icons">
+        {icons.slice(0, 3).map((it) => <span key={it.key}>{it.node}</span>)}
+      </span>
+    );
+  }
   return (
     <span className={cn('bx-glyph-fan', emoji && 'is-emoji')}>
-      {items.slice(0, 3).map((it) =>
+      {(items ?? []).slice(0, 3).map((it) =>
         typeof it === 'string' ? (
           <span key={it}>{it}</span>
         ) : (

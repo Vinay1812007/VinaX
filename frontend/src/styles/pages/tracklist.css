@@ -252,11 +252,17 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
   .vx-media-card:hover { background: rgb(var(--ink-100) / 0.07); }
   .vx-media-card:active { background: rgb(var(--ink-950)); }
   /* 1.18.2 — the artwork lifts a touch under the pointer and settles on press. */
-  .vx-media-card .vx-media-art { transition: transform var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
+  /* Transform only: a shadow that animates repaints every card in a long grid. */
+  .vx-media-card .vx-media-art { transition: transform var(--dur-base) var(--ease-standard); }
   .vx-media-card:hover .vx-media-art { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.55); }
   .vx-media-card:active .vx-media-art { transform: translateY(0) scale(var(--press-scale)); transition-duration: var(--dur-quick); }
   .vx-media-rail { gap: 0; padding-inline: calc(var(--vx-gutter) - 12px); }
   .vx-media-rail.vx-media-grid { margin-inline: -12px; padding-inline: 0; }
+}
+/* Touch: the artwork sinks a little under the finger, so a tap feels taken. */
+@media (any-pointer: coarse) {
+  .vx-media-card .vx-media-art { transition: transform var(--dur-quick) var(--ease-spring); }
+  .vx-media-card:active .vx-media-art { transform: scale(var(--press-scale)); }
 }
 .vx-media-art {
   position: relative;
