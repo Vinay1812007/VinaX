@@ -24,9 +24,14 @@
   background: rgb(var(--ink-950));
   color: rgb(var(--ink-100));
 }
-/* Phones keep the tab bar: Flow ends where the dock begins (and covers the mini player). */
-@media (max-width: 767px) {
+/* Compact keeps the tab bar: Flow ends where the dock begins (and covers
+   the mini player). Medium keeps the navigation rail: Flow starts beside it.
+   Expanded and up, Flow takes the whole window (its own top bar leads out). */
+@media (max-width: 599px) {
   .vx-flow { bottom: calc(var(--bottom-nav-height) + var(--safe-bottom)); }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .vx-flow { left: calc(var(--frame-rail) + var(--vx-panel-gap) + var(--safe-left)); }
 }
 
 /* ------------------------------------------------------------- the header */

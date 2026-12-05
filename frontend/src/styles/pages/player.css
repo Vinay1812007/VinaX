@@ -1503,3 +1503,26 @@ html.light .vx-rail-card.is-lyrics { background: linear-gradient(rgb(255 255 255
 .vx-disco-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .vx-disco-hint { margin-top: 8px; color: rgb(var(--ink-300)); font-size: 13px; }
 .vx-disco-reset { align-self: flex-start; min-height: 44px; color: rgb(var(--ink-300)); font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Adaptive redesign: Drive Mode on a phone on its side (or any short
+   window). The cover and the song on the left, the big controls on the
+   right, all on one screen: nothing to scroll while driving. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .vx-drive {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-areas: '. .' 'art transport' 'title transport' 'artist voice' '. .';
+    align-items: center;
+    column-gap: 32px;
+    padding-left: max(72px, var(--safe-left));
+    text-align: left;
+  }
+  .vx-drive-art { grid-area: art; width: min(150px, 34vh); height: min(150px, 34vh); margin-bottom: 12px; }
+  .vx-drive-title { grid-area: title; font-size: var(--vx-type-section); }
+  .vx-drive-artist { grid-area: artist; align-self: start; }
+  .vx-drive-transport { grid-area: transport; align-self: end; margin-top: 0; }
+  .vx-drive-voice { grid-area: voice; flex-direction: row; justify-content: center; margin-top: 16px; }
+  .vx-drive-voice-line { max-width: 24ch; text-align: left; }
+  .vx-drive-mic { width: 64px; height: 64px; flex: none; }
+}

@@ -39,7 +39,7 @@
    widest item (the room-code field and its button), which pushed both cards
    past the right edge of a phone and clipped the Start button. */
 .vx-lt-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-@media (min-width: 768px) { .vx-lt-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@container page (min-width: 600px) { .vx-lt-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .vx-lt-card {
   position: relative;
   display: flex;
@@ -308,8 +308,12 @@ html.reduce-motion .vx-lt-tap { animation: none; }
 }
 .vx-lt-pill[data-dragging] { cursor: grabbing; z-index: 95; }
 .vx-lt-pill[data-dragging] > * { transform: scale(1.05); box-shadow: inset 0 0 0 1px var(--glass-border-strong), 0 22px 40px -14px rgb(0 0 0 / 0.7); }
-@media (min-width: 768px) {
-  .vx-lt-pill { left: auto; right: 24px; bottom: calc(var(--vx-player-h, 76px) + 28px); transform: none; }
+/* Medium: clear of the floating mini player. Expanded: above the player bar. */
+@media (min-width: 600px) {
+  .vx-lt-pill { left: auto; right: 24px; bottom: calc(var(--mini-player-height) + var(--vx-panel-gap) + var(--safe-bottom) + 20px); transform: none; }
+}
+@media (min-width: 1024px) {
+  .vx-lt-pill { bottom: calc(var(--vx-player-h, 76px) + 28px); }
 }
 .vx-lt-pill-link,
 .vx-lt-pill-tap {
@@ -625,7 +629,7 @@ html.reduce-motion .vx-lt-burst { animation-name: vx-lt-fade; }
 .vx-ltp-pill:hover { background: rgb(var(--ink-100) / 0.15); }
 .vx-ltp-pill.is-danger { color: rgb(var(--tide-400)); }
 /* A computer has the room: the QR is big enough to scan from across a table. */
-@media (min-width: 1024px) {
+@container page (min-width: 760px) {
   .vx-ltp-qr { width: 176px; height: 176px; }
   .vx-ltp-title { font-size: 28px; }
 }

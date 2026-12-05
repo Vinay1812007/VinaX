@@ -8,6 +8,14 @@ import { languageLabel } from '@/constants/languages';
 import { HeartIcon, MusicIcon, PlayIcon, PlusIcon, ShareIcon, VolumeIcon } from '@/components/Icons';
 import { artistPath } from '@/utils/slug';
 import { reelSources } from './reels';
+import * as m from 'motion/react-m';
+import { SPRING, TWEEN } from '@/motion/presets';
+
+/** As a reel snaps into place its title and actions lift in; the one it left lets go. */
+const bottomMotion = {
+  hidden: { opacity: 0, y: 16, transition: TWEEN.exit },
+  shown: { opacity: 1, y: 0, transition: SPRING.gentle },
+};
 
 /** Two taps closer than this (ms) are a double tap. */
 const DOUBLE_TAP_MS = 280;
@@ -221,7 +229,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
         )}
       </div>
 
-      <div className="vx-reel-bottom">
+      <m.div className="vx-reel-bottom" variants={bottomMotion} initial={false} animate={active || reduceMotion ? 'shown' : 'hidden'}>
         <div className="vx-flow-meta">
           <h2 className="vx-flow-title">{video.title}</h2>
           <p className="vx-flow-artists">
@@ -291,7 +299,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
             </div>
           )}
         </div>
-      </div>
+      </m.div>
 
       {active && (
         <div className="vx-flow-progress" role="progressbar" aria-label="Video progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
