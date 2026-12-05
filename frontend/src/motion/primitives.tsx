@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { PRESS_SCALE, SPRING, STAGGER_MAX, STAGGER_STEP, fade, lift, morph, rise, staggerDelay } from './presets';
+import { PRESS_SCALE, SPRING, STAGGER_MAX, STAGGER_STEP, fade, lift, rise, staggerDelay } from './presets';
 import { DEFAULT_MOTION, type MotionSet } from './tokens';
 import { useMotionTokens } from './useMotionTokens';
 import { useReducedMotionPref } from './useReducedMotionPref';
@@ -76,24 +76,6 @@ export function Pressable({ children, ...rest }: ComponentPropsWithoutRef<typeof
 }
 
 /**
- * Swaps one icon for another with a little spring (play ↔ pause, like ↔
- * liked). `state` names the icon showing; change it and the old one leaves
- * as the new one arrives. The first render never animates.
- */
-export function IconMorph({ state, children, className }: { state: string; children: ReactNode; className?: string }) {
-  const reduced = useReducedMotionPref();
-  return (
-    <span className={className ? `vx-morph ${className}` : 'vx-morph'}>
-      <AnimatePresence initial={false} mode="popLayout">
-        <m.span key={state} className="vx-morph-icon" variants={morph} initial={reduced ? false : 'hidden'} animate="shown" exit={reduced ? undefined : 'gone'}>
-          {children}
-        </m.span>
-      </AnimatePresence>
-    </span>
-  );
-}
-
-/**
  * Skeleton to content: both sit in the same grid cell and cross-fade, so the
  * box keeps its size and nothing below it jumps. Give the skeleton the
  * content's real dimensions.
@@ -158,3 +140,4 @@ export function CountUp({ value, duration = 900, format = (n: number) => Math.ro
 }
 
 export { STAGGER_MAX, STAGGER_STEP };
+export { IconMorph } from './IconMorph';

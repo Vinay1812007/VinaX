@@ -10,6 +10,7 @@ import { FavButton } from './FavButton';
 import { IconButton } from './IconButton';
 import { Marquee } from './Marquee';
 import { useRightPanel } from '@/hooks/useRightPanel';
+import { IconMorph } from '@/motion/IconMorph';
 import { useUiStore } from '@/store/uiStore';
 import { useT } from '@/i18n';
 import { rememberArtOrigin } from '@/utils/artOrigin';
@@ -203,7 +204,7 @@ export function PlayerBar() {
               onClick={togglePlay}
               className="np-mini-play relative after:absolute after:-inset-0.5 inline-flex items-center justify-center w-10 h-10 mx-0.5 shrink-0 active:scale-95 transition-transform"
             >
-              {isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}
+              <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}</IconMorph>
             </button>
           </div>
           {/* progress hairline inside the card */}
@@ -248,7 +249,7 @@ export function PlayerBar() {
                 // 32px white circle; its ::after pad keeps the hit area at 44px (shell.css).
                 className="np-play-desktop"
               >
-                {isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}
+                <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}</IconMorph>
               </button>
               <IconButton label={t('Next')} onClick={() => next(true)} size="sm" className="text-ink-100">
                 <NextIcon className="w-5 h-5" />

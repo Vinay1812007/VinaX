@@ -56,10 +56,9 @@ test('Now Playing: the cover eases in on a new song (not on open), panels cross-
   // How many rows Up next holds depends on the queue refill timing; the first one always carries its index.
   await expect.poll(() => rows.first().evaluate((el) => (el as HTMLElement).style.getPropertyValue('--i').trim())).toBe('0');
 
-  // Play ⇄ pause: the glyph springs in. Polled: while the (blocked) audio
-  // buffers, the button swaps its glyph for a spinner and back, so a read can
-  // land on a node that was just replaced.
-  await expect.poll(() => anim(page, '.vx-np-play > svg')).toBe('vx-glyph-in');
+  // Play ⇄ pause: the glyph morphs with Motion (motion/IconMorph.tsx). Polled:
+  // while the (blocked) audio buffers, the button shows a spinner instead.
+  await expect.poll(() => page.locator('.vx-np-play .vx-morph > .vx-morph-icon').count()).toBeGreaterThan(0);
 });
 
 test('Queue: rows arrive in a stagger', async ({ page, baseURL }) => {
@@ -76,7 +75,10 @@ test('reduced motion: none of it moves', async ({ page, baseURL }) => {
   await expect(page.locator('.vx-np-art-img')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Next' }).first().click();
   await expect(page.locator('.vx-np-art-img.is-swap')).toHaveCount(1);
-  for (const sel of ['.vx-np-art-img', '.vx-np-tabpanel', '.vx-upnext > li', '.vx-np-play > svg']) {
+  for (const sel of ['.vx-np-art-img', '.vx-np-tabpanel', '.vx-upnext > li']) {
     await expect.poll(() => anim(page, sel), { message: sel }).toBe('none');
   }
+  // The play glyph swaps without a move: no CSS animation, no Motion transform.
+  const glyph = page.locator('.vx-np-play .vx-morph-icon').first();
+  await expect.poll(() => glyph.evaluate((el) => `${getComputedStyle(el).animationName}|${getComputedStyle(el).transform}`).catch(() => 'none|none')).toBe('none|none');
 });

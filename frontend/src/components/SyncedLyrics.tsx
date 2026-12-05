@@ -4,7 +4,9 @@ import { useLyricsOffsetStore } from '@/store/lyricsOffsetStore';
 import { activeLyricIndex } from '@/features/lyrics/activeLine';
 import type { LrcLine } from '@/services/lyrics/lrclib';
 import { cn } from '@/utils/cn';
-import { scrollBehavior } from '@/utils/motion';
+import { animate, type AnimationPlaybackControls } from 'motion/react';
+import { reducedMotion } from '@/utils/motion';
+import { SPRING } from '@/motion/presets';
 
 interface Props {
   lines: LrcLine[];
@@ -15,12 +17,16 @@ interface Props {
   className?: string;
 }
 
-const SIZE_CLASSES: Record<NonNullable<Props['size']>, { line: string; active: string }> = {
-  sm: { line: 'text-base leading-relaxed', active: 'text-lg' },
-  md: { line: 'text-lg leading-relaxed', active: 'text-xl' },
-  lg: { line: 'text-2xl leading-relaxed', active: 'text-3xl' },
-  xl: { line: 'text-3xl leading-relaxed', active: 'text-4xl' },
-  stage: { line: '', active: '' },
+/**
+ * Every line keeps one font size; the active line is emphasised by scale
+ * (ui.css .vx-lyric-line), so a new line never reflows the list.
+ */
+const SIZE_CLASSES: Record<NonNullable<Props['size']>, string> = {
+  sm: 'text-base leading-relaxed',
+  md: 'text-lg leading-relaxed',
+  lg: 'text-2xl leading-relaxed',
+  xl: 'text-3xl leading-relaxed',
+  stage: '',
 };
 
 /** Nearest scrollable ancestor — so following lyrics never scrolls the page. */
@@ -98,6 +104,8 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
   const userScrollUntil = useRef(0);
   /** Wall-clock anchor for rAF interpolation between store time ticks. */
   const anchor = useRef<TimeAnchor>({ t: 0, at: 0, playing: false });
+  /** The follow scroll in flight; a finger or wheel on the lyrics stops it at once. */
+  const follow = useRef<AnimationPlaybackControls | null>(null);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -106,12 +114,15 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
     if (!scroller) return;
     const markUserScroll = () => {
       userScrollUntil.current = Date.now() + 4000;
+      follow.current?.stop();
+      follow.current = null;
     };
     scroller.addEventListener('wheel', markUserScroll, { passive: true });
     scroller.addEventListener('touchmove', markUserScroll, { passive: true });
     return () => {
       scroller.removeEventListener('wheel', markUserScroll);
       scroller.removeEventListener('touchmove', markUserScroll);
+      follow.current?.stop();
     };
   }, [live]);
 
@@ -169,7 +180,15 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
     const eRect = el.getBoundingClientRect();
     const target =
       scroller.scrollTop + (eRect.top - cRect.top) - scroller.clientHeight / 2 + eRect.height / 2;
-    scroller.scrollTo({ top: Math.max(0, target), behavior: scrollBehavior() });
+    const to = Math.min(Math.max(0, target), scroller.scrollHeight - scroller.clientHeight);
+    follow.current?.stop();
+    if (reducedMotion()) {
+      scroller.scrollTop = to;
+      return;
+    }
+    // A spring from wherever the list is (it picks up a follow already in
+    // flight), so a fast run of short lines glides instead of stepping.
+    follow.current = animate(scroller.scrollTop, to, { ...SPRING.scroll, onUpdate: (v) => { scroller.scrollTop = v; } });
   }, [activeIndex]);
 
   // Estimated singing duration for a line: text length paced (~85ms/glyph
@@ -192,14 +211,10 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
           onClick={() => live && usePlayerStore.getState().seek(Math.max(0, line.t + offset))}
           disabled={!live}
           className={cn(
-            'block w-full text-left rounded-xl px-3 py-1.5 transition-[color,background-color,border-color,opacity,transform] duration-300',
+            'vx-lyric-line block w-full text-left rounded-xl px-3 py-1.5',
             live && 'hover:bg-ink-800/60',
-            i === activeIndex
-              ? cn('vx-lyric-active font-bold', size !== 'stage' && 'scale-[1.02] origin-left', sizes.active)
-              : cn(
-                  live && activeIndex >= 0 && i < activeIndex ? 'vx-lyric-passed' : 'vx-lyric-dim',
-                  sizes.line,
-                ),
+            sizes,
+            i === activeIndex ? 'vx-lyric-active' : live && activeIndex >= 0 && i < activeIndex ? 'vx-lyric-passed' : 'vx-lyric-dim',
           )}
         >
           {i === activeIndex && live && line.text ? (

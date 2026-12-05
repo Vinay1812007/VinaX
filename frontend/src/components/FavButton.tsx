@@ -6,6 +6,7 @@ import { isFavoriteIn } from '@/utils/favIndex';
 import { bestImage } from '@/utils/images';
 import { requireAccount } from '@/services/auth/gate';
 import { useT } from '@/i18n';
+import { IconMorph } from '@/motion/IconMorph';
 /** The like control's glyph: ⊕ to add, a filled green disc with a black ✓ once liked. */
 export function LikeGlyph({ on, className }: { on: boolean; className?: string }) {
   return on ? (
@@ -61,7 +62,9 @@ export function FavButton({ song, className }: { song: Song; className?: string 
       )}
     >
       {/* 1.15 — an outlined plus to add; a green disc with a check once it is in Liked songs. */}
-      <LikeGlyph key={String(isFav)} on={isFav} className={cn('w-4 h-4', isFav && 'heart-pop')} />
+      <IconMorph state={isFav ? 'liked' : 'like'}>
+        <LikeGlyph on={isFav} className="w-4 h-4" />
+      </IconMorph>
     </button>
   );
 }

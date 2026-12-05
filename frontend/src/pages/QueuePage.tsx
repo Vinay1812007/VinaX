@@ -14,6 +14,8 @@ import { toast } from '@/store/toastStore';
 import { cn } from '@/utils/cn';
 import { XIcon, QueueIcon, GripIcon, ShuffleIcon, RepeatIcon } from '@/components/Icons';
 import type { Song } from '@/types';
+import * as m from 'motion/react-m';
+import { SPRING } from '@/motion/presets';
 import '@/styles/pages/player.css';
 
 /**
@@ -27,7 +29,9 @@ import '@/styles/pages/player.css';
  * A second tab, Recently played, lists what this device played. The rules
  * behind every action live in store/queueRules.ts: tap a row to play it, drag
  * (or arrow keys on the handle) to reorder — a row dropped among Next in queue
- * becomes a song you added — and × to remove it.
+ * becomes a song you added — and × to remove it. Moved rows glide to their
+ * new places on a spring (Motion layout): the list is chunked and carries
+ * section heads, so it keeps its own drag rather than Motion's Reorder.
  */
 
 /** One row (48px art + two lines, 6px padding) — the off-screen size estimate for list chunks. */
@@ -102,8 +106,13 @@ const QueueRow = memo(function QueueRow({
     ...(isLast ? [] : [{ label: 'Move down', action: () => onMove(rowKey, 1) }]),
   ];
   return (
-    <li
-      ref={(el) => setRowEl(pos, el)}
+    // A moved row glides to its new place on the layout spring (drag, arrow
+    // keys or the menu); it only measures when its position changes.
+    <m.li
+      layout="position"
+      layoutDependency={pos}
+      transition={SPRING.layout}
+      ref={(el: HTMLLIElement | null) => setRowEl(pos, el)}
       data-row-key={rowKey}
       className={cn('vx-queue-row', dragging ? 'is-dragging' : dropEdge === 'above' ? 'drop-above' : dropEdge === 'below' ? 'drop-below' : '')}
     >
@@ -137,7 +146,7 @@ const QueueRow = memo(function QueueRow({
           </button>
         </span>
       </div>
-    </li>
+    </m.li>
   );
 });
 

@@ -1064,6 +1064,15 @@ html:not(.light) .theme-ico-moon { transform: translateY(0) rotate(0deg); opacit
 .vx-lyric-active:has(.karaoke-fill) { text-shadow: none; }
 .vx-lyric-dim { color: rgb(var(--lyric-dim)); }
 .vx-lyric-passed { color: var(--lyric-passed); }
+/* Adaptive redesign: the active line grows a little and the rest settle back,
+   on the spring curve: transform and colour only, so the list never reflows. */
+.vx-lyric-line {
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-spring), color var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-lyric-line.vx-lyric-active { transform: scale(1.04); }
+.vx-lyrics-stage .vx-lyric-line.vx-lyric-active { transform: scale(1.03); }
+[dir='rtl'] .vx-lyric-line { transform-origin: right center; }
 
 /* ============================================================================
    Perf niceties.

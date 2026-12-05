@@ -680,9 +680,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
 .np-play-desktop::after { content: ''; position: absolute; inset: -6px; }
 .np-play-desktop:hover { transform: scale(1.08); }
 .np-play-desktop:active { transform: scale(0.96); }
-/* Play ⇄ pause: the new glyph springs in (the icons swap, so each mounts fresh). */
-:is(.np-play-desktop, .np-mini-play) > svg { animation: vx-glyph-in var(--dur-base) var(--ease-spring) backwards; }
-@keyframes vx-glyph-in { from { opacity: 0; transform: scale(0.6); } }
+/* Play ⇄ pause: the glyphs morph with Motion (motion/IconMorph.tsx). */
 
 /* Phone: the mini player, a capsule of glass in the artwork's colour
    (--art) floating above the tab bar, the same width, with a progress line
@@ -1145,3 +1143,6 @@ html.reduce-motion .vx-shell * { animation: none !important; transition: none !i
   .vx-snackbar-region { left: calc(var(--frame-rail) + var(--vx-panel-gap) * 2 + var(--safe-left)); }
 }
 .vx-panel-slot { display: flex; flex: none; min-height: 0; }
+/* Full-screen player (no tab bar, no mini player, no rail): notices sit at
+   the very foot, clear of the play controls, centred on the window. */
+body:has(.vx-now-playing) .vx-snackbar-region { bottom: calc(var(--safe-bottom) + 12px); left: 0; }

@@ -38,8 +38,9 @@
   margin: 0 calc(-1 * var(--vx-gutter)) calc(-1 * (var(--player-safe-offset) + 2rem));
   padding: max(12px, var(--safe-top)) max(var(--vx-gutter), var(--safe-right)) calc(24px + var(--safe-bottom)) max(var(--vx-gutter), var(--safe-left));
 }
-@media (min-width: 768px) {
-  .vx-now-playing { margin-bottom: -7rem; }
+/* Expanded and up: the page panel's own foot padding (2.5rem), not the floating player's. */
+@media (min-width: 1024px) {
+  .vx-now-playing { margin-bottom: -2.5rem; }
 }
 
 /* Backdrop: blurred artwork under the artwork's colour, settling into the
@@ -64,7 +65,7 @@
   filter: blur(96px) saturate(1.5);
   transform: translate3d(3%, 2%, 0) scale(1.3) rotate(170deg);
 }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   /* Phones: the same look from a lighter blur. */
   .vx-np-bg-art { filter: blur(64px) saturate(1.35); }
   .vx-np-bg-art.is-echo { filter: blur(72px) saturate(1.5); }
@@ -823,7 +824,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 .vx-np-mark-remove:hover { color: rgb(var(--ink-100)); }
 
 /* --------------------------------------------------------- tablet stage */
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (min-width: 600px) and (max-width: 1023px) {
   .vx-np-main, .vx-np-panel { width: 100%; max-width: 600px; margin-inline: auto; }
 }
 /* A phone on its side: artwork beside the controls. */
@@ -893,7 +894,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
    starts to pass under it. (Without scroll timelines, or with less motion
    asked for, it simply keeps its fill.) */
 @supports (animation-timeline: scroll()) {
-  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  @media (min-width: 600px) and (prefers-reduced-motion: no-preference) {
     html:not(.reduce-motion) .vx-queue-head {
       background: transparent;
       animation: vx-queue-head-fill linear both;
@@ -1066,7 +1067,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 .vx-queue-autoplay { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: var(--vx-radius-card); background: rgb(var(--ink-850)); }
 .vx-queue-autoplay .vx-queue-note { margin: 2px 0 0; }
 .vx-queue-autoplay-title { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 750; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   /* Phone: the header scrolls away (a sticky block this tall would eat the list). */
   .vx-queue-head { position: static; margin: 0 0 8px; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .vx-queue-actions {
@@ -1223,7 +1224,7 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-lyrics-page [data-line]:not(:disabled):hover { background: var(--vx-hover); }
 .vx-lyrics-plain { white-space: pre-wrap; color: rgb(var(--ink-100)); font-family: inherit; font-weight: 700; }
 .vx-lyrics-foot { margin-top: 16px; color: rgb(var(--ink-400)); font-size: 12px; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-lyrics-hero { gap: 16px; margin-bottom: 20px; }
   .vx-lyrics-hero img { width: 80px; height: 80px; border-radius: var(--radius-md); }
   .vx-lyrics-hero-title { font-size: 1.625rem; }
@@ -1353,8 +1354,7 @@ html.reduce-motion .vx-np-immersive, html.reduce-motion .vx-np-canvas-layer { an
 .vx-np-ai-badge { margin-top: 6px; }
 
 /* ------------------------------------------------- design system v2 motion */
-/* Play ⇄ pause: the new glyph springs in (keyframes and the deck's own rule in shell.css). */
-.vx-np-play > svg { animation: vx-glyph-in var(--dur-base) var(--ease-spring) backwards; }
+/* Play ⇄ pause morph with Motion (motion/IconMorph.tsx). */
 /* A new cover eases in when the song changes (SongCanvas adds .is-swap). */
 .vx-np-art-img.is-swap { animation: vx-art-in var(--dur-slow) var(--ease-enter) backwards; }
 @keyframes vx-art-in { from { opacity: 0; transform: scale(0.94); } }

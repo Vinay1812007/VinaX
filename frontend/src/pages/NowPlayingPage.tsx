@@ -69,6 +69,7 @@ import { reducedMotion, scrollBehavior } from '@/utils/motion';
 // Motion's animate() (lazy: this page's chunk only) on the Aurora presets.
 import { animate } from 'motion/react';
 import { SPRING, TWEEN } from '@/motion/presets';
+import { IconMorph } from '@/motion/IconMorph';
 import { takeArtOrigin } from '@/utils/artOrigin';
 import { useT } from '@/i18n';
 import '@/styles/pages/player.css';
@@ -145,7 +146,7 @@ function PlayButton({ isPlaying, isBuffering, onClick, size = 'stage' }: { isPla
   const t = useT();
   return (
     <button type="button" onClick={onClick} aria-label={t(isPlaying ? 'Pause' : 'Play')} className={cn('vx-np-play', size === 'compact' && 'is-compact')}>
-      {isBuffering ? <span className="vx-np-spinner" aria-hidden /> : isPlaying ? <PauseIcon /> : <PlayIcon className="vx-np-play-glyph" />}
+      {isBuffering ? <span className="vx-np-spinner" aria-hidden /> : <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon /> : <PlayIcon className="vx-np-play-glyph" />}</IconMorph>}
     </button>
   );
 }
@@ -1116,7 +1117,7 @@ export default function NowPlayingPage() {
                   onClick={() => toggleLike(song)}
                   className="vx-np-canvas-like"
                 >
-                  <HeartIcon key={String(isFav)} className={cn(isFav && 'heart-pop')} filled={isFav} />
+                  <IconMorph state={isFav ? 'liked' : 'like'}><HeartIcon filled={isFav} /></IconMorph>
                 </button>
               </div>
               <CanvasProgress />
