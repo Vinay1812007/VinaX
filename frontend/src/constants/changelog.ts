@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.24.1': {
+    title: 'VinaX AI: every Claude model but Fable, and maths and code answered more like Claude',
+    changes: [
+      { type: 'improved', text: 'Claude Opus 5.5, Sonnet 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6 and Sonnet 4.6 join Haiku 5.5 and 4.5 in VinaX AI.' },
+      { type: 'improved', text: 'Maths written as \\( \\) and \\[ \\] now shows as proper formulas instead of raw text.' },
+      { type: 'improved', text: 'Maths answers show each step, check the result and end with the answer in bold.' },
+      { type: 'improved', text: 'Code answers are complete and runnable, with more languages coloured (R, Lua, Scala, PowerShell, LaTeX and more).' },
+    ],
+  },
   '1.24.0': {
     title: 'VinaX AI works like Claude: artifacts in a side panel, real 3-D scenes, serif replies…',
     changes: [
