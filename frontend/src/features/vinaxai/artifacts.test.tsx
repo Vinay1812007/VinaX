@@ -56,7 +56,7 @@ describe('<ArtifactCard />', () => {
     const { rerender } = render(<ArtifactCard artifact={a} version={1} live onOpen={onOpen} />);
     expect(screen.getByRole('button').textContent).toContain('Creating Landing page…');
     rerender(<ArtifactCard artifact={{ ...a, incomplete: false }} version={2} live={false} onOpen={onOpen} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Landing page.*v2.*Open$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Landing page.*Interactive artifact · Version 2 · Open$/ }));
     expect(onOpen).toHaveBeenCalled();
   });
 });

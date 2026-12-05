@@ -43,7 +43,7 @@ import type { FileRef } from './types';
 import { ArtifactPanel } from './ArtifactPanel';
 import { usePanel } from './artifactStore';
 import { artifactsOf, collectVersions, hasPreview, type Artifact, mayHaveArtifacts } from './artifacts';
-import { ArrowDownIcon, CloseIcon, CodeIcon, DiagramIcon, FolderIcon, IncognitoIcon, MenuIcon, NewChatIcon, PencilIcon, QuoteIcon, ResearchIcon, SettingsIcon, ShareIcon, SkillIcon, SparkIcon, ThinkIcon, WaveIcon } from './icons';
+import { ArrowDownIcon, CloseIcon, CodeIcon, DiagramIcon, FolderIcon, IncognitoIcon, MenuIcon, NewChatIcon, PencilIcon, QuoteIcon, ResearchIcon, RetryIcon, SettingsIcon, ShareIcon, SkillIcon, SparkIcon, ThinkIcon, WaveIcon } from './icons';
 import { useVoiceDictation } from './useVoiceDictation';
 import { dismissReadNotice, stopReading, useReadAloud } from './readAloud';
 import { settingsPageOf, type SettingsSection } from './settingsPages';
@@ -169,6 +169,21 @@ export function ChatView(): ReactNode {
     autoOpened.current.add(key);
     panel.show(liveArtifact.id, null, { tab: 'code', following: true });
   }, [liveArtifact?.id, replyId, panel, liveArtifact]);
+  // A reply that finished too fast to be caught while it was written still opens its artifact once (Claude does too).
+  const wasStreaming = useRef<string | null>(null);
+  useEffect(() => {
+    if (streaming && replyId) { wasStreaming.current = replyId; return; }
+    const done = wasStreaming.current;
+    wasStreaming.current = null;
+    const reply = done ? messages[done] : undefined;
+    if (!done || !reply || !mayHaveArtifacts(reply.text)) return;
+    const last = artifactsOf(reply.text).pop();
+    if (!last || last.incomplete) return;
+    const key = `${done}:${last.id}`;
+    if (autoOpened.current.has(key)) return;
+    autoOpened.current.add(key);
+    usePanel.getState().show(last.id, null, { tab: hasPreview(last.type) ? 'preview' : 'code' });
+  }, [streaming, replyId, messages]);
   useEffect(() => {
     if (streaming || !panel.following || !panel.open) return;
     const latest = versions.get(panel.open.id)?.slice(-1)[0]?.artifact;
@@ -660,6 +675,15 @@ export function ChatView(): ReactNode {
                     onAnswer={conversationId && !streaming && m.id === thread[thread.length - 1]?.id ? answerQuestions : undefined}
                   />
                 ),
+              )}
+              {/* The last question has no reply (it was lost on the way, or the tab closed mid-reply): say so and offer Retry. */}
+              {!streaming && conversationId && thread.length > 0 && thread[thread.length - 1].role === 'user' && !thread[thread.length - 1].local && (
+                <div className="vx-ai-lost" role="status">
+                  <p>This reply didn’t arrive.</p>
+                  <button type="button" className="vx-ai-chip" onClick={() => void retryReply(thread[thread.length - 1].id)}>
+                    <RetryIcon className="w-4 h-4" /> Retry
+                  </button>
+                </div>
               )}
             </section>
           </div>

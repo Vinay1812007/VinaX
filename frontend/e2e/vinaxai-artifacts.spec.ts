@@ -83,8 +83,8 @@ test('an updated artifact is a new version: "v2 of 2", and the old one is a step
   await ask(page, 'Make me a page');
   await expect(page.getByRole('button', { name: /^Hello page/ }).last()).toBeVisible();
   await ask(page, 'Make it say version two');
-  await expect(page.getByRole('button', { name: /^Hello page.*v2/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Hello page.*v2/ }).click();
+  await expect(page.getByRole('button', { name: /^Hello page.*Version 2/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Hello page.*Version 2/ }).click();
   const panel = page.getByRole('complementary', { name: 'Artifact: Hello page' });
   await expect(panel.getByText('v2 of 2')).toBeVisible();
   await panel.getByRole('tab', { name: 'Preview' }).click();
@@ -161,7 +161,7 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
-test('a preview that fails offers Fix it, which asks VinaX AI for a corrected version with the error', async ({ page }) => {
+test('a preview that fails offers Try fixing, which asks VinaX AI for a corrected version with the error', async ({ page }) => {
   const posted: Array<Record<string, unknown>> = [];
   page.on('request', (r) => { if (r.url().endsWith('/api/ai/chat')) posted.push(r.postDataJSON() as Record<string, unknown>); });
   await setup(page, [
@@ -170,10 +170,12 @@ test('a preview that fails offers Fix it, which asks VinaX AI for a corrected ve
   ]);
   await page.goto('/vinaxai');
   await ask(page, 'Draw the flow');
-  // The diagram library cannot load here (the test blocks every CDN), so the preview fails.
-  const inline = page.locator('.vx-ai-inline-preview');
-  await expect(inline.getByRole('alert')).toContainText('Could not load mermaid', { timeout: 15_000 });
-  await inline.getByRole('button', { name: 'Fix it' }).click();
+  // The diagram library cannot load here (the test blocks every CDN), so the preview in the panel fails.
+  const panel = page.getByRole('complementary', { name: 'Artifact: Request flow' });
+  if (!(await panel.isVisible())) await page.getByRole('button', { name: /^Request flow/ }).last().click();
+  await panel.getByRole('tab', { name: 'Preview' }).click();
+  await expect(panel.getByRole('alert')).toContainText('Could not load mermaid', { timeout: 15_000 });
+  await panel.getByRole('button', { name: 'Try fixing' }).click();
   await expect.poll(() => posted.length).toBe(2);
   const text = (posted[1].content as Array<{ text: string }>)[0].text;
   expect(text).toMatch(/^The diagram "Request flow" didn't work\. The preview said:/);

@@ -63,7 +63,17 @@ export interface ChatPrefs {
   skillsOff: string[];
   /** Settings → General: what best describes the listener's work (sent with Personalisation). */
   personalWork: string;
+  /** Which defaults round the saved prefs have seen (PREFS_REV); an older one gets the new defaults once. */
+  rev: number;
 }
+
+/**
+ * 2 (2026-12-05, the Claude-style round): artifacts open in the side panel
+ * with only a card in the chat (live previews in replies off), and replies
+ * read in a serif. Applied once to saved prefs from before; a choice made
+ * after that is kept.
+ */
+export const PREFS_REV = 2;
 
 export type ChatFont = 'default' | 'system' | 'serif';
 export const CHAT_FONTS: readonly ChatFont[] = ['default', 'system', 'serif'];
@@ -75,10 +85,10 @@ export const PERSONAL_MAX = Object.freeze({ name: 40, about: 1_500, instructions
 export const WORK_CHOICES: readonly string[] = ['Student', 'Software engineering', 'Design', 'Data and analytics', 'Education', 'Research', 'Writing and content', 'Marketing and sales', 'Business and finance', 'Healthcare', 'Law', 'Music and the arts', 'Other'];
 
 const DEFAULTS: ChatPrefs = {
-  liveLanguage: deviceLanguage(), liveCaptions: true, replyLanguage: 'auto', font: 'default', largeText: false, notifyDone: false,
+  liveLanguage: deviceLanguage(), liveCaptions: true, replyLanguage: 'auto', font: 'serif', largeText: false, notifyDone: false,
   model: 'auto', webSearch: 'auto', thinking: 'auto', sidebarCollapsed: false, voice: 'troy', liveVoice: 'Kore', liveModel: 'auto', micId: '',
-  artifacts: true, inlinePreviews: true, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal', liveSearch: true, liveSpeaker: true,
-  connectors: [], skillsAuto: true, skillsOff: [], personalWork: '',
+  artifacts: true, inlinePreviews: false, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal', liveSearch: true, liveSpeaker: true,
+  connectors: [], skillsAuto: true, skillsOff: [], personalWork: '', rev: PREFS_REV,
 };
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
 const VOICE_ID = /^[A-Za-z]{2,20}$/;
@@ -89,6 +99,7 @@ function load(): ChatPrefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<ChatPrefs> | null;
     if (!raw || typeof raw !== 'object') return DEFAULTS;
+    const older = !(typeof raw.rev === 'number' && raw.rev >= PREFS_REV);
     return {
       model: typeof raw.model === 'string' && raw.model.length < 200 ? raw.model : 'auto',
       webSearch: raw.webSearch === 'on' || raw.webSearch === 'off' ? raw.webSearch : 'auto',
@@ -100,7 +111,7 @@ function load(): ChatPrefs {
       liveModel: typeof raw.liveModel === 'string' && (raw.liveModel === 'auto' || LIVE_MODEL_ID.test(raw.liveModel)) ? raw.liveModel : 'auto',
       micId: typeof raw.micId === 'string' && raw.micId.length <= 200 ? raw.micId : '',
       artifacts: raw.artifacts !== false,
-      inlinePreviews: raw.inlinePreviews !== false,
+      inlinePreviews: older ? false : raw.inlinePreviews === true,
       personalName: text(raw.personalName, PERSONAL_MAX.name),
       personalAbout: text(raw.personalAbout, PERSONAL_MAX.about),
       personalInstructions: text(raw.personalInstructions, PERSONAL_MAX.instructions),
@@ -110,13 +121,15 @@ function load(): ChatPrefs {
       liveLanguage: typeof raw.liveLanguage === 'string' && LANGUAGE.test(raw.liveLanguage) ? raw.liveLanguage : DEFAULTS.liveLanguage,
       liveCaptions: raw.liveCaptions !== false,
       replyLanguage: typeof raw.replyLanguage === 'string' && LANGUAGE.test(raw.replyLanguage) ? raw.replyLanguage : 'auto',
-      font: CHAT_FONTS.includes(raw.font as ChatFont) ? (raw.font as ChatFont) : 'default',
+      // Before rev 2 the face had no real serif: the default face becomes the serif once; a picked one stays.
+      font: CHAT_FONTS.includes(raw.font as ChatFont) && !(older && raw.font === 'default') ? (raw.font as ChatFont) : 'serif',
       largeText: raw.largeText === true,
       notifyDone: raw.notifyDone === true,
       connectors: Array.isArray(raw.connectors) ? raw.connectors.filter((c): c is string => typeof c === 'string' && c.length <= 60).slice(0, 20) : [],
       skillsAuto: raw.skillsAuto !== false,
       skillsOff: Array.isArray(raw.skillsOff) ? raw.skillsOff.filter((c): c is string => typeof c === 'string' && c.length <= 40).slice(0, 40) : [],
       personalWork: WORK_CHOICES.includes(raw.personalWork as string) ? (raw.personalWork as string) : '',
+      rev: PREFS_REV,
     };
   } catch {
     return DEFAULTS;

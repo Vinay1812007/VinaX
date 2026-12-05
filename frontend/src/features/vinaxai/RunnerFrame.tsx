@@ -39,11 +39,20 @@ export function openInNewTab(kind: ArtifactType, content: string, title: string)
 
 const theme = (): 'dark' | 'light' => (document.documentElement.classList.contains('light') ? 'light' : 'dark');
 
-/** `onFix`: offered with a failed preview, it asks VinaX AI for a corrected version. */
-export function RunnerFrame({ kind, content, title, onFix }: { kind: ArtifactType; content: string; title: string; onFix?(error: string): void }): ReactNode {
+/**
+ * `onFix`: offered with a failed preview ("Try fixing"), it asks VinaX AI for a corrected version.
+ * `reload`: a new number starts the preview again from a blank page (the panel's Refresh).
+ */
+export function RunnerFrame({ kind, content, title, onFix, reload = 0 }: { kind: ArtifactType; content: string; title: string; onFix?(error: string): void; reload?: number }): ReactNode {
+  return <Runner key={reload} kind={kind} content={content} title={title} onFix={onFix} />;
+}
+
+function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: string; title: string; onFix?(error: string): void }): ReactNode {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [error, setError] = useState<string | null>(null);
+  /** The runner has drawn it (or failed): until then a quiet "Loading preview…" sits over the frame. */
+  const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -52,8 +61,8 @@ export function RunnerFrame({ kind, content, title, onFix }: { kind: ArtifactTyp
       const d = e.data as { source?: string; type?: string; message?: string } | null;
       if (!d || d.source !== 'vinax-runner') return;
       if (d.type === 'ready') setState('ready');
-      else if (d.type === 'error') setError(String(d.message ?? 'The preview failed.').slice(0, 300));
-      else if (d.type === 'rendered') setError(null);
+      else if (d.type === 'error') { setError(String(d.message ?? 'The preview failed.').slice(0, 300)); setDrawn(true); }
+      else if (d.type === 'rendered') { setError(null); setDrawn(true); }
     };
     window.addEventListener('message', onMessage);
     const t = setTimeout(() => setState((s) => (s === 'loading' ? 'missing' : s)), READY_MS);
@@ -63,11 +72,12 @@ export function RunnerFrame({ kind, content, title, onFix }: { kind: ArtifactTyp
   useEffect(() => {
     if (state !== 'ready') return;
     setError(null);
+    setDrawn(false);
     frame.current?.contentWindow?.postMessage({ type: 'render', kind, content, theme: theme() }, '*');
   }, [state, kind, content]);
 
   return (
-    <div className={`vx-ai-runner${error ? ' has-error' : ''}`}>
+    <div className={`vx-ai-runner${error ? ' has-error' : ''}`} aria-busy={state === 'loading' || (state === 'ready' && !drawn)}>
       {state === 'missing' ? (
         <div className="vx-ai-runner-missing" role="status">
           <p>Preview needs the sandbox host.</p>
@@ -84,11 +94,17 @@ export function RunnerFrame({ kind, content, title, onFix }: { kind: ArtifactTyp
           allow=""
         />
       )}
+      {state !== 'missing' && !drawn && (
+        <div className="vx-ai-runner-loading" role="status">
+          <span className="vx-ai-runner-spin" aria-hidden />
+          <span>Loading preview…</span>
+        </div>
+      )}
       {error && (
         <div className="vx-ai-runner-error" role="alert">
           <div className="vx-ai-runner-error-row">
             <p>{error.split('\n')[0]}</p>
-            {onFix && <button type="button" className="vx-ai-chip is-primary" onClick={() => onFix(error)}>Fix it</button>}
+            {onFix && <button type="button" className="vx-ai-chip is-primary" onClick={() => onFix(error)}>Try fixing</button>}
           </div>
           {error.includes('\n') && (
             <details>

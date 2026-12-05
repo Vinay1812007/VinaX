@@ -52,9 +52,9 @@ const COLOR_MODES: Array<{ value: 'light' | 'system' | 'dark'; label: string }> 
 ];
 
 const FONTS: Record<ChatFont, { label: string; sub: string }> = {
-  default: { label: 'Default', sub: 'A serif for replies' },
+  default: { label: 'VinaX', sub: 'The app’s own sans' },
   system: { label: 'System', sub: 'This device’s own font' },
-  serif: { label: 'Serif', sub: 'Serif everywhere' },
+  serif: { label: 'Serif', sub: 'Replies in a serif, like Claude' },
 };
 
 const STYLES: Array<{ value: ReplyStyle; label: string }> = [

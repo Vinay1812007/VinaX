@@ -85,7 +85,7 @@ export function aiRelay(base: string, secret: string, fetchImpl: FetchLike = fet
           body,
         });
       } catch (e) {
-        throw new Error(`Workers AI relay unreachable: ${e instanceof Error ? e.message : String(e)}`);
+        throw new Error(`Workers AI relay unreachable: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
       }
       const type = res.headers.get('content-type') ?? '';
       if (!res.ok) {

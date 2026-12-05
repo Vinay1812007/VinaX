@@ -124,22 +124,22 @@ test('Profile, work and the Artifacts switch go with each message', async ({ pag
   expect(posted[1].artifacts).toBe(false);
 });
 
-test('a finished page or chart shows as a live preview in the reply, unless switched off', async ({ page }) => {
+test('a finished page or chart shows as a card that opens the panel; live previews in replies only when switched on', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
   await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Chart my plays');
   await page.getByRole('button', { name: 'Send message' }).click();
+  // Claude style (2026-12-05): the card in the chat, the artifact in the panel beside it.
+  await expect(page.getByRole('button', { name: /Plays by month/ })).toBeVisible();
   const preview = page.locator('.vx-ai-inline-preview');
-  await expect(preview).toHaveCount(1);
-  await expect(preview.locator('iframe[title="Preview: Plays by month (in the reply)"]')).toHaveAttribute('sandbox', 'allow-scripts allow-modals');
+  await expect(preview).toHaveCount(0);
   await page.goto('/vinaxai/settings/capabilities');
   await page.locator('.vx-ai-setpage').getByRole('switch', { name: /Live previews in replies/ }).click();
   await page.goto('/vinaxai');
   await page.getByRole('textbox', { name: 'Message VinaX AI' }).fill('Chart my plays');
   await page.getByRole('button', { name: 'Send message' }).click();
-  // The card that opens the full panel shows; the live preview does not.
-  await expect(page.getByRole('button', { name: /Plays by month/ })).toBeVisible();
-  await expect(preview).toHaveCount(0);
+  await expect(preview).toHaveCount(1);
+  await expect(preview.locator('iframe[title="Preview: Plays by month (in the reply)"]')).toHaveAttribute('sandbox', 'allow-scripts allow-modals');
 });
 
 for (const theme of ['dark', 'light'] as const) {

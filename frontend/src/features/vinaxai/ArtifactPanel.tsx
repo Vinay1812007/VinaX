@@ -1,19 +1,22 @@
 /**
- * VinaX AI — the artifacts panel: the artifact's title, its versions
- * ("v2 of 3"), Preview / Code, Copy, Download and Close. On a wide screen it
- * sits beside the chat and can be resized (40–60%); otherwise it is a
- * full-screen sheet.
+ * VinaX AI — the artifacts panel, laid out like Claude's (2026-12-05): the
+ * artifact's kind and title, its versions ("v2 of 3"), a Preview / Code
+ * switch, then Refresh, Copy, Download, Open in a new tab, Full screen and
+ * Close. On a wide screen it sits beside the chat as a card and can be
+ * resized (40–60%); otherwise it is a full-screen sheet.
  */
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { CodeBlock, copyText } from './CodeBlock';
 import { Markdown } from './Markdown';
 import { openInNewTab, RunnerFrame } from './RunnerFrame';
 import { codeLanguage, downloadName, hasPreview, runsInSandbox, type Artifact } from './artifacts';
 import { usePanel } from './artifactStore';
-import { ChevronIcon, CloseIcon, CodeIcon, ComponentIcon, CopyIcon, DiagramIcon, DownloadIcon, FileIcon, ImageIcon, OpenExternalIcon, PageIcon } from './icons';
+import { ChevronIcon, CloseIcon, CodeIcon, ComponentIcon, CopyIcon, DiagramIcon, DownloadIcon, ExpandIcon, EyeIcon, FileIcon, ImageIcon, OpenExternalIcon, PageIcon, RefreshIcon } from './icons';
 
 const TYPE_LABEL: Record<Artifact['type'], string> = { code: 'Code', html: 'HTML', svg: 'SVG', mermaid: 'Diagram', markdown: 'Document', react: 'React' };
+/** How the card in the chat names each kind, as Claude's do. */
+const CARD_LABEL: Record<Artifact['type'], string> = { code: 'Code', html: 'Interactive artifact', svg: 'Image', mermaid: 'Diagram', markdown: 'Document', react: 'Interactive artifact' };
 export const TYPE_ICON: Record<Artifact['type'], (p: { className?: string }) => ReactNode> = { code: CodeIcon, html: PageIcon, svg: ImageIcon, mermaid: DiagramIcon, markdown: FileIcon, react: ComponentIcon };
 
 export function download(a: Artifact): void {
@@ -47,6 +50,19 @@ export function ArtifactPanel({ versions, live, sheet, onFix, from, onOpenChat, 
   const body = useRef<HTMLDivElement>(null);
   /** While it is written, the code follows its newest line, unless the listener scrolled up to read. */
   const follow = useRef(true);
+  /** Refresh: a new number runs the preview again from scratch. */
+  const [reload, setReload] = useState(0);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(!!root.current && document.fullscreenElement === root.current);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void root.current?.requestFullscreen?.().catch(() => undefined);
+  };
   useEffect(() => { if (sheet) root.current?.querySelector<HTMLElement>('button')?.focus(); }, [sheet]);
   const current = open && versions.length ? versions[open.version == null ? versions.length - 1 : Math.min(open.version, versions.length - 1)] : null;
   const isWriting = !!current && live && current === versions[versions.length - 1] && current.artifact.incomplete;
@@ -106,11 +122,14 @@ export function ArtifactPanel({ versions, live, sheet, onFix, from, onOpenChat, 
       >
         <header className="vx-ai-artifact-head">
           <div className="vx-ai-artifact-title">
-            <h2>{a.title}</h2>
-            <span className="vx-ai-opt-sub">{TYPE_LABEL[a.type]}{writing ? ' · writing…' : a.incomplete ? ' · incomplete' : ''}{from ? ` · ${from}` : ''}</span>
+            <span className="vx-ai-artifact-kind" aria-hidden>{(() => { const Icon = TYPE_ICON[a.type]; return <Icon className="w-4 h-4" />; })()}</span>
+            <div className="vx-ai-artifact-name">
+              <h2>{a.title}</h2>
+              <span className="vx-ai-opt-sub">{TYPE_LABEL[a.type]}{writing ? ' · writing…' : a.incomplete ? ' · incomplete' : ''}{from ? ` · ${from}` : ''}</span>
+            </div>
           </div>
           {versions.length > 1 && (
-            <div className="vx-ai-branch" role="group" aria-label="Versions">
+            <div className="vx-ai-branch vx-ai-artifact-versions" role="group" aria-label="Versions">
               <button type="button" className="vx-ai-act" aria-label="Previous version" disabled={index <= 0} onClick={() => setVersion(index - 1)}>
                 <ChevronIcon className="w-4 h-4 rotate-180" />
               </button>
@@ -122,9 +141,13 @@ export function ArtifactPanel({ versions, live, sheet, onFix, from, onOpenChat, 
           )}
           <div className="vx-ai-artifact-tools">
             {previewable && (
-              <div className="vx-ai-tabs" role="tablist" aria-label="View">
-                <button type="button" role="tab" aria-selected={showing === 'preview'} disabled={writing} onClick={() => setTab('preview')}>Preview</button>
-                <button type="button" role="tab" aria-selected={showing === 'code'} onClick={() => setTab('code')}>Code</button>
+              <div className="vx-ai-tabs vx-ai-seg" role="tablist" aria-label="View">
+                <button type="button" role="tab" aria-selected={showing === 'preview'} disabled={writing} onClick={() => setTab('preview')}>
+                  <EyeIcon className="w-4 h-4" /><span>Preview</span>
+                </button>
+                <button type="button" role="tab" aria-selected={showing === 'code'} onClick={() => setTab('code')}>
+                  <CodeIcon className="w-4 h-4" /><span>Code</span>
+                </button>
               </div>
             )}
             {onOpenChat && (
@@ -132,20 +155,32 @@ export function ArtifactPanel({ versions, live, sheet, onFix, from, onOpenChat, 
                 Open chat
               </button>
             )}
-            {runsInSandbox(a.type) && (
-              <button type="button" className="vx-ai-act" onClick={() => openInNewTab(a.type, a.content, a.title)} aria-label="Open in new tab" title="Open in new tab" disabled={writing}>
-                <OpenExternalIcon className="w-4 h-4" />
+            <span className="vx-ai-artifact-acts">
+              {showing === 'preview' && runsInSandbox(a.type) && (
+                <button type="button" className="vx-ai-act" onClick={() => setReload((n) => n + 1)} aria-label="Refresh the preview" title="Refresh">
+                  <RefreshIcon className="w-4 h-4" />
+                </button>
+              )}
+              <button type="button" className="vx-ai-act" onClick={() => void copyText(a.content, 'Artifact copied')} aria-label="Copy artifact" title="Copy">
+                <CopyIcon className="w-4 h-4" />
               </button>
-            )}
-            <button type="button" className="vx-ai-act" onClick={() => void copyText(a.content, 'Artifact copied')} aria-label="Copy artifact" title="Copy">
-              <CopyIcon className="w-4 h-4" />
-            </button>
-            <button type="button" className="vx-ai-act" onClick={() => download(a)} aria-label="Download artifact" title="Download" disabled={writing}>
-              <DownloadIcon className="w-4 h-4" />
-            </button>
-            <button type="button" className="vx-ai-act" onClick={close} aria-label="Close the artifact" title="Close">
-              <CloseIcon className="w-4 h-4" />
-            </button>
+              <button type="button" className="vx-ai-act" onClick={() => download(a)} aria-label="Download artifact" title="Download" disabled={writing}>
+                <DownloadIcon className="w-4 h-4" />
+              </button>
+              {runsInSandbox(a.type) && (
+                <button type="button" className="vx-ai-act" onClick={() => openInNewTab(a.type, a.content, a.title)} aria-label="Open in new tab" title="Open in new tab" disabled={writing}>
+                  <OpenExternalIcon className="w-4 h-4" />
+                </button>
+              )}
+              {canFull && !sheet && (
+                <button type="button" className="vx-ai-act" onClick={toggleFull} aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen' : 'Full screen'} aria-pressed={full}>
+                  <ExpandIcon className="w-4 h-4" />
+                </button>
+              )}
+              <button type="button" className="vx-ai-act" onClick={close} aria-label="Close the artifact" title="Close">
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </span>
           </div>
         </header>
         {!live && a.incomplete && (
@@ -165,7 +200,7 @@ export function ArtifactPanel({ versions, live, sheet, onFix, from, onOpenChat, 
         >
           {showing === 'preview'
             ? runsInSandbox(a.type)
-              ? <RunnerFrame kind={a.type} content={a.content} title={a.title} onFix={onFix && !live ? (error) => onFix(a, error, modelOf?.(versions[index].messageId) ?? null) : undefined} />
+              ? <RunnerFrame reload={reload} kind={a.type} content={a.content} title={a.title} onFix={onFix && !live ? (error) => onFix(a, error, modelOf?.(versions[index].messageId) ?? null) : undefined} />
               : <div className="vx-ai-artifact-doc"><Markdown text={a.content} /></div>
             : <CodeBlock code={a.content} lang={codeLanguage(a)} />}
         </div>
@@ -184,7 +219,7 @@ export function ArtifactCard({ artifact, version, live, onOpen }: { artifact: Ar
       <span className="vx-ai-file-text">
         <span className="vx-ai-file-name">{writing ? <span className="vx-ai-shimmer">Creating {artifact.title || 'an artifact'}…</span> : artifact.title}</span>
         <span className="vx-ai-file-meta">
-          {TYPE_LABEL[artifact.type]}{version > 1 ? ` · v${version}` : ''}{!live && artifact.incomplete ? ' · incomplete' : ''}{writing ? '' : ' · Open'}
+          {CARD_LABEL[artifact.type]}{version > 1 ? ` · Version ${version}` : ''}{!live && artifact.incomplete ? ' · incomplete' : ''}{writing ? '' : ' · Open'}
         </span>
       </span>
     </button>
