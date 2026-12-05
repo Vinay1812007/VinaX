@@ -290,7 +290,8 @@ export default function TutorialRunner() {
         <div
           aria-hidden
           className="vx-tut-spot fixed pointer-events-none"
-          style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
+          // Glides by transform (compositor only); the size follows at once.
+          style={{ top: 0, left: 0, width: rect.width, height: rect.height, transform: `translate3d(${rect.left}px, ${rect.top}px, 0)` }}
         />
       ) : (
         <div aria-hidden className="fixed inset-0 bg-black/62" onClick={stop} />

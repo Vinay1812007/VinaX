@@ -16,11 +16,17 @@ import { DISPLAY_VERSION, LATEST_VERSION } from '@/constants/version';
 import { isNativePlatform } from '@/services/native';
 import { cn } from '@/utils/cn';
 import { IconButton } from '@/components/IconButton';
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon, XIcon } from '@/components/Icons';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, LibraryIcon, PlayIcon, SearchIcon, SettingsIcon, SparkleIcon, UsersIcon, XIcon } from '@/components/Icons';
 import { FAQ, GUIDES, SHORTCUTS } from '@/features/help/helpContent';
 import { helpUi, localFaq, localGuide, localShortcut, localTour, useHelpTranslation } from '@/features/help/helpI18n';
 import type { HelpUiKey } from '@/i18n/help/types';
 import '@/styles/pages/secondary.css';
+
+/** Each tour's icon, from the app's own SVG set (they were emoji). */
+function TourIcon({ id }: { id: string }) {
+  const Icon = { 'first-song': PlayIcon, 'find-anything': SearchIcon, 'listen-together': UsersIcon, 'together-room': UsersIcon, 'app-look': SparkleIcon, 'make-it-yours': SettingsIcon, 'save-organise': LibraryIcon }[id] ?? SparkleIcon;
+  return <Icon className="w-5 h-5" />;
+}
 
 /**
  * v5.20.0 — Help & Feedback, rebuilt around what the app can do today
@@ -162,7 +168,7 @@ export default function HelpPage() {
               const words = localTour(tour, tr);
               return (
                 <button key={tour.id} type="button" onClick={() => startTutorial(tour.id)} className="vx-help-tile">
-                  <span className="vx-row-lead" aria-hidden>{tour.emoji}</span>
+                  <span className="vx-row-lead" aria-hidden><TourIcon id={tour.id} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-start gap-2">
                       <span className="vx-row-label flex-1">{words.title}</span>

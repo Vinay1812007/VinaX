@@ -62,7 +62,6 @@ export interface Tutorial {
   title: string;
   blurb: string;
   minutes: number;
-  emoji: string;
   /** True when the walkthrough starts real playback. */
   playsMusic?: boolean;
   /** Why this tour cannot run right now (it needs a live room); null when it can. */
@@ -115,7 +114,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Play your first song',
     blurb: 'Start a song, see what plays next, and add your own songs to the queue.',
     minutes: 2,
-    emoji: '▶️',
     playsMusic: true,
     steps: [
       { route: '/', title: 'A tour that plays', body: 'This tour runs inside the app and starts a song in your first language.', tip: 'Leave at any time with Esc or Close.' },
@@ -133,7 +131,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Find any song',
     blurb: 'Suggestions as you type, the top result, search by description or lyrics, and Discover.',
     minutes: 2,
-    emoji: '🔍',
     steps: [
       { route: '/search', target: SEARCH, title: 'One search box', body: 'Type a song, artist, film or mood in any script. Suggestions open under the box as you type.', placement: 'bottom' },
       { route: '/search', target: SEARCH, title: 'Full results', body: 'Press Enter for the Top result, then Songs, Artists, Albums and Playlists, each with See all.', tip: 'Use ↑, ↓ and Enter in the suggestions. Esc closes them.', placement: 'bottom' },
@@ -147,7 +144,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Listen Together',
     blurb: 'What it is, how to host a room, and the three ways a friend gets in.',
     minutes: 2,
-    emoji: '🎧',
     steps: [
       { route: '/together', title: 'Meet Listen Together', body: 'One song, at the same second, on every phone in the room. It is free and runs in a browser, with no app to install.', tip: 'About a minute. Nothing starts until you tap it yourself.' },
       { route: '/together', target: 'section[aria-labelledby="vx-lt-start"] .vx-lt-cta', action: reveal('section[aria-labelledby="vx-lt-start"] .vx-lt-cta'), when: idle, title: 'Host a session', body: 'Start a session to get a room code, a QR and an invite link. Everyone shares one queue, and hears the same second.', placement: 'bottom' },
@@ -166,7 +162,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Inside a room',
     blurb: 'The room code, reactions, chat, adding songs and the fine-tune. Runs in a live Listen Together room.',
     minutes: 1,
-    emoji: '👥',
     needs: () => (idle() ? 'Start or join a room first. This tour runs inside it.' : null),
     steps: [
       { route: '/together', target: '[data-tour="lt-status"]', action: reveal('[data-tour="lt-status"]'), title: 'You are live', body: 'This line is the room’s state: live, in sync, catching up or reconnecting. A guest sees In sync once the two players match.', placement: 'bottom' },
@@ -186,7 +181,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Make it easy to read',
     blurb: 'Bigger text and controls, more contrast, less motion.',
     minutes: 1,
-    emoji: '🔠',
     steps: [
       { route: '/settings', target: '[aria-label="Display size"] [aria-checked="true"]', title: 'Display size', body: 'Small, Default or Large scales the text and controls everywhere in VinaX.', action: reveal('[aria-label="Display size"]'), placement: 'bottom' },
       { route: '/settings', target: '[aria-label="High contrast"]', title: 'High contrast', body: 'Brighter text, visible borders and a strong focus ring.', action: reveal('[aria-label="High contrast"]'), placement: 'bottom' },
@@ -197,7 +191,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Settings worth knowing',
     blurb: 'Search settings, set how far recommendations roam, shape the sound and back up.',
     minutes: 1,
-    emoji: '⚙️',
     steps: [
       { route: '/settings', target: 'input[aria-label="Search settings"]', title: 'Find any setting', body: 'Type “theme”, “sleep” or “quality” and only the matching settings stay.', placement: 'bottom' },
       { route: '/settings', target: '[aria-label="Discovery mode"] [aria-checked="true"]', title: 'Discovery mode', body: 'Familiar, Balanced or Discover sets how far recommendations roam. Every queue still opens with familiar songs.', action: reveal('[aria-label="Discovery mode"]'), placement: 'bottom' },
@@ -210,7 +203,6 @@ export const TUTORIALS: Tutorial[] = [
     title: 'Save and organise',
     blurb: 'Collection shortcuts, import from text, Listen Later and tidy playlists.',
     minutes: 2,
-    emoji: '📚',
     steps: [
       { route: '/library', title: 'Your library', body: 'Liked songs, playlists, saved albums and artists all live on this device.' },
       { route: '/library', target: 'nav[aria-label="Your collection shortcuts"]', title: 'Collection shortcuts', body: 'Favorites, Listen Later, Downloads, History, Your VinaX and Taste Profile open from here.', placement: 'bottom' },

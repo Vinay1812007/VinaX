@@ -504,7 +504,7 @@ html.reduce-motion .vx-inbox-row { transition: none; }
    the spotlight ring takes the accent of whichever app style is on. */
 .vx-tut-card { padding: 20px; border-radius: var(--radius-md); max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.65); }
 .vx-tut-card:focus-visible { outline: 2px solid rgb(var(--ember-500)); outline-offset: 2px; }
-.vx-tut-spot { border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 0 2px rgb(var(--ember-500)); transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease; }
+.vx-tut-spot { border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 0 2px rgb(var(--ember-500)); transition: transform var(--dur-base) var(--ease-standard); }
 html.reduce-motion .vx-tut-spot { transition: none; }
 html.reduce-motion .vx-tut-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .vx-tut-spot { transition: none; } .vx-tut-card { animation: none; } }

@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import * as m from 'motion/react-m';
+import { SPRING } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
+
+/** How far (px) a step's content slides in from. */
+const STEP_TRAVEL = 24;
 import { LANGUAGES } from '@/constants/languages';
 import { KEYS } from '@/constants/storage-keys';
 // Dynamic-imported inside finish() so the heavy changelog module doesn't
@@ -196,6 +202,10 @@ export function OnboardingSheet() {
   // focus trap's own initial focus.
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // Which way the last step change went (+1 forward, -1 back), for the step slide.
+  const lastPos = useRef(0);
+  const stepDir = useRef(1);
+  const reducedMotionOn = useReducedMotionPref();
   const firstPaint = useRef(true);
   useEffect(() => {
     if (!open) {
@@ -294,6 +304,10 @@ export function OnboardingSheet() {
       ? ['you', 'langs', ...(seed === 'none' ? [] : (['songs'] as Stage[])), ...TOUR_STAGES]
       : TOUR_STAGES;
   const pos = Math.max(0, seq.indexOf(stage));
+  if (lastPos.current !== pos) {
+    stepDir.current = pos > lastPos.current ? 1 : -1;
+    lastPos.current = pos;
+  }
   const required = firstRun && (stage === 'you' || stage === 'langs');
   // Escape closes the sheet only once the required steps are behind: leaving
   // earlier would skip the name and the usage-sharing choice.
@@ -366,14 +380,14 @@ export function OnboardingSheet() {
 
   return (
     <div
-      className={'vx-welcome-scrim fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6'}
+      className={'vx-welcome-scrim fixed inset-0 z-[60] flex items-end medium:items-center justify-center p-0 medium:p-6'}
       style={vv ? { height: vv.h, top: vv.top, bottom: 'auto' } : undefined}
       data-keyboard={vv?.kb ? 'open' : undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby="vx-onboarding-title"
     >
-      <div ref={dialogRef} data-stage={stage} className="vx-sheet vx-mat-thick vx-welcome w-full sm:max-w-[460px]">
+      <div ref={dialogRef} data-stage={stage} className="vx-sheet vx-mat-thick vx-welcome w-full medium:max-w-[460px]">
         <span aria-hidden className="vx-sheet-grab" />
         {seq.length > 1 && (
           <div className="vx-welcome-steps">
@@ -388,7 +402,16 @@ export function OnboardingSheet() {
             )}
           </div>
         )}
-        <div ref={bodyRef} className="vx-welcome-body">
+        {/* Each step slides in from the side it comes from (forward from the
+            end edge, back from the start); nothing moves under reduced motion. */}
+        <m.div
+          key={stage}
+          ref={bodyRef}
+          className="vx-welcome-body"
+          initial={reducedMotionOn ? false : { x: stepDir.current * STEP_TRAVEL }}
+          animate={{ x: 0 }}
+          transition={SPRING.gentle}
+        >
           {stage === 'you' ? (
             <>
               <div className="vx-welcome-art" aria-hidden>
@@ -508,7 +531,7 @@ export function OnboardingSheet() {
               )}
             </>
           ) : null}
-        </div>
+        </m.div>
         <div className="vx-welcome-foot">
           {pos > 0 && (
             <button type="button" onClick={goBack} className="h-12 px-5 rounded-full btn-secondary text-[15px]">{t('Back')}</button>

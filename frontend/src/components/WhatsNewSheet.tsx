@@ -1,4 +1,7 @@
 import { KEYS } from '@/constants/storage-keys';
+import * as m from 'motion/react-m';
+import { lift, staggerDelay, TWEEN } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { useEffect, useState } from 'react';
 import { DISPLAY_VERSION } from '@/constants/version';
@@ -40,11 +43,15 @@ function groupByType(changes: ChangeEntry[]): Record<ChangeEntry['type'], Change
  * legacy sentinel and replaced with the current fingerprint on first
  * successful read, so early adopters see this update ONCE, then normally.
  */
+/** The notes start once the sheet has mostly risen (seconds). */
+const NOTES_LEAD = TWEEN.base.duration;
+
 export function WhatsNewSheet() {
   // `open` starts as undefined ("not yet determined") — we can't compare
   // stored value against the fingerprint until the changelog dynamic
   // import lands. That keeps the changelog out of the first-load bundle.
   const [open, setOpen] = useState<boolean>(false);
+  const reducedMotionOn = useReducedMotionPref();
   const [notes, setNotes] = useState<VersionInfo | null>(null);
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   // EVERY dismissal path stamps the fingerprint — Escape and Android-back
@@ -93,14 +100,14 @@ export function WhatsNewSheet() {
       <SheetHeader id="whats-new-title" title="What’s new" subtitle={subtitle} className="shrink-0" />
 
       <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 -mx-1 px-1">
-        <StructuredNotes changes={notes.changes} />
+        <StructuredNotes changes={notes.changes} reduced={reducedMotionOn} />
       </div>
 
       {/* 1.12.12 — a release that introduces a feature can offer its guided tour.
           "Let's go" stays first in the markup: it takes the sheet's opening
           focus, so Enter closes the sheet as it always has. */}
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse sm:justify-start shrink-0">
-        <button type="button" onClick={dismiss} className="w-full sm:w-auto sm:px-8 min-h-[48px] rounded-full btn-primary">
+      <m.div className="mt-6 flex flex-col gap-2 medium:flex-row-reverse medium:justify-start shrink-0" variants={lift} initial={reducedMotionOn ? false : 'hidden'} animate="shown" custom={NOTES_LEAD + staggerDelay(notes.changes.length)}>
+        <button type="button" onClick={dismiss} className="w-full medium:w-auto medium:px-8 min-h-[48px] rounded-full btn-primary">
           Let&rsquo;s go
         </button>
         {notes.tour && (
@@ -111,20 +118,24 @@ export function WhatsNewSheet() {
               dismiss();
               if (tour) useTutorialStore.getState().start(tour);
             }}
-            className="w-full sm:w-auto sm:px-6 min-h-[48px] rounded-full btn-secondary"
+            className="w-full medium:w-auto medium:px-6 min-h-[48px] rounded-full btn-secondary"
           >
             Take the tour
           </button>
         )}
-      </div>
+      </m.div>
     </Sheet>
   );
 }
 
 /** The release notes, grouped New / Improved / Fixed: a small label, then a hairline list. */
-function StructuredNotes({ changes }: { changes: ChangeEntry[] }) {
+function StructuredNotes({ changes, reduced }: { changes: ChangeEntry[]; reduced: boolean }) {
   const groups = groupByType(changes);
   const order: ChangeEntry['type'][] = ['new', 'improved', 'fixed'];
+  // One sequence: the sheet springs up, then the notes arrive one after
+  // another in reading order, then the buttons (motion/presets lift: slide
+  // only, so every line is readable the moment it shows).
+  let n = 0;
 
   return (
     <div className="space-y-5">
@@ -136,9 +147,9 @@ function StructuredNotes({ changes }: { changes: ChangeEntry[] }) {
             <h3 className="mb-1 text-[13px] font-bold text-ink-400">{TYPE_LABEL[type]}</h3>
             <ul className="divide-y divide-[color:var(--vx-border)]">
               {items.map((item) => (
-                <li key={item.text} className="py-2.5 text-[14px] leading-relaxed text-ink-200">
+                <m.li key={item.text} className="py-2.5 text-[14px] leading-relaxed text-ink-200" variants={lift} initial={reduced ? false : 'hidden'} animate="shown" custom={NOTES_LEAD + staggerDelay(n++)}>
                   {item.text}
-                </li>
+                </m.li>
               ))}
             </ul>
           </section>

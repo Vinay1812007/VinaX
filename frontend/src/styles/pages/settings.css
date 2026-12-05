@@ -28,7 +28,7 @@
   padding-bottom: 48px;
 }
 
-@media (min-width: 1024px) {
+@container page (min-width: 760px) {
   .vx-settings {
     display: grid;
     grid-template-columns: 200px minmax(0, 720px);
@@ -172,7 +172,7 @@
 /* Fields inside a card sit recessed into it. */
 .vx-set-section .vx-set-input,
 .vx-set-section .vx-set-select { background-color: var(--set-inset); }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-set-section > .vx-set-rows { padding: 2px 16px; border-radius: var(--radius-md); }
 }
 .vx-set-sub {
@@ -186,7 +186,7 @@
   letter-spacing: -0.015em;
 }
 .vx-set-sub-icon { width: 16px; height: 16px; color: rgb(var(--tide-400)); }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-set-section { margin-bottom: 44px; }
   .vx-set-title { font-size: 20px; }
 }
@@ -228,11 +228,11 @@
 /* Wide controls: below the label on phones, beside it from 640px. On a
    desktop window narrow enough that the column cannot hold both, the control
    wraps under the label instead of squeezing it to nothing. */
-@media (min-width: 640px) {
+@container page (min-width: 600px) {
   .vx-set-row.is-stack { flex-wrap: wrap; row-gap: 12px; }
   .vx-set-row.is-stack .vx-set-text { flex: 1 1 240px; }
 }
-@media (max-width: 639px) {
+@container page (max-width: 599px) {
   .vx-set-row.is-stack { flex-direction: column; align-items: stretch; gap: 12px; }
   .vx-set-row.is-stack .vx-set-control { width: 100%; }
   .vx-set-row.is-stack .vx-seg { display: flex; width: 100%; }
@@ -446,7 +446,7 @@
 }
 .vx-theme-opt-tick svg { stroke-width: 3; }
 .vx-theme-opt.is-on .vx-theme-opt-tick { opacity: 1; transform: scale(1); }
-@media (max-width: 639px) {
+@container page (max-width: 599px) {
   .vx-theme-pick { max-width: none; gap: 8px; }
   .vx-theme-opt { padding: 6px 6px 8px; }
   .vx-theme-opt-hint { display: none; }
@@ -454,7 +454,7 @@
 
 /* ------------------------------------------- choice cards (discovery etc.) */
 .vx-set-choices { display: grid; gap: 10px; }
-@media (min-width: 640px) {
+@container page (min-width: 600px) {
   .vx-set-choices.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .vx-set-choices.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -579,7 +579,7 @@
 .vx-set-range > span { flex-shrink: 0; color: rgb(var(--ink-400)); font-size: 12.5px; font-weight: 650; }
 .vx-set-range input[type='range'] { flex: 1; min-width: 0; min-height: 28px; accent-color: rgb(var(--ember-500)); cursor: pointer; }
 .vx-set-row.is-block .vx-set-range { max-width: 480px; }
-@media (max-width: 639px) {
+@container page (max-width: 599px) {
   .vx-set-range { max-width: none; }
 }
 
@@ -605,7 +605,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-settings .vx-set-sound section > div:nth-child(2) { padding: 2px 16px; border-radius: var(--radius-md); }
 }
 .vx-settings .vx-set-sound section > div:nth-child(2) > div {
@@ -672,7 +672,7 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
      section titles; one outlined button style; the account chip and its
      actions on one line.
    ========================================================================= */
-@media (min-width: 1024px) {
+@container page (min-width: 760px) {
   .vx-settings {
     grid-template-columns: 220px minmax(0, 780px);
     gap: 48px;
@@ -720,7 +720,7 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
   background: var(--set-card);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
-@media (max-width: 767px) {
+@container page (max-width: 599px) {
   .vx-set-section > .vx-set-rows { padding: 2px 16px; border-radius: var(--radius-md); }
 }
 .vx-set-sub { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
