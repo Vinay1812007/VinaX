@@ -167,3 +167,24 @@ for (const vp of [VIEWPORTS[0], VIEWPORTS[1]]) {
     await ctx.close();
   });
 }
+
+test('compact: the top bar keeps four tools and Ideas & bugs opens from the profile menu', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await prepare(page, baseURL!.replace(/\/$/, ''));
+  await page.goto('/search');
+  await expect(page.locator('.vx-topbar .vx-topbar-feedback')).toHaveCount(0);
+  await page.getByRole('button', { name: /profile and settings/i }).click();
+  await page.getByRole('menuitem', { name: 'Ideas & bugs' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await ctx.close();
+});
+
+test('expanded: Ideas & bugs stays in the window bar', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const page = await ctx.newPage();
+  await prepare(page, baseURL!.replace(/\/$/, ''));
+  await page.goto('/search');
+  await expect(page.locator('.vx-winbar .vx-topbar-feedback')).toBeVisible();
+  await ctx.close();
+});

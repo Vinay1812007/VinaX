@@ -274,7 +274,8 @@
   line-height: 1.1;
   text-align: center;
 }
-.vx-flow-action > svg {
+/* The disc: a bare icon, or the like icon's morph wrapper (motion/IconMorph). */
+.vx-flow-action > :is(svg, .vx-morph) {
   box-sizing: content-box;
   padding: 11px;
   border-radius: var(--radius-pill);
@@ -283,15 +284,15 @@
   backdrop-filter: blur(10px);
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
-.vx-flow-action:hover > svg { background: var(--vxf-disc-hover); }
-.vx-flow-action:active > svg { transform: scale(0.92); }
-.vx-flow-action > span { white-space: nowrap; text-shadow: 0 1px 6px rgb(var(--ink-950) / 0.7); }
+.vx-flow-action:hover > :is(svg, .vx-morph) { background: var(--vxf-disc-hover); }
+.vx-flow-action:active > :is(svg, .vx-morph) { transform: scale(0.92); }
+.vx-flow-action > span:not(.vx-morph) { white-space: nowrap; text-shadow: 0 1px 6px rgb(var(--ink-950) / 0.7); }
 @media (max-width: 899px) {
   /* A tighter rail on a phone: 44px discs, still 44px targets. */
-  .vx-flow-action > svg { padding: 10px; }
+  .vx-flow-action > :is(svg, .vx-morph) { padding: 10px; }
   .vx-flow-menu > button { width: 44px; height: 44px; }
 }
-.vx-flow-action.is-liked > svg { color: rgb(var(--ember-500)); }
+.vx-flow-action.is-liked > :is(svg, .vx-morph) { color: rgb(var(--ember-500)); }
 /* 1.19 — the quality disc: the height playing now ("540p", "1080p", "4K"), and
    a small menu of every rendition the clip has. */
 .vx-flow-quality { position: relative; }

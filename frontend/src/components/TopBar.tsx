@@ -9,6 +9,7 @@ import { getLocal } from '@/services/storage/local';
 import { cn } from '@/utils/cn';
 import { useAccount } from './useAccount';
 import { useUiStore } from '@/store/uiStore';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
 
 const ACTIONS_SLOT = 'vx-topbar-actions';
 // 13.4.0 — the avatar's menu loads the first time it opens.
@@ -40,9 +41,12 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
   const openSignIn = useUiStore((s) => s.openSignIn);
   // 1.12 — the lightbulb opens Ideas & bugs (feature ideas and bug reports), on every platform.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // Compact and signed in: Ideas & bugs moves into the profile menu, so the
+  // phone's top bar keeps four tools (a visitor keeps the button: there is no menu).
+  const feedbackInMenu = useLayoutClass() === 'compact' && !!account;
   return (
     <>
-      <button
+      {!feedbackInMenu && <button
         type="button"
         className="vx-topbar-feedback"
         aria-label="Ideas &amp; bugs: suggest a feature or report a bug"
@@ -52,7 +56,7 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
       >
         <IdeaIcon className="vx-topbar-feedback-icon" />
         <span>Ideas &amp; bugs</span>
-      </button>
+      </button>}
       {feedbackOpen && (
         <Suspense fallback={null}>
           <FeedbackSheet onClose={() => setFeedbackOpen(false)} />
@@ -83,7 +87,7 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
           </button>
           {menuOpen && (
             <Suspense fallback={null}>
-              <ProfileMenu account={account} name={name} avatar={face} onClose={closeMenu} />
+              <ProfileMenu account={account} name={name} avatar={face} onClose={closeMenu} onFeedback={feedbackInMenu ? () => setFeedbackOpen(true) : undefined} />
             </Suspense>
           )}
         </span>

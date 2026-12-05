@@ -10,6 +10,7 @@ import { artistPath } from '@/utils/slug';
 import { reelSources } from './reels';
 import * as m from 'motion/react-m';
 import { SPRING, TWEEN } from '@/motion/presets';
+import { IconMorph } from '@/motion/IconMorph';
 
 /** As a reel snaps into place its title and actions lift in; the one it left lets go. */
 const bottomMotion = {
@@ -253,7 +254,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
               aria-pressed={liked}
               onClick={() => props.onLike(video)}
             >
-              <HeartIcon key={String(liked)} className={liked ? 'w-6 h-6 heart-pop' : 'w-6 h-6'} filled={liked} />
+              <IconMorph state={liked ? 'liked' : 'like'}><HeartIcon className="w-6 h-6" filled={liked} /></IconMorph>
               <span aria-hidden>{liked ? 'Liked' : 'Like'}</span>
             </button>
           )}

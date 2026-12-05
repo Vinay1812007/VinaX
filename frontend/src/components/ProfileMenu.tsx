@@ -12,7 +12,7 @@ import { signOut, type Account } from '@/services/auth/google';
 import { isNativePlatform } from '@/services/native';
 import { pushSupported } from '@/services/push';
 import { toast } from '@/store/toastStore';
-import { BellIcon, ClockIcon, PlayIcon, SettingsIcon, ShieldIcon, SparkleIcon, SunIcon, UsersIcon } from './Icons';
+import { BellIcon, ClockIcon, IdeaIcon, PlayIcon, SettingsIcon, ShieldIcon, SparkleIcon, SunIcon, UsersIcon } from './Icons';
 
 type Icon = ComponentType<{ className?: string }>;
 interface Item {
@@ -50,11 +50,14 @@ export default function ProfileMenu({
   name,
   avatar,
   onClose,
+  onFeedback,
 }: {
   account: Account | null;
   name: string;
   avatar: ReactNode;
   onClose: (refocus: boolean) => void;
+  /** Compact screens: Ideas & bugs lives here instead of in the top bar. */
+  onFeedback?: () => void;
 }): ReactNode {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -135,6 +138,12 @@ export default function ProfileMenu({
         </p>
         {/* Settings shows Notifications only where this device can get them. */}
         {APP_ITEMS.filter((it) => it.label !== 'Notifications' || pushSupported() || isNativePlatform()).map(row)}
+        {onFeedback && (
+          <button type="button" role="menuitem" tabIndex={-1} className="vx-pmenu-item" onClick={() => { onClose(false); onFeedback(); }}>
+            <IdeaIcon className="w-5 h-5" />
+            <span>Ideas &amp; bugs</span>
+          </button>
+        )}
       </div>
       {account && (
         <button

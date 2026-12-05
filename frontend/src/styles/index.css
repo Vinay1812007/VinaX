@@ -982,7 +982,6 @@ html:not(.light) .theme-ico-moon { transform: translateY(0) rotate(0deg); opacit
 }
 
 /* Interaction utilities. */
-.heart-pop { animation: heart-pop 0.35s var(--ease-calm); }
 @media (prefers-reduced-motion: no-preference) {
   .tap { transition: transform 0.12s var(--ease-calm); }
   .tap:active { transform: scale(0.96); }
@@ -1194,11 +1193,6 @@ html.device-tv :focus-visible {
 @keyframes hue-drift {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
-}
-@keyframes heart-pop {
-  0% { transform: scale(0.7); }
-  45% { transform: scale(1.32); }
-  100% { transform: scale(1); }
 }
 /* 8.1.0 — the artwork swipe is horizontal; its keyframes live in styles/pages/player.css. */
 @keyframes lyr-pop {
