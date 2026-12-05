@@ -12,7 +12,7 @@
 
    The language:
    - a true-black window lit from above by the aurora (templates/vinax.css).
-     From 768px: a window bar across the top, then three rounded panels
+     Medium (600px): a navigation rail beside the page. Expanded (1024px): a window bar across the top, then rounded panels
      (20px, ink-900 glass) side by side with 10px between them (Your
      Library, the page, Now playing), and from 1024px the player bar across
      the bottom;
@@ -51,7 +51,7 @@
   --vx-mesh-tide: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   :root {
     --vx-gutter: 16px;
     --vx-shelf-gap: 32px;
@@ -62,7 +62,7 @@
 
 /* ---------------------------------------------------------------- canvas */
 .vx-shell { background: rgb(var(--ink-950)); }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   /* A phone has no panels: the page is the canvas. */
   .vx-shell { background: rgb(var(--ink-900)); }
 }
@@ -71,7 +71,7 @@
   background: rgb(var(--ink-900));
   scrollbar-gutter: stable;
 }
-@media (min-width: 768px) {
+@media (min-width: 600px) {
   /* Three rounded panels on the aurora, 10px apart. */
   .vx-panels { gap: var(--vx-panel-gap); padding: 0 var(--vx-panel-gap); }
   .vx-workspace { border-radius: var(--vx-radius-panel, 20px); }
@@ -185,11 +185,7 @@
   background: rgb(var(--ink-900));
   transition: width var(--dur-slow) var(--ease-spring);
 }
-/* Phones and tablets: the floating player covers the panel's foot. */
-@media (max-width: 1023px) { .vx-sidebar { padding-bottom: var(--player-safe-offset); } }
 .vx-sidebar.is-collapsed { width: var(--vx-sidebar-rail); }
-/* Tablets get the rail whatever the setting says: the workspace needs the room. */
-@media (min-width: 768px) and (max-width: 1099px) { .vx-sidebar { width: var(--vx-sidebar-rail); } }
 .vx-library-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 12px 16px 8px; }
 .vx-sidebar.is-collapsed .vx-library-head { justify-content: center; padding: 12px 0 8px; }
 .vx-library-title {
@@ -291,12 +287,6 @@
 .vx-lib-title { display: block; overflow: hidden; color: rgb(var(--ink-100)); font-size: 16px; font-weight: 400; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .vx-lib-meta { display: block; overflow: hidden; margin-top: 2px; color: rgb(var(--ink-300)); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .vx-lib-none { padding: 16px 8px; color: rgb(var(--ink-300)); font-size: 14px; }
-@media (min-width: 768px) and (max-width: 1099px) {
-  .vx-sidebar .vx-library-title > span, .vx-sidebar .vx-lib-text, .vx-sidebar .vx-library-tools,
-  .vx-sidebar .vx-library-chips, .vx-sidebar .vx-library-find, .vx-sidebar .vx-lib-now { display: none; }
-  .vx-sidebar .vx-library-head { justify-content: center; padding: 12px 0 8px; }
-  .vx-sidebar .vx-lib-row { justify-content: center; padding: 8px 0; }
-}
 
 /* --------------------------------------------------------------- top bar */
 /* The page's own bar: sticky at the top of the scrolling page. Clear at the
@@ -324,7 +314,7 @@
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   box-shadow: inset 0 -1px 0 var(--vx-mat-hairline);
 }
-@media (min-width: 768px) {
+@media (min-width: 600px) {
   .vx-topbar { --vx-topbar-h: 64px; padding-block: 12px; }
   .vx-workspace > .vx-topbar { margin-top: 0; }
 }
@@ -366,8 +356,8 @@
 }
 .vx-topbar.is-scrolled .vx-topbar-play { opacity: 1; pointer-events: auto; transform: none; }
 .vx-topbar-play:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); transform: scale(1.04); }
-@media (max-width: 767px) { .vx-topbar-play { display: none; } }
-@media (max-width: 767px) {
+@media (max-width: 599px) { .vx-topbar-play { display: none; } }
+@media (max-width: 599px) {
   /* Phones: the page's own title says where you are; the bar's name fades in once it scrolls away. */
   .vx-topbar-context { font-size: 18px; }
 }
@@ -411,7 +401,7 @@
 .vx-avatar:hover { transform: scale(1.04); box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
 .vx-avatar.is-open { box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
 .vx-avatar:focus-visible { outline: none; box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.07), 0 0 0 10px rgb(var(--ink-100)); }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-avatar { margin: 0; box-shadow: none; }
   .vx-avatar:hover { box-shadow: none; }
 }
@@ -425,7 +415,7 @@
 .vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-100) / 0.12); transform: translateY(-1px); }
 .vx-langbtn-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
 .vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 11.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-@media (max-width: 767px) { .vx-langbtn-text small { color: rgb(var(--ink-100)); font-size: 12.5px; font-weight: 700; } }
+@media (max-width: 599px) { .vx-langbtn-text small { color: rgb(var(--ink-100)); font-size: 12.5px; font-weight: 700; } }
 
 /* 1.12 — Ideas & bugs: a dark pill with the lightbulb; the words hide on a phone. */
 .vx-topbar-feedback {
@@ -448,7 +438,7 @@
 .vx-topbar-feedback:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (max-width: 1199px) { .vx-winbar .vx-topbar-feedback { justify-content: center; width: 32px; padding: 0; } .vx-winbar .vx-topbar-feedback span { display: none; } }
 /* Phones: a round 32px button like its neighbours, the bulb centred. */
-@media (max-width: 767px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; box-shadow: none; } .vx-topbar-feedback span { display: none; } }
+@media (max-width: 599px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; box-shadow: none; } .vx-topbar-feedback span { display: none; } }
 
 /* 13.9 — a visitor browsing signed out: Sign in where the avatar goes. */
 .vx-topbar-signin {
@@ -466,7 +456,7 @@
 }
 .vx-topbar-signin:hover { transform: translateY(-1px); background: var(--vx-logo-fill-hover, rgb(var(--ink-200))); }
 .vx-topbar-signin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (max-width: 767px) { .vx-topbar-signin { min-height: 32px; padding: 0 16px; font-size: 14px; } }
+@media (max-width: 599px) { .vx-topbar-signin { min-height: 32px; padding: 0 16px; font-size: 14px; } }
 
 /* 13.4.0 — the avatar's menu (components/ProfileMenu.tsx): who, profile
    settings, app settings, Sign out. Anchored under the avatar's right edge. */
@@ -511,14 +501,15 @@
 .vx-pmenu-item.is-out > svg { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .vx-pmenu { animation: none; } }
 html.reduce-motion .vx-pmenu { animation: none; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-topbar { gap: 8px; margin-bottom: 2px; padding: max(8px, var(--safe-top)) var(--vx-gutter) 8px; }
   /* 1.21.1 — a compact bar, so Home fits a 375–390px phone: the action
      buttons are 34px, and since Home also shows the wordmark its language
      button folds to the globe (the language names stay its accessible
      name). It ran off the screen and pushed the avatar out of reach. */
   .vx-topbar-actions { gap: 6px; }
-  .vx-topbar-actions .vx-icon-btn { width: 34px; height: 34px; }
+  /* 34px to look at; --ibtn drives the pad, so the hit box stays 44px. */
+  .vx-topbar-actions .vx-icon-btn { --ibtn: 34px; width: 34px; height: 34px; }
   .vx-topbar:has(.vx-wordmark) .vx-langbtn { justify-content: center; width: 34px; min-height: 34px; padding: 0; }
   .vx-topbar:has(.vx-wordmark) .vx-langbtn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
@@ -763,7 +754,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
 }
 .vx-section-link::after { content: ''; position: absolute; inset: -5px 0; }
 .vx-section-link:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-page-header { align-items: flex-start; margin-bottom: 20px; }
   .vx-section-header { align-items: flex-start; }
   .vx-section-header h2 { font-size: 20px; }
@@ -891,7 +882,7 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   padding: 0 12px;
   pointer-events: none;
 }
-@media (min-width: 768px) {
+@media (min-width: 600px) {
   .vx-snackbar-region { bottom: calc(var(--mini-player-height) + var(--safe-bottom) + 14px); }
 }
 @media (min-width: 1024px) {
@@ -1041,3 +1032,116 @@ html.reduce-motion .vx-shell * { animation: none !important; transition: none !i
 .vx-install-text { font-size: 14.5px; line-height: 1.4; color: rgb(var(--ink-200)); padding-top: 8px; }
 .vx-install-text strong { color: rgb(var(--ink-100)); }
 .vx-install-note { margin: 14px 0 0; font-size: 13px; color: rgb(var(--ink-400)); }
+
+/* ===================================================================== */
+/* Frame by layout class (constants/layout.ts, README.md › Design system).
+   compact < 600: the page, the mini player and the tab bar.
+   medium 600–1023: a navigation rail beside the page; the mini player floats
+     over the page's foot, clear of the rail. A short landscape screen keeps
+     the rail and lets the page's own bar scroll away.
+   expanded 1024–1439: the window bar, the sidebar (destinations, then Your
+     Library), the page, the right panel on demand, the player bar.
+   large ≥ 1440: wider sidebar and panel, the page capped at --content-max.
+   All of it is decided here, so the first paint is already right.        */
+:root {
+  --frame-rail: 88px;
+  --frame-sidebar: 280px;
+  --frame-panel: 340px;
+  --content-max: 1680px;
+}
+@media (min-width: 1440px) {
+  :root { --frame-sidebar: 300px; --frame-panel: 360px; }
+}
+
+/* The sidebar is a column of panels, not a panel itself. */
+.vx-sidebar {
+  gap: var(--vx-panel-gap);
+  width: var(--frame-sidebar);
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  transition: none;
+}
+.vx-sidebar > .vx-nav,
+.vx-sidebar > .vx-library { border-radius: var(--vx-radius-panel, 20px); background: rgb(var(--ink-900)); }
+.vx-sidebar > .vx-library { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+.vx-sidebar.is-collapsed { width: var(--vx-sidebar-rail); }
+
+/* Destinations. */
+.vx-nav { flex: none; padding: var(--space-2); }
+.vx-nav-list { display: flex; flex-direction: column; gap: 2px; }
+.vx-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-nav-item:hover { background: var(--vx-hover); color: var(--text-1); }
+.vx-nav-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vx-nav-item.is-active { color: var(--text-1); }
+.vx-nav-item.is-active .vx-nav-icon { color: var(--accent-text); }
+.vx-nav-icon { display: inline-flex; flex: none; transition: transform var(--dur-quick) var(--ease-spring); }
+.vx-nav-item:active .vx-nav-icon { transform: scale(0.9); }
+.vx-nav-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vx-sidebar.is-collapsed .vx-nav-item { justify-content: center; padding: 0; }
+.vx-sidebar.is-collapsed .vx-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vx-nav-brand { display: grid; place-items: center; height: 56px; margin-bottom: var(--space-2); }
+.vx-nav-brand img { border-radius: var(--radius-sm); }
+
+/* Medium: the rail. Each destination is an icon on a pill over its label. */
+.vx-sidebar.is-rail { width: var(--frame-rail); }
+.vx-sidebar.is-rail > .vx-nav { flex: 1; overflow-y: auto; padding: var(--space-2) var(--space-1) calc(var(--mini-player-height) + var(--space-4)); scrollbar-width: none; }
+.vx-sidebar.is-rail .vx-nav-list { gap: var(--space-2); }
+.vx-sidebar.is-rail .vx-nav-item { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 60px; padding: var(--space-1) 0; border-radius: var(--radius-lg); font-size: var(--type-caption); text-align: center; }
+.vx-sidebar.is-rail .vx-nav-item:hover { background: transparent; }
+.vx-sidebar.is-rail .vx-nav-icon { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--radius-pill); transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring); }
+.vx-sidebar.is-rail .vx-nav-item:hover .vx-nav-icon { background: var(--vx-hover); }
+.vx-sidebar.is-rail .vx-nav-item.is-active .vx-nav-icon { background: var(--accent-soft); }
+.vx-sidebar.is-rail .vx-nav-label { max-width: 100%; padding: 0 2px; }
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  /* The rail and the page sit in the window with the panel gap around them;
+     there is no window bar, so the panels start below the status bar. */
+  .vx-panels { padding-top: max(var(--vx-panel-gap), var(--safe-top)); padding-left: max(var(--vx-panel-gap), var(--safe-left)); }
+  :root { --bottom-nav-height: 0px; }
+  /* The mini player floats over the page's foot, clear of the rail. */
+  .vx-bottom-chrome { left: calc(var(--frame-rail) + var(--vx-panel-gap) * 2 + var(--safe-left)); }
+  .vx-bottom-chrome > [data-tour='player'] { padding: 0 var(--vx-panel-gap) var(--vx-panel-gap); }
+  .vx-topbar { padding-top: 12px; }
+}
+/* A phone on its side: every pixel of height counts. The page's own bar
+   scrolls away with the page, the rail tightens, the mini player is 56px. */
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 480px) {
+  :root { --mini-player-height: 56px; }
+  .vx-topbar { position: relative; min-height: 0; padding-block: 6px; }
+  .vx-nav-brand { display: none; }
+  .vx-sidebar.is-rail .vx-nav-list { gap: 0; }
+  .vx-sidebar.is-rail .vx-nav-item { min-height: 52px; }
+  .vx-sidebar.is-rail .vx-nav-icon { height: 28px; }
+}
+@media (min-width: 1024px) {
+  :root { --player-safe-offset: 0px; }
+  .vx-playing-rail { width: var(--frame-panel); }
+}
+/* Large: the page holds a comfortable measure on very wide windows. */
+@media (min-width: 1440px) {
+  .vx-workspace > .vx-route, .vx-workspace > .vx-cold-boot { max-width: var(--content-max); margin-inline: auto; }
+}
+
+/* Compact top bar: the small round tools keep a 44px hit box. */
+@media (max-width: 599px) {
+  .vx-topbar-feedback, .vx-langbtn { position: relative; }
+  .vx-topbar-feedback::after, .vx-langbtn::after { content: ''; position: absolute; inset: -6px -5px; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .vx-snackbar-region { left: calc(var(--frame-rail) + var(--vx-panel-gap) * 2 + var(--safe-left)); }
+}
+.vx-panel-slot { display: flex; flex: none; min-height: 0; }

@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { useReasonStore } from '@/store/reasonStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useRightPanel } from '@/hooks/useRightPanel';
 import { useUiStore } from '@/store/uiStore';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { songLine } from '@/utils/songLine';
@@ -13,7 +14,6 @@ import { IconButton } from './IconButton';
 import { artistPath } from '@/utils/slug';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
 import { UpNextRows } from '@/features/player/UpNextRows';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import '@/styles/pages/player.css';
 
 /**
@@ -28,8 +28,8 @@ import '@/styles/pages/player.css';
  * gate keeps all of that unmounted until the column can actually show.
  */
 export function NowPlayingRail() {
-  const wide = useMediaQuery('(min-width: 1280px)');
-  return wide ? <NowPlayingRailBody /> : null;
+  const { visible } = useRightPanel();
+  return visible ? <NowPlayingRailBody /> : null;
 }
 
 function NowPlayingRailBody() {
@@ -45,7 +45,7 @@ function NowPlayingRailBody() {
   const why = useReasonStore((s) => (song ? s.reasons[song.id] : undefined));
   const view = useUiStore((s) => s.railView);
   const setView = useUiStore((s) => s.setRailView);
-  const close = () => useSettingsStore.getState().setNowPlayingView(false);
+  const { close } = useRightPanel();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   // Registered before the early return — hooks must run unconditionally.

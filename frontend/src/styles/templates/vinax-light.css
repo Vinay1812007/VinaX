@@ -97,9 +97,9 @@ html.light[data-template='vinax'] .vx-shell::before {
 }
 
 /* ---------------------------------------------------------------- panels */
-html.light[data-template='vinax']:root :is(.vx-workspace, .vx-sidebar, .vx-playing-rail) { background: var(--vx-sheen), var(--vx-panel-fill); }
-@media (min-width: 768px) {
-  html.light[data-template='vinax'] :is(.vx-workspace, .vx-sidebar, .vx-playing-rail) {
+html.light[data-template='vinax']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-sheen), var(--vx-panel-fill); }
+@media (min-width: 600px) {
+  html.light[data-template='vinax'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
     border-radius: var(--vx-radius-panel);
     box-shadow: var(--vx-rim), var(--vx-lift);
   }

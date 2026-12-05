@@ -12,7 +12,7 @@ export function MobileBackBar() {
     // included, is the --vx-topbar-h token). 8.0: no strip of its own — the
     // row is transparent and only the back chip carries a surface, so
     // artwork scrolls under it cleanly.
-    <div className="md:hidden sticky top-[var(--vx-topbar-h)] z-30 py-1 pointer-events-none">
+    <div className="expanded:hidden sticky top-[var(--vx-topbar-h)] z-30 py-1 pointer-events-none">
       <button
         type="button"
         onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/")}

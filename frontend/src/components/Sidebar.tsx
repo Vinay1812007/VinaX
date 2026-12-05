@@ -1,5 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import * as m from 'motion/react-m';
+import { SPRING } from '@/motion/presets';
+import { DOCK_NAV, PRIMARY_NAV } from '@/constants/nav';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { cn } from '@/utils/cn';
 import { useSettingsStore } from '@/store/settingsStore';
 import { savedPath, useLibraryStore } from '@/store/libraryStore';
@@ -47,14 +51,23 @@ interface Row {
   at: number;
 }
 
+/** Expanded and large: the destinations above the library (Library heads its own panel; Search is the top bar's field). */
+const SIDEBAR_NAV = PRIMARY_NAV.filter((i) => i.to !== '/library');
+
 /**
- * 1.15 — the left panel is the listener's library and nothing else (the
- * destinations moved to the window bar): "Your Library" with a + to start a
+ * The left of the frame, by layout class (constants/layout.ts):
+ *
+ *   medium    a navigation rail: the mark, then the five destinations
+ *             (the phone tab bar's), each an icon over its label
+ *   expanded  two panels: the destinations with their labels, then
+ *   large     Your Library
+ *
+ * It moves with the frame (Motion layout, only when the class or the
+ * collapse changes). Your Library: "Your Library" with a + to start a
  * playlist, filter chips, a find-in-library field and a Recents / A–Z sort,
  * then Liked songs and the built-in lists, their playlists and everything
  * they saved, each a row with its artwork. The row whose list is playing has
- * a green title and a speaker. Collapses to an 80px rail of artwork; tablets
- * always get the rail (styles/shell.css), whatever the setting says.
+ * a green title and a speaker. Collapses to a 72px rail of artwork.
  */
 export function Sidebar() {
   const collapsed = useSettingsStore((s) => s.sidebarCollapsed);
@@ -105,8 +118,41 @@ export function Sidebar() {
   const needle = find.trim().toLowerCase();
   const builtIn = (title: string) => builtIns && (!needle || title.toLowerCase().includes(needle));
 
+  const layout = useLayoutClass();
+  const rail = layout === 'medium';
+  const items = rail ? DOCK_NAV : SIDEBAR_NAV;
+
   return (
-    <aside className={cn('vx-sidebar hidden md:flex', collapsed && 'is-collapsed')} aria-label="Your library">
+    <m.aside
+      layout="position"
+      layoutDependency={`${layout}:${collapsed}`}
+      transition={SPRING.layout}
+      className={cn('vx-sidebar hidden medium:flex', rail ? 'is-rail' : collapsed && 'is-collapsed')}
+      aria-label="Sidebar"
+    >
+      <nav aria-label="Main navigation" className="vx-nav">
+        {rail && (
+          <Link to="/" className="vx-nav-brand" aria-label="VinaX Music home">
+            <img src="/icons/icon.svg?v=14" alt="" width={32} height={32} />
+          </Link>
+        )}
+        <ul className="vx-nav-list">
+          {items.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink to={to} end={to === '/'} className={({ isActive }) => cn('vx-nav-item', isActive && 'is-active')} title={!rail && collapsed ? t(label) : undefined}>
+                {({ isActive }) => (
+                  <>
+                    <span className="vx-nav-icon" aria-hidden><Icon className="w-6 h-6" filled={isActive} /></span>
+                    <span className="vx-nav-label">{t(label)}</span>
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {!rail && (
+      <section className="vx-library" aria-label="Your library">
       <div className="vx-library-head">
         <button
           type="button"
@@ -194,6 +240,8 @@ export function Sidebar() {
           <li className="vx-lib-none">Nothing here matches{needle ? ` “${find.trim()}”` : ''}.</li>
         )}
       </ul>
-    </aside>
+      </section>
+      )}
+    </m.aside>
   );
 }

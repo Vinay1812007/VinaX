@@ -14,7 +14,12 @@ import { useLiveCall } from '@/features/vinaxai/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
 const NextUpCard = lazy(() => import('@/components/NextUpCard').then(m => ({ default: m.NextUpCard })));
 const NowPlayingRail = lazy(() => import('@/components/NowPlayingRail').then(m => ({ default: m.NowPlayingRail })));
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
+import { useRightPanel } from '@/hooks/useRightPanel';
+import * as m from 'motion/react-m';
+import { AnimatePresence } from 'motion/react';
+import { SPRING, panel as panelMotion } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { TopBar, WindowBar } from '@/components/TopBar';
 import { GetAppSlot } from '@/components/GetAppSlot';
 import { useUiStore } from '@/store/uiStore';
@@ -114,10 +119,15 @@ const LiveHost = lazy(() => import('@/features/vinaxai/live/LiveHost'));
 const recsDebugWanted = recsDebugEnabled();
 
 export function AppLayout() {
-  const wideWorkspace = useMediaQuery('(min-width: 1280px)');
-  // 1.15 — 768px and wider: the window bar across the top, the library, the page and the Now playing panel as three panels.
-  const windowBar = useMediaQuery('(min-width: 768px)');
-  const nowPlayingView = useSettingsStore((s) => s.nowPlayingView);
+  // The frame by layout class (constants/layout.ts): compact — the page, the
+  // mini player and the tab bar; medium — a navigation rail beside the page;
+  // expanded and large — the window bar across the top, the sidebar, the
+  // page and (hooks/useRightPanel.ts) the Now playing panel, as panels.
+  const layoutClass = useLayoutClass();
+  const windowBar = layoutClass === 'expanded' || layoutClass === 'large';
+  const rightPanel = useRightPanel();
+  const sidebarCollapsed = useSettingsStore((s) => s.sidebarCollapsed);
+  const reduceMotion = useReducedMotionPref();
   const hasTrack = usePlayerStore(s => s.queue.length > 0);
   const inSession = useTogether((s) => s.mode !== 'idle');
   // 1.12 — read once per mount and kept until the first navigation: the flag
@@ -528,7 +538,17 @@ export function AppLayout() {
       {windowBar && !isFullScreenPlayer && <WindowBar onCommands={() => setPaletteOpen(true)} />}
       <div className={isFullScreenPlayer ? 'flex flex-1 min-h-0' : 'vx-panels flex flex-1 min-h-0'}>
         {!isFullScreenPlayer && <Sidebar />}
-        <main ref={mainRef} id="main-content" tabIndex={-1} className={isChat ? 'vx-workspace flex-1 min-w-0 overflow-hidden' : 'vx-workspace flex-1 min-w-0 overflow-y-auto px-4 md:px-6 pb-[calc(var(--player-safe-offset)+2rem)] md:pb-28 lg:pb-10'}>
+        <m.main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          // Glides (position only) when the frame changes class or the sidebar collapses; never on scroll or content.
+          layout="position"
+          layoutScroll
+          layoutDependency={`${layoutClass}:${sidebarCollapsed}:${rightPanel.visible}`}
+          transition={SPRING.layout}
+          className={isChat ? 'vx-workspace flex-1 min-w-0 overflow-hidden' : 'vx-workspace flex-1 min-w-0 overflow-y-auto px-4 medium:px-6 pb-[calc(var(--player-safe-offset)+2rem)] expanded:pb-10'}
+        >
           {!isFullScreenPlayer && <TopBar windowBar={windowBar} onCommands={() => setPaletteOpen(true)} />}
           {!isChat && <MobileBackBar />}
           <DiagBanner />
@@ -544,15 +564,22 @@ export function AppLayout() {
               </div>
             </Suspense>
           </ErrorBoundary>
-        </main>
+        </m.main>
         <PlayerErrorBoundary silent>
-          {wideWorkspace && nowPlayingView && hasTrack && !isFullScreenPlayer && <Suspense fallback={null}><NowPlayingRail /></Suspense>}
+          {/* Slides in from the end edge and back out (Motion); appears at once under reduced motion. */}
+          <AnimatePresence initial={false}>
+            {rightPanel.visible && hasTrack && !isFullScreenPlayer && (
+              <m.div key="right-panel" className="vx-panel-slot" variants={panelMotion} initial={reduceMotion ? false : 'hidden'} animate="shown" exit={reduceMotion ? undefined : 'gone'}>
+                <Suspense fallback={null}><NowPlayingRail /></Suspense>
+              </m.div>
+            )}
+          </AnimatePresence>
         </PlayerErrorBoundary>
       </div>
-      {/* Phones and tablets: the player and the tab bar float over the page.
-          1.15 — from 1024px the player bar sits in the window's flow, under the panels. */}
+      {/* Compact and medium: the mini player (and on compact the tab bar) float over the page.
+          Expanded and up: the player bar sits in the window's flow, under the panels. */}
       {!isFullScreenPlayer && (
-        <div ref={bottomChromeRef} className="vx-bottom-chrome fixed bottom-0 inset-x-0 z-40 pb-[var(--safe-bottom)] lg:static lg:pb-0">
+        <div ref={bottomChromeRef} className="vx-bottom-chrome fixed bottom-0 inset-x-0 z-40 pb-[var(--safe-bottom)] expanded:static expanded:pb-0">
           <PlayerErrorBoundary>
             <PlayerBar />
           </PlayerErrorBoundary>

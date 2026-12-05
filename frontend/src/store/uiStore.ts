@@ -21,6 +21,9 @@ interface UiState {
   /** 1.15 — what the right-hand panel shows on wide screens: the playing song, or the queue. */
   railView: 'playing' | 'queue';
   setRailView(v: 'playing' | 'queue'): void;
+  /** Adaptive redesign — the right-hand panel on an expanded (1024–1439px) window opens on demand, for this session only (hooks/useRightPanel.ts). */
+  panelOpen: boolean;
+  setPanelOpen(open: boolean): void;
   /** 1.15 — the open page's own name, colour ("R G B") and play action, for the sticky top bar once the page scrolls. */
   pageTitle: string | null;
   pageTone: string | null;
@@ -37,6 +40,8 @@ export const useUiStore = create<UiState>((set) => ({
   closeSignIn: () => set({ signIn: null }),
   railView: 'playing',
   setRailView: (railView) => set({ railView }),
+  panelOpen: false,
+  setPanelOpen: (panelOpen) => set({ panelOpen }),
   pageTitle: null,
   pageTone: null,
   pagePlay: null,

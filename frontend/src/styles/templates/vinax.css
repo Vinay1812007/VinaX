@@ -167,9 +167,9 @@ html[data-template='vinax'] .vx-shell::before {
   pointer-events: none;
 }
 html[data-template='vinax']:root .vx-workspace { background: var(--vx-panel-fill); }
-html[data-template='vinax'] :is(.vx-sidebar, .vx-playing-rail) { background: var(--vx-panel-fill); }
-@media (min-width: 768px) {
-  html[data-template='vinax'] :is(.vx-workspace, .vx-sidebar, .vx-playing-rail) {
+html[data-template='vinax'] :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-panel-fill); }
+@media (min-width: 600px) {
+  html[data-template='vinax'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
     box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline);
   }
 }

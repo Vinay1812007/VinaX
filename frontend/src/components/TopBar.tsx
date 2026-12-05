@@ -1,13 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDownIcon, CompassIcon, HomeIcon, IdeaIcon, PlayIcon, SearchIcon } from './Icons';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDownIcon, IdeaIcon, PlayIcon, SearchIcon } from './Icons';
 import { IconButton } from './IconButton';
 import { NAV_GROUPS, PRIMARY_NAV } from '@/constants/nav';
 import { KEYS } from '@/constants/storage-keys';
 import { getLocal } from '@/services/storage/local';
 import { cn } from '@/utils/cn';
-import { useT } from '@/i18n';
 import { useAccount } from './useAccount';
 import { useUiStore } from '@/store/uiStore';
 
@@ -18,9 +17,6 @@ const ProfileMenu = lazy(() => import('./ProfileMenu'));
 const LanguageButton = lazy(() => import('./LanguageButton'));
 // 1.12 — Ideas & bugs: the popup behind the lightbulb, loaded when it is first opened.
 const FeedbackSheet = lazy(() => import('./FeedbackSheet'));
-
-/** The destinations that get a round icon button in the window bar (Home has its own, Library is the left panel). */
-const BAR_NAV = PRIMARY_NAV.filter((i) => i.to !== '/' && i.to !== '/library');
 
 /** Ideas & bugs, the language button, the ⌘K key and the avatar (or Sign in). */
 function AccountTools({ onCommands }: { onCommands: () => void }) {
@@ -97,15 +93,14 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
 }
 
 /**
- * 1.15 — the window bar (768px and wider): it runs across the top of the
- * window, above the three panels. The mark, a round Home button, the search
- * pill (it opens Search, whose own field takes the typing) with Browse at
- * its end, round buttons for the other destinations, then Ideas & bugs, the
- * language, ⌘K and the avatar.
+ * The window bar (expanded and large, 1024px and wider): it runs across the
+ * top of the window, above the panels. The mark, the search pill (it opens
+ * Search, whose own field takes the typing; on Search the page portals that
+ * field into the pill), then Ideas & bugs, the language, ⌘K and the avatar.
+ * The destinations live in the sidebar, each with its label.
  */
 export function WindowBar({ onCommands }: { onCommands: () => void }) {
   const { pathname } = useLocation();
-  const t = useT();
   const onSearch = pathname.startsWith('/search');
   return (
     <header className="vx-winbar" aria-label="VinaX">
@@ -114,31 +109,16 @@ export function WindowBar({ onCommands }: { onCommands: () => void }) {
         {/* 1.19 — the app's name beside the mark. */}
         <span className="vx-wordmark" aria-hidden>VinaX <em>Music</em></span>
       </Link>
-      <nav aria-label="Main navigation" className="vx-winbar-nav">
-        <NavLink to="/" end aria-label={t('Home')} title={t('Home')} className={({ isActive }) => cn('vx-winbar-home', isActive && 'is-active')}>
-          {({ isActive }) => <HomeIcon className="w-6 h-6" filled={isActive} />}
-        </NavLink>
-        <div className={cn('vx-winbar-search', onSearch && 'is-active')}>
-          {/* On Search the page's own field (with its suggestions) is portalled into this slot (pages/SearchPage.tsx). */}
-          {onSearch ? (
-            <div id="vx-winbar-search-slot" className="vx-winbar-search-slot vx-browse" />
-          ) : (
-            <Link to="/search" className="vx-winbar-search-field">
-              <SearchIcon className="w-6 h-6 shrink-0" aria-hidden />
-              <span>What do you want to play?</span>
-            </Link>
-          )}
-          <span className="vx-winbar-search-rule" aria-hidden />
-          <NavLink to="/discover" aria-label={t('Discover')} title={t('Discover')} className={({ isActive }) => cn('vx-winbar-browse', isActive && 'is-active')}>
-            <CompassIcon className="w-6 h-6" />
-          </NavLink>
-        </div>
-        {BAR_NAV.filter((i) => i.to !== '/discover').map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} aria-label={t(label)} title={t(label)} className={({ isActive }) => cn('vx-winbar-link', isActive && 'is-active')}>
-            {({ isActive }) => <Icon className="w-5 h-5" filled={isActive} />}
-          </NavLink>
-        ))}
-      </nav>
+      <div role="search" className={cn('vx-winbar-search', onSearch && 'is-active')}>
+        {onSearch ? (
+          <div id="vx-winbar-search-slot" className="vx-winbar-search-slot vx-browse" />
+        ) : (
+          <Link to="/search" className="vx-winbar-search-field">
+            <SearchIcon className="w-6 h-6 shrink-0" aria-hidden />
+            <span>What do you want to play?</span>
+          </Link>
+        )}
+      </div>
       <div className="vx-winbar-tools">
         <AccountTools onCommands={onCommands} />
       </div>
@@ -148,8 +128,8 @@ export function WindowBar({ onCommands }: { onCommands: () => void }) {
 
 /**
  * The page's own bar, at the top of the scrolling page.
- * Phones: the mark and the page name, the page's actions, then the account
- * tools (there is no window bar on a phone). 768px and wider: back / forward
+ * Compact and medium: the mark and the page name, the page's actions, then
+ * the account tools (no window bar there). Expanded and up: back / forward
  * and, once the page scrolls, its name; the account tools live in the
  * window bar. It is clear at the top of the page, so artwork headers run up
  * behind it, and takes the page's colour (--hero) once content scrolls under.

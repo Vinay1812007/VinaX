@@ -25,7 +25,7 @@ export function BottomNav() {
       aria-label="Main navigation"
       // No bottom safe-area padding here: the fixed wrapper in AppLayout applies
       // the inset ONCE for the player bar + dock.
-      className="vx-dock vx-mat-chrome md:hidden"
+      className="vx-dock vx-mat-chrome medium:hidden"
     >
       <ul className="vx-dock-list flex items-stretch justify-around" style={style} data-active={index >= 0 || undefined}>
         <li className="vx-dock-slider" aria-hidden><i /></li>

@@ -9,8 +9,7 @@ import { Seekbar } from './Seekbar';
 import { FavButton } from './FavButton';
 import { IconButton } from './IconButton';
 import { Marquee } from './Marquee';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useRightPanel } from '@/hooks/useRightPanel';
 import { useUiStore } from '@/store/uiStore';
 import { useT } from '@/i18n';
 import { rememberArtOrigin } from '@/utils/artOrigin';
@@ -93,10 +92,11 @@ export function PlayerBar() {
   };
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // 1.15 — wide screens: the queue opens in the right-hand panel, and a switch shows or hides that panel.
-  const wide = useMediaQuery('(min-width: 1280px)');
-  const panelOn = useSettingsStore((s) => s.nowPlayingView);
-  const setPanelOn = useSettingsStore((s) => s.setNowPlayingView);
+  // From expanded (1024px) up the queue opens in the right-hand panel, and a switch shows or hides that panel (hooks/useRightPanel.ts).
+  const panel = useRightPanel();
+  const wide = panel.available;
+  const panelOn = panel.visible;
+  const setPanelOn = (on: boolean) => (on ? panel.open() : panel.close());
   const railView = useUiStore((s) => s.railView);
   const setRailView = useUiStore((s) => s.setRailView);
   const queueInPanel = wide && panelOn && railView === 'queue';
@@ -153,7 +153,7 @@ export function PlayerBar() {
   return (
     <>
       {/* ---- Mobile: floating mini-player card (artwork-tinted) ---- */}
-      <div className="lg:hidden px-2 pb-1.5" data-tour="player">
+      <div className="expanded:hidden px-2 pb-1.5" data-tour="player">
         <div
           className={cn('np-mini vx-mat-chrome relative overflow-hidden', changed && 'np-changed')}
           data-buffering={isBuffering ? 'true' : undefined}
@@ -213,7 +213,7 @@ export function PlayerBar() {
 
       {/* ---- Desktop: the player bar, three zones ---- */}
       {/* 1.15 — a black bar across the bottom of the window, under the panels. */}
-      <div className="hidden lg:block vx-deck-wrap" data-tour="player">
+      <div className="hidden expanded:block vx-deck-wrap" data-tour="player">
         <div className={cn('vx-deck vx-mat-chrome', changed && 'np-changed')}>
         <div className="vx-pb-row">
           <div className="vx-pb-track">
