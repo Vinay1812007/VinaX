@@ -152,9 +152,18 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free',
   'openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   // Anthropic Claude (paid, the owner's key): picked by hand only, never in a ladder, and only
-  // for the accounts in claudeAccess.ts; everyone else sees them locked in the picker. Haiku only
-  // (the owner's choice, 2026-11-12). Claude 3.5 Haiku and Claude 3 Haiku are retired.
+  // for the accounts in claudeAccess.ts; everyone else sees them locked in the picker. Every
+  // current Claude model except Fable (the owner's choice, 2026-12-05; Mythos is for verified
+  // organisations only). Claude 3.5 Haiku and Claude 3 Haiku are retired.
+  'anthropic:claude-opus-5-5',
+  'anthropic:claude-sonnet-5-5',
   'anthropic:claude-haiku-5-5',
+  'anthropic:claude-opus-5',
+  'anthropic:claude-sonnet-5',
+  'anthropic:claude-opus-4-8',
+  'anthropic:claude-opus-4-7',
+  'anthropic:claude-opus-4-6',
+  'anthropic:claude-sonnet-4-6',
   'anthropic:claude-haiku-4-5',
 ]);
 
@@ -172,6 +181,14 @@ export const isApproved = (id: string): boolean => APPROVED_MODELS.has(id);
  */
 const CLAUDE_CTX = 340_000;
 const claudeThink = { thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'medium' } };
+/**
+ * Opus 5.5, Opus 5 and Sonnet 5.5: a request their safety classifier declines is answered on
+ * the same stream by the model Anthropic picks for that case (server-side fallback beta;
+ * adapters/anthropic.ts adds the header). Haiku has no server-side fallback.
+ */
+const claudeFallback = { ...claudeThink, fallbacks: 'default' };
+/** Opus 4.6 and Sonnet 4.6: adaptive thinking must be asked for, and a summary is already their default. */
+const claude46 = { thinking: { type: 'adaptive' }, output_config: { effort: 'medium' } };
 const claude = (upstream: string, name: string, description: string, extra: Partial<Omit<ModelSpec, 'flags'>> = {}): ModelSpec =>
   m('anthropic', upstream, name, 'claude', {
     description,
@@ -242,8 +259,17 @@ export const MODELS: readonly ModelSpec[] = [
   nvidia('thinkingmachines/inkling-2-small', 'Inkling 2 Small', 'more', 'Thinking Machines’ small model with a huge memory'),
   gemmaOnGemini('gemma-4-26b-a4b-it', 'Gemma 4 26B (Google AI)', 'Smaller Gemma 4 straight from Google'),
   openrouter('google/gemma-4-26b-a4b-it:free', 'Gemma 4 26B (OpenRouter)', 'more', 'Gemma 4 26B through OpenRouter', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
-  // ---- Claude (Anthropic; picked by hand only, locked to the accounts in claudeAccess.ts). Haiku only.
+  // ---- Claude (Anthropic; picked by hand only, locked to the accounts in claudeAccess.ts). Every current model but Fable.
+  // Thinking can't be switched off on Opus 5.5 and Sonnet 5.5: their lowest level is low effort (offParams).
+  claude('claude-opus-5-5', 'Claude Opus 5.5', 'Anthropic’s most capable Opus: hard reasoning, maths, long documents and big code', { params: claudeFallback }),
+  claude('claude-sonnet-5-5', 'Claude Sonnet 5.5', 'Fast and very capable: everyday code, writing and analysis', { params: claudeFallback }),
   claude('claude-haiku-5-5', 'Claude Haiku 5.5', 'Anthropic’s quick Claude: sees images, thinks when it helps, uses tools well'),
+  claude('claude-opus-5', 'Claude Opus 5', 'The previous Opus: careful and thorough', { params: claudeFallback }),
+  claude('claude-sonnet-5', 'Claude Sonnet 5', 'The previous Sonnet: quick and capable'),
+  claude('claude-opus-4-8', 'Claude Opus 4.8', 'An earlier Opus, strong at long coding work'),
+  claude('claude-opus-4-7', 'Claude Opus 4.7', 'An earlier Opus'),
+  claude('claude-opus-4-6', 'Claude Opus 4.6', 'An earlier Opus', { params: claude46 }),
+  claude('claude-sonnet-4-6', 'Claude Sonnet 4.6', 'An earlier Sonnet', { params: claude46 }),
   // The previous Haiku: 200K context, 64K output, thinking by token budget (thinking.ts), no effort.
   claude('claude-haiku-4-5', 'Claude Haiku 4.5', 'The previous Haiku: quick, sees images', { params: {}, offParams: {}, maxOutput: 32_768 }),
   // ---- Cloudflare Workers AI (picked by hand only)

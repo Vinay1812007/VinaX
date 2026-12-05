@@ -574,7 +574,7 @@ No key, upstream host or raw provider error reaches the browser; logs never carr
 | `OPENROUTER_API_KEY` | OpenRouter | `:free` models |
 | `NVIDIA_API_KEY` | NVIDIA NIM | Nemotron 3.5 Bolt/Lightning/Super VL, Mistral Large 4 |
 | `AI` binding | Workers AI | Hand-picked chat models only (shared ~10,000 neurons/day), Create image |
-| `ANTHROPIC_API_KEY` | Anthropic | Claude Haiku 5.5 and 4.5, owner-only, paid |
+| `ANTHROPIC_API_KEY` | Anthropic | Every current Claude model except Fable (Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6, Sonnet 4.6, Haiku 4.5; since 2026-12-05), owner-only, paid; Opus 5.5, Opus 5 and Sonnet 5.5 use server-side refusal fallback. Maths in `\( \)` and `\[ \]` renders too (`normalizeMathDelimiters`) |
 | `SEARCH_API_KEY` + vars `SEARCH_API_PROVIDER`, `SEARCH_DAILY_LIMIT` | Tavily or Serper | Web search |
 
 Any one key is enough; with none, `/api/ai/*` answers `503 ai_not_configured`.

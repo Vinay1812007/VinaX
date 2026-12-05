@@ -65,3 +65,43 @@ function findClose(seg: string, from: number): number {
   }
   return -1;
 }
+
+/**
+ * 2026-12-05 — many models write maths as \( … \) and \[ … \] (LaTeX's own
+ * delimiters), which remark-math does not read, so formulas showed as raw
+ * text. Outside code, \[ … \] becomes a $$ display block on lines of its own
+ * and \( … \) becomes $…$ (trimmed, so the currency rule above accepts it).
+ */
+export function normalizeMathDelimiters(md: string): string {
+  if (!md.includes('\\(') && !md.includes('\\[')) return md;
+  const out: string[] = [];
+  let inFence = false;
+  let chunk: string[] = [];
+  const flush = () => {
+    if (chunk.length) out.push(convertProse(chunk.join('\n')));
+    chunk = [];
+  };
+  for (const line of md.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      if (!inFence) flush();
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) out.push(line);
+    else chunk.push(line);
+  }
+  flush();
+  return out.join('\n');
+}
+
+function convertProse(text: string): string {
+  // Inline code is set aside so a \( inside it is never touched.
+  const codes: string[] = [];
+  const held = text.replace(/`+[^`\n]*`+/g, (m) => `\uE000${codes.push(m) - 1}\uE001`);
+  const done = held
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_m, inner: string) => `\n$$\n${inner.trim()}\n$$\n`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_m, inner: string) => `$${inner.trim()}$`);
+  // Private-use marks stand in for the code while the maths is converted.
+  return done.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => codes[Number(i)]);
+}

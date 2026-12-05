@@ -19,7 +19,7 @@
  * connectors with a `search` tool never clash, and the model is told which
  * connector each one is.
  */
-import { ANTHROPIC_URL, ANTHROPIC_VERSION, anthropicBody } from '../adapters/anthropic';
+import { ANTHROPIC_URL, ANTHROPIC_VERSION, anthropicBody, FALLBACK_BETA } from '../adapters/anthropic';
 import { OPENAI_COMPAT, requestBody } from '../adapters/openaiCompat';
 import { classifyHttp, errorText, ProviderError } from '../errors';
 import type { AiEnv, ChatRequest, ModelSpec } from '../types';
@@ -166,7 +166,8 @@ async function anthropicRound(o: LoopOptions, extra: unknown[], tools: ReturnTyp
     messages: [...(base.messages as unknown[]), ...extra],
     ...(tools ? { tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) } : {}),
   };
-  const j = await post(ANTHROPIC_URL, { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION }, body, signal, o.fetcher ?? fetch);
+  // A model with server-side fallback (models.ts claudeFallback) needs its beta header here too, as in the streamed adapter.
+  const j = await post(ANTHROPIC_URL, { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION, ...(base.fallbacks != null ? { 'anthropic-beta': FALLBACK_BETA } : {}) }, body, signal, o.fetcher ?? fetch);
   const blocks: any[] = Array.isArray(j.content) ? j.content : [];
   const text = blocks.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('');
   const thinking = blocks.filter((b) => b?.type === 'thinking' && typeof b.thinking === 'string').map((b) => b.thinking).join('\n');

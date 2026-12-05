@@ -17,7 +17,7 @@ import { tableToCsv, type TreeNode } from './tableCsv';
 import { CopyIcon } from './icons';
 import { PlaylistCard } from './PlaylistCard';
 import { QuestionsBlock, QuizBlock } from './ChoiceBlocks';
-import { escapeCurrency } from './mathText';
+import { escapeCurrency, normalizeMathDelimiters } from './mathText';
 import { remarkCitations } from './citations';
 import { CitationChip } from './Sources';
 import type { Source } from './types';
@@ -130,7 +130,9 @@ const components: Components = {
 
 const remarkPlugins = [remarkGfm, remarkHtmlAsText];
 
-export const Markdown = memo(function Markdown({ text, sources }: { text: string; sources?: Source[] }): ReactNode {
+export const Markdown = memo(function Markdown({ text: raw, sources }: { text: string; sources?: Source[] }): ReactNode {
+  // \( … \) and \[ … \] become $ … $ and $$ … $$ first, so every model's maths renders.
+  const text = useMemo(() => normalizeMathDelimiters(raw), [raw]);
   const math = useMath(text);
   const count = sources?.length ?? 0;
   const base: Options['remarkPlugins'] = math ? [remarkGfm, math.remarkMath, remarkHtmlAsText] : remarkPlugins;

@@ -26,8 +26,27 @@ import swift from 'highlight.js/lib/languages/swift';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
+// 2026-12-05: the other languages people ask for often (R, Lua, Scala, PowerShell, LaTeX, Dockerfile…), so they stop showing as plain text.
+import dockerfile from 'highlight.js/lib/languages/dockerfile';
+import elixir from 'highlight.js/lib/languages/elixir';
+import graphql from 'highlight.js/lib/languages/graphql';
+import haskell from 'highlight.js/lib/languages/haskell';
+import ini from 'highlight.js/lib/languages/ini';
+import julia from 'highlight.js/lib/languages/julia';
+import latex from 'highlight.js/lib/languages/latex';
+import lua from 'highlight.js/lib/languages/lua';
+import makefile from 'highlight.js/lib/languages/makefile';
+import matlab from 'highlight.js/lib/languages/matlab';
+import objectivec from 'highlight.js/lib/languages/objectivec';
+import perl from 'highlight.js/lib/languages/perl';
+import plaintext from 'highlight.js/lib/languages/plaintext';
+import powershell from 'highlight.js/lib/languages/powershell';
+import r from 'highlight.js/lib/languages/r';
+import scala from 'highlight.js/lib/languages/scala';
+import scss from 'highlight.js/lib/languages/scss';
+import shell from 'highlight.js/lib/languages/shell';
 
-const LANGS = { bash, c, cpp, csharp, css, dart, diff, go, java, javascript, json, kotlin, markdown, php, python, ruby, rust, sql, swift, typescript, xml, yaml };
+const LANGS = { bash, c, cpp, csharp, css, dart, diff, go, java, javascript, json, kotlin, markdown, php, python, ruby, rust, sql, swift, typescript, xml, yaml, dockerfile, elixir, graphql, haskell, ini, julia, latex, lua, makefile, matlab, objectivec, perl, plaintext, powershell, r, scala, scss, shell };
 for (const [name, lang] of Object.entries(LANGS)) hljs.registerLanguage(name, lang);
 
 /** Highlighting is skipped for very long code: plain text stays fast. */

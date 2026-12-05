@@ -23,8 +23,8 @@ import { anthropicSse, openAiSse, readEvents, sseResponse } from './helpers/aiSt
 
 const HAIKU = 'anthropic:claude-haiku-5-5';
 const HAIKU_45 = 'anthropic:claude-haiku-4-5';
-/** Haiku only (the owner's choice, 2026-11-12); Claude 3.5 Haiku and 3 Haiku are retired at Anthropic. */
-const CLAUDE_IDS = [HAIKU, HAIKU_45];
+/** Every current Claude model except Fable (the owner's choice, 2026-12-05); Claude 3.5 Haiku and 3 Haiku are retired at Anthropic. */
+const CLAUDE_IDS = ['anthropic:claude-opus-5-5', 'anthropic:claude-sonnet-5-5', HAIKU, 'anthropic:claude-opus-5', 'anthropic:claude-sonnet-5', 'anthropic:claude-opus-4-8', 'anthropic:claude-opus-4-7', 'anthropic:claude-opus-4-6', 'anthropic:claude-sonnet-4-6', HAIKU_45];
 const OWNER = 'sirimillavinay56@gmail.com';
 const spec = (id: string): ModelSpec => modelById(MODELS, id)!;
 const req = (id: string, over: Partial<ChatRequest> = {}): ChatRequest => ({
@@ -52,7 +52,8 @@ function stubFetch(res: () => Response) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the registry', () => {
-  it('has Claude Haiku 5.5 and 4.5 only, approved, in their own group, never in a ladder', () => {
+  it('has every current Claude model but Fable, approved, in their own group, never in a ladder', () => {
+    expect(MODELS.some((m) => /fable|mythos/.test(m.upstream))).toBe(false);
     expect(MODELS.filter((m) => m.provider === 'anthropic').map((m) => m.id)).toEqual(CLAUDE_IDS);
     expect([...APPROVED_MODELS].filter((id) => id.startsWith('anthropic:'))).toEqual(CLAUDE_IDS);
     for (const id of CLAUDE_IDS) {
@@ -62,6 +63,27 @@ describe('the registry', () => {
     }
     for (const [name, ids] of Object.entries(LADDERS)) expect(ids.filter((id) => id.startsWith('anthropic:')), name).toEqual([]);
     expect(MODELS.filter((m) => m.provider !== 'anthropic').some(isLockedModel)).toBe(false);
+  });
+
+  it('asks each model the way it takes thinking: adaptive with effort, the 4.6 pair without display, fallback where Anthropic offers it', () => {
+    const body = (id: string) => anthropicBody(req(id));
+    for (const id of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5']) {
+      expect(body(`anthropic:${id}`), id).toMatchObject({ thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'medium' }, fallbacks: 'default' });
+    }
+    for (const id of ['claude-sonnet-5', 'claude-opus-4-8', 'claude-opus-4-7', 'claude-haiku-5-5']) {
+      const b = body(`anthropic:${id}`);
+      expect(b, id).toMatchObject({ thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'medium' } });
+      expect(b, id).not.toHaveProperty('fallbacks');
+    }
+    for (const id of ['claude-opus-4-6', 'claude-sonnet-4-6']) expect(body(`anthropic:${id}`), id).toEqual(expect.objectContaining({ thinking: { type: 'adaptive' }, output_config: { effort: 'medium' } }));
+    // No model is ever sent disabled thinking, a thinking budget (except Haiku 4.5) or sampling settings.
+    for (const id of CLAUDE_IDS.filter((x) => x !== HAIKU_45)) {
+      for (const level of ['fast', 'standard', 'extended', 'max'] as const) {
+        const b = anthropicBody(req(id, { model: specAtLevel(spec(id), level) })) as { thinking?: { type?: string } };
+        expect(b.thinking?.type, `${id} ${level}`).toBe('adaptive');
+        expect(b).not.toHaveProperty('temperature');
+      }
+    }
   });
 
   it('is configured only with ANTHROPIC_API_KEY', () => {

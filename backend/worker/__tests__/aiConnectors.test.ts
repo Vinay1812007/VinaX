@@ -201,6 +201,19 @@ describe('the tool loop', () => {
     expect(msgs.at(-1)).toEqual({ role: 'tool', tool_call_id: 'call_1', content: 'vinax-music/search_songs: {"query":"raavana"}' });
   });
 
+  it('Anthropic: a model with server-side fallback sends its beta header on every tool round; one without does not', async () => {
+    const headers: Array<Record<string, string>> = [];
+    const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
+      headers.push(init?.headers as Record<string, string>);
+      return json({ content: [{ type: 'text', text: 'Done.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+    }) as typeof fetch;
+    const run = (id: string) => runToolLoop({ env: { ...ENV, ANTHROPIC_API_KEY: 'sk' } as AiEnv, request: request(modelById(MODELS, id)!), connectors: [music], run: async () => ({ text: 'x' }), signal: new AbortController().signal, onEvent: () => undefined, fetcher });
+    await run('anthropic:claude-opus-5-5');
+    expect(headers[0]['anthropic-beta']).toBe('server-side-fallback-2026-07-01');
+    await run('anthropic:claude-haiku-5-5');
+    expect(headers[1]).not.toHaveProperty('anthropic-beta');
+  });
+
   it('Anthropic: tool_use blocks go to the connector and come back as tool_result blocks; thinking blocks are passed back as they came', async () => {
     const bodies: Array<Record<string, unknown>> = [];
     const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
