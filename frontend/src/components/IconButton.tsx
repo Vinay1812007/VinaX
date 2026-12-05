@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/utils/cn';
+import '@/styles/ui.css';
 
 interface Props {
   label: string;
@@ -22,7 +23,12 @@ interface Props {
   children: ReactNode;
 }
 
-/** Standardized icon button: consistent hit area, alignment, and weight. */
+/**
+ * The older icon-button API (`active` tints it). It renders the design
+ * system's icon button classes (ui.css `.vx-ibtn`): 36 / 40 / 48px discs whose
+ * hit box never drops under 44px, a soft disc on hover (pointer screens),
+ * the press spring. `vx-icon-btn` stays for the shell's own placement rules.
+ */
 export function IconButton({
   label,
   onClick,
@@ -50,21 +56,7 @@ export function IconButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className={cn(
-        'vx-icon-btn inline-flex items-center justify-center rounded-full transition-[color,transform] shrink-0',
-        // Visual size scales, but the tap target stays >= 44px via padding box.
-        
-        // v7.0.1 — medium: 36 / 40px discs; the ::after pad keeps the hit box at 44px.
-        'relative after:absolute after:content-[\'\']',
-        size === 'sm' && 'w-9 h-9 after:-inset-1',
-        size === 'md' && 'w-10 h-10 after:-inset-0.5',
-        size === 'lg' && 'w-12 h-12',
-        // 1.15 — no disc on hover: the glyph brightens and grows a touch; on = green.
-        active ? 'text-ember-500 hover:text-ember-400' : 'text-ink-300 hover:text-ink-100',
-        'hover:scale-[1.04] active:scale-95',
-        'disabled:opacity-40 disabled:pointer-events-none',
-        className,
-      )}
+      className={cn('vx-ibtn vx-icon-btn', size !== 'md' && `vx-ibtn--${size}`, active && 'is-active', className)}
     >
       {children}
     </button>

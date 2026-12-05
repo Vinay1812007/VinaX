@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef } from 'react';
+import { AnimatePresence, useIsPresent, type PanInfo } from 'motion/react';
+import * as m from 'motion/react-m';
+import { SPRING, TWEEN } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { setToastNavigator, useToastStore, type Toast } from '@/store/toastStore';
 import { useT } from '@/i18n';
 
-/** How long a dismissed snackbar takes to sink away (shell.css `vx-snack-out`). */
-export const SNACK_EXIT_MS = 180;
-/** Drag a snackbar down this far and let go to dismiss it. */
+/** Drag a snackbar down this far, or flick it this fast, and let go to dismiss it. */
 const SWIPE_PX = 36;
+const SWIPE_VELOCITY = 400;
 
-function lessMotion(): boolean {
-  return (
-    document.documentElement.classList.contains('reduce-motion') ||
-    (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  );
+/** Whether a released drag dismisses the snackbar (offset in px, velocity in px/s, both downward). */
+export function swipeDismisses(offsetY: number, velocityY: number): boolean {
+  return offsetY >= SWIPE_PX || velocityY >= SWIPE_VELOCITY;
 }
 
 /** Hands the router to toast actions fired from outside React ("View" → /queue). */
@@ -25,12 +26,64 @@ function NavigatorBridge() {
   return null;
 }
 
+const snackVariants = {
+  hidden: { opacity: 0, y: 16, scale: 0.96 },
+  shown: { opacity: 1, y: 0, scale: 1, transition: SPRING.bouncy },
+  gone: { opacity: 0, y: 12, scale: 0.98, transition: TWEEN.exit },
+};
+
+/**
+ * One snackbar. It springs up into place, sinks away when it goes (hidden
+ * from assistive tech while it does), and drags down to dismiss: a short
+ * drag springs back, a long one or a flick lets it go.
+ */
+function Snack({ toast: t, label, actionLabel, onDismiss }: { toast: Toast; label: string; actionLabel?: string; onDismiss: () => void }) {
+  const present = useIsPresent();
+  const reduced = useReducedMotionPref();
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (swipeDismisses(info.offset.y, info.velocity.y)) onDismiss();
+  };
+  return (
+    <m.div
+      layout={reduced ? false : 'position'}
+      className={present ? 'vx-snack vx-mat-thick' : 'vx-snack vx-mat-thick is-leaving'}
+      aria-hidden={present ? undefined : true}
+      variants={snackVariants}
+      initial={reduced ? false : 'hidden'}
+      animate="shown"
+      exit={reduced ? undefined : 'gone'}
+      drag={present ? 'y' : false}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0.05, bottom: 0.8 }}
+      dragSnapToOrigin
+      onDragEnd={onDragEnd}
+    >
+      {t.image && <img className="vx-snack-art" src={t.image} alt="" width={36} height={36} decoding="async" />}
+      <p className="vx-snack-text">{label}</p>
+      {t.action && (
+        <button
+          type="button"
+          tabIndex={present ? undefined : -1}
+          onClick={() => {
+            t.action?.onClick();
+            onDismiss();
+          }}
+          className="vx-snack-action"
+        >
+          {actionLabel}
+        </button>
+      )}
+    </m.div>
+  );
+}
+
 /**
  * 10.1.0 — snackbars. A compact frosted pill (dark glass, white glass in the
  * light theme) that rises above the player and the tab bar: an optional
  * artwork thumbnail, the message, and at most one action. Two at most; each
  * leaves on its own after ~4 s, holds while hovered or focused, and goes
- * early on a downward swipe or Escape.
+ * early on a downward swipe or Escape. Motion runs the enter, the exit and
+ * the drag (springs keep the finger's speed); the stack glides when one goes.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
@@ -42,21 +95,6 @@ export function Toasts() {
   // Messages are English keys; a known one shows in the app language (a
   // message with numbers or names was translated where it was made, with tr() from @/i18n).
   const tx = useT();
-
-  // Dismissed snackbars stay mounted for the exit motion (not under either
-  // reduced-motion switch), hidden from assistive tech while they go.
-  const [shown, setShown] = useState(toasts);
-  const [leaving, setLeaving] = useState<Toast[]>([]);
-  if (shown !== toasts) {
-    setShown(toasts);
-    const gone = shown.filter((t) => !toasts.some((x) => x.id === t.id));
-    if (gone.length && !lessMotion()) setLeaving((l) => [...l, ...gone]);
-  }
-  useEffect(() => {
-    if (!leaving.length) return;
-    const h = window.setTimeout(() => setLeaving([]), SNACK_EXIT_MS);
-    return () => window.clearTimeout(h);
-  }, [leaving]);
 
   // Dismissing the snackbar that holds focus removes the element, and with
   // it the blur that would have resumed the others' timers.
@@ -80,40 +118,6 @@ export function Toasts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dismissFromInside only closes over stable store actions
   }, [toasts]);
 
-  // Swipe down to dismiss. Pointer capture starts only once the finger has
-  // clearly moved, so a tap on the action button still lands on the button.
-  const drag = useRef<{ id: number; y: number; dy: number; captured: boolean } | null>(null);
-  const onPointerDown = (id: number) => (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    drag.current = { id, y: e.clientY, dy: 0, captured: false };
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    const d = drag.current;
-    if (!d) return;
-    d.dy = Math.max(0, e.clientY - d.y);
-    if (!d.captured && d.dy > 6) {
-      d.captured = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    }
-    if (d.captured) {
-      e.currentTarget.style.transform = `translateY(${d.dy}px)`;
-      e.currentTarget.style.opacity = String(Math.max(0.2, 1 - d.dy / 120));
-    }
-  };
-  const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d || !d.captured) return;
-    if (d.dy >= SWIPE_PX) {
-      dismissFromInside(d.id);
-    } else {
-      e.currentTarget.style.transform = '';
-      e.currentTarget.style.opacity = '';
-    }
-  };
-
-  const items = [...toasts.map((t) => ({ t, out: false })), ...leaving.map((t) => ({ t, out: true }))].sort((a, b) => a.t.id - b.t.id);
-
   // The live region is ALWAYS in the DOM: a region that mounts together with
   // its first message is not announced by most screen readers. One polite
   // region for the stack — no per-toast role, which double-announced.
@@ -132,33 +136,11 @@ export function Toasts() {
       className="vx-snackbar-region"
     >
       {inRouter && <NavigatorBridge />}
-      {items.map(({ t, out }) => (
-        <div
-          key={t.id}
-          className={out ? 'vx-snack vx-mat-thick is-leaving' : 'vx-snack vx-mat-thick'}
-          aria-hidden={out || undefined}
-          onPointerDown={out ? undefined : onPointerDown(t.id)}
-          onPointerMove={out ? undefined : onPointerMove}
-          onPointerUp={out ? undefined : onPointerEnd}
-          onPointerCancel={out ? undefined : onPointerEnd}
-        >
-          {t.image && <img className="vx-snack-art" src={t.image} alt="" width={36} height={36} decoding="async" />}
-          <p className="vx-snack-text">{tx(t.message)}</p>
-          {t.action && (
-            <button
-              type="button"
-              tabIndex={out ? -1 : undefined}
-              onClick={() => {
-                t.action?.onClick();
-                dismissFromInside(t.id);
-              }}
-              className="vx-snack-action"
-            >
-              {tx(t.action.label)}
-            </button>
-          )}
-        </div>
-      ))}
+      <AnimatePresence initial={false}>
+        {toasts.map((t) => (
+          <Snack key={t.id} toast={t} label={tx(t.message)} actionLabel={t.action ? tx(t.action.label) : undefined} onDismiss={() => dismissFromInside(t.id)} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

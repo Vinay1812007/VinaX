@@ -82,6 +82,8 @@ const HI: Record<string, string> = {
   'Couldn’t load this section.': 'यह हिस्सा लोड नहीं हो सका।',
   'Couldn’t load {what}.': '{what} लोड नहीं हो सका।',
   'Couldn’t reach the music servers': 'म्यूज़िक सर्वर तक नहीं पहुँच सके',
+  'You’re offline': 'आप ऑफ़लाइन हैं',
+  'Your downloads and library still work. Connect to load this.': 'आपके डाउनलोड और लाइब्रेरी अब भी चलते हैं। इसे लोड करने के लिए इंटरनेट से जुड़ें।',
   'Create account': 'खाता बनाएँ',
   'Create an account': 'खाता बनाएँ',
   'Creating…': 'बना रहे हैं…',

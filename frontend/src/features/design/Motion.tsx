@@ -94,7 +94,7 @@ export function MotionSection() {
           </IconButton>
           <Button variant="tonal" size="sm" onClick={() => setLoading((l) => !l)}>{loading ? 'Show content' : 'Show skeleton'}</Button>
         </div>
-        <SkeletonSwap loading={loading} className="vx-ds-swap" skeleton={<div className="vx-ds-swap-sk" />}>
+        <SkeletonSwap loading={loading} className="vx-ds-swapdemo" skeleton={<div className="vx-ds-swap-sk" />}>
           <div className="vx-ds-swap-content">Content takes the skeleton’s place without moving anything below it.</div>
         </SkeletonSwap>
       </Sub>

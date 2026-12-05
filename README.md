@@ -171,7 +171,7 @@ npx wrangler deploy --config worker/wrangler.toml --dry-run --outdir /tmp/wrangl
 
 `npm run build` deletes `dist/` first, so never run it where someone else's dev server is running. Verify in a worktree instead: `git worktree add /tmp/vinax-verify <commit>`, run the gates, then `git worktree remove --force /tmp/vinax-verify`.
 
-**Bundle budget** (`frontend/scripts/check-bundle-size.mjs`): first-load JS must be under **195 KB** gzipped, each first-load chunk under **80 KB**, each lazy chunk under **160 KB**; hitting a limit exactly fails. Raise the budget only with a dated ledger entry in the script.
+**Bundle budget** (`frontend/scripts/check-bundle-size.mjs`): first-load JS must be under **210 KB** gzipped, each first-load chunk under **80 KB**, each lazy chunk under **160 KB**; hitting a limit exactly fails. Raise the budget only with a dated ledger entry in the script.
 
 **Contract tests** lock rules:
 
@@ -798,13 +798,19 @@ Aurora (1.23, redesigned 2026-12-04): one design system in three flavours. The m
   - Animate transform and opacity only, plus Motion layout animations (height only for VinaX AI's Thinking fold); exits are quicker than entrances; springs keep the current velocity, so every move can be interrupted; nothing loops on its own except the Live voice orb.
   - First-screen content slides without fading (`lift`, `route`), so it never waits for the lazy features or holds back the largest paint.
   - Under reduced motion (the OS or `html.reduce-motion`) the tokens drop all travel, stagger, parallax and press, and `Reveal`/`Stagger`/`Sheet` pass `initial={false}` because Motion's own reduced mode still fades opacity.
-  - Bundle: first load is about 197 KB of the 200 KB budget; `LazyMotion` itself costs about 10 KB (motion-dom's `VisualElement`). See the ledger in `scripts/check-bundle-size.mjs`.
+  - The snackbars (`Toasts`) use Motion in first load (enter, exit, drag down to dismiss); the rest of the shell still moves with CSS until the frame is rebuilt.
+  - Bundle: first load is about 205 KB of the 210 KB budget; `LazyMotion` itself costs about 10 KB (motion-dom's `VisualElement`) and the `m` elements with `AnimatePresence` about 8 KB more. See the ledger in `scripts/check-bundle-size.mjs`.
 - **Layout classes** (`src/constants/layout.ts`): compact under 600px, medium 600–1023px, expanded 1024–1439px, large from 1440px, plus a short landscape case (height up to 480px). Tailwind has `medium:`, `expanded:` and `large:` screens built from the same numbers; `hooks/useLayoutClass.ts` (`useLayoutClass`, `useShortScreen`, `useInput`) is only for components whose tree differs. Input is read with `any-pointer`/`any-hover`, never from the device.
 - **Style guard** (`src/__tests__/styleGuard.test.ts`):
   - There are no raw `999px`/`9999px` pills.
   - `ui.css` is token-only.
   - Other stylesheets may only *lose* raw hex colours and raw `ms` durations against their baseline (re-measured 2026-12-04). Never raise a baseline. Add a token instead.
 - **Primitives** are in `src/components/ui/` (styled in `styles/ui.css`), Motion in `src/motion/`, WAAPI and View Transition helpers in `src/utils/motion.ts`.
+  - `Button`, `IconButton`, `Field` (visible label, hint, error), `Switch`, `Slider`, `Tabs`, `Card`, `ListRow`, `Badge`, `Tooltip`, `Dialog`. The older `components/Button.tsx` and `components/IconButton.tsx` render the same classes (`.vx-btn`, `.vx-ibtn`), and `.btn-primary` / `.btn-secondary` match them.
+  - `Chip` (`.vx-chip`) is 36px to look at with a pad to `--tap` (44px).
+  - States (`components/States.tsx`, `.vx-state*`): `EmptyState`, `ErrorState` (says "You’re offline" instead when the device has no connection), `OfflineState`, `InlineError` for one failed section; loading is the matching skeleton.
+  - Touch: `--control-h` is 40px with a mouse and 44px on any touch input (`any-pointer: coarse`); hover discs are off where nothing hovers.
+  - Type: the `--vx-type-*` / `--type-*` steps are fluid `clamp()`s in rem, so Display size and browser zoom scale them; nothing is under 12px.
 - **Layers:**
 
   | Layer | Switch on `<html>` | Lives in |
@@ -823,7 +829,7 @@ Aurora (1.23, redesigned 2026-12-04): one design system in three flavours. The m
   - A style may change looks, but not behaviour, settings, hit areas or focus visibility.
 - **Paint path:** an inline script in `index.html` reads `vinax.settings.v1` before first paint and sets the theme class, `data-template` and the canvas. `applyThemeClasses` in `utils/theme.ts` keeps them current. A change of look cross-fades inside a View Transition (`.vx-theme-vt` in `shell.css`). Page changes on a computer run inside a View Transition (`utils/pageTransitions.ts`); phones and tablets (`(pointer: coarse), (max-width: 1023px)`) skip it and keep the CSS page entrance, because the new page was only usable once the transition ended.
 - **Glass:** panels are translucent over the aurora but do not blur; bars, sheets and menus use `.vx-mat-*` materials. Text fills keep their opacity floors (`glass.test.ts`). **Never put a material on a row in a scrolling list.**
-- **Overlays:** use `<Sheet>` (Motion enter and exit: up from the bottom on a phone, a pop from 640px). Anything else portalled to `<body>` needs a dialog/menu role or `data-vx-overlay`.
+- **Overlays:** use `<Sheet>` (Motion enter and exit: on compact, under 600px, a bottom sheet that drags down to close from its handle; from medium up a pop). Anything else portalled to `<body>` needs a dialog/menu role or `data-vx-overlay`.
 - **Hard rules:**
   - No raw hex in components. Chart and canvas palettes are the exception.
   - No arbitrary radii.

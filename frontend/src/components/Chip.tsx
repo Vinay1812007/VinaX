@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/utils/cn';
+import '@/styles/ui.css';
 
 interface Props {
   active?: boolean;
@@ -8,21 +9,18 @@ interface Props {
   children: ReactNode;
 }
 
+/**
+ * A filter chip (ui.css `.vx-chip`): 36px to look at, a pad that keeps the
+ * hit box at 44px, the accent fill when on. `vx-chip-idle` / `vx-chip-on`
+ * stay so the app style's colour rules reach it.
+ */
 export function Chip({ active, tone = 'default', onClick, children }: Props) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={cn(
-        'relative min-h-[36px] px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-[color,background-color,border-color,opacity,transform] whitespace-nowrap',
-        // Medium chip: 36px to look at, 44px to hit — the pad extends the hit box 4px above and below.
-        "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-        // 9.0.0 — a selected filter reads as a solid Iris pill (shell.css `.vx-chip-on`).
-        active && tone === 'default' && 'vx-chip-on',
-        active && tone === 'danger' && 'bg-red-500/10 border-red-500 text-[var(--vx-danger)]',
-        // A translucent fill, so the chip reads on every surface (page, card, sheet).
-        !active && 'vx-chip-idle border-transparent text-ink-100',
-      )}
+      className={cn('vx-chip', active ? (tone === 'danger' ? 'vx-chip--danger' : 'vx-chip-on') : 'vx-chip-idle')}
     >
       {children}
     </button>

@@ -86,6 +86,8 @@ const ML: Record<string, string> = {
   'Couldn’t load this section.': 'ഈ ഭാഗം ലോഡ് ആയില്ല.',
   'Couldn’t load {what}.': '{what} ലോഡ് ആയില്ല.',
   'Couldn’t reach the music servers': 'സംഗീത സെർവറുകളിൽ എത്താനായില്ല',
+  'You’re offline': 'നിങ്ങൾ ഓഫ്‌ലൈനാണ്',
+  'Your downloads and library still work. Connect to load this.': 'നിങ്ങളുടെ ഡൗൺലോഡുകളും ലൈബ്രറിയും ഇപ്പോഴും പ്രവർത്തിക്കും. ഇത് ലോഡ് ചെയ്യാൻ ഇന്റർനെറ്റിൽ കണക്റ്റ് ചെയ്യുക.',
   'Create account': 'അക്കൗണ്ട് ഉണ്ടാക്കുക',
   'Create an account': 'ഒരു അക്കൗണ്ട് ഉണ്ടാക്കൂ',
   'Creating…': 'ഉണ്ടാക്കുന്നു…',

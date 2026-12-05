@@ -86,6 +86,8 @@ const KN: Record<string, string> = {
   'Couldn’t load this section.': 'ಈ ವಿಭಾಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ.',
   'Couldn’t load {what}.': '{what} ಲೋಡ್ ಆಗಲಿಲ್ಲ.',
   'Couldn’t reach the music servers': 'ಸಂಗೀತ ಸರ್ವರ್‌ಗಳನ್ನು ತಲುಪಲಾಗಲಿಲ್ಲ',
+  'You’re offline': 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ',
+  'Your downloads and library still work. Connect to load this.': 'ನಿಮ್ಮ ಡೌನ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಲೈಬ್ರರಿ ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಇದನ್ನು ಲೋಡ್ ಮಾಡಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.',
   'Create account': 'ಖಾತೆ ರಚಿಸಿ',
   'Create an account': 'ಖಾತೆ ರಚಿಸಿ',
   'Creating…': 'ರಚಿಸಲಾಗುತ್ತಿದೆ…',

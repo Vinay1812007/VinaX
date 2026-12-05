@@ -1,31 +1,29 @@
 import type { ReactNode } from 'react';
-import { WaveIcon } from './Icons';
+import { OfflineIcon, WaveIcon } from './Icons';
 import { useT } from '@/i18n';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import '@/styles/ui.css';
 
 /**
- * 8.0 — the empty / error pattern: an icon in a quiet badge, a title, one
- * muted line and at most one action. Centred in the workspace, no card.
- * 9.0 — the badge is an accent-washed squircle.
- * 10.0 — a warm Marigold → Rose wash with a hairline, and the title in the display face.
+ * The state pattern every data surface uses (ui.css `.vx-state*`): an icon
+ * in a quiet accent-washed badge, a title in the display face, one muted
+ * line and at most one action, centred in the space it is given. Four kinds:
+ * empty, error, offline (an error while the device has no connection says
+ * so instead of blaming the servers) and the inline row for one failed
+ * section. Loading is the matching skeleton (Skeletons.tsx).
  */
-function StateShell({ children }: { children: ReactNode }) {
+function StateView({ icon, title, message, action, kind }: { icon?: ReactNode; title: string; message: string; action?: ReactNode; kind: 'empty' | 'error' | 'offline' }) {
   return (
-    <div className="flex justify-center px-4 py-14 sm:py-20">
-      <div className="w-full max-w-sm flex flex-col items-center text-center">{children}</div>
+    <div className="vx-state" data-kind={kind}>
+      <div className="vx-state-body">
+        <span className="vx-state-badge" aria-hidden>
+          {icon ?? <WaveIcon />}
+        </span>
+        <p className="vx-state-title">{title}</p>
+        <p className="vx-state-text">{message}</p>
+        {action && <div className="vx-state-action">{action}</div>}
+      </div>
     </div>
-  );
-}
-
-/** The icon slot. Pages pass a context icon (heart for Favorites, clock for History…); defaults to the wave. */
-function StateBadge({ icon }: { icon?: ReactNode }) {
-  return (
-    <span
-      // 10.0 — Marigold: a squircle with a quiet Marigold → Rose wash.
-      className="flex items-center justify-center w-16 h-16 rounded-sheet bg-[linear-gradient(140deg,rgb(var(--ember-500)/0.2),rgb(var(--tide-500)/0.1))] shadow-[inset_0_0_0_1px_rgb(var(--ember-500)/0.2)] text-ember-400 [&>svg]:w-7 [&>svg]:h-7"
-      aria-hidden
-    >
-      {icon ?? <WaveIcon className="w-7 h-7" />}
-    </span>
   );
 }
 
@@ -43,13 +41,29 @@ export function EmptyState({
 }) {
   // Pages pass English; a title or line the dictionary knows shows in the app language.
   const t = useT();
+  return <StateView kind="empty" icon={icon} title={t(title)} message={t(message)} action={action} />;
+}
+
+function RetryButton({ retry }: { retry: () => void }) {
+  const t = useT();
   return (
-    <StateShell>
-      <StateBadge icon={icon} />
-      <p className="mt-5 font-display text-[21px] font-extrabold tracking-[-0.02em] text-ink-100">{t(title)}</p>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-ink-400">{t(message)}</p>
-      {action && <div className="mt-5">{action}</div>}
-    </StateShell>
+    <button type="button" onClick={retry} className="vx-btn vx-btn--primary">
+      {t('Retry')}
+    </button>
+  );
+}
+
+/** The device has no connection: what still works, and a retry. */
+export function OfflineState({ retry, message }: { retry?: () => void; message?: string }) {
+  const t = useT();
+  return (
+    <StateView
+      kind="offline"
+      icon={<OfflineIcon />}
+      title={t('You’re offline')}
+      message={t(message ?? 'Your downloads and library still work. Connect to load this.')}
+      action={retry ? <RetryButton retry={retry} /> : undefined}
+    />
   );
 }
 
@@ -66,19 +80,17 @@ export function ErrorState({
   icon?: ReactNode;
 }) {
   const t = useT();
+  const online = useOnlineStatus();
+  // No connection is not a server problem: say what is really wrong.
+  if (!online && !title) return <OfflineState retry={retry} />;
   return (
-    <StateShell>
-      <StateBadge icon={icon} />
-      <p className="mt-5 font-display text-[21px] font-extrabold tracking-[-0.02em] text-ink-100">{t(title ?? 'Couldn’t reach the music servers')}</p>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-ink-400">
-        {t(message ?? 'Check your connection and try again.')}
-      </p>
-      {retry && (
-        <button type="button" onClick={retry} className="mt-5 px-6 min-h-[44px] rounded-full btn-primary active:scale-[0.97] transition-transform">
-          {t('Retry')}
-        </button>
-      )}
-    </StateShell>
+    <StateView
+      kind="error"
+      icon={icon}
+      title={t(title ?? 'Couldn’t reach the music servers')}
+      message={t(message ?? 'Check your connection and try again.')}
+      action={retry ? <RetryButton retry={retry} /> : undefined}
+    />
   );
 }
 
@@ -90,9 +102,9 @@ export function ErrorState({
 export function InlineError({ label, retry }: { label?: string; retry: () => void }) {
   const t = useT();
   return (
-    <div role="alert" className="mb-8 flex items-center justify-between gap-3 min-h-[56px] rounded-xl bg-ink-850 pl-4 pr-2 py-1.5 text-[14px] text-ink-300">
+    <div role="alert" className="vx-state-inline">
       <span className="min-w-0">{label ? t('Couldn’t load {what}.', { what: t(label) }) : t('Couldn’t load this section.')}</span>
-      <button type="button" onClick={retry} className="shrink-0 px-4 min-h-[44px] rounded-full text-[13px] font-bold text-ink-100 hover:bg-ink-800 transition-colors">
+      <button type="button" onClick={retry} className="vx-btn vx-btn--ghost vx-btn--sm">
         {t('Retry')}
       </button>
     </div>

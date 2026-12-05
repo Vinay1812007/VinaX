@@ -36,7 +36,8 @@ describe('<RecentSearches />', () => {
     expect(first.textContent).toContain('Pinned');
     const pin = screen.getByRole('button', { name: 'Unpin మనసే మౌనం' });
     expect(pin.getAttribute('aria-pressed')).toBe('true');
-    expect(pin.className).toContain('after:-inset-1');
+    // A 36px disc whose hit box ui.css keeps at 44px (.vx-ibtn::after).
+    expect(pin.className).toContain('vx-ibtn--sm');
   });
 
   it('opens, pins, removes and clears through the callbacks', () => {

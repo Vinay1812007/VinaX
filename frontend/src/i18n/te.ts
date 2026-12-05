@@ -86,6 +86,8 @@ const TE: Record<string, string> = {
   'Couldn’t load this section.': 'ఈ విభాగం లోడ్ కాలేదు.',
   'Couldn’t load {what}.': '{what} లోడ్ కాలేదు.',
   'Couldn’t reach the music servers': 'సంగీత సర్వర్లను చేరుకోలేకపోయాం',
+  'You’re offline': 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు',
+  'Your downloads and library still work. Connect to load this.': 'మీ డౌన్‌లోడ్‌లు, లైబ్రరీ ఇంకా పని చేస్తాయి. దీన్ని లోడ్ చేయడానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి.',
   'Create account': 'ఖాతా సృష్టించు',
   'Create an account': 'ఖాతా సృష్టించండి',
   'Creating…': 'సృష్టిస్తోంది…',

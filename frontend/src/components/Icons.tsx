@@ -344,3 +344,13 @@ export const PanelIcon = ({ className, filled }: IconProps) => (
     {filled && <path d="M14.5 4H19a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4.5z" fill="currentColor" stroke="none" />}
   </svg>
 );
+/** No connection: a signal arc crossed out (the offline state). */
+export const OfflineIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M2.5 8.8a14 14 0 0 1 4.6-2.7M10.6 5.1A14 14 0 0 1 21.5 8.8" />
+    <path d="M5.6 12.2a9.4 9.4 0 0 1 3.2-1.9M14.3 10.3a9.4 9.4 0 0 1 4.1 1.9" />
+    <path d="M9 15.4a4.6 4.6 0 0 1 6 0" />
+    <circle cx="12" cy="19" r="0.9" fill="currentColor" stroke="none" />
+    <path d="M3.5 3.5l17 17" />
+  </svg>
+);

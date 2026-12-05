@@ -10,3 +10,4 @@ export { ListRow, type ListRowProps } from './ListRow';
 export { Badge } from './Badge';
 export { Tooltip } from './Tooltip';
 export { Dialog, type DialogProps } from './Dialog';
+export { Field, type FieldProps } from './Field';

@@ -103,6 +103,8 @@
      >= 44px through an invisible hit-area pad where the visual box is smaller. */
   --vx-control-h: 40px;
   --vx-control-h-sm: 36px;
+  /* The smallest hit box (touch); controls smaller than this carry a pad. */
+  --vx-tap: 44px;
   --vx-tile-h: 48px;
   /* Height of the sticky top bar; everything that sticks beneath it reads this. */
   --vx-topbar-h: 64px;
@@ -112,12 +114,15 @@
   --vx-motion-fast: 140ms;
   --vx-motion-normal: 200ms;
   --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, sans-serif;
-  --vx-type-display: clamp(2.25rem, 4vw, 3.75rem);
-  --vx-type-page: clamp(1.875rem, 3vw, 2.625rem);
-  --vx-type-section: 1.375rem;
-  --vx-type-card: .9375rem;
-  --vx-type-body: .9375rem;
-  --vx-type-meta: .8125rem;
+  /* Adaptive redesign: one fluid scale. The rem floor and ceiling follow
+     Display size (html font-size) and browser zoom; the vw middle grows the
+     larger steps with the window. Nothing goes under 12px. */
+  --vx-type-display: clamp(2.125rem, 1.55rem + 2.6vw, 3.5rem);
+  --vx-type-page: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem);
+  --vx-type-section: clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
+  --vx-type-card: clamp(0.9375rem, 0.92rem + 0.08vw, 1rem);
+  --vx-type-body: clamp(0.9375rem, 0.91rem + 0.12vw, 1rem);
+  --vx-type-meta: clamp(0.8125rem, 0.8rem + 0.06vw, 0.875rem);
   --vx-type-caption: .75rem;
   --vx-space-1: 4px;
   --vx-space-2: 8px;
@@ -352,6 +357,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']),
   textarea,
   select { font-size: max(16px, 1em) !important; }
+}
+/* Adaptive redesign: on any touch input (phones, tablets, touch laptops) the
+   default control is a full 44px to look at and to hit; a mouse-only screen
+   keeps the denser 40px. Input capability, never the device. */
+@media (any-pointer: coarse) {
+  :root { --vx-control-h: 44px; }
 }
 
 main {
@@ -589,27 +600,29 @@ button.glass-card,
 
 /* ============================================================================
    Buttons — one language across the app. btn-premium keeps the same class
-   name legacy call sites use, but styles identically to btn-primary.
+   name legacy call sites use, but styles identically to btn-primary; both
+   match <Button variant="primary"> (ui.css .vx-btn--primary), and
+   btn-secondary matches .vx-btn--secondary.
+   Adaptive redesign: buttons transition colour and transform only (no
+   shadow or filter: those repaint on every frame of a press).
    ========================================================================= */
 button {
-  transition: transform 0.14s var(--ease-calm), box-shadow 0.2s var(--ease-calm),
-    filter 0.18s var(--ease-calm), background-color 0.18s var(--ease-calm),
-    border-color 0.18s var(--ease-calm);
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
 button:disabled { cursor: not-allowed; }
-button:active:not(:disabled) { filter: brightness(.96); }
 
 .btn-primary,
 .btn-premium {
   position: relative;
   overflow: hidden;
-  background: rgb(var(--ember-500));
+  background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
   min-height: var(--vx-control-h);
   padding-inline: max(24px, 1.5em);
   font-weight: 700;
   letter-spacing: 0;
-  border: 1px solid rgb(var(--ember-500));
+  border: 0;
   /* 9.0 — every action is a pill. */
   border-radius: var(--radius-pill);
   white-space: nowrap;
@@ -617,16 +630,14 @@ button:active:not(:disabled) { filter: brightness(.96); }
   transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard);
 }
-.btn-primary:hover,
-.btn-premium:hover {
-  background: rgb(var(--ember-400));
-  border-color: rgb(var(--ember-400));
-  transform: scale(1.04);
+.btn-primary:hover:not(:disabled),
+.btn-premium:hover:not(:disabled) {
+  background: var(--vx-logo-fill-hover, rgb(var(--ember-400)));
+  transform: translateY(-1px);
 }
-.btn-primary:active,
-.btn-premium:active {
+.btn-primary:active:not(:disabled),
+.btn-premium:active:not(:disabled) {
   transform: scale(var(--press-scale));
-  background: rgb(var(--ember-500));
 }
 .btn-primary:disabled,
 .btn-premium:disabled {
@@ -649,11 +660,11 @@ button:active:not(:disabled) { filter: brightness(.96); }
   transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.btn-secondary:hover {
-  background: transparent;
-  border-color: rgb(var(--ink-100));
+.btn-secondary:hover:not(:disabled) {
+  background: rgb(var(--ink-100) / 0.05);
+  border-color: rgb(var(--ink-100) / 0.6);
   color: rgb(var(--ink-100));
-  transform: scale(1.04);
+  transform: translateY(-1px);
 }
 .btn-secondary:active { transform: scale(var(--press-scale)); }
 

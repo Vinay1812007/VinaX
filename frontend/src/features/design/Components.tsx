@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Badge, Button, Card, Dialog, IconButton, ListRow, Slider, Switch, Tabs, Tooltip } from '@/components/ui';
+import { Badge, Button, Card, Dialog, Field, IconButton, ListRow, Slider, Switch, Tabs, Tooltip } from '@/components/ui';
 import { Chip } from '@/components/Chip';
-import { EmptyState } from '@/components/States';
+import { EmptyState, ErrorState, InlineError, OfflineState } from '@/components/States';
 import { toast } from '@/store/toastStore';
 import { DotsIcon, HeartIcon, PlayIcon, PlusIcon, ShareIcon, DownloadIcon, SearchIcon } from '@/components/Icons';
 import { Section, Sub } from './Foundations';
@@ -112,6 +112,11 @@ export function ComponentsSection() {
           <Slider label="Volume" value={vol} onChange={setVol} format={(v) => `${v}%`} />
           <Slider label="Crossfade length" value={fade} min={0} max={12} onChange={setFade} format={(v) => `${v} s`} />
         </Card>
+        <Card className="vx-ds-controls-card mt-4">
+          <Field label="Playlist name" placeholder="Road trip" hint="You can rename it later." />
+          <Field label="Search" hideLabel icon={<SearchIcon />} placeholder="Songs, albums, artists" />
+          <Field label="Room code" defaultValue="12" error="A room code has 6 letters." />
+        </Card>
       </Sub>
 
       <Sub title="Rows and cards">
@@ -172,6 +177,15 @@ export function ComponentsSection() {
           <Card padded={false}>
             <EmptyState icon={<HeartIcon />} title="No liked songs yet" message="Tap the heart on any song and it lands here." action={<Button size="sm">Find music</Button>} />
           </Card>
+          <Card padded={false}>
+            <OfflineState retry={() => toast('Trying again')} />
+          </Card>
+          <Card padded={false}>
+            <ErrorState retry={() => toast('Trying again')} />
+          </Card>
+        </div>
+        <div className="mt-4">
+          <InlineError label="Trending now" retry={() => toast('Trying again')} />
         </div>
       </Sub>
 

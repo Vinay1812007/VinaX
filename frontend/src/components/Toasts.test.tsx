@@ -7,12 +7,13 @@
  *     them with the time that was left;
  *   - toast(message) keeps working unchanged; toast(message, opts) adds an
  *     artwork thumbnail, one action and a custom duration;
- *   - at most two on screen, ~4 s each, swipe down or Escape to dismiss.
+ *   - at most two on screen, ~4 s each, drag down (or flick) or Escape to dismiss.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SNACK_EXIT_MS, Toasts } from './Toasts';
+import { swipeDismisses, Toasts } from './Toasts';
+import { MotionProvider } from '@/motion/MotionProvider';
 import { MAX_TOASTS, TOAST_ACTION_MS, TOAST_MS, toast, toastNavigate, useToastStore } from '@/store/toastStore';
 
 beforeEach(() => {
@@ -165,46 +166,29 @@ describe('Toasts', () => {
     sheet.remove();
   });
 
-  it('a downward swipe dismisses; a short drag springs back', () => {
-    // jsdom has no PointerEvent: without one, fireEvent drops clientY.
-    if (typeof window.PointerEvent === 'undefined') {
-      class PointerEventShim extends MouseEvent {
-        pointerType: string;
-        pointerId: number;
-        constructor(type: string, init: PointerEventInit = {}) {
-          super(type, init);
-          this.pointerType = init.pointerType ?? 'mouse';
-          this.pointerId = init.pointerId ?? 1;
-        }
-      }
-      vi.stubGlobal('PointerEvent', PointerEventShim);
-    }
-    const { container } = render(<Toasts />);
-    act(() => toast('Swipe me'));
-    const snack = container.querySelector('.vx-snack') as HTMLElement;
-    fireEvent.pointerDown(snack, { clientY: 100, pointerType: 'touch' });
-    fireEvent.pointerMove(snack, { clientY: 115, pointerType: 'touch' });
-    fireEvent.pointerUp(snack, { clientY: 115, pointerType: 'touch' });
-    expect(screen.queryByText('Swipe me')).not.toBeNull();
-    expect(snack.style.transform).toBe('');
-
-    fireEvent.pointerDown(snack, { clientY: 100, pointerType: 'touch' });
-    fireEvent.pointerMove(snack, { clientY: 160, pointerType: 'touch' });
-    fireEvent.pointerUp(snack, { clientY: 160, pointerType: 'touch' });
-    expect(screen.queryByText('Swipe me')).toBeNull();
-    vi.unstubAllGlobals();
+  it('a long downward drag or a flick dismisses; a short slow drag springs back', () => {
+    expect(swipeDismisses(15, 50)).toBe(false);
+    expect(swipeDismisses(40, 0)).toBe(true);
+    expect(swipeDismisses(10, 900)).toBe(true);
+    expect(swipeDismisses(-60, -900)).toBe(false);
   });
 
-  it('with motion allowed, a dismissed snackbar sinks away, hidden from assistive tech, then unmounts', () => {
+  it('with motion allowed, a dismissed snackbar sinks away, hidden from assistive tech, then unmounts', async () => {
+    vi.useRealTimers();
     document.documentElement.classList.remove('reduce-motion');
-    const { container } = render(<Toasts />);
+    const { container } = render(
+      <MotionProvider>
+        <Toasts />
+      </MotionProvider>,
+    );
     act(() => toast('Bye'));
-    act(() => vi.advanceTimersByTime(TOAST_MS));
+    // Let the lazy feature bundle arrive, as it does after first paint.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    act(() => useToastStore.getState().dismiss(useToastStore.getState().toasts[0].id));
     const leaving = container.querySelector('.vx-snack.is-leaving');
     expect(leaving).not.toBeNull();
     expect(leaving?.getAttribute('aria-hidden')).toBe('true');
-    act(() => vi.advanceTimersByTime(SNACK_EXIT_MS));
-    expect(container.querySelector('.vx-snack')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.vx-snack')).toBeNull(), { timeout: 2000 });
   });
 
   it('a "View" action reaches the router through the mounted host', () => {

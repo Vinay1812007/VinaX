@@ -82,6 +82,8 @@ const TA: Record<string, string> = {
   'Couldn’t load this section.': 'இந்தப் பகுதி ஏறவில்லை.',
   'Couldn’t load {what}.': '{what} ஏறவில்லை.',
   'Couldn’t reach the music servers': 'இசை சர்வர்களை அடைய முடியவில்லை',
+  'You’re offline': 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள்',
+  'Your downloads and library still work. Connect to load this.': 'உங்கள் பதிவிறக்கங்களும் நூலகமும் இன்னும் வேலை செய்யும். இதை ஏற்ற இணையத்துடன் இணையுங்கள்.',
   'Create account': 'கணக்கை உருவாக்கு',
   'Create an account': 'கணக்கை உருவாக்குங்கள்',
   'Creating…': 'உருவாக்குகிறது…',

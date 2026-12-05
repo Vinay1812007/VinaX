@@ -88,6 +88,10 @@
   --space-12: 48px;
   --space-16: 64px;
   --gutter: clamp(16px, 3vw, 32px); /* page side padding */
+  /* ---- Touch. The smallest hit box; a smaller visual control carries a pad. */
+  --tap: var(--vx-tap);
+  --control-h: var(--vx-control-h); /* 40px with a mouse, 44px on any touch input */
+  --control-h-sm: var(--vx-control-h-sm);
 
   /* ---- Shape. sm/md/lg/xl/pill keep their 9.x values; xs and 2xl are new. */
   --radius-xs: 6px;

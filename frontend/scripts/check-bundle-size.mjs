@@ -153,7 +153,16 @@ const DIST = 'dist';
 // transition resolver cost ~0.1 KB for nothing at the root). Import the
 // provider from its file, never the @/motion barrel: the barrel's
 // primitives drag the m elements into first load (+11 KB measured).
-const FIRST_LOAD_BUDGET = 200 * 1024; // gzipped
+// 2026-12-05: re-based 200 -> 210 (+10 KB) for the adaptive redesign,
+// owner-approved ("new, high UI/UX": Motion in the always-loaded frame).
+// Measured move for batch 1: 196.6 -> 204.5 KB gz. It is the m elements
+// (~2.8 KB), AnimatePresence and its presence context (~2 KB) and the
+// layout-group context the snackbars (components/Toasts.tsx) now need in
+// the entry; motion/presets and motion/tokens join the core group in
+// vite.config.ts so they don't ship as their own micro-chunk. Later frame
+// work (route changes, the mini player, the tab-bar pill) reuses the same
+// code. The feature bundle (domMax) stays a lazy chunk.
+const FIRST_LOAD_BUDGET = 210 * 1024; // gzipped
 const CHUNK_BUDGET = 80 * 1024; // gzipped — chunks that ship in the first load
 const LAZY_CHUNK_BUDGET = 160 * 1024; // gzipped — on-demand chunks (routes, features)
 

@@ -916,12 +916,12 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   pointer-events: auto;
   touch-action: none;
   user-select: none;
-  animation: vx-snack-in var(--dur-slow) var(--ease-spring) backwards;
+  /* Enter, exit and drag are Motion's (components/Toasts.tsx). */
 }
 
 .vx-snack:has(.vx-snack-art) { padding-left: 6px; }
 .vx-snack:not(:has(.vx-snack-action)) { padding-right: 18px; }
-.vx-snack.is-leaving { pointer-events: none; animation: vx-snack-out var(--dur-quick) var(--ease-standard) forwards; }
+.vx-snack.is-leaving { pointer-events: none; }
 .vx-snack-art {
   flex-shrink: 0;
   width: 36px;
@@ -934,7 +934,7 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 400;
   line-height: 1.35;
   -webkit-line-clamp: 2;
@@ -956,13 +956,6 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
 .vx-snack-action::after { content: ''; position: absolute; inset: -4px 0; }
 .vx-snack-action:hover { background: rgb(var(--ink-950) / 0.14); }
 .vx-snack-action:active { background: rgb(var(--ink-950) / 0.2); }
-@keyframes vx-snack-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes vx-snack-out {
-  to { opacity: 0; transform: translateY(10px) scale(0.97); }
-}
 
 /* ------------------------------------------------- page transitions (v2) */
 /* utils/pageTransitions.ts runs every page change inside a View Transition
@@ -1002,8 +995,6 @@ html.vx-theme-vt::view-transition-new(root) { animation-duration: var(--dur-page
 }
 html.reduce-motion .vx-shell * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 /* The snackbar host also mounts outside the shell. */
-@media (prefers-reduced-motion: reduce) { .vx-snack { animation: none !important; transition: none !important; } }
-html.reduce-motion .vx-snack { animation: none !important; transition: none !important; }
 
 /* 13.0 — the Google account photo in the avatar. */
 .vx-avatar.has-photo { padding: 0; overflow: hidden; background: none; }

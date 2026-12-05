@@ -6,9 +6,10 @@ import { cn } from '@/utils/cn';
 import { IconButton } from './IconButton';
 import { XIcon } from './Icons';
 // 1.23 Aurora — enter and exit with Motion (this chunk is lazy; see the bundle note in check-bundle-size.mjs).
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, useDragControls, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
-import { fade, pop, sheet } from '@/motion/presets';
+import { fade } from '@/motion/presets';
+import { useOverlayMotion } from '@/motion/overlay';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 // The overlay language (sheet shell, header, menus) ships with this chunk, not first load.
 import '@/styles/overlays.css';
@@ -44,11 +45,11 @@ export interface SheetProps {
   children: ReactNode;
 }
 
-const SIZE = { sm: 'sm:max-w-sm', md: 'sm:max-w-md', lg: 'sm:max-w-lg', '2xl': 'sm:max-w-2xl' } as const;
+const SIZE = { sm: 'medium:max-w-sm', md: 'medium:max-w-md', lg: 'medium:max-w-lg', '2xl': 'medium:max-w-2xl' } as const;
 // Phones get a taller top edge: the grab handle sits in it.
 const PADDING = {
-  md: 'px-5 pt-7 pb-[max(1.25rem,var(--safe-bottom))] sm:p-6',
-  lg: 'px-6 pt-8 pb-[max(1.5rem,var(--safe-bottom))] sm:p-7',
+  md: 'px-5 pt-7 pb-[max(1.25rem,var(--safe-bottom))] medium:p-6',
+  lg: 'px-6 pt-8 pb-[max(1.5rem,var(--safe-bottom))] medium:p-7',
 } as const;
 const MAX_HEIGHT = { tall: 'max-h-[92dvh]', medium: 'max-h-[85dvh]' } as const;
 const Z = { 60: 'z-[60]', 70: 'z-[70]', 80: 'z-[80]' } as const;
@@ -72,9 +73,13 @@ function lockBodyScroll(): () => void {
   };
 }
 
+/** Drag a phone sheet down this far, or flick it this fast, and it closes. */
+const DISMISS_PX = 120;
+const DISMISS_VELOCITY = 500;
+
 /**
- * The one overlay shell every sheet used to re-type: bottom sheet on phones,
- * centred dialog from `sm` up.
+ * The one overlay shell every sheet used to re-type: bottom sheet on compact
+ * screens (under 600px), centred dialog from medium up.
  *
  * Portalled to <body> on purpose — a sheet rendered inside a page sits inside
  * whatever containing block / stacking context the page happens to create
@@ -85,8 +90,9 @@ function lockBodyScroll(): () => void {
  * backdrop dismissal, body scroll lock, the bottom safe-area inset and the
  * max-height / internal scroll.
  *
- * 1.23 Aurora: Motion runs the entrance and the exit. Phones: the panel
- * springs up from the bottom edge; from 640px it pops in as a dialog; the
+ * Motion runs the entrance and the exit (useOverlayMotion). Compact: the
+ * panel springs up from the bottom edge and drags down to close from its
+ * handle (a fling closes it too); from medium up it pops in as a dialog; the
  * backdrop fades. A sheet driven by `open` plays its exit before it leaves
  * the DOM (a sheet its parent unmounts simply goes). Under reduced motion it
  * appears and goes at once.
@@ -111,7 +117,11 @@ export function Sheet({
   useDismissOnBack(open, onClose);
   useEffect(() => (open ? lockBodyScroll() : undefined), [open]);
   const reduced = useReducedMotionPref();
-  const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches === true;
+  const { asSheet, variants } = useOverlayMotion();
+  const drag = useDragControls();
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > DISMISS_PX || info.velocity.y > DISMISS_VELOCITY) onClose();
+  };
 
   return createPortal(
     <AnimatePresence>
@@ -120,7 +130,7 @@ export function Sheet({
           key="vx-sheet"
           // Marks this as VinaX's own overlay: AppLayout's wheel rescue must not scroll the page behind it.
           data-vx-overlay
-          className={cn('fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-6', Z[z], backdropClassName)}
+          className={cn('fixed inset-0 flex items-end medium:items-center justify-center p-0 medium:p-6', Z[z], backdropClassName)}
           variants={fade}
           initial={reduced ? false : 'hidden'}
           animate="shown"
@@ -133,8 +143,14 @@ export function Sheet({
           }}
         >
           <m.div
-            variants={phone ? sheet : pop}
+            variants={variants}
             ref={panelRef}
+            drag={asSheet && !reduced ? 'y' : false}
+            dragListener={false}
+            dragControls={drag}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.7 }}
+            onDragEnd={onDragEnd}
             role="dialog"
             aria-modal="true"
             aria-labelledby={labelledBy}
@@ -149,8 +165,8 @@ export function Sheet({
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Phones only: the bottom sheet's grab handle (decorative — Escape, back and the backdrop dismiss). */}
-            <span aria-hidden className="vx-sheet-grab" />
+            {/* Compact only: the grab handle. Drag it down to close (Escape, back and the backdrop also dismiss, so it stays hidden from assistive tech). */}
+            <span aria-hidden className="vx-sheet-grab" data-drag={asSheet && !reduced ? '' : undefined} onPointerDown={asSheet && !reduced ? (e) => drag.start(e) : undefined} />
             {children}
           </m.div>
         </m.div>
