@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.25.0': {
+    title: 'A new look that fits every screen, and six app styles to choose from',
+    changes: [
+      { type: 'improved', text: 'VinaX now arranges itself for your screen: a tab bar on phones, a labelled rail on tablets, a sidebar on computers.' },
+      { type: 'improved', text: 'Pick an app style in Settings › Appearance: Aurora, Studio, Analog, Neon, Bloom or Utsav, each in light and dark.' },
+      { type: 'improved', text: 'Smoother motion everywhere: sheets you can drag down, springy play and like buttons, a gliding queue and lyrics that follow the song.' },
+      { type: 'improved', text: 'Bigger touch targets, clear offline messages, and pages that make room when the side panels open.' },
+    ],
+  },
   '1.24.1': {
     title: 'VinaX AI: every Claude model but Fable, and maths and code answered more like Claude',
     changes: [
