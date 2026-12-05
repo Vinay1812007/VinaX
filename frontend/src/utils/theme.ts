@@ -8,13 +8,12 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 
 // ---------------------------------------------------------------------------
 // App style ("template"): html[data-template] names the look the stylesheets
-// in styles/templates/ are written for. 2.0 — VinaX has ONE look, `vinax`.
-// 1.15 — black and green, no accent picker; 1.15.1 — in light or dark.
-// The id, the setting and the pre-paint stamp stay, so a second look can be
-// added the way README.md (Adding an app style) describes.
+// in styles/templates/ are written for. Adaptive redesign (batch 9): six —
+// Aurora (`vinax`, the default), Studio, Analog, Neon, Bloom and Utsav, each
+// in light or dark (README.md › App styles).
 // ---------------------------------------------------------------------------
 
-export type TemplateId = 'vinax';
+export type TemplateId = 'vinax' | 'studio' | 'analog' | 'neon' | 'bloom' | 'utsav';
 export const DEFAULT_TEMPLATE: TemplateId = 'vinax';
 
 /** The page canvas (= the style's --ink-950, the window behind the panels)
@@ -22,6 +21,11 @@ export const DEFAULT_TEMPLATE: TemplateId = 'vinax';
  *  keep in sync (asserted in templates.test.ts). */
 export const TEMPLATE_CANVAS: Record<TemplateId, { dark: string; light: string }> = {
   vinax: { dark: '#000000', light: '#ffffff' },
+  studio: { dark: '#000000', light: '#ffffff' },
+  analog: { dark: '#120d0a', light: '#faf4ea' },
+  neon: { dark: '#060410', light: '#fcfaff' },
+  bloom: { dark: '#100e16', light: '#fffcfa' },
+  utsav: { dark: '#140816', light: '#fffbf2' },
 };
 
 /** 2.0 — every style id an earlier release stored (the six of 15.0–1.13 and

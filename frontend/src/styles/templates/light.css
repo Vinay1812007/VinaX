@@ -18,7 +18,7 @@
    ========================================================================= */
 
 /* ------------------------------------------------------------- materials */
-html.light[data-template='vinax']:root {
+html.light[data-template]:root {
   /* Liquid glass on the panels: 26% white at the default Glass level (and
      never less), solid at Solid. The aurora behind is kept light enough for
      this (glass.test.ts). */
@@ -76,7 +76,7 @@ html.light[data-template='vinax']:root {
   inherits: true;
   initial-value: rgb(255 99 132 / 0.34);
 }
-html.light[data-template='vinax'] {
+html.light[data-template] {
   /* The logo: its orange stroke (#ffa42e) into its pink (#ff6384). */
   --vx-song-a: rgb(255 164 46 / 0.38);
   --vx-song-b: rgb(255 99 132 / 0.34);
@@ -84,13 +84,13 @@ html.light[data-template='vinax'] {
 }
 /* A song's colour is lifted halfway to white first (--vx-song-lift), so a
    dark cover still makes a light wash; then it is laid on at 38% / 30%. */
-html.light[data-template='vinax'][style*='--art:'] {
+html.light[data-template][style*='--art:'] {
   --vx-song-lift: color-mix(in srgb, rgb(var(--art)) 55%, rgb(255 255 255));
   --vx-song-a: color-mix(in srgb, var(--vx-song-lift) 38%, transparent);
   --vx-song-b: color-mix(in srgb, var(--vx-song-lift) 30%, transparent);
 }
-html.light[data-template='vinax']:root .vx-shell { background: rgb(var(--ink-900)); }
-html.light[data-template='vinax'] .vx-shell::before {
+html.light[data-template]:root .vx-shell { background: rgb(var(--ink-900)); }
+html.light[data-template] .vx-shell::before {
   inset: 0;
   background:
     radial-gradient(70% 55% at 12% -8%, var(--vx-song-a), transparent 70%),
@@ -99,49 +99,49 @@ html.light[data-template='vinax'] .vx-shell::before {
 }
 
 /* ---------------------------------------------------------------- panels */
-html.light[data-template='vinax']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-sheen), var(--vx-panel-fill); }
+html.light[data-template]:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-sheen), var(--vx-panel-fill); }
 @media (min-width: 600px) {
-  html.light[data-template='vinax'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
+  html.light[data-template] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
     border-radius: var(--vx-radius-panel);
     box-shadow: var(--vx-rim), var(--vx-lift);
   }
-  html.light[data-template='vinax'] .vx-panels { --vx-panel-gap: 10px; }
+  html.light[data-template] .vx-panels { --vx-panel-gap: 10px; }
 }
 
 /* ------------------------------------------------------------ window bar */
-html.light[data-template='vinax'] :is(.vx-winbar-search, .vx-winbar-home) {
+html.light[data-template] :is(.vx-winbar-search, .vx-winbar-home) {
   background: var(--vx-glass-pill);
   box-shadow: var(--vx-pill-rim);
 }
-html.light[data-template='vinax'] :is(.vx-winbar-search, .vx-winbar-home):hover { background: var(--vx-glass-pill-hover); }
-html.light[data-template='vinax'] .vx-winbar-search:is(.is-active, :focus-within) { background: rgb(255 255 255 / 0.7); box-shadow: var(--vx-pill-rim), 0 0 0 2px rgb(var(--ink-100) / 0.7); }
-html.light[data-template='vinax'] :is(.vx-winbar-link, .vx-topbar-feedback):hover,
-html.light[data-template='vinax'] .vx-winbar-link.is-active { background: var(--vx-glass-pill); box-shadow: var(--vx-pill-rim); }
-html.light[data-template='vinax'] .vx-winbar-search-rule { background: rgb(var(--ink-100) / 0.2); }
+html.light[data-template] :is(.vx-winbar-search, .vx-winbar-home):hover { background: var(--vx-glass-pill-hover); }
+html.light[data-template] .vx-winbar-search:is(.is-active, :focus-within) { background: rgb(255 255 255 / 0.7); box-shadow: var(--vx-pill-rim), 0 0 0 2px rgb(var(--ink-100) / 0.7); }
+html.light[data-template] :is(.vx-winbar-link, .vx-topbar-feedback):hover,
+html.light[data-template] .vx-winbar-link.is-active { background: var(--vx-glass-pill); box-shadow: var(--vx-pill-rim); }
+html.light[data-template] .vx-winbar-search-rule { background: rgb(var(--ink-100) / 0.2); }
 
 /* --------------------------------------------------------- main actions */
-html.light[data-template='vinax'] :is(.vx-topbar-signin, .vxh-guest-card .vxh-pill, .btn-primary, .btn-premium, .vx-btn--primary) {
+html.light[data-template] :is(.vx-topbar-signin, .vxh-guest-card .vxh-pill, .btn-primary, .btn-premium, .vx-btn--primary) {
   border-color: transparent;
   background: var(--vx-cta);
   box-shadow: var(--vx-cta-edge);
   color: rgb(var(--vx-cta-ink));
   font-weight: 700;
 }
-html.light[data-template='vinax'] :is(.vx-topbar-signin, .vxh-guest-card .vxh-pill, .btn-primary, .btn-premium, .vx-btn--primary):hover:not(:disabled) {
+html.light[data-template] :is(.vx-topbar-signin, .vxh-guest-card .vxh-pill, .btn-primary, .btn-premium, .vx-btn--primary):hover:not(:disabled) {
   border-color: transparent;
   background: var(--vx-cta-hover);
 }
 
 /* ------------------------------------------------------- chips and pills */
-html.light[data-template='vinax'] :is(.vx-chip-idle, .vxh-chip, .btn-secondary, .vx-btn--tonal) {
+html.light[data-template] :is(.vx-chip-idle, .vxh-chip, .btn-secondary, .vx-btn--tonal) {
   border-color: transparent;
   background: var(--vx-glass-pill);
   box-shadow: var(--vx-pill-rim);
   color: rgb(var(--ink-100));
 }
-html.light[data-template='vinax'] :is(.vx-chip-idle, .vxh-chip, .btn-secondary, .vx-btn--tonal):hover:not(:disabled) { background: var(--vx-glass-pill-hover); }
+html.light[data-template] :is(.vx-chip-idle, .vxh-chip, .btn-secondary, .vx-btn--tonal):hover:not(:disabled) { background: var(--vx-glass-pill-hover); }
 /* The chosen chip: near-black with white type. */
-html.light[data-template='vinax'] .vx-chip-on {
+html.light[data-template] .vx-chip-on {
   border-color: rgb(var(--ink-100));
   background: rgb(var(--ink-100));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 8px 14px -10px rgb(255 255 255 / 0.3);
@@ -149,7 +149,7 @@ html.light[data-template='vinax'] .vx-chip-on {
 }
 
 /* ------------------------------------------------------------ cards, rows */
-html.light[data-template='vinax'] .vxh-guest-card {
+html.light[data-template] .vxh-guest-card {
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--vx-sheen), rgb(255 255 255 / 0.3);
@@ -157,30 +157,30 @@ html.light[data-template='vinax'] .vxh-guest-card {
 }
 /* Home's opening cards (the welcome and the mix) are panes of glass on the
    panel; the mix keeps its white wash where the words sit. */
-html.light[data-template='vinax'] .vx-home :is(.vxh-welcome, .vx-hero.vxh-hero) {
+html.light[data-template] .vx-home :is(.vxh-welcome, .vx-hero.vxh-hero) {
   border-radius: var(--radius-lg);
   background: var(--vx-sheen), rgb(255 255 255 / 0.3);
   box-shadow: var(--vx-rim), var(--vx-lift);
 }
-html.light[data-template='vinax'] .vxh-tile { background: rgb(255 255 255 / 0.3); box-shadow: var(--vx-pill-rim); }
-html.light[data-template='vinax'] .vxh-tile:hover { background: rgb(255 255 255 / 0.5); }
-html.light[data-template='vinax'] .vx-home .vxh-tile { border-radius: var(--radius-md); }
+html.light[data-template] .vxh-tile { background: rgb(255 255 255 / 0.3); box-shadow: var(--vx-pill-rim); }
+html.light[data-template] .vxh-tile:hover { background: rgb(255 255 255 / 0.5); }
+html.light[data-template] .vx-home .vxh-tile { border-radius: var(--radius-md); }
 @media (hover: hover) {
-  html.light[data-template='vinax'] .vx-media-card:hover { background: var(--vx-sheen), rgb(255 255 255 / 0.3); box-shadow: var(--vx-rim); }
-  html.light[data-template='vinax'] .vx-media-card:hover .vx-media-art { box-shadow: 0 16px 30px -12px rgb(70 36 28 / 0.55); }
+  html.light[data-template] .vx-media-card:hover { background: var(--vx-sheen), rgb(255 255 255 / 0.3); box-shadow: var(--vx-rim); }
+  html.light[data-template] .vx-media-card:hover .vx-media-art { box-shadow: 0 16px 30px -12px rgb(70 36 28 / 0.55); }
 }
-html.light[data-template='vinax'] .vx-media-card { border-radius: var(--radius-md); }
-html.light[data-template='vinax'] .vx-track-row.is-current { background: rgb(255 255 255 / 0.4); box-shadow: var(--vx-pill-rim); }
-html.light[data-template='vinax'] .vx-np-tabs [role='tab'][aria-selected='true'] { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
+html.light[data-template] .vx-media-card { border-radius: var(--radius-md); }
+html.light[data-template] .vx-track-row.is-current { background: rgb(255 255 255 / 0.4); box-shadow: var(--vx-pill-rim); }
+html.light[data-template] .vx-np-tabs [role='tab'][aria-selected='true'] { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
 @media (min-width: 1024px) {
-  html.light[data-template='vinax'] .vx-np-panel { border-radius: var(--radius-lg); background: var(--vx-sheen), rgb(255 255 255 / 0.3); box-shadow: var(--vx-rim); }
+  html.light[data-template] .vx-np-panel { border-radius: var(--radius-lg); background: var(--vx-sheen), rgb(255 255 255 / 0.3); box-shadow: var(--vx-rim); }
 }
 
 /* ------------------------------------------------------------ player bar */
 /* Liquid glass across the foot of the window. Below 1024px it floats over
    the page, so it blurs what scrolls under it and keeps the chrome floor. */
-html.light[data-template='vinax'] .vx-deck { background: transparent; }
-html.light[data-template='vinax'] .vx-deck-wrap {
+html.light[data-template] .vx-deck { background: transparent; }
+html.light[data-template] .vx-deck-wrap {
   background: var(--vx-sheen), var(--vx-mat-chrome);
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
@@ -188,7 +188,7 @@ html.light[data-template='vinax'] .vx-deck-wrap {
 }
 @media (min-width: 1024px) {
   /* A computer: the bar is one more pane on the aurora, as clear as the panels. */
-  html.light[data-template='vinax'] .vx-deck-wrap {
+  html.light[data-template] .vx-deck-wrap {
     margin: 0 10px 10px;
     border-radius: var(--vx-radius-panel);
     overflow: hidden;
@@ -200,11 +200,11 @@ html.light[data-template='vinax'] .vx-deck-wrap {
 }
 
 /* Phone: the tab bar and the mini player are liquid glass over the page. */
-html.light[data-template='vinax'] .vx-dock {
+html.light[data-template] .vx-dock {
   background: var(--vx-sheen), var(--vx-mat-chrome);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 14px 22px -16px rgb(255 255 255 / 0.7), 0 -10px 30px -20px rgb(70 36 28 / 0.4);
 }
-html.light[data-template='vinax'] .np-mini {
+html.light[data-template] .np-mini {
   background: var(--vx-sheen), linear-gradient(rgb(var(--art) / 0.16), rgb(var(--art) / 0.16)), var(--vx-mat-chrome);
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
@@ -214,16 +214,16 @@ html.light[data-template='vinax'] .np-mini {
 /* --------------------------------------------------------------- overlays */
 /* Sheets and dialogs: liquid glass with the same rim and sheen, rounder, a soft green
    shadow; the page behind dims to a hazy green instead of going dark. */
-html.light[data-template='vinax'] .vx-sheet {
+html.light[data-template] .vx-sheet {
   --mat-lift: 0 -16px 48px -20px rgb(70 36 28 / 0.4);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background-image: var(--vx-sheen);
   box-shadow: var(--vx-rim), var(--mat-lift);
 }
 @media (min-width: 640px) {
-  html.light[data-template='vinax'] .vx-sheet { --mat-lift: 0 30px 60px -24px rgb(70 36 28 / 0.5); border-radius: var(--radius-xl); }
+  html.light[data-template] .vx-sheet { --mat-lift: 0 30px 60px -24px rgb(70 36 28 / 0.5); border-radius: var(--radius-xl); }
 }
-html.light[data-template='vinax'] .bg-black\/60:has(> .vx-sheet) {
+html.light[data-template] .bg-black\/60:has(> .vx-sheet) {
   background: rgb(36 60 30 / 0.3);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -231,25 +231,25 @@ html.light[data-template='vinax'] .bg-black\/60:has(> .vx-sheet) {
 
 /* The wordmark sits straight on the aurora: a deep burnt orange from the
    logo keeps it at AA on the mid-tone haze (the window's fallback colour). */
-html.light[data-template='vinax'] .vx-wordmark em { color: rgb(150 48 24); }
+html.light[data-template] .vx-wordmark em { color: rgb(150 48 24); }
 
 /* Play and the big actions wear the logo. */
-html.light[data-template='vinax'] :is(.vx-play-fab, .card-play, .vx-home .vxh-cta:not(.is-quiet), .vx-home .vxh-welcome-badge) {
+html.light[data-template] :is(.vx-play-fab, .card-play, .vx-home .vxh-cta:not(.is-quiet), .vx-home .vxh-welcome-badge) {
   border-color: transparent;
   background: var(--vx-logo-fill);
   color: rgb(0 0 0);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 8px 14px -10px rgb(255 255 255 / 0.6), 0 10px 22px -10px rgb(200 70 60 / 0.55);
 }
-html.light[data-template='vinax'] :is(.vx-play-fab, .card-play, .vx-home .vxh-cta:not(.is-quiet)):hover { background: var(--vx-logo-fill-hover); }
+html.light[data-template] :is(.vx-play-fab, .card-play, .vx-home .vxh-cta:not(.is-quiet)):hover { background: var(--vx-logo-fill-hover); }
 
 /* No translucency: where backdrop blur is missing, or the listener asked for
    less transparency, the glass thickens so text never depends on what is
    behind it. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.light[data-template='vinax']:root { --vx-mat-regular: rgb(var(--ink-950) / 0.9); --vx-mat-chrome: rgb(var(--ink-950) / 0.92); --vx-mat-thick: rgb(var(--ink-950) / 0.95); }
+  html.light[data-template]:root { --vx-mat-regular: rgb(var(--ink-950) / 0.9); --vx-mat-chrome: rgb(var(--ink-950) / 0.92); --vx-mat-thick: rgb(var(--ink-950) / 0.95); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  html.light[data-template='vinax']:root {
+  html.light[data-template]:root {
     --vx-panel-fill: rgb(255 255 255 / 0.85);
     --vx-mat-regular: rgb(var(--ink-950) / 0.94);
     --vx-mat-chrome: rgb(var(--ink-950) / 0.95);
@@ -259,14 +259,14 @@ html.light[data-template='vinax'] :is(.vx-play-fab, .card-play, .vx-home .vxh-ct
 
 /* ------------------------------------------------------------- full player */
 /* Play wears the logo; the seek line fills in its orange-to-pink. */
-html.light[data-template='vinax'] .vx-np-play {
+html.light[data-template] .vx-np-play {
   background: var(--vx-logo-fill);
   color: rgb(0 0 0);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 10px 18px -12px rgb(255 255 255 / 0.7), 0 14px 30px -12px rgb(200 70 60 / 0.6);
 }
-html.light[data-template='vinax'] .vx-np-play:hover { background: var(--vx-logo-fill-hover); }
-html.light[data-template='vinax'] .vx-np-seek input[type='range'] { --range-on: rgb(var(--ember-500)); }
-html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) {
+html.light[data-template] .vx-np-play:hover { background: var(--vx-logo-fill-hover); }
+html.light[data-template] .vx-np-seek input[type='range'] { --range-on: rgb(var(--ember-500)); }
+html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) {
   background: var(--vx-sheen), rgb(255 255 255 / 0.3);
   box-shadow: var(--vx-pill-rim);
 }
@@ -278,51 +278,51 @@ html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-
    capsule above it, glass fields and glass cards instead of flat ones. */
 @media (max-width: 599px) {
   /* Header: clear at the top, liquid glass once content runs under it. */
-  html.light[data-template='vinax'] .vx-topbar.is-scrolled {
+  html.light[data-template] .vx-topbar.is-scrolled {
     background-color: rgb(255 255 255 / clamp(0.66, calc(var(--glass-alpha) - 0.08), 1));
     background-image: var(--vx-sheen);
     box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.7), 0 10px 26px -20px rgb(70 36 28 / 0.5);
   }
-  html.light[data-template='vinax'] :is(.vx-langbtn, .vx-topbar-feedback, .vx-topbar-actions .vx-icon-btn) {
+  html.light[data-template] :is(.vx-langbtn, .vx-topbar-feedback, .vx-topbar-actions .vx-icon-btn) {
     min-height: 34px;
     background: var(--vx-glass-pill);
     box-shadow: var(--vx-pill-rim);
   }
-  html.light[data-template='vinax'] .vx-topbar-actions .vx-icon-btn { color: rgb(var(--ink-100)); }
-  html.light[data-template='vinax'] .vx-avatar { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 10px -4px rgb(200 70 60 / 0.5); }
+  html.light[data-template] .vx-topbar-actions .vx-icon-btn { color: rgb(var(--ink-100)); }
+  html.light[data-template] .vx-avatar { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 10px -4px rgb(200 70 60 / 0.5); }
 
   /* The tab bar (its floating shape is shell.css's): lit glass, and the
      sliding pill under the current tab is a brighter pane. */
-  html.light[data-template='vinax'] .vx-dock {
+  html.light[data-template] .vx-dock {
     background: var(--vx-sheen), var(--vx-mat-chrome);
     box-shadow: var(--vx-rim), 0 18px 40px -18px rgb(70 36 28 / 0.55), 0 2px 8px -4px rgb(70 36 28 / 0.2);
   }
-  html.light[data-template='vinax'] .vx-dock-slider > i {
+  html.light[data-template] .vx-dock-slider > i {
     background: var(--vx-sheen), rgb(255 255 255 / 0.62);
     box-shadow: var(--vx-pill-rim), 0 6px 14px -8px rgb(200 70 60 / 0.45);
   }
 
   /* The mini player (its capsule shape is shell.css's): warm shadows. */
-  html.light[data-template='vinax'] .np-mini-thumb { box-shadow: 0 6px 14px -6px rgb(70 36 28 / 0.55); }
-  html.light[data-template='vinax'] .np-mini .np-mini-play { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -6px rgb(200 70 60 / 0.6); }
-  html.light[data-template='vinax'] .np-mini-progress { background: rgb(var(--ink-100) / 0.14); }
+  html.light[data-template] .np-mini-thumb { box-shadow: 0 6px 14px -6px rgb(70 36 28 / 0.55); }
+  html.light[data-template] .np-mini .np-mini-play { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -6px rgb(200 70 60 / 0.6); }
+  html.light[data-template] .np-mini-progress { background: rgb(var(--ink-100) / 0.14); }
 
   /* Fields: glass pills with dark type (Search's was a near-black slab). */
-  html.light[data-template='vinax'] .vx-browse .search-field input {
+  html.light[data-template] .vx-browse .search-field input {
     border-radius: var(--radius-pill);
     background: rgb(255 255 255 / 0.55);
     color: rgb(var(--ink-100));
     font-weight: 600;
     box-shadow: var(--vx-pill-rim), 0 10px 24px -16px rgb(70 36 28 / 0.5);
   }
-  html.light[data-template='vinax'] .vx-browse .search-field input::placeholder { color: rgb(var(--ink-400)); font-weight: 600; }
-  html.light[data-template='vinax'] .vx-browse .search-field > svg:first-child,
-  html.light[data-template='vinax'] .vx-browse .search-field:focus-within > svg:first-child,
-  html.light[data-template='vinax'] .vx-browse .search-field .search-field-btn { color: rgb(var(--ink-100)); }
+  html.light[data-template] .vx-browse .search-field input::placeholder { color: rgb(var(--ink-400)); font-weight: 600; }
+  html.light[data-template] .vx-browse .search-field > svg:first-child,
+  html.light[data-template] .vx-browse .search-field:focus-within > svg:first-child,
+  html.light[data-template] .vx-browse .search-field .search-field-btn { color: rgb(var(--ink-100)); }
   /* The icons sit above the glass field. */
-  html.light[data-template='vinax'] .vx-browse .search-field > svg:first-child { z-index: 2; }
+  html.light[data-template] .vx-browse .search-field > svg:first-child { z-index: 2; }
   /* The back button on a detail page. */
-  html.light[data-template='vinax'] .vx-backpill {
+  html.light[data-template] .vx-backpill {
     background: rgb(255 255 255 / 0.5);
     box-shadow: var(--vx-pill-rim), 0 8px 18px -12px rgb(70 36 28 / 0.5);
   }
@@ -331,22 +331,22 @@ html.light[data-template='vinax'] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-
 /* ------------------------------------------------------ fields and cards */
 /* At every width (1.21.1; they were glass on a phone only): fields are glass
    pills and the flat off-white cards are glass on the panel. */
-html.light[data-template='vinax'] .vx-workspace :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) {
+html.light[data-template] .vx-workspace :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) {
   border-color: transparent;
   background-color: rgb(255 255 255 / 0.5);
   box-shadow: var(--vx-pill-rim);
 }
 
 /* Cards: glass instead of flat off-white. */
-html.light[data-template='vinax'] .vx-workspace :is(.vxh-feature, .vxh-shortcut, .vxh-free, .vxh-guide, .vx-lp-tile, .vx-set-rows, .glass-card, .search-trend-chip, .vx-account) {
+html.light[data-template] .vx-workspace :is(.vxh-feature, .vxh-shortcut, .vxh-free, .vxh-guide, .vx-lp-tile, .vx-set-rows, .glass-card, .search-trend-chip, .vx-account) {
   border-color: rgb(255 255 255 / 0.5);
   background-color: rgb(255 255 255 / 0.34);
   background-image: var(--vx-sheen);
   box-shadow: var(--vx-pill-rim);
 }
-html.light[data-template='vinax'] .vx-workspace .glass-card { box-shadow: var(--vx-rim), var(--vx-lift); }
+html.light[data-template] .vx-workspace .glass-card { box-shadow: var(--vx-rim), var(--vx-lift); }
 /* The lyrics card in the Now playing panel: glass with a hint of the song. */
-html.light[data-template='vinax'] .vx-rail-card.is-lyrics {
+html.light[data-template] .vx-rail-card.is-lyrics {
   background: var(--vx-sheen), linear-gradient(rgb(var(--art) / 0.16), rgb(var(--art) / 0.16)), rgb(255 255 255 / 0.34);
   box-shadow: var(--vx-rim);
 }

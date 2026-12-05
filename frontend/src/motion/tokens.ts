@@ -85,13 +85,45 @@ const BY_CLASS: Record<LayoutClass, (set: MotionSet) => Partial<MotionSet>> = {
   large: () => ({}),
 };
 
+/** A style's own feel: any part of a MotionSet, springs by name. */
+export type StyleMotion = Partial<Omit<MotionSet, 'spring'>> & { spring?: Partial<MotionSet['spring']> };
+
 /**
- * An app style may bring its own feel: any part of a MotionSet, merged over
- * the default. Add an entry here with the style (README.md › App styles).
+ * An app style may bring its own feel, merged over the default. Add an
+ * entry here with the style (README.md › App styles).
  */
-export const STYLE_MOTION: Partial<Record<TemplateId, Partial<MotionSet>>> = {
+export const STYLE_MOTION: Partial<Record<TemplateId, StyleMotion>> = {
   vinax: {},
+  // Studio: quick and exact, no overshoot anywhere.
+  studio: { spring: { snappy: spring(0.16, 0), gentle: spring(0.28, 0), bouncy: spring(0.3, 0.1), sheet: spring(0.34, 0) }, press: 0.98 },
+  // Analog: slower and softer, like a platter coming up to speed.
+  analog: { spring: { gentle: spring(0.4, 0.05), sheet: spring(0.45, 0.02), layout: spring(0.46, 0.05) } },
+  // Neon: lively, a little more spring in everything.
+  neon: { spring: { snappy: spring(0.18, 0.1), bouncy: spring(0.35, 0.35) }, press: 0.95 },
+  // Bloom: the bounciest set.
+  bloom: { spring: { snappy: spring(0.2, 0.15), gentle: spring(0.36, 0.18), bouncy: spring(0.4, 0.35), sheet: spring(0.42, 0.12) }, press: 0.94 },
+  // Utsav: warm and gentle.
+  utsav: { spring: { gentle: spring(0.34, 0.1), bouncy: spring(0.36, 0.25) } },
 };
+
+/** The default springs as they were defined, before any style re-tuned the live ones. */
+const PRISTINE_SPRINGS: Readonly<Record<SpringName, Spring>> = Object.fromEntries(
+  Object.entries(DEFAULT_MOTION.spring).map(([k, v]) => [k, { ...v }]),
+) as Record<SpringName, Spring>;
+
+/**
+ * Re-tune the live springs for an app style. presets.ts SPRING is
+ * DEFAULT_MOTION.spring, and every variant holds those very objects, so
+ * updating them in place gives every preset, primitive and component the
+ * style's feel without re-rendering anything. MotionProvider calls this
+ * when html[data-template] changes.
+ */
+export function applyStyleSprings(template: TemplateId | undefined): void {
+  const own = (template && STYLE_MOTION[template]?.spring) || {};
+  for (const name of Object.keys(PRISTINE_SPRINGS) as SpringName[]) {
+    Object.assign(DEFAULT_MOTION.spring[name], PRISTINE_SPRINGS[name], own[name]);
+  }
+}
 
 /** Reduced motion: no travel, no stagger, no parallax; springs settle at once. */
 const REDUCED: Partial<MotionSet> = {
@@ -103,7 +135,7 @@ const REDUCED: Partial<MotionSet> = {
 
 export function motionSet(opts: { template?: TemplateId; layout?: LayoutClass; reduced?: boolean } = {}): MotionSet {
   const style = (opts.template && STYLE_MOTION[opts.template]) || {};
-  const base: MotionSet = { ...DEFAULT_MOTION, ...style, spring: { ...DEFAULT_MOTION.spring, ...style.spring } };
+  const base: MotionSet = { ...DEFAULT_MOTION, ...style, spring: { ...PRISTINE_SPRINGS, ...style.spring } };
   const sized = { ...base, ...BY_CLASS[opts.layout ?? 'expanded'](base) };
   return opts.reduced ? { ...sized, ...REDUCED } : sized;
 }

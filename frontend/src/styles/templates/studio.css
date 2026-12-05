@@ -1,0 +1,115 @@
+/* ============================================================================
+   Studio — app style (adaptive redesign, batch 9).
+
+   Editorial and calm: pure black and white, near-square corners, no glass
+   and no glow, denser rows, one cobalt signal colour for play, the chosen
+   state and focus. Quick springs with no bounce. For listening, not looking.
+   It starts from the shared look (shared.css, light.css) and overrides its
+   colours, shapes, motion feel and a few rules of its own. Contract:
+   src/constants/templates.test.ts; README.md › App styles.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='studio']:root {
+  --ink-950: 0 0 0;
+  --ink-900: 9 9 9;
+  --ink-850: 15 15 15;
+  --ink-800: 21 21 21;
+  --ink-700: 32 32 32;
+  --ink-600: 92 92 92;
+  --ink-500: 148 148 148;
+  --ink-400: 168 168 168;
+  --ink-300: 194 194 194;
+  --ink-200: 226 226 226;
+  --ink-100: 250 250 250;
+  --ember-600: 70 140 240;
+  --ember-500: 96 165 250;
+  --ember-400: 147 197 253;
+  --ember-300: 191 219 254;
+  --tide-500: 200 200 200;
+  --tide-400: 220 220 220;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 83 83 83;
+}
+html.light[data-template='studio']:root {
+  --ink-950: 255 255 255;
+  --ink-900: 250 250 250;
+  --ink-850: 243 243 243;
+  --ink-800: 236 236 236;
+  --ink-700: 224 224 224;
+  --ink-600: 150 150 150;
+  --ink-500: 96 96 96;
+  --ink-400: 64 64 64;
+  --ink-300: 50 50 50;
+  --ink-200: 30 30 30;
+  --ink-100: 10 10 10;
+  --ember-600: 37 99 235;
+  --ember-500: 59 130 246;
+  --ember-400: 29 78 216;
+  --ember-300: 30 64 175;
+  --tide-500: 82 82 82;
+  --tide-400: 64 64 64;
+  --art: 200 190 180;
+  /* By day the main action is solid in the accent (black label, 4.5:1 and up). */
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-600));
+  --vx-cta: rgb(var(--ember-500));
+  --vx-cta-hover: rgb(var(--ember-600));
+  --vx-cta-ink: 0 0 0;
+  --vx-cta-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 22px -12px rgb(var(--ember-600) / 0.6);
+  --vx-song-a: rgb(var(--ink-100) / 0.04);
+  --vx-song-b: rgb(var(--ink-100) / 0.03);
+}
+
+/* The main action (play, the big buttons). */
+html[data-template='studio'] {
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-400));
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='studio'] {
+  --tpl-r-art: 4px;
+  --tpl-r-art-sm: 2px;
+  --tpl-r-control: 6px;
+  --tpl-r-play: 6px;
+  --tpl-r-play-sm: 4px;
+  --tpl-r-row: 4px;
+  --tpl-r-tile: 6px;
+  --tpl-r-input: 4px;
+  --tpl-r-mini: 8px;
+  --tpl-r-np-art: 6px;
+  --tpl-r-dock: 10px;
+  --tpl-title-weight: 800;
+  --tpl-title-tracking: -0.045em;
+  --tpl-enter-dur: var(--dur-base);
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-press: 0.98;
+  --vx-radius-panel: 8px;
+  --vx-radius-card: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+}
+
+/* ------------------------------------------------------------- atmosphere */
+/* Flat: solid panels on a solid window, in both themes; no glass, no glow. */
+html[data-template='studio']:root .vx-shell { background: rgb(var(--ink-950)); }
+html.light[data-template='studio']:root .vx-shell { background: rgb(var(--ink-950)); }
+html[data-template='studio']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: rgb(var(--ink-900)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.light[data-template='studio']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: rgb(var(--ink-900)); box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.08); }
+
+/* ------------------------------------------------------------- its own */
+html[data-template='studio'] :is(.vx-play-fab, .vx-np-play, .card-play) { background: var(--vx-logo-fill); color: var(--vx-on-accent); }
+html[data-template='studio'] .vx-chip-on { background: rgb(var(--ember-500)); border-color: rgb(var(--ember-500)); color: var(--vx-on-accent); }
+html[data-template='studio'] .vx-np-play { width: 64px; height: 64px; }
+/* Rows and chips: flat, ruled, quiet. */
+html[data-template='studio'] :is(.vx-chip-idle, .vxh-chip) { background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.22); }
+html[data-template='studio'] :is(.vx-chip-idle, .vxh-chip):hover { background: rgb(var(--ink-100) / 0.06); }
+html[data-template='studio'] .vx-track-row { min-height: 52px; }
+html[data-template='studio'] .vx-dock-slider > i { background: rgb(var(--ink-100) / 0.12); box-shadow: none; }
+html[data-template='studio'] .vx-section-header h2 { letter-spacing: -0.02em; text-transform: none; }
+html[data-template='studio'] :is(.vx-play-fab, .vx-np-play, .card-play) { box-shadow: none; }

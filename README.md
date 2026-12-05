@@ -848,31 +848,32 @@ Aurora (1.23, redesigned 2026-12-04): one design system in three flavours. The m
 
 ## App styles
 
-VinaX has one look, `vinax` (`templates/vinax.css`), in System, Light or Dark.
+Six looks, each in System, Light or Dark, chosen in Settings › Appearance › App style (`StylePicker`). Aurora (`vinax`) is the default; older stored ids open in it (`LEGACY_TEMPLATES` in `utils/theme.ts`).
 
-- **Dark:** a true-black window lit from above by the aurora: the playing song's colour (`--art`) from the top left and the logo's orange and pink from the top right, fading out long before the middle. It is painted once per song and never animated (an always-moving layer behind blurred bars dropped frames). The Glass effect setting (`--glass-alpha`) runs from solid to glass; at solid the aurora is gone too.
-- **Light** (`templates/vinax-light.css`, every rule starts with `html.light`): the same aurora by day over a near-white window, cool neutral inks. A song's colour is lifted 45% of the way to white (`--vx-song-lift`) and laid on at 38% / 30% through the registered `--vx-song-a`/`--vx-song-b`, so a change fades and a dark cover still makes a light wash; `glass.test.ts` checks text AA on the clearest glass over every hue. Accent text is a deep burnt orange (`168 58 16`), fills the logo's orange with black labels; `--vx-success` is a real green (`21 128 61`).
-- **Shell** (`AppLayout`, `Sidebar`, `TopBar`, `BottomNav`, `PlayerBar`, the "Frame by layout class" block at the end of `shell.css`), by layout class:
-  - **Compact** (under 600px): the page, the mini player and the tab bar (`DOCK_NAV`), which floats 12px in as a glass capsule whose current tab sits on a lit pill that slides from tab to tab (`.vx-dock-slider`, `--dock-i`, CSS only); the mini player is a matching capsule above it with a logo-gradient play. The top bar is compact: 34px actions with 44px hit boxes; Home's language button folds to its globe.
-  - **Medium** (600–1023px): a navigation rail (`.vx-sidebar.is-rail`, `--frame-rail` 88px) with the mark and the five destinations, each an icon on a pill over its label; the mini player floats over the page's foot, clear of the rail; no window bar. A short landscape screen (height up to 480px) lets the page's bar scroll away, tightens the rail and makes the mini player 56px.
-  - **Expanded** (1024–1439px): the window bar (mark, search pill, Ideas & bugs, language, ⌘K, avatar), the sidebar as two panels (the destinations `PRIMARY_NAV` minus Library, each with its label; then Your Library), the page, the player bar. The right panel (Now playing / the queue, `--frame-panel`) opens on demand for the session (`hooks/useRightPanel.ts`).
-  - **Large** (1440px and up): wider sidebar and panel; the panel is open by default and closing it is remembered (`nowPlayingView`); the page is capped at `--content-max` (1680px).
-  - The page panel (`m.main`) and the sidebar glide (Motion layout, position only) when the class changes or the sidebar collapses; the right panel slides in and out. Notices (`Toasts`) are an inverted pill above the player. Only floating chrome blurs. On touch screens every field is at least 16px.
-- **Player:** opened from the mini player, the artwork grows out of the mini player's thumbnail (`utils/artOrigin.ts` + Motion `animate()` in `NowPlayingPage.tsx`: a measured shared-element move, because the full player is a lazy route and a `layoutId` would lose its snapshot across the load); drag down to close carries the finger's speed. The blurred backdrop holds still. Phones on their side and short windows put the artwork beside the controls; tablets centre a 600px column; from expanded the panel (Up next, Lyrics, Credits, Together) sits beside the artwork. Play/pause and like icons morph (`motion/IconMorph.tsx`). Notices drop to the window's foot on the full player.
-  - **Queue:** moved rows glide to their new place on `SPRING.layout` (`m.li` with `layout="position"`, measured only when the row's position changes), after a drag, an arrow key on the handle or the menu. It keeps its own drag rather than Motion's `Reorder`: the list is chunked (`VirtualChunks`) and carries section heads and run rules.
-  - **Lyrics** (`SyncedLyrics`): every line keeps one font size and the active one grows by scale on the spring curve (`.vx-lyric-line`), so a new line never reflows the list; the follow scroll is a `SPRING.scroll` spring that a wheel or finger on the lyrics stops at once, and a jump under reduced motion.
-- **VinaX AI** (`vinaxai.css`, the calm flavour at the end of the file): the app's inks (no palette of its own), solid surfaces in both themes, replies in DM Sans, Outfit for the greeting and headings, a round logo-gradient send, an orange focus ring on the composer; the Thinking fold opens by height and the model/Thinking menus pop in and out (Motion). Its sidebar and composer are filled by a `::before` layer that the look hides only under `html:not(.hc)` (`vinaxaiHighContrast.test.ts`). The composer's menus always fit: downward on the new-chat screen, a bottom sheet on compact (under 600px), a 34px Thinking icon up to 480px (`vinaxai-layout.spec.ts`). A turn sent or received in this session rises into place (Motion `lift` on `.vx-ai-turn-slot` in `ChatView`, slide only); an opened chat's history just shows. The chat list sits beside the chat from expanded (`LAYOUT_QUERY.expanded`). Hover-only tools (row ⋯, copy, CSV, inline tools) are always visible on any touch input. Its phone header tightens up to 430px; the welcome screen never squeezes the greeting. VinaX AI settings is its own page, `/vinaxai/settings/<general|account|privacy|capabilities|connectors|voice>` (`settingsPages.ts`).
-- **Settings:** the segmented control stays styled by `settings.css` alone (`segmented.test.ts`); its thumb, switches and the accent button wear the logo gradient.
-- Reduced transparency thickens all of it. Older style ids map to `vinax` through `LEGACY_TEMPLATES` in `utils/theme.ts`; the `template` setting stays, so a second look can be added. User-facing copy never names another product.
+| Style | Id | Character | Motion (`STYLE_MOTION`) |
+| --- | --- | --- | --- |
+| Aurora | `vinax` | Black lit by an aurora in the song's colour, glass panels, the logo's orange and pink, pills | the default springs |
+| Studio | `studio` | Pure black and white, near-square corners, no glass or glow, ruled chips, denser rows, one cobalt signal colour | quick, no overshoot |
+| Analog | `analog` | Coffee-brown window (cream by day), burnt sienna with mustard, 12px controls, a still paper grain, a record-sleeve mini player | slow and soft |
+| Neon | `neon` | Indigo-black, hot pink with cyan, a soft glow on what is chosen and playing | lively, bouncy |
+| Bloom | `bloom` | Pastel coral and lilac, big round corners, bubbly chips and tab bar; suits Kid mode | the bounciest |
+| Utsav | `utsav` | Marigold on deep plum (warm ivory by day) with rani pink, a marigold glow and panel edge | warm and gentle |
+
+- **Layers** (`styles/templates/index.css`, in this order): `base.css` (the dials and the high-contrast override), `shared.css` (the shared look: dials' values, shapes, page and card rules, Home's layout identity), `vinax.css` (Aurora's colours, glass, aurora and logo-gradient actions), `light.css` (the light layer: liquid glass, song washes), then the other styles. Shared rules use `html[data-template]`, exactly as strong as `html[data-template='<id>']`, so a style overrides by loading later.
+- **A style is** its colour blocks (dark and `html.light`, both `:root`-weighted), its main-action fill (`--vx-logo-fill`, and `--vx-cta` by day), its dials (`--tpl-r-*` including `--tpl-r-dock` and `--tpl-r-mini`, so the tab bar and mini player take its shape; the radius scale; title weight; press depth), its atmosphere, and a few rules of its own. Its springs live in `motion/tokens.ts` `STYLE_MOTION`; `MotionProvider` re-tunes the live springs when the style changes (`applyStyleSprings`).
+- **Contrast:** every style's text and accent tiers clear AA on its panels in both themes and its accent carries a black label at 4.5:1 or more (`templates.test.ts`); `e2e/app-styles.spec.ts` runs the WCAG scan on Home and Settings for all six in both themes.
+- **Aurora's light theme** (`light.css`): the same aurora by day over a near-white window, cool neutral inks. A song's colour is lifted 45% of the way to white (`--vx-song-lift`) and laid on at 38% / 30% through the registered `--vx-song-a`/`--vx-song-b`, so a change fades and a dark cover still makes a light wash; `glass.test.ts` checks text AA on the clearest glass over every hue. Other styles set their own no-song washes.
+- **Shell, Player, VinaX AI, Settings:** see the Design system section; they read the same tokens in every style.
+- Reduced transparency thickens all of it. User-facing copy never names another product.
 
 ### Adding an app style
 
-1. In `utils/theme.ts`, add the id to `TemplateId` and to `TEMPLATE_CANVAS`.
+1. In `utils/theme.ts`, add the id to `TemplateId` and to `TEMPLATE_CANVAS`; add it to `SETTINGS_ENUMS.template` in `store/settingsStore.ts`.
 2. Add the same canvas to the pre-paint table in `frontend/index.html`.
-3. Add a `TemplateOption` to `constants/templates.ts`, and update the count in `templates.test.ts`.
-4. Create `styles/templates/<id>.css`: the colour block, then the dials, then layout rules.
-5. Import it from `styles/templates/index.css`.
-6. Add a way to choose it. The picker was removed.
+3. Add a `TemplateOption` to `constants/templates.ts` (it appears in the picker), and update the counts in `templates.test.ts` and `typography.test.ts`.
+4. Create `styles/templates/<id>.css`: the colour blocks (dark and light), the main-action fill, then the dials, then its own rules. No raw hex or ms (`styleGuard.test.ts`): use `rgb()` and tokens.
+5. Import it from `styles/templates/index.css`, after `light.css`.
+6. Give it a feel in `motion/tokens.ts` `STYLE_MOTION` (optional).
 7. Run `npx vitest run src/constants/templates.test.ts src/utils/theme.test.ts src/constants/typography.test.ts src/__tests__/contrast.test.ts`.
 8. Build, then run `node scripts/csp-hashes.mjs`.
 9. Check every page at phone and desktop widths, with high contrast and reduced motion.

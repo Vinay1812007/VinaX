@@ -1,0 +1,126 @@
+/* ============================================================================
+   Bloom — app style (adaptive redesign, batch 9).
+
+   Soft and playful: pastel washes, big round corners, bubbly chips and a
+   bubbly tab bar, and the bounciest springs. Light first; coral with a lilac
+   partner. Suits Kid mode.
+   It starts from the shared look (shared.css, light.css) and overrides its
+   colours, shapes, motion feel and a few rules of its own. Contract:
+   src/constants/templates.test.ts; README.md › App styles.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='bloom']:root {
+  --ink-950: 16 14 22;
+  --ink-900: 24 21 32;
+  --ink-850: 31 28 41;
+  --ink-800: 38 34 50;
+  --ink-700: 52 47 66;
+  --ink-600: 120 112 140;
+  --ink-500: 172 164 192;
+  --ink-400: 188 180 206;
+  --ink-300: 208 202 224;
+  --ink-200: 232 228 242;
+  --ink-100: 250 248 255;
+  --ember-600: 240 112 104;
+  --ember-500: 255 140 130;
+  --ember-400: 255 170 162;
+  --ember-300: 255 198 192;
+  --tide-500: 180 160 255;
+  --tide-400: 200 186 255;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 83 83 83;
+}
+html.light[data-template='bloom']:root {
+  --ink-950: 255 252 250;
+  --ink-900: 252 246 244;
+  --ink-850: 248 238 236;
+  --ink-800: 243 230 228;
+  --ink-700: 234 218 216;
+  --ink-600: 160 140 140;
+  --ink-500: 108 88 90;
+  --ink-400: 82 64 68;
+  --ink-300: 68 52 56;
+  --ink-200: 46 34 38;
+  --ink-100: 30 22 26;
+  --ember-600: 214 80 76;
+  --ember-500: 232 98 94;
+  --ember-400: 164 48 48;
+  --ember-300: 176 56 56;
+  --tide-500: 130 100 220;
+  --tide-400: 100 70 190;
+  --art: 200 190 180;
+  /* By day the main action is solid in the accent (black label, 4.5:1 and up). */
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-logo-fill-hover: rgb(var(--ember-600));
+  --vx-cta: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-cta-hover: rgb(var(--ember-600));
+  --vx-cta-ink: 0 0 0;
+  --vx-cta-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 22px -12px rgb(var(--ember-600) / 0.6);
+  --vx-song-a: rgb(var(--ember-500) / 0.26);
+  --vx-song-b: rgb(var(--tide-500) / 0.24);
+}
+
+/* The main action (play, the big buttons). */
+html[data-template='bloom'] {
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500)));
+  --vx-logo-fill-hover: linear-gradient(135deg, rgb(var(--ember-400)), rgb(var(--tide-400)));
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='bloom'] {
+  --tpl-r-art: 20px;
+  --tpl-r-art-sm: 14px;
+  --tpl-r-control: 9999px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 16px;
+  --tpl-r-tile: 24px;
+  --tpl-r-input: 18px;
+  --tpl-r-mini: 28px;
+  --tpl-r-np-art: 28px;
+  --tpl-r-dock: 32px;
+  --tpl-title-weight: 800;
+  --tpl-title-tracking: -0.03em;
+  --tpl-enter-dur: var(--dur-base);
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-press: 0.94;
+  --vx-radius-panel: 28px;
+  --vx-radius-card: 24px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+}
+
+/* ------------------------------------------------------------------ glass */
+/* Follows the Glass effect dial like the default look (floored where text sits). */
+html[data-template='bloom'] {
+  --vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 1.6), 1));
+  --vx-mat-chrome: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.04), 1));
+  --vx-mat-thick: rgb(var(--ink-700) / clamp(0.86, calc(var(--glass-alpha) + 0.12), 1));
+}
+html[data-template='bloom']:root .vx-workspace { background: var(--vx-panel-fill); }
+html[data-template='bloom'] :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-panel-fill); }
+
+/* ------------------------------------------------------------- atmosphere */
+/* Painted once, never animated: the style's two colours rising from the top. */
+html[data-template='bloom']:root .vx-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(70% 55% at 14% -8%, rgb(var(--ember-500) / 0.16), transparent 70%),
+    radial-gradient(50% 45% at 86% -6%, rgb(var(--tide-500) / 0.18), transparent 72%),
+    rgb(var(--ink-950));
+}
+
+/* ------------------------------------------------------------- its own */
+html[data-template='bloom'] :is(.vx-play-fab, .vx-np-play, .card-play) { background: var(--vx-logo-fill); color: var(--vx-on-accent); }
+html[data-template='bloom'] .vx-chip-on { background: rgb(var(--ember-500)); border-color: rgb(var(--ember-500)); color: var(--vx-on-accent); }
+html[data-template='bloom'] .vx-np-play { width: 64px; height: 64px; }
+/* Bubbly: chips, the tab bar's pill and the mini player sit a little puffed up. */
+html[data-template='bloom'] :is(.vx-chip-idle, .vxh-chip, .vx-chip-on) { min-height: 38px; padding-inline: 16px; }
+html[data-template='bloom'] .vx-dock-slider > i { border-radius: var(--radius-xl); }
+html[data-template='bloom'] .vx-media-art { border-radius: var(--tpl-r-art); }
+html[data-template='bloom'] .vx-np-title { font-weight: 800; }

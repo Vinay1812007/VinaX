@@ -1,8 +1,7 @@
 /**
- * App style ("template"). 2.0 — VinaX has one look. 1.15 — black and green:
- * true-black window, #121212 panels, white type, a green play and green
- * active states, a player bar across the bottom. Always dark. The six styles
- * of 15.0–1.13 are gone; whatever id a listener had stored opens in this one
+ * App styles ("templates"). Adaptive redesign (batch 9): six looks, each in
+ * light and dark — Aurora (the default), Studio, Analog, Neon, Bloom and
+ * Utsav. The older ids a listener may have stored open in Aurora
  * (utils/theme.ts, LEGACY_TEMPLATES).
  *
  * `id` maps 1:1 to `html[data-template='…']` and to a stylesheet in
@@ -28,10 +27,45 @@ export interface TemplateOption {
 export const TEMPLATE_OPTIONS: readonly TemplateOption[] = [
   {
     id: 'vinax',
-    label: 'VinaX',
-    tagline: 'Black and green',
-    traits: 'A black window with rounded #121212 panels, an aurora in the song’s colour, Outfit titles over DM Sans, the logo’s orange accent, 12px artwork, pill chips and buttons, a round logo-gradient play, a player bar across the bottom.',
-    swatch: { canvas: '#121212', raised: '#1f1f1f', accent: '#1ed760', second: '#b3b3b3' },
+    label: 'Aurora',
+    tagline: 'Black, lit by your music',
+    traits: 'A black window lit by an aurora in the playing song’s colour, glass panels, the logo’s orange and pink, pill chips and buttons, a round logo-gradient play.',
+    swatch: { canvas: '#000000', raised: '#16161b', accent: '#ffa42e', second: '#ff6384' },
+  },
+  {
+    id: 'studio',
+    label: 'Studio',
+    tagline: 'Black and white, nothing extra',
+    traits: 'Pure black and white, near-square corners, no glass or glow, denser rows, one cobalt signal colour, quick springs with no bounce.',
+    swatch: { canvas: '#000000', raised: '#151515', accent: '#60a5fa', second: '#c8c8c8' },
+  },
+  {
+    id: 'analog',
+    label: 'Analog',
+    tagline: 'Warm, like a record',
+    traits: 'A coffee-brown window (cream by day), burnt sienna with mustard, 12px controls, a still paper grain, slow gentle springs, a record-sleeve mini player.',
+    swatch: { canvas: '#120d0a', raised: '#28201a', accent: '#e28050', second: '#d6aa46' },
+  },
+  {
+    id: 'neon',
+    label: 'Neon',
+    tagline: 'Night out',
+    traits: 'An indigo-black window, hot pink with cyan, a soft glow on what is chosen and playing, pills everywhere, bouncy springs.',
+    swatch: { canvas: '#060410', raised: '#18142e', accent: '#ff54aa', second: '#28dcf0' },
+  },
+  {
+    id: 'bloom',
+    label: 'Bloom',
+    tagline: 'Soft and playful',
+    traits: 'Pastel coral and lilac, big round corners, bubbly chips and tab bar, the bounciest springs; light first, suits Kid mode.',
+    swatch: { canvas: '#fffcfa', raised: '#f3e6e4', accent: '#e8625e', second: '#8264dc' },
+  },
+  {
+    id: 'utsav',
+    label: 'Utsav',
+    tagline: 'Festive colour',
+    traits: 'Marigold on deep plum (warm ivory by day) with rani pink, rounded 14px controls, a marigold glow and edge, gentle springs.',
+    swatch: { canvas: '#140816', raised: '#2e1832', accent: '#ffb028', second: '#ec4892' },
   },
 ];
 

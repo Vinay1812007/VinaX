@@ -521,7 +521,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
    (.vx-dock-slider) moved by --dock-i on a spring curve, so it is all CSS. */
 .vx-dock {
   margin: 0 12px 8px;
-  border-radius: 28px;
+  border-radius: var(--tpl-r-dock, 28px);
   background: rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.06), 1));
   -webkit-backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));
   backdrop-filter: blur(var(--vx-mat-chrome-blur)) saturate(var(--vx-mat-sat));

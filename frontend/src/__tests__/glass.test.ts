@@ -132,7 +132,7 @@ describe('frosted materials keep text legible over any backdrop', () => {
   });
 
   it('1.23 — light "aurora by day": panel text clears AA on the clearest liquid glass over the strongest wash', () => {
-    const light = readFileSync(resolve(__dirname, '../styles/templates/vinax-light.css'), 'utf8');
+    const light = readFileSync(resolve(__dirname, '../styles/templates/light.css'), 'utf8');
     const look = readFileSync(resolve(__dirname, '../styles/templates/vinax.css'), 'utf8');
     // The glass is floored at 26% white and solid at Solid.
     expect(light).toContain('--vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));');
@@ -145,7 +145,7 @@ describe('frosted materials keep text legible over any backdrop', () => {
     };
     // No photo backdrop any more: the window is the light canvas plus washes.
     expect(light).not.toContain('meadow.svg');
-    expect(light).toContain('html.light[data-template=\'vinax\']:root .vx-shell { background: rgb(var(--ink-900)); }');
+    expect(light).toContain('html.light[data-template]:root .vx-shell { background: rgb(var(--ink-900)); }');
     // The washes: the logo's orange and pink when nothing plays, the song's
     // colour (--art) while one does, never stronger than 38%.
     expect(light).toContain('--vx-song-a: rgb(255 164 46 / 0.38);');

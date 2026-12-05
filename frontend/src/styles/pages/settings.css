@@ -756,3 +756,20 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
 .vx-set-row:has(.vx-account) .vx-set-control > .mt-2 { margin-top: 0; }
 .vx-set-row:has(.vx-account) .vx-account { max-width: none; padding: 10px 12px; border: 1px solid var(--set-line); background: var(--set-inset); }
 .vx-set-row:has(.vx-account) .vx-account-out { background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.18); }
+
+/* App style picker (StylePicker): swatch cards, three across where there is room. */
+.vx-style-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 560px; }
+@container page (min-width: 600px) { .vx-style-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vx-style-swatch {
+  position: relative;
+  display: block;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--sw-canvas);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.1);
+}
+.vx-style-swatch > i { position: absolute; display: block; }
+.vx-style-swatch > i:nth-child(1) { inset: 10px 40% 10px 10px; border-radius: var(--radius-sm); background: var(--sw-raised); }
+.vx-style-swatch > i:nth-child(2) { right: 26px; bottom: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--sw-accent); }
+.vx-style-swatch > i:nth-child(3) { right: 10px; bottom: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--sw-second); }

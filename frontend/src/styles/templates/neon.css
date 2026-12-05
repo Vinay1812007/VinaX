@@ -1,0 +1,127 @@
+/* ============================================================================
+   Neon — app style (adaptive redesign, batch 9).
+
+   Nightlife: an indigo-black window, hot pink with a cyan partner, a soft
+   glow on what is chosen and playing (the text itself stays crisp), pills
+   everywhere and bouncy springs. Dark first; by day it is lilac-white.
+   It starts from the shared look (shared.css, light.css) and overrides its
+   colours, shapes, motion feel and a few rules of its own. Contract:
+   src/constants/templates.test.ts; README.md › App styles.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='neon']:root {
+  --ink-950: 6 4 16;
+  --ink-900: 12 10 26;
+  --ink-850: 18 15 36;
+  --ink-800: 24 20 46;
+  --ink-700: 36 30 64;
+  --ink-600: 100 96 140;
+  --ink-500: 152 148 192;
+  --ink-400: 172 168 208;
+  --ink-300: 198 194 228;
+  --ink-200: 228 226 245;
+  --ink-100: 248 247 255;
+  --ember-600: 240 50 150;
+  --ember-500: 255 84 170;
+  --ember-400: 255 128 196;
+  --ember-300: 255 170 215;
+  --tide-500: 40 220 240;
+  --tide-400: 110 235 250;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 83 83 83;
+}
+html.light[data-template='neon']:root {
+  --ink-950: 252 250 255;
+  --ink-900: 245 243 252;
+  --ink-850: 237 234 248;
+  --ink-800: 229 225 244;
+  --ink-700: 215 210 236;
+  --ink-600: 140 134 170;
+  --ink-500: 92 86 124;
+  --ink-400: 62 56 96;
+  --ink-300: 50 44 82;
+  --ink-200: 32 28 60;
+  --ink-100: 16 13 36;
+  --ember-600: 200 30 120;
+  --ember-500: 230 60 150;
+  --ember-400: 170 20 100;
+  --ember-300: 185 25 110;
+  --tide-500: 0 150 175;
+  --tide-400: 0 110 130;
+  --art: 200 190 180;
+  /* By day the main action is solid in the accent (black label, 4.5:1 and up). */
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-logo-fill-hover: rgb(var(--ember-600));
+  --vx-cta: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-cta-hover: rgb(var(--ember-600));
+  --vx-cta-ink: 0 0 0;
+  --vx-cta-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 22px -12px rgb(var(--ember-600) / 0.6);
+  --vx-song-a: rgb(var(--ember-500) / 0.2);
+  --vx-song-b: rgb(var(--tide-500) / 0.18);
+}
+
+/* The main action (play, the big buttons). */
+html[data-template='neon'] {
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500)));
+  --vx-logo-fill-hover: linear-gradient(135deg, rgb(var(--ember-400)), rgb(var(--tide-400)));
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='neon'] {
+  --tpl-r-art: 14px;
+  --tpl-r-art-sm: 10px;
+  --tpl-r-control: 9999px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 12px;
+  --tpl-r-tile: 18px;
+  --tpl-r-input: 14px;
+  --tpl-r-mini: 24px;
+  --tpl-r-np-art: 22px;
+  --tpl-r-dock: 28px;
+  --tpl-title-weight: 800;
+  --tpl-title-tracking: -0.035em;
+  --tpl-enter-dur: var(--dur-base);
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-press: 0.95;
+  --vx-radius-panel: 22px;
+  --vx-radius-card: 18px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 30px;
+}
+
+/* ------------------------------------------------------------------ glass */
+/* Follows the Glass effect dial like the default look (floored where text sits). */
+html[data-template='neon'] {
+  --vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 1.6), 1));
+  --vx-mat-chrome: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.04), 1));
+  --vx-mat-thick: rgb(var(--ink-700) / clamp(0.86, calc(var(--glass-alpha) + 0.12), 1));
+}
+html[data-template='neon']:root .vx-workspace { background: var(--vx-panel-fill); }
+html[data-template='neon'] :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-panel-fill); }
+
+/* ------------------------------------------------------------- atmosphere */
+/* Painted once, never animated: the style's two colours rising from the top. */
+html[data-template='neon']:root .vx-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(70% 55% at 14% -8%, rgb(var(--ember-500) / 0.22), transparent 70%),
+    radial-gradient(50% 45% at 86% -6%, rgb(var(--tide-500) / 0.18), transparent 72%),
+    rgb(var(--ink-950));
+}
+
+/* ------------------------------------------------------------- its own */
+html[data-template='neon'] :is(.vx-play-fab, .vx-np-play, .card-play) { background: var(--vx-logo-fill); color: var(--vx-on-accent); }
+html[data-template='neon'] .vx-chip-on { background: rgb(var(--ember-500)); border-color: rgb(var(--ember-500)); color: var(--vx-on-accent); }
+html[data-template='neon'] .vx-np-play { width: 64px; height: 64px; }
+/* The glow: on the play buttons, the chosen tab and the playing row. */
+html[data-template='neon'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-mini-play) { box-shadow: 0 0 0 1px rgb(var(--ember-400) / 0.5), 0 0 22px -2px rgb(var(--ember-500) / 0.7); }
+html[data-template='neon'] .vx-dock-active .vx-dock-pill,
+html[data-template='neon'] .vx-nav-item.is-active .vx-nav-icon { filter: drop-shadow(0 0 6px rgb(var(--ember-500) / 0.8)); }
+html[data-template='neon'] .vx-chip-on { box-shadow: 0 0 16px -4px rgb(var(--ember-500) / 0.9); }
+html[data-template='neon'] .vx-track-row.is-current { box-shadow: inset 2px 0 0 rgb(var(--tide-500)); }

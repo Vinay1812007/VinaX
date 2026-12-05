@@ -1,6 +1,13 @@
-/* App style. The shared layer first, then the look itself; its rules only
-   match html[data-template='vinax']. Imported by main.tsx after shell.css.
-   2.0 — VinaX has one look (README.md › App style). */
+/* App styles (README.md › App styles). Imported by main.tsx after shell.css.
+   The order is the cascade: the shared layer and the shared look first,
+   then Aurora (`vinax`, the default) and the light layer exactly as they
+   always ordered, then the other styles, each overriding at equal strength. */
 @import './base.css';
+@import './shared.css';
 @import './vinax.css';
-@import './vinax-light.css';
+@import './light.css';
+@import './studio.css';
+@import './analog.css';
+@import './neon.css';
+@import './bloom.css';
+@import './utsav.css';

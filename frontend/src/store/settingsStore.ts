@@ -251,7 +251,7 @@ export type SettingsData = typeof defaults;
 
 const SETTINGS_ENUMS: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'light', 'dark'],
-  template: ['vinax'],
+  template: ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav'],
   uiScale: ['sm', 'md', 'lg'],
   startPage: ['home', 'search', 'library', 'last'],
   density: ['comfortable', 'compact'],

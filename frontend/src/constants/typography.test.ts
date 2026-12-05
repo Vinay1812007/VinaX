@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
-const STYLES = ['vinax'] as const;
+const STYLES = ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav'] as const;
 
 describe('the app text is in the style face, never the device font', () => {
   it('#root sets no font-family; body carries the boot face', () => {

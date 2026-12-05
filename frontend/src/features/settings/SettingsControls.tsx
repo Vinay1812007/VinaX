@@ -3,6 +3,7 @@ import { useT } from '@/i18n';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { CheckIcon, ChevronRightIcon } from '@/components/Icons';
+import { TEMPLATE_OPTIONS, type TemplateId } from '@/constants/templates';
 
 /**
  * 9.0 "Encore" — the Settings building blocks. Presentational only: every
@@ -448,6 +449,47 @@ export function ThemePicker({ value, onChange }: { value: ThemeChoice; onChange:
           <span className="vx-theme-opt-text">
             <span className="vx-theme-opt-label">{o.label}</span>
             <span className="vx-theme-opt-hint">{o.hint}</span>
+          </span>
+          <span className="vx-theme-opt-tick" aria-hidden><CheckIcon className="w-3.5 h-3.5" /></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Adaptive redesign (batch 9) — the app style: six small swatch cards
+ * (window, panel, accent and its partner) with the style's name and one
+ * line. The same radio group as the theme picker: arrow keys move the
+ * choice, one tab stop, the chosen card wears the ring and a tick.
+ */
+export function StylePicker({ value, onChange }: { value: TemplateId; onChange: (v: TemplateId) => void }) {
+  const t = useT();
+  const roving = useRovingChoice(TEMPLATE_OPTIONS.map((o) => o.id), value, onChange);
+  return (
+    <div role="radiogroup" aria-label={t('App style')} className="vx-style-pick">
+      {TEMPLATE_OPTIONS.map((o, i) => (
+        <button
+          key={o.id}
+          ref={roving.ref(i)}
+          type="button"
+          role="radio"
+          aria-checked={value === o.id}
+          tabIndex={roving.tabIndex(i)}
+          onKeyDown={(e) => roving.onKeyDown(e, i)}
+          onClick={() => onChange(o.id)}
+          className={cn('vx-theme-opt vx-style-opt', value === o.id && 'is-on')}
+        >
+          <span
+            className="vx-style-swatch"
+            aria-hidden
+            style={{ '--sw-canvas': o.swatch.canvas, '--sw-raised': o.swatch.raised, '--sw-accent': o.swatch.accent, '--sw-second': o.swatch.second } as CSSProperties}
+          >
+            <i /><i /><i />
+          </span>
+          <span className="vx-theme-opt-text">
+            <span className="vx-theme-opt-label">{o.label}</span>
+            <span className="vx-theme-opt-hint">{t(o.tagline)}</span>
           </span>
           <span className="vx-theme-opt-tick" aria-hidden><CheckIcon className="w-3.5 h-3.5" /></span>
         </button>

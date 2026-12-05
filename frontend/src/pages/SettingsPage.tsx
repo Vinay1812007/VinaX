@@ -31,6 +31,7 @@ import {
   SettingsSearchCtx,
   SettingsViewCtx,
   ThemePicker,
+  StylePicker,
   Toggle,
   loadSettingsView,
   matchesQuery,
@@ -531,7 +532,10 @@ export default function SettingsPage() {
             <LinkRow to="/stats" label="Listening stats" note="Your minutes, top songs and listening calendar." keywords="stats minutes calendar profile" />
           </Section>
 
-          <Section title="Appearance" id="appearance" lede="Theme, glass, language, size and motion.">
+          <Section title="Appearance" id="appearance" lede="App style, theme, glass, language, size and motion.">
+            <Row stack label="App style" note="Colours, shapes and how things move. Every style comes in light and dark." keywords="style look skin template studio analog neon bloom utsav aurora colours shape">
+              <StylePicker value={s.template} onChange={s.setTemplate} />
+            </Row>
             <Row stack label="Theme" note="System follows your device’s light or dark setting." keywords="dark light system mode night day appearance">
               <ThemePicker value={s.theme} onChange={s.setTheme} />
             </Row>
