@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.24.0': {
+    title: 'VinaX AI works like Claude: artifacts in a side panel, real 3-D scenes, serif replies…',
+    changes: [
+      { type: 'improved', text: 'Cloudflare models are available again in VinaX AI, along with Create image.' },
+      { type: 'improved', text: 'Pages, charts and 3-D scenes open in a redesigned side panel with Preview, Code, Refresh, Full screen and Try fixing.' },
+      { type: 'improved', text: '3-D scenes look finished: real lighting and shadows, glowing suns, stars, labels, controls and ready-made planets and models.' },
+      { type: 'improved', text: 'Replies read in a serif like Claude\'s, with cleaner spacing, and a reply that never arrived now offers Retry.' },
+    ],
+  },
   '1.23.6': {
     title: 'VinaX AI gets the Aurora look: calm, clean and easier to read',
     changes: [
