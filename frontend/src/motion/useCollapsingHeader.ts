@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 import { useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useMotionTokens } from './useMotionTokens';
 
@@ -16,11 +16,16 @@ import { useMotionTokens } from './useMotionTokens';
  */
 export function useCollapsingHeader(range = 240): { progress: MotionValue<number>; artY: MotionValue<number>; artScale: MotionValue<number>; barOpacity: MotionValue<number> } {
   const tokens = useMotionTokens();
-  const container = useRef<HTMLElement | null>(null);
+  // The scroller is handed to Motion only once it is really there: a
+  // container ref that is still empty makes useScroll throw (in development
+  // and tests) and follow nothing. Without the app frame (a test, a page
+  // rendered on its own) the header simply follows the window.
+  const [container, setContainer] = useState<RefObject<HTMLElement | null> | undefined>(undefined);
   useLayoutEffect(() => {
-    container.current = document.getElementById('main-content');
+    const main = document.getElementById('main-content');
+    if (main) setContainer({ current: main });
   }, []);
-  const { scrollY } = useScroll({ container });
+  const { scrollY } = useScroll(container ? { container } : {});
   const progress = useTransform(scrollY, [0, range], [0, 1], { clamp: true });
   const artY = useTransform(scrollY, (v) => Math.min(Math.max(v, 0), range) * tokens.parallax);
   const artScale = useTransform(progress, [0, 1], [1, tokens.parallax ? 0.92 : 1]);
