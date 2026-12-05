@@ -85,7 +85,10 @@ export function aiRelay(base: string, secret: string, fetchImpl: FetchLike = fet
           body,
         });
       } catch (e) {
-        throw new Error(`Workers AI relay unreachable: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+        // The backend's TS lib predates Error's `cause` option, so it is set on the error instead.
+        const err = new Error(`Workers AI relay unreachable: ${e instanceof Error ? e.message : String(e)}`) as Error & { cause?: unknown };
+        err.cause = e;
+        throw err;
       }
       const type = res.headers.get('content-type') ?? '';
       if (!res.ok) {
