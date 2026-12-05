@@ -288,7 +288,7 @@ export const UTILITY_MODELS: readonly UtilityModel[] = [
   u('gemini', 'aqa', 'Gemini AQA', 'aqa'),
 ];
 
-export type LadderName = 'vision' | 'long' | 'deep' | 'code' | 'fast' | 'default' | 'title' | 'grounded' | 'backstage' | 'tools';
+export type LadderName = 'vision' | 'long' | 'deep' | 'code' | 'visual' | 'fast' | 'default' | 'title' | 'grounded' | 'backstage' | 'tools';
 
 /**
  * Auto's ladders, best first (README.md (VinaX AI) "Auto"). Only approved
@@ -300,6 +300,12 @@ export const LADDERS: Readonly<Record<LadderName, readonly string[]>> = {
   long: ['gemini:gemini-3.1-flash-lite', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
   deep: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'gemini:gemini-3.1-flash-lite', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
   code: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b'],
+  /**
+   * Visuals to build (a 3-D scene, an animation, a diagram, a page, a game; router.ts VISUAL_CUES):
+   * a whole file of code, so the strongest code writers with room for a long answer, and never
+   * the small fast models (Bolt's 4,096-token answer cuts a page off half-way).
+   */
+  visual: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
   fast: ['nvidia:nvidia/nemotron-3.5-bolt-e4b', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
   /**
    * First word in about a second (live, 2026-11-12, "explain in two sentences",

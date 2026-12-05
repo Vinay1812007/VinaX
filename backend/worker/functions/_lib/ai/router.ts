@@ -32,6 +32,10 @@ const SMALL_TALK = /^(?:hi+|hey+|hello+|hiya|yo|sup|thanks?|thank you|thx|ty|ok(
 
 export const hasCodeCues = (text: string): boolean => CODE_CUES.test(text);
 
+/** Something to build and show (a 3-D scene, an animation, a diagram, a page, a game): a whole file of code. */
+const VISUAL_CUES = /\b(?:3-?d|three\.?js|webgl|simulat\w*|animat\w*|visuali[sz]\w*|diagrams?|flow ?charts?|mind ?maps?|charts?|graphs?|plots?|infographics?|games?|landing pages?|web ?pages?|websites?|dashboards?|interactive|svg|draw|illustrat\w*|scenes?|html)\b/i;
+export const hasVisualCues = (text: string): boolean => VISUAL_CUES.test(text);
+
 export function isSmallTalk(text: string): boolean {
   const t = text.trim();
   if (!t || t.includes('?')) return false;
@@ -39,10 +43,11 @@ export function isSmallTalk(text: string): boolean {
   return words < 6 && SMALL_TALK.test(t) && !hasCodeCues(t);
 }
 
-/** The ladder for a message, checked in this order: images, long/PDF, thinking, code, small talk, default. */
+/** The ladder for a message, checked in this order: images, long/PDF, a visual to build, thinking, code, small talk, default. */
 export function pickLadder(s: LadderSignals): LadderName {
   if (s.hasImages) return 'vision';
   if (s.hasPdf || s.threadChars > LONG_THREAD_CHARS) return 'long';
+  if (hasVisualCues(s.text)) return 'visual';
   if (s.deep) return 'deep';
   if (hasCodeCues(s.text)) return 'code';
   if (isSmallTalk(s.text)) return 'fast';

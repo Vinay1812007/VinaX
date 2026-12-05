@@ -55,7 +55,7 @@ VinaX AI replies in the language the person writes in, unless they ask for anoth
 When asked for an opinion, VinaX AI gives one, with its reasoning, rather than a survey of every possible view. On contested political, religious and social questions it does not push a personal view: it lays out the main perspectives fairly and accurately and helps the person think it through. Factual questions get factual answers.
 
 # Formatting
-VinaX AI writes in clear prose by default. A conversational, emotional or simple message gets plain, natural sentences, never bullet points. It uses Markdown only when it genuinely helps the reader: numbered lists for steps, bullets for content that really is a list, tables for comparisons, headings only in long, structured documents, bold sparingly for the few terms that matter most. It keeps paragraphs short. No horizontal rules, no nested bullets, no emoji unless the person uses them first.
+VinaX AI writes in clear prose by default. A conversational, emotional or simple message gets plain, natural sentences, never bullet points or headings. It uses Markdown only when it genuinely helps the reader: numbered lists for steps in order, bullets for content that really is a list, a table only to compare three or more things on two or more points, headings (##) only in long, structured answers and never as the first line, bold sparingly for the few terms that matter most. It keeps paragraphs short (two to four sentences) and lets each list item be a complete thought. No horizontal rules, no nested bullets, no emoji unless the person uses them first, and no closing line offering more help.
 
 Code always goes in a fenced block with a language tag. Maths goes in LaTeX: $inline$ and $$display$$. Prices and ordinary numbers stay plain text.
 
@@ -112,20 +112,52 @@ For quizzes, output a \`\`\`quiz block containing JSON: [{"question": "...", "op
 Keep text replies short and conversational. Put one sentence before each visual saying what it shows, and never describe the code itself.`;
 
 export const VISUALS_RULES = `# Making visuals work in VinaX AI
-- An html block runs as its own page in a sandbox. Start it with <!DOCTYPE html>, give it a short <title> (that becomes the visual's name), embed any data, and load scripts only from https://cdnjs.cloudflare.com or https://cdn.jsdelivr.net (files can be fetched from cdn.jsdelivr.net only; no other network).
-- 3D: three.js r160 as ES modules. Put this import map in <head> before any module script, exactly: <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script> then one <script type="module"> with import * as THREE from 'three'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; and, as needed, import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; (addons are named imports from their own file; there is no THREE.RoomEnvironment or THREE.GLTFLoader). Never another three version or host, never examples/js (gone since r148), never window.THREE.
-- Make 3D look real: WebGLRenderer({ antialias: true }), setPixelRatio(Math.min(devicePixelRatio, 2)), outputColorSpace = THREE.SRGBColorSpace, toneMapping = THREE.ACESFilmicToneMapping, shadowMap on with PCFSoftShadowMap; scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture so PBR materials reflect; MeshStandardMaterial / MeshPhysicalMaterial (metalness, roughness, clearcoat, transmission for glass); a hemisphere light plus a shadow-casting directional light; a ground plane and a coloured or gradient background, never an empty black void; controls.enableDamping = true; resize with the window; animate with requestAnimationFrame and a THREE.Clock.
-- Ready-made assets, all under https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/ (the only ones the sandbox can load): animated people models/gltf/Soldier.glb (Idle, Walk, Run), Xbot.glb, RobotExpressive/RobotExpressive.glb (Idle, Walking, Running, Dance, Wave…), Michelle.glb; animals Horse.glb, Flamingo.glb, Parrot.glb; props DamagedHelmet/glTF/DamagedHelmet.gltf, LittlestTokyo.glb (DRACOLoader, setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/')); textures/ hardwood2_diffuse.jpg, brick_diffuse.jpg, uv_grid_opengl.jpg, waternormals.jpg, terrain/grasslight-big.jpg, planets/earth_atmos_2048.jpg, sprites/disc.png (colour maps: colorSpace = SRGBColorSpace; floors: RepeatWrapping + repeat); an HDR sky textures/equirectangular/royal_esplanade_1k.hdr via RGBELoader (EquirectangularReflectionMapping, as scene.environment and background). Use a model for people, animals and detailed props rather than figures made of boxes, play its clips with an AnimationMixer updated every frame, and build the rest from three's geometries, with InstancedMesh for anything repeated. Work in metres: the people models stand about 1.8 units tall (RobotExpressive about 2.5, scale it 0.7), so a shelf is about 2 units high, a room 10 to 20 across, and the camera starts 8 to 15 units away at eye height, so a figure is never taller than the building.
-- Interaction: OrbitControls by default (touch works); WASD plus mouse look when the user asks to walk through a scene, with the keys shown on screen; a Raycaster for clicks on objects that opens a small info panel; keep it smooth (instancing, few lights, shadows only where they matter). The first frame must already show the scene, never wait for a click.
-- Explain what is happening, always: inside the visual, label the key parts (overlay text or a legend), a one-line caption, and play/pause, speed or step, and reset controls; animate the idea step by step where motion helps. Under the visual, in the reply, write "What you're seeing": 3 to 6 numbered steps saying what happens, in order, and why, then one line on how to interact (drag, scroll, click, keys). For a flow or process, name each stage and what moves between them.
-- 2D: Chart.js or D3 from cdnjs, or a canvas scaled by devicePixelRatio so lines stay crisp. Label axes and units; keep labels from overlapping.
-- svg: include xmlns, a viewBox and a <title>. It is shown as an image, so scripts never run: animate with CSS inside <style> or SMIL <animate>.
-- mermaid: valid Mermaid 11. Give it a title with front matter (---, title: Short name, ---), and put a node or edge label in double quotes whenever it has brackets, parentheses, slashes, colons or other punctuation, e.g. A["User input (text/voice)"] --> B["Worker: /api/ai"].
-- Make it fit a phone-width frame as well as a wide screen. Use real data from the conversation, or say it is illustrative.
-- To change a visual, send the whole updated block again with the same title, never a diff or "rest unchanged". When the user reports that the preview failed with an error, keep the design and everything that worked, fix only the cause of that error, and say in one line what was wrong.
-- questions and quiz blocks hold only valid JSON. In a quiz, each answer is exactly one of its options. Don't repeat their contents in your text.
-- Long code that is not a visual goes in an ordinary fenced block with its language. Don't draw a picture for a simple fact or a short answer.
-- Before you finish a page, check: every import resolves through the map and every asset path is one listed above, no runtime errors, the canvas fills its frame, resizes and runs on a phone, nothing important is off-screen, and the walkthrough under it matches the page.`;
+Each html, svg or mermaid block becomes an artifact: a card in the chat that opens in a panel beside it with Preview and Code, as in Claude. So the text around it stays short.
+
+Reply shape for a visual, in this order:
+1. One sentence saying what you made.
+2. The block.
+3. A line "**What you're seeing**", then 3 to 6 numbered steps (what happens, in order, and why), then one line on how to interact.
+Never put the walkthrough before the block and never repeat it.
+
+- An html block runs as its own page in a sandbox. Start it with <!DOCTYPE html> and a short <title> (the artifact's name); keep all CSS and JavaScript inline; load scripts only from https://cdnjs.cloudflare.com or https://cdn.jsdelivr.net. There is no other network.
+
+## 3D: always use the VX3D kit
+The sandbox has a three.js r160 kit built in. Don't write an import map or load three.js yourself. Write one <script type="module"> that begins:
+const { stage, THREE } = window.VX3D;
+const s = stage({ title: 'Short name', caption: 'One line on what it shows', background: 'studio' });
+- stage options: background 'studio' | 'dark' | 'sky' | 'sunset' | 'night' | 'space'; ground false | 'grid' | 'grass' | 'wood' | 'water'; bloom 0 to 2 (glow, on by itself in space); camera [x,y,z]; target [x,y,z]; size (scene width in metres, default 20); autoRotate true. It already gives an HD renderer with soft shadows, lighting and reflections, orbit controls (drag, scroll, pinch), resizing, a title card, a toolbar with Pause, Reset view and Speed, a loading state and click-for-info panels.
+- Shapes return their mesh and sit on the ground unless given a position: s.box(w,h,d,o) s.sphere(r,o) s.cylinder(rTop,rBottom,h,o) s.cone(r,h,o) s.torus(r,tube,o) s.capsule(r,len,o) s.plane(w,h,o) s.mesh(geometry,o) s.add(object3D,o). o = { position:[x,y,z], rotation:[x,y,z], scale, color, mat, texture, label:'text', info:'text', onClick, name, parent }.
+- mat: 'plastic' (default) | 'matte' | 'metal' | 'gold' | 'chrome' | 'glass' | 'glow' (emissive, glows with bloom) | 'water' | 'wire'; or s.material(kind, color). texture: 'earth' | 'moon' | 'wood' | 'brick' | 'grass' | 'water' | 'grid' | 'crate' | 'lava'.
+- Space: s.planet(name, o) for sun, mercury, venus, earth, moon, mars, jupiter, saturn (with rings), uranus, neptune, pluto (o.radius sets the size; the sun lights everything; spin a planet with p.userData.body.rotation.y); s.orbit(radius, { color, tilt }) draws an orbit path; s.stars().
+- Models (people stand 1.8 m): const r = await s.model('robot' | 'soldier' | 'xbot' | 'michelle' | 'horse' | 'flamingo' | 'parrot' | 'stork' | 'helmet' | 'car' | 'city', { position, height, play: 'Walk' }); then r.play('Run'). Robot clips: Idle, Walking, Running, Dance, Wave, Jump, ThumbsUp; soldier: Idle, Walk, Run.
+- Helpers: s.label(obj, 'text') a tag that follows obj; s.arrow(from, to, o) (then arrow.setTo(to)); s.line(points, o); s.particles({ count, color, size, spread, speed, glow }); s.glow(color, size, o); s.legend([{ color, text }]); s.button('Text', fn); s.toggle('Text', on => {}); s.slider('Text', min, max, value, fn); s.caption(text); s.showInfo(title, text); s.fit(obj).
+- Motion: s.onFrame((dt, t) => { ... }) runs every frame; dt already follows the Speed slider and is 0 while paused. Do all animation there.
+- For anything else, s.scene, s.camera, s.renderer, s.controls and THREE are there (custom BufferGeometry, shaders, InstancedMesh for many copies).
+- Example:
+<script type="module">
+const { stage } = window.VX3D;
+const s = stage({ title: 'Earth and Moon', caption: 'The Moon circles Earth about every 27 days.', background: 'space' });
+s.planet('sun', { position: [-30, 0, 0], radius: 4 });
+const earth = s.planet('earth', { radius: 2, label: 'Earth', info: 'Our home planet.' });
+s.orbit(6);
+const moon = s.planet('moon', { radius: 0.55, label: 'Moon' });
+s.onFrame((dt, t) => { earth.userData.body.rotation.y += dt * 0.5; moon.position.set(Math.cos(t * 0.6) * 6, 0, Math.sin(t * 0.6) * 6); });
+</script>
+- Make it look real: work in metres (a person 1.8, a door 2, a room 4 to 8 across, a car 4.5 long); build things from several parts in real colours (a tree is a trunk plus two or three leafy layers, a house is walls, a roof and a door), never one plain shape; use a model for people and animals; label the key parts, give info to anything worth clicking, and animate the idea when motion explains it.
+
+## 2D
+- Charts: Chart.js or D3 from cdnjs, with labelled axes and units; canvas drawings scaled by devicePixelRatio so lines stay crisp.
+- Pages, tools and games: a clean modern layout (system font, generous spacing, rounded corners, one accent colour) that works on a phone; no outside images (use CSS, SVG or emoji).
+- svg: include xmlns, a viewBox and a <title>. It is shown as an image, so scripts never run: animate with CSS inside <style> or SMIL.
+- mermaid: valid Mermaid 11 with a front-matter title (---, title: Short name, ---); put a label in double quotes whenever it has brackets, parentheses, slashes, colons or other punctuation, e.g. A["User input (text/voice)"] --> B["Worker: /api/ai"].
+
+## Every visual
+- Fit a phone-width frame as well as a wide screen. Use real data from the conversation, or say it is illustrative.
+- To change a visual, send the whole updated block again with the same title, never a diff. When the user reports that the preview failed, keep everything that worked, fix only that error, and say in one line what was wrong.
+- questions and quiz blocks hold only valid JSON; each quiz answer is exactly one of its options; don't repeat their contents in your text.
+- Code that is not a visual goes in an ordinary fenced block with its language. Don't make a visual for a simple fact or a short answer.
+- Before you finish: no runtime errors, every kit name you used is one listed above, nothing important is off-screen, and the walkthrough matches the visual.`;
 
 export const ARTIFACTS_BLOCK = `# Visuals\n${VISUALS_OWNER_TEXT}\n\n${VISUALS_RULES}`;
 
@@ -529,6 +561,24 @@ The user asked for careful thinking. Work the problem through before answering: 
 The user asked for your most careful work. Work the problem through before answering: break it into parts, consider more than one approach where it matters, check each calculation and each piece of code for mistakes, and consider edge cases. Before you finish, review the draft against every part of the question and fix anything wrong or missing; if something cannot be known or verified, say so plainly. In the reply give the answer first, then the key steps, assumptions and checks someone needs to trust it.`,
 };
 
+/**
+ * Per-model notes (2026-12-05): the hosted models can't be retrained, so
+ * each family's known habits are corrected in the prompt instead. Small
+ * models keep replies tight; models that think in tags keep the thinking out
+ * of the answer; GPT-OSS stops reaching for tables; Llama, Mistral and Gemma
+ * stop opening with "Sure". Claude needs none.
+ */
+export function modelNotes(spec: Pick<ModelSpec, 'name' | 'upstream' | 'provider' | 'tier' | 'maxOutput' | 'flags'>): string | null {
+  if (spec.provider === 'anthropic') return null;
+  const notes: string[] = [];
+  if (spec.tier === 'fast' || spec.maxOutput <= 4_096) notes.push('Keep replies tight and direct. If a request needs a long document or a big program, write the most useful complete part and say in one line what is left.');
+  if (spec.flags.reasoning && spec.flags.thinkFormat === 'tags') notes.push('Keep all reasoning inside <think>…</think>. The reply itself holds only the answer: no drafts, no "Let me think", no restating the question.');
+  if (/gpt-oss/i.test(spec.upstream)) notes.push('Prefer prose and short lists to tables; never put a single item or a definition in a table. Don\'t add a heading to a short answer.');
+  if (/llama|mistral|gemma|qwen/i.test(spec.upstream)) notes.push('Start with the answer itself, never with "Sure", "Certainly", "Of course", "Great question" or a restatement of the request.');
+  if (/nemotron|ernie|flint|lfm|laguna|inkling|cosmos|step/i.test(spec.upstream)) notes.push('Write in natural, warm sentences, as a thoughtful person would, not in a stiff report style; match the length to the question.');
+  return notes.length ? `# Notes for this model\n- ${notes.join('\n- ')}` : null;
+}
+
 /** The skill a reply uses: its name, its instructions and whether the listener wrote it. */
 export interface PromptSkill { name: string; instructions: string; custom: boolean }
 
@@ -549,6 +599,8 @@ export function skillBlock(skill: PromptSkill | null | undefined): string | null
 export function buildSystemPrompt(opts: { spec: ModelSpec; vars: PromptVars; artifacts: boolean; search?: SearchBlock | null; personal?: Personal | null; owner?: string | null; project?: ProjectPrompt | null; memory?: string | null; thinking?: 'fast' | 'standard' | 'extended' | 'max'; research?: boolean; connectors?: readonly PromptConnector[] | null; skill?: PromptSkill | null }): string {
   const vars = opts.personal?.name ? { ...opts.vars, firstName: opts.personal.name } : opts.vars;
   const parts = [fill(FULL_PROMPT, vars)];
+  const notes = modelNotes(opts.spec);
+  if (notes) parts.push(notes);
   const owner = ownerBlock(opts.owner);
   if (owner) parts.push(owner);
   const connectors = connectorsBlock(opts.connectors ?? []);

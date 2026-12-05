@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MODELS, modelById } from '../functions/_lib/ai/models';
-import { ARTIFACTS_BLOCK, VISUALS_OWNER_TEXT, artifactsOffered, buildSystemPrompt, CITATION_RULES, FULL_PROMPT, firstNameOf, formatNow, RESEARCH_RULES, safeLocale, safeTimezone, sanitizePersonal, type PromptVars } from '../functions/_lib/ai/prompt';
+import { ARTIFACTS_BLOCK, VISUALS_OWNER_TEXT, artifactsOffered, buildSystemPrompt, modelNotes, CITATION_RULES, FULL_PROMPT, firstNameOf, formatNow, RESEARCH_RULES, safeLocale, safeTimezone, sanitizePersonal, type PromptVars } from '../functions/_lib/ai/prompt';
 import { wireMessages } from '../functions/_lib/ai/wire';
 
 const vars: PromptVars = { now: new Date(Date.UTC(2026, 9, 30, 13, 5)), timezone: 'Asia/Kolkata', locale: 'en-IN', firstName: 'Asha', modelName: 'GPT-OSS 120B', providerName: 'Groq' };
@@ -42,17 +42,25 @@ describe('buildSystemPrompt', () => {
     expect(VISUALS_OWNER_TEXT).toContain('Format them as a ```questions block containing JSON');
     expect(VISUALS_OWNER_TEXT).toContain('For quizzes, output a ```quiz block');
     expect(VISUALS_OWNER_TEXT).toContain('never describe the code itself.');
-    // 3D: three.js r160 as ES modules through an import map on jsDelivr, real lighting, the example assets, and a walkthrough.
-    expect(ARTIFACTS_BLOCK).toContain('"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"');
-    expect(ARTIFACTS_BLOCK).toContain('"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"');
-    expect(ARTIFACTS_BLOCK).toMatch(/setPixelRatio/);
-    expect(ARTIFACTS_BLOCK).toContain("import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'");
-    expect(ARTIFACTS_BLOCK).toContain('there is no THREE.RoomEnvironment');
-    expect(ARTIFACTS_BLOCK).toContain('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/');
-    expect(ARTIFACTS_BLOCK).toContain('Soldier.glb');
-    expect(ARTIFACTS_BLOCK).toContain('What you\'re seeing');
+    // 3D: the sandbox's VX3D kit (no import map to write), the reply's order, and a walkthrough after the visual.
+    expect(ARTIFACTS_BLOCK).toContain('const { stage, THREE } = window.VX3D;');
+    expect(ARTIFACTS_BLOCK).toContain("Don't write an import map or load three.js yourself");
+    expect(ARTIFACTS_BLOCK).toContain('s.onFrame((dt, t) =>');
+    expect(ARTIFACTS_BLOCK).toContain("s.planet(name, o)");
+    expect(ARTIFACTS_BLOCK).toContain("What you're seeing");
+    expect(ARTIFACTS_BLOCK).toContain('Never put the walkthrough before the block');
     expect(ARTIFACTS_BLOCK).not.toMatch(/r128/);
     expect(ARTIFACTS_BLOCK).not.toContain('<artifact');
+  });
+
+  it('corrects each model family\'s habits with its own notes, and none for Claude', () => {
+    const base = { name: 'X', provider: 'groq' as const, tier: 'full' as const, maxOutput: 8_192, flags: { ...full.flags, reasoning: true, thinkFormat: 'field' as const } };
+    expect(modelNotes({ ...base, upstream: 'openai/gpt-oss-120b' })).toContain('Prefer prose and short lists to tables');
+    expect(modelNotes({ ...base, upstream: 'nvidia/nemotron-3.5-bolt-e4b', tier: 'fast', maxOutput: 4_096, flags: { ...base.flags, thinkFormat: 'tags' } })).toMatch(/Keep replies tight[\s\S]*<think>/);
+    expect(modelNotes({ ...base, upstream: '@cf/meta/llama-4-scout-17b-16e-instruct' })).toContain('never with "Sure"');
+    expect(modelNotes({ ...base, provider: 'anthropic', upstream: 'claude-haiku-5-5' })).toBeNull();
+    const p = buildSystemPrompt({ spec: { ...full, upstream: 'openai/gpt-oss-120b' }, vars, artifacts: false });
+    expect(p.indexOf('# Notes for this model')).toBeGreaterThan(p.indexOf('# Before sending'));
   });
 
   it('adds the listener’s preferences after the rules, marked as theirs, and uses their chosen name', () => {

@@ -24,6 +24,11 @@ describe('pickLadder', () => {
     expect(pickLadder(signals({ text: 'thanks!' }))).toBe('fast');
     expect(pickLadder(signals({ text: 'hi' }))).toBe('fast');
     expect(pickLadder(signals())).toBe('default');
+    // Something to build and show goes to the visual ladder, ahead of thinking and code.
+    expect(pickLadder(signals({ text: 'Make a 3D solar system I can orbit around' }))).toBe('visual');
+    expect(pickLadder(signals({ text: 'draw a flowchart of photosynthesis', deep: true }))).toBe('visual');
+    expect(pickLadder(signals({ text: 'build a landing page in html for my band' }))).toBe('visual');
+    expect(pickLadder(signals({ text: 'explain photosynthesis' }))).toBe('default');
   });
 
   it('small talk is short, has no question and starts like a greeting or thanks', () => {
