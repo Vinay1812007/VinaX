@@ -2385,7 +2385,7 @@ html[data-template]:not(.hc) .vx-ai .vx-ai-settings .vx-ai-field select {
   .vx-ai-setpage-two { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* =========================================================
+/* ================================================================
    Claude-style artifacts and reading (2026-12-05)
    The panel is a card beside the chat: kind tile, title, versions, a
    Preview / Code switch with icons, quiet icon buttons. The chat shows
@@ -2473,6 +2473,5 @@ html:not(.hc) .vx-ai .vx-ai-artifact-card .vx-ai-artifact-icon { width: 44px; he
 .vx-ai .vx-ai-turn-reply .vx-ai-md ol > li::marker { font-variant-numeric: tabular-nums; }
 .vx-ai .vx-ai-turn-reply .vx-ai-md strong { font-weight: 650; }
 .vx-ai .vx-ai-turn-reply .vx-ai-md blockquote { padding: 2px 0 2px 16px; font-style: italic; }
-=======
 /* A turn's Motion wrapper (ChatView): a plain block in the thread's column. */
 .vx-ai-turn-slot { min-width: 0; }
