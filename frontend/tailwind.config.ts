@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import { BREAKPOINTS } from './src/constants/layout';
 
 /**
  * VinaX design tokens.
@@ -17,6 +18,13 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Layout classes (src/constants/layout.ts): `medium:`, `expanded:`, `large:`.
+      // Tailwind's sm/md/lg/xl stay until the frame and pages move over.
+      screens: {
+        medium: `${BREAKPOINTS.medium}px`,
+        expanded: `${BREAKPOINTS.expanded}px`,
+        large: `${BREAKPOINTS.large}px`,
+      },
       borderRadius: {
         // v5.8.1 formal pass: the whole radius scale tightened in one place so
         // every rounded-2xl/3xl call site reads crisp (was 1.25 / 1.75 / 1.375 / 2rem).

@@ -315,3 +315,12 @@ html.light .vx-ds-hero h1 em { background: linear-gradient(135deg, rgb(var(--emb
 .vx-ds-fl-spark { width: 100%; height: 56px; }
 .vx-ds-fl-spark path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .vx-ds-fl-spark path + path { fill: var(--accent-soft); stroke: none; }
+
+/* Motion › By layout class, Icon morph and skeleton swap. */
+.vx-ds-table { width: 100%; border-collapse: collapse; font-size: var(--type-meta); font-variant-numeric: var(--numeric); }
+.vx-ds-table th, .vx-ds-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line-1); text-align: left; }
+.vx-ds-table thead th { color: var(--text-3); font-weight: 600; }
+.vx-ds-table tr[data-current] { background: var(--accent-soft); }
+.vx-ds-swap { margin-top: var(--space-3); max-width: 420px; }
+.vx-ds-swap-sk { height: 64px; border-radius: var(--radius-md); background: var(--surface-2); }
+.vx-ds-swap-content { display: flex; align-items: center; min-height: 64px; padding: 0 var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-1); }

@@ -359,3 +359,11 @@
   .vx-badge--live::before { animation: none; }
 }
 html.reduce-motion .vx-badge--live::before { animation: none; }
+
+/* Motion primitives (src/motion/primitives.tsx). IconMorph stacks the leaving
+   and the arriving icon in one cell; SkeletonSwap stacks skeleton and content
+   so the box keeps its size while they cross-fade. */
+.vx-morph { position: relative; display: inline-grid; place-items: center; }
+.vx-morph-icon { display: inline-flex; grid-area: 1 / 1; }
+.vx-swap { display: grid; }
+.vx-swap-layer { grid-area: 1 / 1; min-width: 0; }

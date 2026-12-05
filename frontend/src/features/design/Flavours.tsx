@@ -1,7 +1,10 @@
 import * as m from 'motion/react-m';
 import { IconButton } from '@/components/ui';
 import { PlayIcon } from '@/components/Icons';
-import { CountUp, PRESS_SCALE, Reveal, SPRING, Stagger, StaggerItem } from '@/motion';
+import { CountUp, DEFAULT_MOTION, PRESS_SCALE, Reveal, SPRING, Stagger, StaggerItem, tween } from '@/motion';
+
+/** A chart line draws in on the page-change duration. */
+const DRAW = tween(DEFAULT_MOTION, 'page', 'enter');
 import { Section } from './Foundations';
 
 /**
@@ -84,7 +87,7 @@ export function FlavoursSection() {
             <div className="vx-ds-fl-stat"><span>Listeners</span><strong><CountUp value={3412} /></strong><em>+4%</em></div>
           </div>
           <svg className="vx-ds-fl-spark" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Plays this week, rising from 42 to 80 thousand">
-            <m.path d={line} initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.05, 0.7, 0.1, 1] }} />
+            <m.path d={line} initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={DRAW} />
             <path d={area} />
           </svg>
         </article>

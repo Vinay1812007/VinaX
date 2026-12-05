@@ -4,14 +4,19 @@ import { AnimatePresence, LayoutGroup } from 'motion/react';
 import { Button, IconButton, Slider } from '@/components/ui';
 import { HeartIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, ChevronDownIcon, ShuffleIcon, RepeatIcon } from '@/components/Icons';
 import { DURATION } from '@/utils/motion';
-import { SPRING, PRESS_SCALE, Stagger, StaggerItem, pop, sheet, fade, useReducedMotionPref } from '@/motion';
+import { SPRING, PRESS_SCALE, Stagger, StaggerItem, IconMorph, SkeletonSwap, motionSet, pop, sheet, fade, useReducedMotionPref, useMotionTokens } from '@/motion';
 import { Section, Sub } from './Foundations';
 
 const SPRINGS: { id: keyof typeof SPRING; use: string }[] = [
   { id: 'snappy', use: 'Presses, toggles, the active pill' },
-  { id: 'gentle', use: 'Sheets, panels, pages' },
+  { id: 'gentle', use: 'Panels, pages, popovers' },
   { id: 'bouncy', use: 'Likes, play, celebrations' },
+  { id: 'sheet', use: 'Sheets and the player opening' },
+  { id: 'layout', use: 'Shared elements, the frame between layouts' },
+  { id: 'scroll', use: 'Lyrics and other followed scrolls' },
 ];
+
+const CLASSES = ['compact', 'medium', 'expanded', 'large'] as const;
 
 const DURATIONS = Object.entries(DURATION) as [keyof typeof DURATION, number][];
 
@@ -24,6 +29,10 @@ export function MotionSection() {
   const [toast, setToast] = useState(false);
   const [menu, setMenu] = useState(false);
   const reduced = useReducedMotionPref();
+  const tokens = useMotionTokens();
+  const [playing, setPlaying] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   return (
     <Section
@@ -35,7 +44,7 @@ export function MotionSection() {
         <div className="vx-ds-springs" ref={springsRef}>
           {SPRINGS.map((s) => (
             <div key={s.id} className="vx-ds-spring">
-              <div className="vx-ds-curve-meta"><strong>{s.id}</strong><span>{s.use}</span><code>SPRING.{s.id}</code></div>
+              <div className="vx-ds-curve-meta"><strong>{s.id}</strong><span>{s.use}</span><code>{`${SPRING[s.id].visualDuration}s · bounce ${SPRING[s.id].bounce}`}</code></div>
               <div className="vx-ds-track">
                 <m.span className="vx-ds-ball" animate={{ x: run }} transition={SPRING[s.id]} />
               </div>
@@ -59,6 +68,35 @@ export function MotionSection() {
             <div key={k} className="vx-ds-dur"><code>--dur-{k}</code><span>{ms} ms</span></div>
           ))}
         </div>
+      </Sub>
+      <Sub title="By layout class">
+        <table className="vx-ds-table">
+          <thead><tr><th scope="col">Class</th><th scope="col">Stagger</th><th scope="col">Up to</th><th scope="col">Route travel</th><th scope="col">Parallax</th></tr></thead>
+          <tbody>
+            {CLASSES.map((c) => {
+              const t = motionSet({ layout: c });
+              return (
+                <tr key={c} data-current={tokens.stagger.step === t.stagger.step && tokens.distance.route === t.distance.route ? '' : undefined}>
+                  <th scope="row">{c}</th><td>{Math.round(t.stagger.step * 1000)} ms</td><td>{t.stagger.max} items</td><td>{t.distance.route} px</td><td>{t.parallax}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Sub>
+      <Sub title="Icon morph and skeleton swap">
+        <div className="vx-ds-row-demo">
+          <IconButton label={playing ? 'Pause' : 'Play'} variant="solid" onClick={() => setPlaying((p) => !p)}>
+            <IconMorph state={playing ? 'pause' : 'play'}>{playing ? <PauseIcon /> : <PlayIcon />}</IconMorph>
+          </IconButton>
+          <IconButton label={liked ? 'Unlike' : 'Like'} pressed={liked} onClick={() => setLiked((l) => !l)}>
+            <IconMorph state={liked ? 'liked' : 'like'}><HeartIcon filled={liked} /></IconMorph>
+          </IconButton>
+          <Button variant="tonal" size="sm" onClick={() => setLoading((l) => !l)}>{loading ? 'Show content' : 'Show skeleton'}</Button>
+        </div>
+        <SkeletonSwap loading={loading} className="vx-ds-swap" skeleton={<div className="vx-ds-swap-sk" />}>
+          <div className="vx-ds-swap-content">Content takes the skeleton’s place without moving anything below it.</div>
+        </SkeletonSwap>
       </Sub>
       <Sub title="Staggered reveal">
         <Stagger key={round} className="vx-ds-stagger" role="list">

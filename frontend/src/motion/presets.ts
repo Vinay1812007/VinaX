@@ -1,88 +1,104 @@
 /**
- * Aurora motion presets: the springs and tweens every `m.*` component uses.
- * Durations come from utils/motion.ts DURATION, which mirrors the --dur-*
- * CSS tokens, so script and stylesheet motion keep the same rhythm.
+ * Motion presets: ready-made transitions and variants on the motion tokens
+ * (tokens.ts). Components use these, or useMotionTokens() when the feel must
+ * follow the layout class or the app style; never an inline number.
  *
- * Rules (README.md › Design system › Motion):
- * - animate transform and opacity only;
- * - things leave faster than they arrive;
- * - nothing loops on its own;
- * - long lists don't stagger (STAGGER_MAX caps the wait).
+ * Variants share three states: `hidden` → `shown` → `gone`.
  */
 import type { Transition, Variants } from 'motion/react';
-import { DURATION } from '@/utils/motion';
+import { DEFAULT_MOTION, staggerDelay as delayFor, tween, type MotionSet } from './tokens';
 
-const s = (ms: number): number => ms / 1000;
+const T = DEFAULT_MOTION;
 
-/** Springs by feel. `snappy`: presses, toggles, pills. `gentle`: sheets, panels, pages. `bouncy`: likes, play, celebrations. */
-export const SPRING = {
-  snappy: { type: 'spring', stiffness: 520, damping: 34, mass: 0.8 },
-  gentle: { type: 'spring', stiffness: 260, damping: 30, mass: 1 },
-  bouncy: { type: 'spring', stiffness: 420, damping: 16, mass: 0.9 },
-} as const satisfies Record<string, Transition>;
+/** Springs by job (tokens.ts MotionSet.spring). */
+export const SPRING = T.spring;
 
 /** The CSS curves as cubic-bezier arrays (tokens.css --ease-*). */
-export const EASE = {
-  standard: [0.2, 0, 0, 1],
-  enter: [0.05, 0.7, 0.1, 1],
-  exit: [0.3, 0, 0.8, 0.15],
-} as const;
+export const EASE = T.ease;
 
-/** Tweens on the duration tokens. */
+/** Tweens on the duration tokens. Exits are quicker than entrances. */
 export const TWEEN = {
-  quick: { duration: s(DURATION.quick), ease: EASE.standard },
-  base: { duration: s(DURATION.base), ease: EASE.standard },
-  enter: { duration: s(DURATION.slow), ease: EASE.enter },
-  exit: { duration: s(DURATION.quick), ease: EASE.exit },
+  quick: tween(T, 'quick'),
+  base: tween(T, 'base'),
+  enter: tween(T, 'slow', 'enter'),
+  exit: tween(T, 'quick', 'exit'),
 } as const satisfies Record<string, Transition>;
 
 /** How far a pressed control sinks (tokens.css --press-scale). */
-export const PRESS_SCALE = 0.97;
+export const PRESS_SCALE = T.press;
 
 /** Stagger: ms between items, and the item after which everything shows at once. */
-export const STAGGER_STEP = 40;
-export const STAGGER_MAX = 8;
+export const STAGGER_STEP = T.stagger.step * 1000;
+export const STAGGER_MAX = T.stagger.max;
 
 /** Delay (seconds) for item `index` of a staggered reveal. */
-export function staggerDelay(index: number, step = STAGGER_STEP, max = STAGGER_MAX): number {
-  return s(Math.min(Math.max(0, index), max) * step);
+export function staggerDelay(index: number, set: Pick<MotionSet, 'stagger'> = T): number {
+  return delayFor(index, set);
 }
 
 /**
- * A rise: 10px up and in. Exit is quicker and shorter than enter. The
- * `custom` value is a delay in seconds (Reveal's delay, StaggerItem's slot):
- * a variant's own transition beats the component's, so the delay rides here.
+ * A rise: up into place and in. The `custom` value is a delay in seconds
+ * (Reveal's delay, StaggerItem's slot): a variant's own transition beats the
+ * component's, so the delay rides here.
  */
 export const rise: Variants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: T.distance.rise },
   shown: (delay: number = 0) => ({ opacity: 1, y: 0, transition: { ...TWEEN.enter, delay } }),
-  gone: { opacity: 0, y: 6, transition: TWEEN.exit },
+  gone: { opacity: 0, y: T.distance.rise * 0.6, transition: TWEEN.exit },
 };
 
-/** Slide-only rise for text that axe may scan mid-animation (no opacity, so contrast is always full). */
+/** Slide-only rise for text an accessibility scan may read mid-move, and for first-screen content (no fade, so it never waits). */
 export const lift: Variants = {
-  hidden: { y: 10 },
+  hidden: { y: T.distance.rise },
   shown: (delay: number = 0) => ({ y: 0, transition: { ...TWEEN.enter, delay } }),
-  gone: { y: 6, transition: TWEEN.exit },
+  gone: { y: T.distance.rise * 0.6, transition: TWEEN.exit },
 };
 
-/** Pop: menus, popovers, toasts. Grows from 96%. */
+/** Pop: menus, popovers, toasts. Grows from its transform-origin (set it to the trigger's side). */
 export const pop: Variants = {
   hidden: { opacity: 0, scale: 0.96 },
   shown: { opacity: 1, scale: 1, transition: SPRING.snappy },
   gone: { opacity: 0, scale: 0.98, transition: TWEEN.exit },
 };
 
-/** Sheet: up from the bottom edge. */
+/** Sheet: up from the bottom edge (compact). Drag-to-dismiss uses SPRING.sheet with the finger's velocity. */
 export const sheet: Variants = {
   hidden: { y: '100%' },
-  shown: { y: 0, transition: SPRING.gentle },
-  gone: { y: '100%', transition: { duration: s(DURATION.base), ease: EASE.exit } },
+  shown: { y: 0, transition: SPRING.sheet },
+  gone: { y: '100%', transition: tween(T, 'base', 'exit') },
 };
 
-/** Scrim behind sheets and dialogs. */
+/** Side panel: in from the end edge (expanded right panel, medium overlays). */
+export const panel: Variants = {
+  hidden: { opacity: 0, x: T.distance.route * 2 },
+  shown: { opacity: 1, x: 0, transition: SPRING.gentle },
+  gone: { opacity: 0, x: T.distance.route, transition: TWEEN.exit },
+};
+
+/** Scrim behind sheets and dialogs; also the plain cross-fade. */
 export const fade: Variants = {
   hidden: { opacity: 0 },
   shown: { opacity: 1, transition: TWEEN.base },
   gone: { opacity: 0, transition: TWEEN.exit },
+};
+
+/**
+ * Route change: a short slide in the direction of travel. `custom` is
+ * { dir, d }: dir +1 forward (a link, a push), -1 back; d the travel in px
+ * (MotionSet.distance.route, shorter on compact, 0 under reduced motion).
+ * The new page slides without fading in, so its text is readable at once
+ * and it never holds back the largest paint; the old one fades out quickly.
+ */
+export type RouteCustom = { dir: number; d: number };
+export const route: Variants = {
+  hidden: ({ dir, d }: RouteCustom = { dir: 1, d: T.distance.route }) => ({ x: dir * d }),
+  shown: { x: 0, opacity: 1, transition: SPRING.gentle },
+  gone: ({ dir, d }: RouteCustom = { dir: 1, d: T.distance.route }) => ({ x: dir * -d * 0.5, opacity: 0, transition: TWEEN.exit }),
+};
+
+/** Icon swap (play ↔ pause, like ↔ liked): the old one shrinks out, the new one springs in. */
+export const morph: Variants = {
+  hidden: { opacity: 0, scale: 0.5, rotate: -30 },
+  shown: { opacity: 1, scale: 1, rotate: 0, transition: SPRING.bouncy },
+  gone: { opacity: 0, scale: 0.5, rotate: 30, transition: TWEEN.exit },
 };

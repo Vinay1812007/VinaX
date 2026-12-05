@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { DURATION } from '@/utils/motion';
-import { MotionProvider, TWEEN, staggerDelay, STAGGER_MAX, CountUp, rise } from "@/motion";
+import { MotionProvider, TWEEN, staggerDelay, STAGGER_MAX, CountUp, rise, DEFAULT_MOTION, STYLE_MOTION, motionSet, route } from "@/motion";
+import { BREAKPOINTS, layoutClassFor } from '@/constants/layout';
 
 describe('Aurora motion presets', () => {
   it('tweens follow the duration tokens, and exits are quicker than entrances', () => {
@@ -22,6 +23,69 @@ describe('Aurora motion presets', () => {
   it('rise carries its delay in the variant (a variant transition beats the prop)', () => {
     const shown = rise.shown as (d: number) => { transition: { delay: number } };
     expect(shown(0.2).transition.delay).toBe(0.2);
+  });
+});
+
+describe('motion tokens', () => {
+  it('every spring is a visualDuration + bounce pair, within sane limits', () => {
+    for (const [name, sp] of Object.entries(DEFAULT_MOTION.spring)) {
+      expect(sp.type, name).toBe('spring');
+      expect(sp.visualDuration, name).toBeGreaterThan(0.1);
+      expect(sp.visualDuration, name).toBeLessThanOrEqual(0.6);
+      expect(sp.bounce, name).toBeGreaterThanOrEqual(0);
+      expect(sp.bounce, name).toBeLessThanOrEqual(0.35);
+    }
+  });
+
+  it('durations mirror the CSS tokens', () => {
+    expect(DEFAULT_MOTION.duration.base).toBe(DURATION.base / 1000);
+    expect(DEFAULT_MOTION.duration.page).toBe(DURATION.page / 1000);
+  });
+
+  it('compact staggers less, travels less and drops parallax', () => {
+    const compact = motionSet({ layout: 'compact' });
+    const expanded = motionSet({ layout: 'expanded' });
+    expect(compact.stagger.step).toBeLessThan(expanded.stagger.step);
+    expect(compact.stagger.max).toBeLessThan(expanded.stagger.max);
+    expect(compact.distance.route).toBeLessThan(expanded.distance.route);
+    expect(compact.parallax).toBe(0);
+    expect(expanded.parallax).toBeGreaterThan(0);
+  });
+
+  it('reduced motion removes travel, stagger, parallax and press', () => {
+    const r = motionSet({ layout: 'large', reduced: true });
+    expect(r.distance).toEqual({ route: 0, rise: 0, pop: 0 });
+    expect(staggerDelay(5, r)).toBe(0);
+    expect(r.parallax).toBe(0);
+    expect(r.press).toBe(1);
+  });
+
+  it('an app style can bring its own springs over the default', () => {
+    const before = STYLE_MOTION.vinax;
+    STYLE_MOTION.vinax = { spring: { ...DEFAULT_MOTION.spring, bouncy: { type: 'spring', visualDuration: 0.4, bounce: 0.2 } } };
+    expect(motionSet({ template: 'vinax' }).spring.bouncy.bounce).toBe(0.2);
+    expect(motionSet({ template: 'vinax' }).spring.snappy).toEqual(DEFAULT_MOTION.spring.snappy);
+    STYLE_MOTION.vinax = before;
+  });
+
+  it('route slides in the direction of travel and by the given distance', () => {
+    const hidden = route.hidden as (c: { dir: number; d: number }) => { x: number };
+    expect(hidden({ dir: 1, d: 14 }).x).toBe(14);
+    expect(hidden({ dir: -1, d: 14 }).x).toBe(-14);
+    expect(hidden({ dir: 1, d: 0 }).x).toBe(0);
+  });
+});
+
+describe('layout classes', () => {
+  it('map widths to compact / medium / expanded / large', () => {
+    expect(layoutClassFor(360)).toBe('compact');
+    expect(layoutClassFor(BREAKPOINTS.medium - 1)).toBe('compact');
+    expect(layoutClassFor(BREAKPOINTS.medium)).toBe('medium');
+    expect(layoutClassFor(800)).toBe('medium');
+    expect(layoutClassFor(BREAKPOINTS.expanded)).toBe('expanded');
+    expect(layoutClassFor(1366)).toBe('expanded');
+    expect(layoutClassFor(BREAKPOINTS.large)).toBe('large');
+    expect(layoutClassFor(1920)).toBe('large');
   });
 });
 
@@ -56,6 +120,18 @@ describe('only the slim m component', () => {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/from ['"]framer-motion['"]/);
       expect(src, f).not.toMatch(/import\s*\{[^}]*\bmotion\b[^}]*\}\s*from ['"]motion\/react['"]/);
+    }
+  });
+
+  it('outside src/motion, animation numbers come from the tokens, never inline', () => {
+    // A spring, duration or ease written into a component drifts from the
+    // rest of the app and ignores the app style and reduced motion.
+    const inline = /(stiffness|damping|mass|visualDuration|bounce)\s*:\s*[0-9.]+|transition=\{\{[^}]*\b(duration|delay)\s*:\s*[0-9.]+|ease\s*:\s*\[\s*[0-9.]/;
+    for (const f of files) {
+      if (f.includes('/motion/') || f.endsWith('.test.tsx') || f.endsWith('.test.ts')) continue;
+      const src = readFileSync(f, 'utf8');
+      if (!/from ['"]motion\/react(-m)?['"]/.test(src)) continue;
+      expect(src, f).not.toMatch(inline);
     }
   });
 

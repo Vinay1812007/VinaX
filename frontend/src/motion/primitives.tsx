@@ -2,10 +2,12 @@
  * The small set of motion building blocks pages use. Each one is an `m.*`
  * element on the Aurora presets, so pages never hand-tune a spring.
  */
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { PRESS_SCALE, SPRING, STAGGER_MAX, STAGGER_STEP, lift, rise, staggerDelay } from './presets';
+import { PRESS_SCALE, SPRING, STAGGER_MAX, STAGGER_STEP, fade, lift, morph, rise, staggerDelay } from './presets';
+import { DEFAULT_MOTION, type MotionSet } from './tokens';
+import { useMotionTokens } from './useMotionTokens';
 import { useReducedMotionPref } from './useReducedMotionPref';
 
 type DivProps = ComponentPropsWithoutRef<typeof m.div>;
@@ -34,30 +36,84 @@ export function Reveal({ slideOnly = false, delay = 0, children, ...rest }: DivP
   );
 }
 
-/** A list whose items rise one after another, STAGGER_STEP ms apart, all at once after STAGGER_MAX. */
+/**
+ * A list whose items rise one after another when it first scrolls into view.
+ * The step and the cap follow the layout class (useMotionTokens: shorter on
+ * compact, none under reduced motion), so only the first screenful staggers
+ * and the rest arrive at once.
+ */
+const StaggerTokens = createContext<Pick<MotionSet, 'stagger'>>(DEFAULT_MOTION);
+
 export function Stagger({ children, ...rest }: DivProps) {
   const reduced = useReducedMotionPref();
+  const tokens = useMotionTokens();
   return (
-    <m.div initial={reduced ? false : 'hidden'} whileInView="shown" viewport={{ once: true }} {...rest}>
-      {children}
-    </m.div>
+    <StaggerTokens.Provider value={tokens}>
+      <m.div initial={reduced ? false : 'hidden'} whileInView="shown" viewport={{ once: true }} {...rest}>
+        {children}
+      </m.div>
+    </StaggerTokens.Provider>
   );
 }
 
 export function StaggerItem({ index, slideOnly = false, children, ...rest }: DivProps & { index: number; slideOnly?: boolean }) {
+  const tokens = useContext(StaggerTokens);
   return (
-    <m.div variants={slideOnly ? lift : rise} custom={staggerDelay(index)} {...rest}>
+    <m.div variants={slideOnly ? lift : rise} custom={staggerDelay(index, tokens)} {...rest}>
       {children}
     </m.div>
   );
 }
 
-/** A button that sinks a little when pressed (springs back). */
+/** A button that sinks a little when pressed and springs back (press scale from the tokens; none under reduced motion). */
 export function Pressable({ children, ...rest }: ComponentPropsWithoutRef<typeof m.button>) {
+  const reduced = useReducedMotionPref();
   return (
-    <m.button whileTap={{ scale: PRESS_SCALE }} transition={SPRING.snappy} {...rest}>
+    <m.button whileTap={reduced ? undefined : { scale: PRESS_SCALE }} transition={SPRING.snappy} {...rest}>
       {children}
     </m.button>
+  );
+}
+
+/**
+ * Swaps one icon for another with a little spring (play ↔ pause, like ↔
+ * liked). `state` names the icon showing; change it and the old one leaves
+ * as the new one arrives. The first render never animates.
+ */
+export function IconMorph({ state, children, className }: { state: string; children: ReactNode; className?: string }) {
+  const reduced = useReducedMotionPref();
+  return (
+    <span className={className ? `vx-morph ${className}` : 'vx-morph'}>
+      <AnimatePresence initial={false} mode="popLayout">
+        <m.span key={state} className="vx-morph-icon" variants={morph} initial={reduced ? false : 'hidden'} animate="shown" exit={reduced ? undefined : 'gone'}>
+          {children}
+        </m.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/**
+ * Skeleton to content: both sit in the same grid cell and cross-fade, so the
+ * box keeps its size and nothing below it jumps. Give the skeleton the
+ * content's real dimensions.
+ */
+export function SkeletonSwap({ loading, skeleton, children, className }: { loading: boolean; skeleton: ReactNode; children: ReactNode; className?: string }) {
+  const reduced = useReducedMotionPref();
+  return (
+    <div className={className ? `vx-swap ${className}` : 'vx-swap'} aria-busy={loading || undefined}>
+      <AnimatePresence initial={false}>
+        {loading ? (
+          <m.div key="skeleton" className="vx-swap-layer" aria-hidden variants={fade} initial={false} animate="shown" exit={reduced ? undefined : 'gone'}>
+            {skeleton}
+          </m.div>
+        ) : (
+          <m.div key="content" className="vx-swap-layer" variants={fade} initial={reduced ? false : 'hidden'} animate="shown">
+            {children}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
