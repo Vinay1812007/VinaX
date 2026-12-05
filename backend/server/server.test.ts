@@ -108,7 +108,7 @@ describe('bindings', () => {
     });
   });
 
-  it('buildEnv adds every binding; AI only with an account and token', () => {
+  it('buildEnv adds every binding; AI with a token, else the relay through the Worker when a session secret is set', () => {
     const env = buildEnv({ FOO: 'bar' }, join(tmp, 'data'));
     expect(env.FOO).toBe('bar');
     expect(typeof (env.HANDOFF as { get: unknown }).get).toBe('function');
@@ -116,6 +116,8 @@ describe('bindings', () => {
     expect(typeof (env.ADMIN_AUTH_FAILS as { limit: unknown }).limit).toBe('function');
     expect(env.AI).toBeUndefined();
     expect(typeof (buildEnv({ CF_ACCOUNT_ID: 'a', CF_AI_TOKEN: 't' }, join(tmp, 'data')).AI as { run: unknown }).run).toBe('function');
+    expect(typeof (buildEnv({ AUTH_SECRET: 's' }, join(tmp, 'data')).AI as { run: unknown }).run).toBe('function');
+    expect(buildEnv({ AUTH_SECRET: 's', VINAX_AI_RELAY: 'off' }, join(tmp, 'data')).AI).toBeUndefined();
   });
 });
 

@@ -82,6 +82,8 @@ import * as m_api_ai_attachment_id from './functions/api/ai/attachments/[id]';
 import * as m_api_ai_transcribe from './functions/api/ai/transcribe';
 import * as m_api_ai_speak from './functions/api/ai/speak';
 import * as m_api_ai_images from './functions/api/ai/images';
+// 2026-12-05 — the Node API server runs Workers AI through the Worker (_lib/ai/relay.ts).
+import * as m_api_internal_ai_run from './functions/api/internal/ai-run';
 import * as m_api_ai_live_token from './functions/api/ai/live-token';
 import * as m_api_ai_live_transcript from './functions/api/ai/live-transcript';
 import * as m_api_ai_conversation_id from './functions/api/ai/conversations/[id]';
@@ -214,6 +216,7 @@ const EXACT: Record<string, Mod> = {
   '/api/ai/transcribe': m_api_ai_transcribe,
   '/api/ai/speak': m_api_ai_speak,
   '/api/ai/images': m_api_ai_images,
+  '/api/internal/ai-run': m_api_internal_ai_run,
   '/api/ai/live-token': m_api_ai_live_token,
   '/api/ai/live-transcript': m_api_ai_live_transcript,
   '/api/ai/shares': m_api_ai_shares,
