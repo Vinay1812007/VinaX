@@ -42,11 +42,22 @@ describe('the sandbox site', () => {
     // Opened in a tab of its own, the link back to VinaX is cut before an artifact runs.
     expect(runner).toContain('window.opener = null');
   });
+  it('puts the 3-D kit only in pages that use it, after one three.js r160 import map', () => {
+    expect(runner).toContain('/* vx3d:start */');
+    expect(runner).toContain("import * as THREE from 'three';");
+    expect(runner).toContain('three@0.160.0/build/three.module.js');
+    expect(runner).toMatch(/var kit = usesKit\(h\);/);
+    // The kit's text never closes the script that holds it.
+    const kit = /\/\* vx3d:start \*\/([\s\S]*?)\/\* vx3d:end \*\//.exec(runner)![1];
+    expect(kit).not.toMatch(/<\/script/i);
+    expect(kit).not.toContain('<!--');
+  });
   it('loads its libraries only from pinned versions its CSP allows', () => {
     const urls = [...runner.matchAll(/'(https:\/\/[^']+)'/g)].map((m) => m[1]).filter((u) => u !== 'https://cdnjs.cloudflare.com/ajax/libs/').concat([...runner.matchAll(/CDN \+ '([^']+)'/g)].map((m) => `https://cdnjs.cloudflare.com/ajax/libs/${m[1]}`));
     expect(urls.length).toBeGreaterThan(6);
     for (const u of urls) {
-      expect(u, u).toMatch(/@?\d+\.\d+\.\d+\//);
+      // A release number, or (three.js's example files on jsDelivr's GitHub mirror) its release tag.
+      expect(u, u).toMatch(/@?\d+\.\d+\.\d+\/|@r\d{3}\//);
       const host = new URL(u).origin;
       expect(['https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net', 'https://unpkg.com'], u).toContain(host);
       expect(sandbox, u).toContain(host);
