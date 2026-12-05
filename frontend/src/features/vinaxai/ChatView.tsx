@@ -21,7 +21,13 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
+import * as m from 'motion/react-m';
+import { lift, TWEEN } from '@/motion/presets';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
+
+/** The reply follows its question by a beat (seconds). */
+const TURN_REPLY_DELAY = TWEEN.quick.duration / 2;
 import { haptic } from '@/services/native';
 import { AiError, CONNECTORS_KEY, getConversation, getModels, listConnectors, listProjects, listSkills, PROJECTS_KEY, SKILLS_KEY } from './api';
 import { onPinChange, pickableSkills, pinnedSkill, pinSkill } from './skills';
@@ -135,7 +141,10 @@ export function ChatView(): ReactNode {
   const navigate = useNavigate();
   const account = useAccount();
   const firstName = account?.user.name?.trim().split(/\s+/)[0] ?? null;
-  const wide = useMediaQuery('(min-width: 1024px)');
+  // Expanded and up (1024px): the chat list sits beside the chat.
+  const layoutClass = useLayoutClass();
+  const wide = layoutClass === 'expanded' || layoutClass === 'large';
+  const reducedMotionOn = useReducedMotionPref();
   const prefs = usePrefs();
 
   const conversationId = useChatStore((s) => s.conversationId);
@@ -657,25 +666,28 @@ export function ChatView(): ReactNode {
         <div className="vx-ai-scroll" ref={scroller} onScroll={onScroll}>
           <div className="vx-ai-column">
             <section className="vx-ai-thread" aria-label="Conversation">
-              {thread.map((m) =>
-                m.role === 'user' ? (
-                  <UserMessage key={m.id} message={m} onEdit={conversationId ? edit(m.parentId, m.files) : undefined} />
-                ) : (
-                  <AssistantMessage
-                    key={m.id}
-                    message={m}
-                    live={streaming && m.id === replyId}
-                    models={pickerModels}
-                    versionOf={versionOf}
-                    onOpenArtifact={openArtifact}
-                    onFixArtifact={conversationId && !streaming ? fixArtifact : undefined}
-                    onRetry={m.parentId && conversationId ? (choice) => void retryReply(m.parentId!, choice) : undefined}
-                    onContinue={conversationId && !m.local ? () => void continueReply(m.id) : undefined}
-                    canReadAloud={!!voice?.readAloud}
-                    onAnswer={conversationId && !streaming && m.id === thread[thread.length - 1]?.id ? answerQuestions : undefined}
-                  />
-                ),
-              )}
+              {thread.map((msg) => (
+                // A turn sent or received here rises into place (Motion, slide only so
+                // its text is readable at once); an opened chat's history just shows.
+                <m.div key={msg.id} className="vx-ai-turn-slot" variants={lift} initial={msg.local && !reducedMotionOn ? 'hidden' : false} animate="shown" custom={msg.role === 'assistant' ? TURN_REPLY_DELAY : 0}>
+                  {msg.role === 'user' ? (
+                    <UserMessage message={msg} onEdit={conversationId ? edit(msg.parentId, msg.files) : undefined} />
+                  ) : (
+                    <AssistantMessage
+                      message={msg}
+                      live={streaming && msg.id === replyId}
+                      models={pickerModels}
+                      versionOf={versionOf}
+                      onOpenArtifact={openArtifact}
+                      onFixArtifact={conversationId && !streaming ? fixArtifact : undefined}
+                      onRetry={msg.parentId && conversationId ? (choice) => void retryReply(msg.parentId!, choice) : undefined}
+                      onContinue={conversationId && !msg.local ? () => void continueReply(msg.id) : undefined}
+                      canReadAloud={!!voice?.readAloud}
+                      onAnswer={conversationId && !streaming && msg.id === thread[thread.length - 1]?.id ? answerQuestions : undefined}
+                    />
+                  )}
+                </m.div>
+              ))}
               {/* The last question has no reply (it was lost on the way, or the tab closed mid-reply): say so and offer Retry. */}
               {!streaming && conversationId && thread.length > 0 && thread[thread.length - 1].role === 'user' && !thread[thread.length - 1].local && (
                 <div className="vx-ai-lost" role="status">

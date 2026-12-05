@@ -448,7 +448,7 @@
   z-index: 2;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-ai-column { padding: 0 12px; }
   .vx-ai-thread { gap: 22px; padding-top: 20px; }
   .vx-ai-md { font-size: 0.9875rem; }
@@ -509,7 +509,7 @@
   border-radius: var(--vx-radius-control); color: rgb(var(--ink-300)); opacity: 0;
 }
 .vx-ai-row:hover .vx-ai-row-more, .vx-ai-row:focus-within .vx-ai-row-more, .vx-ai-row-more[aria-expanded='true'] { opacity: 1; }
-@media (hover: none) { .vx-ai-row-more { opacity: 1; } }
+@media (any-pointer: coarse) { .vx-ai-row-more { opacity: 1; } }
 .vx-ai-row-more:hover { background: rgb(var(--ink-700)); color: rgb(var(--ink-100)); }
 .vx-ai-row-menu { top: 100%; right: 4px; min-width: 160px; }
 .vx-ai-rename {
@@ -636,7 +636,7 @@
 .vx-ai-route .vx-ai-model { overflow-wrap: anywhere; }
 .vx-ai-time { font-size: 0.75rem; color: rgb(var(--ink-400)); font-variant-numeric: tabular-nums; }
 .vx-ai-route-note { flex-basis: 100%; margin-left: 8px; font-size: 0.75rem; color: rgb(var(--ember-300)); }
-@media (max-width: 640px) {
+@media (max-width: 599px) {
   /* On a phone the menu opens from the message box's right edge, the full width it can have, never off-screen. */
   .vx-ai-composer { position: relative; }
   .vx-ai-picker { position: static; }
@@ -651,7 +651,8 @@
 .vx-ai-user-actions { display: flex; align-items: center; gap: 2px; min-height: 36px; color: rgb(var(--ink-400)); }
 .vx-ai-hover { opacity: 0; transition: opacity var(--vx-motion-fast) ease; }
 .vx-ai-turn-user:hover .vx-ai-hover, .vx-ai-hover:focus-visible { opacity: 1; }
-@media (hover: none) { .vx-ai-hover { opacity: 1; } }
+/* Any touch input (a touch laptop too): the turn's actions are always there, never hover-only. */
+@media (any-pointer: coarse) { .vx-ai-hover { opacity: 1; } }
 .vx-ai-edit { width: min(100%, 600px); display: flex; flex-direction: column; gap: 8px; }
 .vx-ai-edit textarea {
   width: 100%; resize: vertical; padding: 10px 14px; font: inherit; line-height: 1.5;
@@ -964,7 +965,7 @@
 .vx-ai-live-preview .vx-ai-icon-btn { position: absolute; right: 6px; bottom: 6px; background: rgb(0 0 0 / 0.55); color: #fff; }
 /* Live voice in the background: a small bar above the player while the listener browses. */
 .vx-ai-live-mini { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(var(--player-safe-offset, 72px) + 12px); display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 32px); padding: 6px 8px 6px 6px; border-radius: var(--radius-pill); background: rgb(var(--surface-900, 24 24 27) / 0.96); color: rgb(var(--ink-50, 250 250 250)); box-shadow: 0 8px 28px rgb(0 0 0 / 0.35); border: 1px solid rgb(255 255 255 / 0.08); backdrop-filter: blur(12px); }
-@media (min-width: 768px) { .vx-ai-live-mini { bottom: calc(var(--player-safe-offset, 88px) + 16px); } }
+@media (min-width: 600px) { .vx-ai-live-mini { bottom: calc(var(--player-safe-offset, 88px) + 16px); } }
 .vx-ai-live-mini-main { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 2px 8px 2px 2px; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-pill); }
 .vx-ai-live-mini-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .vx-ai-live-mini-title { font-size: 0.8125rem; font-weight: 600; }
@@ -1104,7 +1105,7 @@ div.vx-ai-gallery-note p { margin: 0; }
 .vx-ai-gallery-empty p { margin: 0; max-width: 44ch; }
 .vx-ai-gallery-more { display: flex; justify-content: center; margin-top: 18px; }
 .vx-ai-artifact-chat { min-height: 32px; padding: 0 12px; margin-right: 4px; font-size: 0.8125rem; }
-@media (max-width: 640px) {
+@media (max-width: 599px) {
   .vx-ai-gallery { padding: 14px 12px calc(28px + var(--safe-bottom, 0px)); }
   .vx-ai-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .vx-ai-gallery-thumb { height: 72px; }
@@ -1384,9 +1385,7 @@ html.light .vx-ai-scrim::before { background: rgb(48 22 34 / 0.3); }
   .vx-ai-pending i:nth-child(3) { animation-delay: 0.28s; }
   .vx-ai-cursor { animation: vx-ai-breathe-dot 1.4s ease-in-out infinite; }
 
-  /* New turns rise in (only the newest two, so opening a long chat stays calm). */
-  .vx-ai-thread > .vx-ai-turn:nth-last-child(-n + 2) { animation: vx-ai-rise 380ms var(--vx-ai-ease) backwards; }
-  .vx-ai-thread > .vx-ai-turn-reply:last-child { animation-delay: 60ms; }
+  /* New turns rise in with Motion (ChatView: .vx-ai-turn-slot, only turns sent or received here). */
   .vx-ai-welcome .vx-ai-empty { animation: vx-ai-rise 480ms var(--vx-ai-ease) backwards; }
   .vx-ai-welcome .vx-ai-starters { animation: vx-ai-rise 480ms var(--vx-ai-ease) 90ms backwards; }
   .vx-ai-welcome .vx-ai-footer { animation: vx-ai-fade 480ms ease 180ms backwards; }
@@ -1834,7 +1833,7 @@ html:not(.hc) .vx-ai .vx-ai-inline-preview {
   transition: opacity var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
 }
 .vx-ai-inline-preview:hover .vx-ai-inline-tools, .vx-ai-inline-tools:focus-within, .vx-ai-inline-preview.is-full .vx-ai-inline-tools { opacity: 1; transform: none; }
-@media (hover: none) { .vx-ai-inline-tools { opacity: 1; transform: none; } }
+@media (any-pointer: coarse) { .vx-ai-inline-tools { opacity: 1; transform: none; } }
 .vx-ai-inline-btn {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--vx-radius-control);
   background: rgb(var(--ink-900) / 0.85); color: rgb(var(--ink-100)); border: 1px solid var(--glass-border);
@@ -2098,7 +2097,7 @@ html.light .vx-ai .vx-ai-chip.is-danger { color: rgb(255 255 255); }
   opacity: 0; transition: opacity var(--dur-quick) var(--ease-standard);
 }
 .vx-ai-table-wrap:hover .vx-ai-table-csv, .vx-ai-table-csv:focus-visible, .vx-ai-table-wrap:focus-within .vx-ai-table-csv { opacity: 1; }
-@media (hover: none) { .vx-ai-table-csv { opacity: 1; } }
+@media (any-pointer: coarse) { .vx-ai-table-csv { opacity: 1; } }
 .vx-ai-table-csv:hover { background: rgb(var(--ink-700)); color: rgb(var(--ink-100)); }
 
 /* The keyboard shortcuts dialog. */
@@ -2222,7 +2221,7 @@ html[data-template]:not(.hc) .vx-ai .vx-ai-settings .vx-ai-field select {
 .vx-ai-welcome .vx-ai-picker-list { --vx-ai-dy: -6px; transform-origin: top right; }
 .vx-ai-welcome .vx-ai-thinkpick-menu { --vx-ai-dy: -6px; transform-origin: top left; }
 
-@media (max-width: 640px) {
+@media (max-width: 599px) {
   html[data-template] .vx-ai .vx-ai-pop:is(.vx-ai-picker-list, .vx-ai-thinkpick-menu),
   html.light[data-template='vinax']:not(.hc) .vx-ai .vx-ai-pop:is(.vx-ai-picker-list, .vx-ai-thinkpick-menu) {
     position: fixed;
@@ -2373,7 +2372,7 @@ html[data-template]:not(.hc) .vx-ai .vx-ai-settings .vx-ai-field select {
 .vx-ai-skill-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .vx-ai-skill-slash { margin-left: 6px; font-weight: 400; font-size: 0.8125rem; color: rgb(var(--ink-400)); font-family: var(--font-mono, ui-monospace, monospace); }
 .vx-ai-skill-form textarea { min-height: 160px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; }
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   .vx-ai-setpage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .vx-ai-setpage-nav { padding: 4px 8px 0; border-right: 0; border-bottom: 1px solid var(--glass-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .vx-ai-setpage-nav::-webkit-scrollbar { display: none; }
@@ -2386,7 +2385,7 @@ html[data-template]:not(.hc) .vx-ai .vx-ai-settings .vx-ai-field select {
   .vx-ai-setpage-two { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ================================================================
+/* =========================================================
    Claude-style artifacts and reading (2026-12-05)
    The panel is a card beside the chat: kind tile, title, versions, a
    Preview / Code switch with icons, quiet icon buttons. The chat shows
@@ -2474,3 +2473,6 @@ html:not(.hc) .vx-ai .vx-ai-artifact-card .vx-ai-artifact-icon { width: 44px; he
 .vx-ai .vx-ai-turn-reply .vx-ai-md ol > li::marker { font-variant-numeric: tabular-nums; }
 .vx-ai .vx-ai-turn-reply .vx-ai-md strong { font-weight: 650; }
 .vx-ai .vx-ai-turn-reply .vx-ai-md blockquote { padding: 2px 0 2px 16px; font-style: italic; }
+=======
+/* A turn's Motion wrapper (ChatView): a plain block in the thread's column. */
+.vx-ai-turn-slot { min-width: 0; }

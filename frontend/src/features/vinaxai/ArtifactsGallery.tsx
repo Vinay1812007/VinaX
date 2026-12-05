@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { LAYOUT_QUERY } from '@/constants/layout';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { ArtifactPanel } from './ArtifactPanel';
 import { usePanel } from './artifactStore';
@@ -86,7 +87,7 @@ function PanelNote({ title, note, sheet, busy }: { title: string; note: string; 
 export function ArtifactsGallery(): ReactNode {
   usePageTitle('Artifacts');
   const navigate = useNavigate();
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const wide = useMediaQuery(LAYOUT_QUERY.expanded);
   const prefs = usePrefs();
   const sideOpen = wide && !prefs.sidebarCollapsed;
 

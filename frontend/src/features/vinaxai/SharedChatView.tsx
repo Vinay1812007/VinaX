@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { LAYOUT_QUERY } from '@/constants/layout';
 import { toast } from '@/store/toastStore';
 import { AiError, continueSharedChat, getSharedChat, noticeFor, shareUrl } from './api';
 import { ArtifactCard, ArtifactPanel } from './ArtifactPanel';
@@ -87,7 +88,7 @@ export function SharedChatView(): ReactNode {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const account = useAccount();
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const wide = useMediaQuery(LAYOUT_QUERY.expanded);
   const q = useQuery({
     queryKey: ['vinaxai', 'shared', shareId],
     queryFn: () => getSharedChat(shareId),
