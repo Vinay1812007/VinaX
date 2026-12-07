@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
+import { brandTitle } from '@/seo/title';
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || 'VinaX';
-const DEFAULT_DESCRIPTION = 'Music tuned to you. Private by design.';
+const DEFAULT_DESCRIPTION = 'VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio.';
 
 function setMeta(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -38,8 +38,8 @@ export function usePageMeta(opts: {
 }): void {
   const { title, description, image, type, canonicalPath } = opts;
   useEffect(() => {
-    // A title that already ends with the brand (song pages: "… | VinaX") is not suffixed again.
-    const fullTitle = title ? (/\bVinaX$/.test(title) ? title : `${title} · ${APP_NAME}`) : APP_NAME;
+    // " | VinaX Music" like the static page; a title that already names VinaX (song pages) is left alone.
+    const fullTitle = brandTitle(title);
     const desc = description || DEFAULT_DESCRIPTION;
     const url = canonicalPath ? `https://www.vinaxmusic.online${canonicalPath}` : window.location.href.split('?')[0];
     document.title = fullTitle;
@@ -57,7 +57,7 @@ export function usePageMeta(opts: {
     }
     setCanonical(url);
     return () => {
-      document.title = APP_NAME;
+      document.title = brandTitle();
     };
   }, [title, description, image, type, canonicalPath]);
 }

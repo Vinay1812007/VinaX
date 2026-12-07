@@ -74,9 +74,16 @@ export function withContent(shell: string, content: string): string {
   return shell.replace(/<(div|main) id="seo-content">[\s\S]*?<\/\1>/, content);
 }
 
-/** The browse bar at the foot of every static page (the site's pages, trailing-slash form). */
+/**
+ * The brand line at the foot of every page: the name in each way people type
+ * it ("VinaX Music", "VinaxMusic", the domain), so a search for any of them
+ * finds words on the page and not only in the markup.
+ */
+export const BRAND_LINE = `<p>${esc(BRAND.name)} (VinaxMusic, also written Vinax or Vinax Music) · <a href="/">vinaxmusic.online</a> · free music streaming for India, on the web and on Android.</p>`;
+
+/** The browse bar at the foot of every static page (the site's pages, trailing-slash form), then the brand line. */
 export const navHtml = (): string =>
-  `<nav aria-label="Browse VinaX">${NAV_LINKS.map(([p, l]) => `<a href="${p === '/' ? '/' : `${p}/`}">${esc(l)}</a>`).join(' ')}</nav>`;
+  `<nav aria-label="Browse VinaX">${NAV_LINKS.map(([p, l]) => `<a href="${p === '/' ? '/' : `${p}/`}">${esc(l)}</a>`).join(' ')}</nav>${BRAND_LINE}`;
 
 /** Links inside rendered bodies to the site's pages take the trailing-slash form too. */
 export function slashLinks(html: string, paths: ReadonlySet<string>): string {
@@ -110,14 +117,38 @@ export function languageLinksHtml(language: string | undefined): string {
   return `<h2>More ${esc(more.label)} music</h2><p><a href="${more.hub}">${esc(more.label)} songs</a>: trending, new releases, top artists and a guide to ${esc(more.label)} music. By mood: ${more.moods.map((m) => `<a href="${m.href}">${esc(m.label)}</a>`).join(' · ')}.</p>`;
 }
 
-const ENTITY_NAV = `<nav aria-label="VinaX"><a href="/">Home</a> <a href="/charts/">Top Charts</a> <a href="/trending/">Trending</a> <a href="/new-releases/">New Releases</a> <a href="/discover/">Discover</a> <a href="/telugu-songs/">Telugu Songs</a> <a href="/hindi-songs/">Hindi Songs</a> <a href="/tamil-songs/">Tamil Songs</a> <a href="/download/">Get the app</a></nav>`;
+const ENTITY_NAV = `<nav aria-label="VinaX"><a href="/">Home</a> <a href="/charts/">Top Charts</a> <a href="/trending/">Trending</a> <a href="/new-releases/">New Releases</a> <a href="/discover/">Discover</a> <a href="/telugu-songs/">Telugu Songs</a> <a href="/hindi-songs/">Hindi Songs</a> <a href="/tamil-songs/">Tamil Songs</a> <a href="/songs/">Songs A–Z</a> <a href="/albums/">Albums A–Z</a> <a href="/artists/">Artists A–Z</a> <a href="/download/">Get the app</a></nav>${BRAND_LINE}`;
+
+/** Where the build puts the "Trending now" block on an entity page (replaced on every build, so a kept page never carries a stale one). */
+export const TRENDING_MARK = '<section id="seo-trending">';
+
+/** The "Trending now" block every entity page carries: built songs only, so a new page is a few clicks from any other. */
+export function trendingBlockHtml(rows: ReadonlyArray<{ path: string; title: string; artist?: string }>): string {
+  if (!rows.length) return '';
+  return `${TRENDING_MARK}<h2>Trending now on ${esc(BRAND.name)}</h2><ol>${rows.map((r) => `<li><a href="${esc(r.path)}">${esc(r.title)}</a>${r.artist ? ` — ${esc(r.artist)}` : ''}</li>`).join('')}</ol></section>`;
+}
+
+/** Put (or replace) the "Trending now" block on an entity page, before its nav; the page itself is left out of the list. */
+export function withTrending(html: string, path: string, rows: ReadonlyArray<{ path: string; title: string; artist?: string }>): string {
+  const clean = html.replace(/<section id="seo-trending">[\s\S]*?<\/section>/, '');
+  const block = trendingBlockHtml(rows.filter((r) => r.path !== path).slice(0, 10));
+  const at = clean.indexOf('<nav aria-label="VinaX">');
+  if (!block || at < 0) return clean;
+  return clean.slice(0, at) + block + clean.slice(at);
+}
+
+/** The visible breadcrumb trail ("Home › Telugu Songs › Jai Lava Kusa › Raavana"), from the same crumbs as the JSON-LD. */
+export function crumbsHtml(crumbs: ReadonlyArray<{ name: string; item?: string }>): string {
+  if (crumbs.length < 2) return '';
+  return `<nav aria-label="Breadcrumb"><p>${crumbs.map((c) => (c.item ? `<a href="${esc(c.item.startsWith(ORIGIN) ? c.item.slice(ORIGIN.length) || '/' : c.item)}">${esc(c.name)}</a>` : esc(c.name))).join(' › ')}</p></nav>`;
+}
 
 /** The crawlable body of a song, album, artist or playlist page. */
 export function entityBodyHtml(p: EntityPage, hrefOf: (row: SongRow) => string | null): string {
   const detailsHeading = p.kind === 'song' ? 'Track details' : p.kind === 'album' ? 'Album details' : p.kind === 'artist' ? 'Artist details' : 'Playlist details';
   const faqHeading = p.kind === 'song' ? `${p.h1} song FAQs` : p.kind === 'album' ? `${p.h1} songs FAQs` : `${p.h1} FAQs`;
   return (
-    `<main id="seo-content"><h1>${esc(p.h1)}</h1><p>${esc(p.sub)}</p><p>${esc(p.paragraph)}</p>` +
+    `<main id="seo-content"><h1>${esc(p.h1)}</h1><p>${esc(p.sub)}</p>${crumbsHtml(p.crumbs)}<p>${esc(p.paragraph)}</p>` +
     (p.links.length ? `<p>${p.links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>` : '') +
     (p.image ? `<img src="${esc(p.image)}" alt="${esc(p.h1)}" width="300" height="300"/>` : '') +
     p.lists.map((l) => `<h2>${esc(l.heading)}</h2>${songListHtml(l.songs, hrefOf)}`).join('') +
@@ -153,7 +184,7 @@ export function staticHtml(shell: string, p: PageSeo, body: string, opts: { path
   const own = /<h1[\s>]/i.test(body);
   const intro = own ? '' : `<h1>${esc(p.h1)}</h1><p>${esc(p.intro ?? p.description)}</p>${p.more ? `<p>${esc(p.more)}</p>` : ''}`;
   const ld = [...(p.kind === 'home' ? [brandGraph()] : []), ...(pageJsonLd(p) ? [pageJsonLd(p)!] : []), ...(opts.extraLd ?? [])];
-  const head: Head = { title: pageTitle(p), description: p.description, url, ogType: 'website', jsonLd: ld };
+  const head: Head = { title: pageTitle(p), description: p.description, url, ogType: 'website', jsonLd: ld, noindex: p.noindex };
   const content = slashLinks(`<main id="seo-content">${intro}${body}${navHtml()}</main>`, opts.pathsWithSlash);
   return withContent(withHead(shell, head), content);
 }
@@ -173,4 +204,44 @@ export function shellOnly(shell: string, title: string = BRAND.name): string {
       .replace('</head>', '<meta name="robots" content="noindex"/></head>'),
     '<div id="seo-slot"></div>',
   );
+}
+
+const decodeAttr = (s: string): string => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+/** "… | VinaX" → "… | VinaX Music" when it still fits in 70 characters. */
+function rebrandTitle(escaped: string): string {
+  if (!/ \| VinaX$/.test(escaped)) return escaped;
+  return decodeAttr(escaped).length + ' Music'.length <= 70 ? `${escaped} Music` : escaped;
+}
+
+/** "… free on VinaX." → "… free on VinaX Music." when it still fits in 160 characters. */
+function rebrandDesc(escaped: string): string {
+  if (!/free on VinaX[.,]/.test(escaped) || decodeAttr(escaped).length + ' Music'.length > 160) return escaped;
+  return escaped.replace(/free on VinaX([.,])/, 'free on VinaX Music$1');
+}
+
+/**
+ * An entity page an earlier build wrote, brought up to today's wording
+ * without fetching it again: the title and description name "VinaX Music"
+ * where they have room, the copy says "free on VinaX Music", and the foot
+ * carries today's nav and brand line. A page this build rendered passes
+ * through unchanged.
+ */
+export function refreshEntityHtml(html: string): string {
+  let out = html
+    .replace(/<title>([^<]*)<\/title>/, (_m, t: string) => `<title>${rebrandTitle(t)}</title>`)
+    .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")([^"]*)(")/g, (_m, a: string, t: string, b: string) => `${a}${rebrandTitle(t)}${b}`)
+    .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")([^"]*)(")/g, (_m, a: string, t: string, b: string) => `${a}${rebrandDesc(t)}${b}`);
+  const at = out.indexOf('id="seo-content"');
+  if (at >= 0) {
+    const end = out.indexOf('</main>', at);
+    if (end > at) {
+      const body = out
+        .slice(at, end)
+        .replace(/free on VinaX(?! Music)/g, 'free on VinaX Music')
+        .replace(/<nav aria-label="VinaX">[\s\S]*?<\/nav>(?:<p>VinaX Music \(VinaxMusic[\s\S]*?<\/p>)?/, ENTITY_NAV);
+      out = out.slice(0, at) + body + out.slice(end);
+    }
+  }
+  return out;
 }

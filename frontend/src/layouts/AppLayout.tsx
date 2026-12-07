@@ -490,7 +490,11 @@ export function AppLayout() {
       }
       canon.href = url;
     }
-    const noindex = /^\/(search|library|favorites|history|queue|now-playing|stats|settings|taste-profile|offline|collection|cache-info|flow|vinaxai\/share)/.test(pathname);
+    // 2026-12-07 — also the pages with no catalogue of their own (personal mixes, the radio, video and
+    // podcast players) and lyrics (the song page is the one to index); seo/pages.ts marks the same pages noindex.
+    const noindex =
+      /^\/(search|library|favorites|history|queue|now-playing|stats|settings|taste-profile|offline|collection|cache-info|flow|vinaxai\/share)/.test(pathname) ||
+      /^\/(lyrics|made-for-you|podcasts|radio|videos)(\/|$)/.test(pathname);
     let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robots) {
       robots = document.createElement('meta');

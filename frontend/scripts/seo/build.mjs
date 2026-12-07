@@ -6,6 +6,7 @@
  *
  *   dist/index.html, dist/<page>/index.html   the site's own pages and the language pages
  *   dist/<lang>-<mood>-songs.html             the 72 mood pages, with their songs
+ *   dist/songs|albums|artists/index.html, <letter>.html   the A–Z browse pages
  *   dist/song|album|artist|playlist/<slug>-<id>.html   the entity pages (static-host builds)
  *   dist/<dir>/404.html, login.html …         noindex app shells for addresses with no page
  *   dist/sitemap*.xml, entity-pages.xml, llms.txt, robots.txt
@@ -60,6 +61,17 @@ const FILE_MARGIN = 300;
 const CONCURRENCY = num(process.env.ENTITY_CONCURRENCY, 8);
 const BUDGET_MS = num(process.env.ENTITY_BUDGET_MS, 12 * 60_000);
 const ROBOTS_URL = (process.env.VINAX_ROBOTS_URL || `${ORIGIN}/api/robots`).trim();
+
+/**
+ * Site pages that must link to at least MIN_PAGE_LINKS song, album or artist
+ * pages in a static-host build. LINKED_PAGES are filled from every built page
+ * (sections.ts browseSections), so a shortfall is a fault and fails the
+ * build; CHART_PAGES are filled from the day's chart searches, which a
+ * catalogue hiccup can empty, so a shortfall there is only reported.
+ */
+const LINKED_PAGES = ['/', '/most-searched', '/top-artists', '/movies', '/discover'];
+const CHART_PAGES = ['/charts', '/top-songs', '/trending', '/new-releases', '/telugu-songs', '/hindi-songs', '/tamil-songs'];
+const MIN_PAGE_LINKS = num(process.env.SEO_MIN_PAGE_LINKS, 20);
 
 const LANGS = ['telugu', 'hindi', 'tamil', 'punjabi', 'kannada', 'malayalam', 'bengali', 'marathi', 'bhojpuri', 'gujarati', 'urdu', 'english'];
 const SHELL_DIRS = ['song', 'album', 'artist', 'playlist', 'lyrics'];
@@ -177,6 +189,8 @@ async function main() {
   const failures = [];
   const urls = [];
   const images = new Map();
+  const lastmods = new Map();
+  const azPaths = [];
   let liveCount = null;
   let written = 0;
   try {
@@ -205,11 +219,20 @@ async function main() {
     const HOME_PROMISE =
       `<p><strong>${esc(seo.BRAND.fullName)} is free, and stays free.</strong> No subscription, no premium tier and no ads in the player: ` +
       'sign in with Google or your email and press play. Hindi, Telugu, Tamil, Punjabi and 8 more languages, with top charts, new releases, synced lyrics, Radio, ' +
-      'Listen Together rooms and offline downloads in the Android app. People also write it as Vinax or vinax music; this is the only VinaX Music.</p>';
+      'Listen Together rooms and offline downloads in the Android app. People also write it as Vinax, Vinax Music or VinaxMusic; this is the only VinaX Music, at vinaxmusic.online.</p>';
+    const LANGS_ALL = seo.LANGUAGE_PAGES.map((p) => p.path.slice(1).replace(/-songs$/, ''));
+    const moodsBody = MOOD_HUBS.map((m) => `<h2>${esc(m.label)} songs</h2><p>${esc(m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1))}. ${LANGS_ALL.map((l) => `<a href="/${l}-${m.slug}-songs">${esc(seo.langLabel(l))} ${esc(m.label.toLowerCase())} songs</a>`).join(' · ')}</p>`).join('');
+    const languagesBody = seo.LANGUAGE_PAGES.map((p) => {
+      const l = p.path.slice(1).replace(/-songs$/, '');
+      const L = seo.langLabel(l);
+      return `<h2><a href="${p.path}">${esc(L)} songs</a></h2><p>${esc(p.description)} By mood: ${MOOD_HUBS.map((m) => `<a href="/${l}-${m.slug}-songs">${esc(m.label.toLowerCase())}</a>`).join(' · ')}.</p>`;
+    }).join('');
     const bodyFor = (p) => {
       if (bodies[p.path]) return bodies[p.path];
       if (p.path === '/') return HOME_PROMISE + markup(createElement(HomeAbout));
       if (p.path === '/help') return helpBody;
+      if (p.path === '/moods') return moodsBody;
+      if (p.path === '/languages') return languagesBody;
       const lang = seo.matchLanguagePage(p.path);
       if (lang) {
         const label = seo.langLabel(lang);
@@ -290,7 +313,7 @@ async function main() {
         }
       };
       const todo = [...readList('priority.txt'), ...fromHubs, ...picked.filter(([t, id]) => t !== 'song' || !have.has(id))];
-      const room = seo.pageRoom(countFiles(DIST), MAX_TOTAL, FILE_LIMIT, FILE_MARGIN);
+      const room = Math.max(0, seo.pageRoom(countFiles(DIST), MAX_TOTAL, FILE_LIMIT, FILE_MARGIN) - seo.AZ_FILE_RESERVE);
       const store = loadStore(seo.entityKey);
       liveCount = await seedFromLive(seo, store, new Set(todo.map(seo.keyOf)));
       log(`${store.size} entity pages kept from earlier builds; ${todo.length} chart pages to rebuild; room for ${room} (${CONCURRENCY} at a time, ${Math.round(BUDGET_MS / 1000)} s budget)`);
@@ -383,28 +406,90 @@ async function main() {
         const path = built.get(`song:${id}`);
         if (path) rows.push({ path, ...s });
       }
-      let injected = 0;
-      for (const [route, section] of Object.entries(seo.songSections(rows))) {
-        const file = join(DIST, route.slice(1), 'index.html');
-        try {
-          const html = readFileSync(file, 'utf8');
-          const out = seo.injectSection(html, section);
-          if (out !== html) { writeFileSync(file, out); injected++; }
-        } catch {
-          /* not a page of this build */
-        }
-      }
+      const byPlays = [...rows].sort((x, y) => y.plays - x.plays);
+      const trendingRows = byPlays.filter((r) => r.year >= year - 1).concat(byPlays).filter((r, i, all) => all.findIndex((x) => x.path === r.path) === i).slice(0, 11);
+      // Every entity page: links to unbuilt pages become text, a kept page gets today's wording, and the "Trending now" block is (re)placed.
       let pruned = 0;
-      for (const file of [...[...built.values()].map(fileFor), ...moodFiles].filter(Boolean)) {
+      const entries = [];
+      for (const path of built.values()) {
+        const file = fileFor(path);
+        if (!file) continue;
         try {
           const html = readFileSync(file, 'utf8');
-          const out = seo.pruneEntityLinks(html, built);
+          const out = seo.withTrending(seo.refreshEntityHtml(seo.pruneEntityLinks(html, built)), path, trendingRows);
           if (out !== html) { writeFileSync(file, out); pruned++; }
+          const entry = seo.azEntryFromHtml(path, out);
+          if (entry) entries.push(entry);
         } catch {
           /* not written */
         }
       }
-      log(`song lists on ${injected} browse pages; links to unbuilt pages removed on ${pruned} pages`);
+      for (const file of moodFiles) {
+        try {
+          const html = readFileSync(file, 'utf8');
+          const out = seo.pruneEntityLinks(html, built);
+          if (out !== html) writeFileSync(file, out);
+        } catch {
+          /* not written */
+        }
+      }
+      log(`${pruned} entity pages updated (links, wording, Trending now)`);
+
+      // Song lists and browse lists into the site's pages.
+      const rank = (path) => links.get(seo.entityKey(path) ?? '') ?? 0;
+      let injected = 0;
+      for (const set of [seo.songSections(rows), seo.browseSections(entries, rank, rows)]) {
+        for (const [route, section] of Object.entries(set)) {
+          const file = route === '/' ? join(DIST, 'index.html') : join(DIST, route.slice(1), 'index.html');
+          try {
+            const html = readFileSync(file, 'utf8');
+            // Home: the catalogue first, like JioSaavn's home, then the About text.
+            const out = seo.injectSection(html, section, route === '/' ? '<section class="vx-section vxh-about"' : undefined);
+            if (out !== html) { writeFileSync(file, out); injected++; }
+          } catch {
+            /* not a page of this build */
+          }
+        }
+      }
+      log(`lists on ${injected} site pages`);
+      // A browse page with no song, album or artist links reads as empty to Google (a "soft 404"): fail the build instead.
+      for (const route of [...LINKED_PAGES, ...CHART_PAGES]) {
+        const file = route === '/' ? join(DIST, 'index.html') : join(DIST, route.slice(1), 'index.html');
+        let n = 0;
+        try {
+          n = seo.entityLinkCount(readFileSync(file, 'utf8'));
+        } catch {
+          /* counted as 0 */
+        }
+        if (n >= MIN_PAGE_LINKS) continue;
+        const why = `${route}: only ${n} links to song, album or artist pages (at least ${MIN_PAGE_LINKS})`;
+        if (LINKED_PAGES.includes(route)) failures.push(why);
+        else warn(`${why}; the chart searches came back short today`);
+      }
+
+      // The A–Z pages: every built song, album and artist page, linked once.
+      const groups = seo.azGroups(entries);
+      for (const [kind, letters] of groups) {
+        if (!letters.size) continue;
+        const indexPath = seo.azIndexPath(kind);
+        const index = seo.azIndexHtml(inlined, kind, letters);
+        const ia = seo.auditHtml(indexPath, index, ORIGIN);
+        if (ia.issues.length) failures.push(`${indexPath}: ${ia.issues.join('; ')}`);
+        write(join(DIST, kind, 'index.html'), index);
+        for (const [letter, pages] of letters) {
+          pages.forEach((_, i) => {
+            const path = seo.azPath(kind, letter, i + 1);
+            const html = seo.azLetterHtml(shell, kind, letter, i + 1, pages, letters);
+            const audit = seo.auditHtml(path, html, ORIGIN);
+            if (audit.issues.length) failures.push(`${path}: ${audit.issues.join('; ')}`);
+            write(join(DIST, `${path.slice(1)}.html`), html);
+          });
+        }
+      }
+      azPaths.push(...seo.azPaths(groups));
+      log(`${azPaths.length} A–Z pages for ${entries.length} entity pages`);
+      // A page's lastmod is the day this or an earlier build rendered it (pages copied from the live site have none).
+      for (const [k, v] of store) if (built.get(k) === v.path && v.at) lastmods.set(v.path, new Date(v.at).toISOString().slice(0, 10));
       saveStore(store);
       written = urls.length;
     }
@@ -419,8 +504,8 @@ async function main() {
     /* ---- 5. sitemaps, llms.txt, robots.txt ---- */
     write(join(DIST, 'sitemap.xml'), seo.sitemapIndex());
     write(join(DIST, 'sitemap-static.xml'), seo.staticSitemap());
-    write(join(DIST, 'sitemap-hubs.xml'), seo.hubsSitemap());
-    write(join(DIST, 'entity-pages.xml'), seo.entitySitemap(urls.sort(), images));
+    write(join(DIST, 'sitemap-hubs.xml'), seo.hubsSitemap(azPaths));
+    write(join(DIST, 'entity-pages.xml'), seo.entitySitemap(urls.sort(), images, lastmods));
     write(join(DIST, 'llms.txt'), seo.llmsTxt());
     if (process.env.CF_PAGES === '1' || process.env.VINAX_ROBOTS_URL !== undefined) {
       try {

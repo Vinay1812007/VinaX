@@ -8,7 +8,8 @@
  *
  * Wording follows how people search ("new telugu songs 2026", "top charts
  * hindi"), the way JioSaavn's and Spotify's browse pages are worded. Titles
- * get " | VinaX" (brand.ts brandTitle) and stay within 70 characters;
+ * get " | VinaX Music" (" | VinaX" when there is no room; brand.ts
+ * brandTitle) and stay within 70 characters;
  * descriptions stay within 50–160.
  */
 import { MOOD_HUBS } from '@/constants/hubs';
@@ -16,7 +17,7 @@ import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
 import { BRAND, IDS, ORIGIN, brandTitle } from './brand';
 import { fitDesc, fitTitle, TITLE_MAX } from './text';
 
-/** Room for a site page's title before " | VinaX" is added. */
+/** Room for a site page's title before " | VinaX Music" is added. */
 const TITLE_ROOM = TITLE_MAX - ` | ${BRAND.name}`.length;
 
 export const SEO_YEAR = new Date().getFullYear();
@@ -35,6 +36,8 @@ export interface PageSeo {
   /** A second paragraph, so a page whose list the app fills in still reads as a page. */
   more?: string;
   kind: PageKind;
+  /** A page with no crawlable catalogue of its own (personal mixes, the live radio and video players): noindex,follow, not in the sitemap. */
+  noindex?: boolean;
   /** Sitemap hints. */
   changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';
   priority: string;
@@ -53,7 +56,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/discover',
     title: 'Discover Music by Language, Mood & Movie',
-    description: 'Discover music on VinaX: charts, new releases, moods, languages, films, radio and podcasts, with ready-made mixes for every moment. Free, no subscription.',
+    description: 'Discover music on VinaX Music: charts, new releases, moods, languages, films, radio and podcasts, with ready-made mixes for every moment. Free, no subscription.',
     h1: 'Discover new music',
     more: 'Pick a language or a mood, see what is new this week, and open playlists and film soundtracks. Everything plays free once you sign in.',
     kind: 'collection', changefreq: 'daily', priority: '0.8',
@@ -61,7 +64,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/charts',
     title: `Top Charts - Top 10 Songs in Hindi, Telugu, Tamil & More`,
-    description: `VinaX Top Charts: the top 10 songs in Hindi, Telugu, Tamil, Punjabi, Kannada, Malayalam and more, updated daily. Listen to the most played songs online free.`,
+    description: `Top Charts on VinaX Music: the top 10 songs in Hindi, Telugu, Tamil, Punjabi, Kannada, Malayalam and more, updated daily. Listen to the most played songs free.`,
     h1: 'Top Charts',
     more: 'Each chart lists the ten most played songs in its language right now and opens on VinaX, where every song page names the singers, the film and the music director.',
     kind: 'collection', changefreq: 'daily', priority: '0.9',
@@ -69,7 +72,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/top-songs',
     title: `Top Songs ${SEO_YEAR} - Most Played ${L3} Songs`,
-    description: `The top songs of ${SEO_YEAR}: the most played Hindi, Telugu, Tamil, Punjabi and other songs on VinaX right now. Listen to the top hits online free.`,
+    description: `The top songs of ${SEO_YEAR}: the most played Hindi, Telugu, Tamil, Punjabi and other songs on VinaX Music right now. Listen to the top hits online free.`,
     h1: `Top Songs ${SEO_YEAR}`,
     more: 'The list follows what people play most on VinaX this week, across every language, and each song opens with its singers, film and lyrics.',
     kind: 'collection', changefreq: 'daily', priority: '0.9',
@@ -77,7 +80,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/trending',
     title: `Trending Songs ${SEO_YEAR} - ${L3} Hits`,
-    description: 'Trending songs right now: the Hindi, Telugu, Tamil, Punjabi and other hits everyone is playing this week. Listen to trending songs online free on VinaX.',
+    description: 'Trending songs right now: the Hindi, Telugu, Tamil, Punjabi and other hits everyone is playing this week. Listen to trending songs online free on VinaX Music.',
     h1: 'Trending Songs',
     more: 'The list follows what people play most, so it changes through the week. Each song opens with its singers, film, music director and lyrics.',
     kind: 'collection', changefreq: 'daily', priority: '0.9',
@@ -85,7 +88,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/new-releases',
     title: `New Songs ${SEO_YEAR} - Latest ${L3} Songs`,
-    description: `Listen to new songs of ${SEO_YEAR} online: the latest Hindi, Telugu, Tamil, Punjabi and other film songs and albums as they release. Stream free on VinaX.`,
+    description: `Listen to new songs of ${SEO_YEAR} online: the latest Hindi, Telugu, Tamil, Punjabi and other film songs and albums as they release. Stream free on VinaX Music.`,
     h1: `New Songs ${SEO_YEAR}`,
     more: 'New albums and new songs are listed separately, so you can go straight to what came out most recently. Every song page names its film, singers and music director.',
     kind: 'collection', changefreq: 'daily', priority: '0.8',
@@ -93,7 +96,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/most-searched',
     title: 'Most Searched Songs - What India Is Looking For',
-    description: 'The songs and searches people look for most on VinaX, across Telugu, Hindi, Tamil and more. Find what everyone is hunting for and stream it free.',
+    description: 'The songs and searches people look for most on VinaX Music, across Telugu, Hindi, Tamil and more. Find what everyone is hunting for and stream it free.',
     h1: 'Most Searched Songs',
     more: 'The list is built from VinaX searches and refreshes through the day. Tap a song to play it, or open its page for the singers and the film.',
     kind: 'collection', changefreq: 'daily', priority: '0.8',
@@ -101,7 +104,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/moods',
     title: 'Songs by Mood - Romantic, Sad, Party, Devotional',
-    description: 'Music for every moment: romantic, sad, party, devotional, melody and workout songs in Telugu, Hindi, Tamil and 9 more languages. Stream free on VinaX.',
+    description: 'Music for every moment: romantic, sad, party, devotional, melody and workout songs in Telugu, Hindi, Tamil and 9 more languages. Stream free on VinaX Music.',
     h1: 'Music for every mood',
     more: 'Pick a mood and VinaX lines up songs for it. Romantic, sad, party, devotional, melody and workout songs each have their own page in 12 languages.',
     kind: 'collection', changefreq: 'weekly', priority: '0.7',
@@ -109,7 +112,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/movies',
     title: 'Movie Songs - Telugu, Hindi & Tamil Film Soundtracks',
-    description: 'Film soundtracks and hit movie songs from Telugu, Hindi, Tamil and other Indian films, from this week’s releases to the classics. Stream free on VinaX.',
+    description: 'Film soundtracks and hit movie songs from Telugu, Hindi, Tamil and other Indian films, from this week’s releases to the classics. Stream free on VinaX Music.',
     h1: 'Movie soundtracks',
     more: 'Every soundtrack opens with its songs ready to play, and each song page names the singers, the music director and the lyricist.',
     kind: 'collection', changefreq: 'daily', priority: '0.8',
@@ -117,7 +120,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/languages',
     title: 'Music by Language - Hindi, Telugu, Tamil & 9 More',
-    description: 'Browse music by language on VinaX: Hindi, Telugu, Tamil, English, Punjabi, Kannada, Malayalam, Bengali, Marathi, Bhojpuri, Gujarati and Urdu songs, free.',
+    description: 'Browse music by language on VinaX Music: Hindi, Telugu, Tamil, English, Punjabi, Kannada, Malayalam, Bengali, Marathi, Bhojpuri, Gujarati and Urdu songs, free.',
     h1: 'Browse by language',
     more: 'Every language has its own page with trending songs, new releases, top artists and a short guide to the music. Pin the languages you want more of.',
     kind: 'collection', changefreq: 'weekly', priority: '0.6',
@@ -125,15 +128,16 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/made-for-you',
     title: 'Made For You - Personal Mixes',
-    description: 'Personal mixes built from your listening on VinaX, worked out on your own device and synced only with your account. Free, with no subscription.',
+    description: 'Personal mixes built from your listening on VinaX Music, worked out on your own device and synced only with your account. Free, with no subscription.',
     h1: 'Made for you',
     more: 'Your mixes build up as you listen. They are made from what you play, on your own device, and follow you to every device you sign in on.',
+    noindex: true,
     kind: 'collection', changefreq: 'daily', priority: '0.6',
   },
   {
     path: '/top-playlists',
     title: 'Top Playlists - Love Songs, Party, Devotional, 90s Hits',
-    description: 'The most played playlists on VinaX by language and mood: love songs, party, devotional, 90s hits and more. Every playlist opens ready to play, free.',
+    description: 'The most played playlists on VinaX Music by language and mood: love songs, party, devotional, 90s hits and more. Every playlist opens ready to play, free.',
     h1: 'Top Playlists',
     more: 'Each playlist opens with its full song list, ready to play or save to your library.',
     kind: 'collection', changefreq: 'daily', priority: '0.7',
@@ -141,7 +145,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/top-artists',
     title: 'Top Artists - Most Played Singers & Composers',
-    description: 'The artists people play most on VinaX right now, across Indian languages, with their top songs and albums. Stream every artist free.',
+    description: 'The artists people play most on VinaX Music right now, across Indian languages, with their top songs and albums. Stream every artist free.',
     h1: 'Top Artists',
     more: 'Open an artist’s page for their top songs, albums and similar artists.',
     kind: 'collection', changefreq: 'daily', priority: '0.7',
@@ -149,9 +153,10 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/podcasts',
     title: 'Podcasts in Hindi, Telugu, Tamil & English',
-    description: 'Shows and conversations in Hindi, Telugu, Tamil, English and more: listen to podcasts free on VinaX, every episode a tap away.',
+    description: 'Shows and conversations in Hindi, Telugu, Tamil, English and more: listen to podcasts free on VinaX Music, every episode a tap away.',
     h1: 'Podcasts',
     more: 'Conversations, stories and shows, every episode a tap away. You can also search for a show by name.',
+    noindex: true,
     kind: 'collection', changefreq: 'weekly', priority: '0.6',
   },
   {
@@ -160,14 +165,16 @@ export const STATIC_PAGES: readonly PageSeo[] = [
     description: 'Endless radio from a song, an artist, a mood or a station: Telugu, Hindi, Tamil, Punjabi and more. Start a station and the music keeps going. Free on VinaX.',
     h1: 'Radio',
     more: 'Start a station and the music keeps going until you stop it, led by the language of the song you began with.',
+    noindex: true,
     kind: 'collection', changefreq: 'weekly', priority: '0.7',
   },
   {
     path: '/videos',
     title: 'Music Videos - Indian Film & Independent Videos',
-    description: 'Watch music videos from Indian films and independent artists in your languages, free on VinaX, with no subscription.',
+    description: 'Watch music videos from Indian films and independent artists in your languages, free on VinaX Music, with no subscription.',
     h1: 'Music Videos',
     more: 'Music videos in your languages. Tap one to watch it in Flow, free and with no subscription.',
+    noindex: true,
     kind: 'collection', changefreq: 'weekly', priority: '0.6',
   },
   {
@@ -187,7 +194,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   },
   {
     path: '/help',
-    title: 'Help & FAQ - How to Use VinaX',
+    title: 'Help & FAQ - How to Use VinaX Music',
     description: 'How to use VinaX: guides for playing, searching, lyrics, radio, Listen Together and the Android app, answers to common questions, and how to reach the team.',
     h1: 'Help & Feedback',
     kind: 'help', changefreq: 'monthly', priority: '0.4',
@@ -208,7 +215,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   },
   {
     path: '/contact',
-    title: 'Contact VinaX - Support & Takedowns',
+    title: 'Contact VinaX Music - Support & Takedowns',
     description: 'Contact VinaX Music for support, bug reports and feedback, or send a rights or takedown request. One email address for everything, answered by a person.',
     h1: 'Contact & Takedowns',
     kind: 'info', changefreq: 'monthly', priority: '0.3',
@@ -230,7 +237,7 @@ export function languagePageSeo(language: string, year = SEO_YEAR): PageSeo {
     title: fitTitle([`${L} Songs ${year} - New & Top ${L} Hits Online`, `${L} Songs ${year} - New & Top Hits`], TITLE_ROOM),
     description: fitDesc([
       `Listen to ${L} songs online: new ${L} songs of ${year}, the top ${L} hits and evergreen favourites.`,
-      `Stream ${L} music free on VinaX, with no subscription.`,
+      `Stream ${L} music free on VinaX Music, with no subscription.`,
     ]),
     h1: `${L} Songs`,
     more: `Trending ${L} songs, new releases, top artists, albums and a short guide to ${L} music. By mood: ${MOOD_HUBS.map((m) => `${L} ${m.label.toLowerCase()} songs`).join(', ')}.`,
@@ -247,7 +254,7 @@ export function moodPageSeo(language: string, moodSlug: string, year = SEO_YEAR)
   return {
     path: `/${language}-${mood.slug}-songs`,
     title: fitTitle([`${L} ${M} Songs ${year} - Best ${L} ${M} Hits`, `${L} ${M} Songs ${year} - Best ${M} Hits`, `${L} ${M} Songs ${year}`], TITLE_ROOM),
-    description: fitDesc([`Listen to the best ${L} ${M.toLowerCase()} songs of ${year} online: ${mood.blurb}.`, 'Stream them free on VinaX, with no subscription.'], 1),
+    description: fitDesc([`Listen to the best ${L} ${M.toLowerCase()} songs of ${year} online: ${mood.blurb}.`, 'Stream them free on VinaX Music, with no subscription.'], 1),
     h1: `${L} ${M} Songs`,
     more: `Tap any song to play it and VinaX keeps the music going with the songs that follow from it, in ${L} first. The ${L} songs page adds trending songs, new releases and top artists.`,
     kind: 'collection', changefreq: 'weekly', priority: '0.7',
@@ -312,6 +319,7 @@ export const NAV_LINKS: ReadonlyArray<readonly [path: string, label: string]> = 
   ['/new-releases', 'New Releases'], ['/most-searched', 'Most Searched'], ['/moods', 'Moods'], ['/movies', 'Movies'], ['/languages', 'Languages'],
   ['/telugu-songs', 'Telugu Songs'], ['/hindi-songs', 'Hindi Songs'], ['/tamil-songs', 'Tamil Songs'],
   ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/radio', 'Radio'], ['/videos', 'Videos'],
+  ['/songs', 'Songs A–Z'], ['/albums', 'Albums A–Z'], ['/artists', 'Artists A–Z'],
   ['/download', 'Get the app'], ['/about', 'About'], ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/contact', 'Contact'],
 ];
 

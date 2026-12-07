@@ -56,6 +56,7 @@ const DiscoverPage = lazy(() => import('@/pages/DiscoverPage'));
 const ChartsPage = lazy(() => import('@/pages/ChartsPage'));
 const ChartLandingPage = lazy(() => import('@/pages/ChartLandingPage'));
 const BrowseCategoryPage = lazy(() => import('@/pages/BrowseCategoryPage'));
+const AzBrowsePage = lazy(() => import('@/pages/AzBrowsePage'));
 const PodcastsPage = lazy(() => import('@/pages/PodcastsPage'));
 const PodcastPage = lazy(() => import('@/pages/PodcastPage'));
 const DownloadPage = lazy(() => import('@/pages/DownloadPage'));
@@ -220,6 +221,8 @@ export const router = createBrowserRouter([
       { path: 'movies', element: <MoviesPage /> },
       { path: 'moods', element: <MoodsPage /> },
       { path: 'browse/:id', element: <BrowseCategoryPage /> },
+      // 2026-12-07 — A–Z browse pages the build writes (src/seo/azindex.ts).
+      ...['songs', 'albums', 'artists'].flatMap((k) => [{ path: k, element: <AzBrowsePage /> }, { path: `${k}/:letter`, element: <AzBrowsePage /> }]),
       { path: 'podcasts', element: <PodcastsPage /> },
       { path: 'podcast/:id', element: <PodcastPage /> },
       { path: 'regions', element: <Navigate to="/languages" replace /> },

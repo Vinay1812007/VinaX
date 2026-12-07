@@ -75,7 +75,7 @@ export function moodHtml(shell: string, p: MoodPage, hrefOf: (row: SongRow) => s
   const siblings = MOOD_HUBS.filter((m) => m.slug !== p.mood).map((m) => `<a href="/${p.language}-${m.slug}-songs">${esc(L)} ${esc(m.label)} Songs</a>`).join(' · ');
   const content =
     `<main id="seo-content"><h1>${esc(p.seo.h1)}</h1>` +
-    `<p>${esc(L)} ${esc(mood.label.toLowerCase())} songs — ${esc(mood.blurb)}. Stream them free on VinaX with no subscription, with synced lyrics and offline downloads in the Android app.</p>` +
+    `<p>${esc(L)} ${esc(mood.label.toLowerCase())} songs — ${esc(mood.blurb)}. Stream them free on VinaX Music with no subscription, with synced lyrics and offline downloads in the Android app.</p>` +
     `<p>${esc(p.seo.more ?? '')}</p>` +
     (p.songs.length ? `<h2>Top ${esc(L)} ${esc(mood.label.toLowerCase())} songs</h2>${songListHtml(p.songs, hrefOf, 30)}` : '') +
     `<p>${siblings}</p>` +

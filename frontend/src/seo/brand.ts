@@ -15,12 +15,18 @@
 export const ORIGIN = 'https://www.vinaxmusic.online';
 
 export const BRAND = Object.freeze({
-  /** The name as it is written. */
-  name: 'VinaX',
-  /** The name people search for. */
+  /**
+   * The site's name: one name everywhere (WebSite and Organization JSON-LD,
+   * og:site_name, the manifest, every title's suffix). Google picks the name it
+   * shows above a result from these; when they disagree it shows the domain.
+   */
+  name: 'VinaX Music',
+  /** Same as `name`; kept for the callers that say "the full name". */
   fullName: 'VinaX Music',
-  /** Spellings and phrasings people use for the brand. */
-  alternateNames: ['VinaX Music', 'Vinax', 'Vinax Music', 'VinaX Music App', 'vinaxmusic', 'vinaxmusic.online'],
+  /** The short name, for a title with no room for the full one and for app copy. */
+  short: 'VinaX',
+  /** Spellings and phrasings people use for the brand ("vinax", "vinaxmusic"). */
+  alternateNames: ['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic', 'vinaxmusic.online', 'VinaX Music App'],
   tagline: 'Free music streaming for India',
   description:
     'VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali, Marathi, Bhojpuri, Gujarati, Urdu and English songs, charts, lyrics and radio. No subscription, no ads in the player; on the web and as an Android app.',
@@ -82,8 +88,8 @@ export function brandGraph(): Record<string, unknown> {
       {
         '@type': 'SoftwareApplication',
         '@id': IDS.app,
-        name: BRAND.fullName,
-        alternateName: ['VinaX', 'Vinax Music App'],
+        name: BRAND.name,
+        alternateName: ['VinaX', 'VinaxMusic', 'Vinax Music App'],
         operatingSystem: 'Android, Web',
         applicationCategory: 'MusicApplication',
         applicationSubCategory: 'Music streaming',
@@ -108,17 +114,5 @@ export function brandGraph(): Record<string, unknown> {
   };
 }
 
-/**
- * The page title with the brand once: a title that already names VinaX is
- * left alone; others get " | VinaX". Every title stays within 70 characters.
- */
-export function brandTitle(title: string): string {
-  const t = title.trim();
-  if (/\bVinaX\b/i.test(t)) return t;
-  const full = `${t} | ${BRAND.name}`;
-  if (full.length <= 70) return full;
-  const room = 70 - ` | ${BRAND.name}`.length;
-  const cut = t.slice(0, room - 1);
-  const at = cut.lastIndexOf(' ');
-  return `${cut.slice(0, at > room / 2 ? at : room - 1).replace(/[\s,.\-–—|:(]+$/, '')}… | ${BRAND.name}`;
-}
+// The title rules live in title.ts (no imports) so the app's first load can use them without the brand graph.
+export { BRAND_SUFFIXES, brandedTitles, brandTitle, hasBrand } from './title';

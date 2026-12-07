@@ -15,7 +15,7 @@
 import { MOOD_HUBS } from '@/constants/hubs';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { albumPath, artistPath, playlistPath, slugify, songPath } from '@/utils/slug';
-import { IDS, ORIGIN } from './brand';
+import { brandedTitles, IDS, ORIGIN } from './brand';
 import type { SeoAlbum, SeoArtist, SeoPerson, SeoPlaylist, SeoSong } from './catalog';
 import { aAn, clock, COMPILATION, filmOf, fitDesc, fitTitle, FROM, isoDuration, langLabel, langTag, listText, longDate, shortName, someOf, SONGS_WORD, SOUNDTRACK } from './text';
 
@@ -123,10 +123,11 @@ function songContext(name: string, album: string | undefined): string | undefine
 }
 
 /**
- * "Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX": the song, who
- * sang it, then its film (or its language). Inside 70 characters the second
- * singer goes first, then the language, then the singer; a film stays longer
- * than the singer.
+ * "Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music": the song,
+ * who sang it, its film (or its language), then the brand, like JioSaavn's
+ * and Spotify's titles. Inside 70 characters the full brand gives way to
+ * "VinaX" first, then the second singer, then the language, then the singer;
+ * a film stays longer than the singer.
  */
 export function songTitle(name: string, album: string | undefined, singers: readonly string[], language: string | undefined): string {
   const people = singers.filter(Boolean);
@@ -135,12 +136,12 @@ export function songTitle(name: string, album: string | undefined, singers: read
   for (const n of [...new Set([name, shortName(name)])]) {
     const film = n === name ? songContext(name, album) : (filmOf(name) ?? songContext(name, album));
     const tails = [...new Set([film ?? (L ? `${L} Song` : ''), ''])];
-    const make = (by: string, tail: string) => `${n}${by ? ` - Song by ${by}` : ''}${tail ? ` | ${tail}` : ''} | VinaX`;
-    const order = film ? tails.flatMap((tail) => bys.map((by) => make(by, tail))) : bys.flatMap((by) => tails.map((tail) => make(by, tail)));
-    const fit = order.find((t) => t.length <= 70);
+    const make = (by: string, tail: string) => `${n}${by ? ` - Song by ${by}` : ''}${tail ? ` | ${tail}` : ''}`;
+    const stems = film ? tails.flatMap((tail) => bys.map((by) => make(by, tail))) : bys.flatMap((by) => tails.map((tail) => make(by, tail)));
+    const fit = brandedTitles(stems).find((t) => t.length <= 70);
     if (fit) return fit;
   }
-  return fitTitle([`${shortName(name)} | VinaX`]);
+  return fitTitle(brandedTitles([shortName(name)]));
 }
 
 /** "Listen to Raavana online. Raavana is a Telugu language song and is sung by Divya Kumar. …" */
@@ -155,7 +156,7 @@ export function songDesc(s: SeoSong): string {
     `${s.title} is ${aAn(`${L ? `${L} language ` : ''}song`)}${people ? (sung ? ` and is sung by ${people}` : ` by ${people}`) : ''}.`,
     !own ? (s.year ? `${s.title}, from the album ${al}, was released in the year ${s.year}.` : `${s.title} is from the album ${al}.`) : s.year ? `It was released in the year ${s.year}.` : '',
     s.duration ? `The duration of the song is ${clock(s.duration)}.` : '',
-    `Stream ${L ? `${L} ` : ''}songs free on VinaX.`,
+    `Stream ${L ? `${L} ` : ''}songs free on VinaX Music.`,
   ]);
 }
 
@@ -186,7 +187,7 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
     s.duration ? `The duration of the song is ${clock(s.duration)}.` : '',
     music.length && lyrics.length ? `The music is composed by ${listText(music)} and the lyrics are written by ${listText(lyrics)}.` : music.length ? `The music is composed by ${listText(music)}.` : lyrics.length ? `The lyrics are written by ${listText(lyrics)}.` : '',
     starring.length ? `On screen the song features ${listText(starring)}.` : '',
-    `Listen to ${s.title} online and stream more ${L ? `${L} ` : ''}songs free on VinaX.`,
+    `Listen to ${s.title} online and stream more ${L ? `${L} ` : ''}songs free on VinaX Music.`,
   ].filter(Boolean).join(' ');
   const details: Array<[string, string]> = [
     ['Song', short],
@@ -226,7 +227,8 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
   const crumbs: Crumb[] = [
     { name: 'Home', item: `${ORIGIN}/` },
     ...hubCrumbs(s.language),
-    ...(s.album?.id ? [{ name: s.album.name, item: `${ORIGIN}${albumPath({ id: s.album.id, name: s.album.name })}` }] : []),
+    // A single's album has the song's own name: one crumb, not two.
+    ...(s.album?.id && !ownAlbum ? [{ name: s.album.name, item: `${ORIGIN}${albumPath({ id: s.album.id, name: s.album.name })}` }] : []),
     { name: s.title },
   ];
   const recording: Record<string, unknown> = {
@@ -277,15 +279,15 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
   };
 }
 
-/** "Gangs Of Godavari Songs - Telugu Movie Songs 2024 | VinaX"; a compilation is an album; a single keeps its "(From …)". */
+/** "Gangs Of Godavari Songs - Telugu Movie Songs 2024 | VinaX Music"; a compilation is an album; a single keeps its "(From …)". */
 export function albumTitle(name: string, year: string | undefined, language: string | undefined, film: boolean): string {
   const L = langLabel(language);
   const clean = name.replace(SOUNDTRACK, '').trim() || name;
-  if (filmOf(name)) return fitTitle([`${clean}${L ? ` | ${L} Song` : ''} | VinaX`, `${shortName(clean)} | VinaX`]);
+  if (filmOf(name)) return fitTitle(brandedTitles([`${clean}${L ? ` | ${L} Song` : ''}`, shortName(clean)]));
   const isFilm = film || SOUNDTRACK.test(name);
   const head = SONGS_WORD.test(clean) ? clean : `${clean} Songs`;
   const kind = isFilm ? `${L ? `${L} ` : ''}Movie Songs` : `${L ? `${L} ` : ''}Album`;
-  return fitTitle([`${head} - ${kind}${year ? ` ${year}` : ''} | VinaX`, `${head} - ${kind} | VinaX`, `${head} | VinaX`]);
+  return fitTitle(brandedTitles([`${head} - ${kind}${year ? ` ${year}` : ''}`, `${head} - ${kind}`, head]));
 }
 
 /** "Listen to Jai Lava Kusa songs online. Jai Lava Kusa is a Telugu movie soundtrack released in 2017. There are a total of 5 songs …" */
@@ -297,7 +299,7 @@ export function albumDesc(name: string, year: string | undefined, language: stri
   const n = songs.length;
   if (n <= 1 || single) {
     const song = shortName(clean);
-    return fitDesc([`Listen to ${song} online.`, `${song} is ${aAn(`${L ? `${L} language ` : ''}song`)}${single ? ` from ${single}` : ''}.`, music.length ? `Music by ${listText(music.slice(0, 2))}.` : '', 'Stream free on VinaX.']);
+    return fitDesc([`Listen to ${song} online.`, `${song} is ${aAn(`${L ? `${L} language ` : ''}song`)}${single ? ` from ${single}` : ''}.`, music.length ? `Music by ${listText(music.slice(0, 2))}.` : '', 'Stream free on VinaX Music.']);
   }
   const kind = isFilm ? 'movie soundtrack' : 'album';
   return fitDesc([
@@ -305,7 +307,7 @@ export function albumDesc(name: string, year: string | undefined, language: stri
     `${clean} is ${aAn(`${L ? `${L} ` : ''}${kind}`)}${year ? ` released in ${year}` : ''}.`,
     [`There are a total of ${n} songs in ${clean}: ${someOf(songs.map(shortName))}.`, `There are a total of ${n} songs in ${clean}.`],
     music.length ? `The songs were composed by ${listText(music.slice(0, 2))}.` : '',
-    'Stream free on VinaX.',
+    'Stream free on VinaX Music.',
   ]);
 }
 
@@ -333,7 +335,7 @@ export function albumPage(a: SeoAlbum): EntityPage {
     `${music.length ? ` with music by ${listText(music.slice(0, 3))}` : lead.length ? ` by ${listText(lead.slice(0, 3))}` : ''}.` +
     (a.songs.length ? ` Its ${a.songs.length} song${a.songs.length === 1 ? '' : 's'}${total ? ` run${a.songs.length === 1 ? 's' : ''} about ${Math.max(1, Math.round(total / 60))} minutes in all` : ''}${released ? `, released on ${released}` : ''}${a.label ? ` by ${a.label}` : ''}.` : '') +
     (singers.length ? ` The voices on it include ${listText(singers.slice(0, 5))}${lyrics.length ? `, with lyrics by ${listText(lyrics.slice(0, 3))}` : ''}.` : '') +
-    ` Listen to ${short} songs online free on VinaX.`;
+    ` Listen to ${short} songs online free on VinaX Music.`;
   const details: Array<[string, string]> = [
     [film ? 'Movie' : 'Album', `${short}${a.year ? ` (${a.year})` : ''}`],
     ...(L ? [['Language', L] as [string, string]] : []),
@@ -405,10 +407,10 @@ export function albumPage(a: SeoAlbum): EntityPage {
   };
 }
 
-/** "Anirudh Ravichander Songs - Top Tamil Hits | VinaX". */
+/** "Anirudh Ravichander Songs - Top Tamil Hits | VinaX Music". */
 export function artistTitle(name: string, language: string | undefined): string {
   const L = langLabel(language);
-  return fitTitle([`${name} Songs - Top ${L ? `${L} ` : ''}Hits | VinaX`, `${name} Songs | VinaX`, `${name} | VinaX`]);
+  return fitTitle(brandedTitles([`${name} Songs - Top ${L ? `${L} ` : ''}Hits`, `${name} Songs`, name]));
 }
 
 export function artistDesc(name: string, role: string, language: string | undefined, songs: readonly string[], albums: readonly string[]): string {
@@ -416,7 +418,7 @@ export function artistDesc(name: string, role: string, language: string | undefi
   const list = songs.length ? `: ${songs.slice(0, 3).map(shortName).join(', ')} and more` : '';
   const who = `${name} is ${aAn(`${L ? `${L} ` : ''}${role}`)}`;
   const known = albums.length ? ` known for ${listText(albums.slice(0, 2))}` : '';
-  return fitDesc([`Listen to ${name} songs online${list}.`, `${who}${known}.`, 'Stream free on VinaX.']);
+  return fitDesc([`Listen to ${name} songs online${list}.`, `${who}${known}.`, 'Stream free on VinaX Music.']);
 }
 
 export function artistPage(ar: SeoArtist): EntityPage {
@@ -428,11 +430,11 @@ export function artistPage(ar: SeoArtist): EntityPage {
   const top = ar.topSongs.slice(0, 10);
   const films = [...new Set(top.map((s) => s.album?.name).filter((n): n is string => !!n && !COMPILATION.test(n)))];
   const paragraph =
-    `${ar.name} is ${aAn(roleText)}${L ? ` whose songs on VinaX are mostly in ${L}${others.length ? `, with others in ${listText(others.slice(0, 5))}` : ''}` : ''}.` +
+    `${ar.name} is ${aAn(roleText)}${L ? ` whose songs on VinaX Music are mostly in ${L}${others.length ? `, with others in ${listText(others.slice(0, 5))}` : ''}` : ''}.` +
     (top.length ? ` Popular ${ar.name} songs include ${someOf(top.map((s) => shortName(s.title)), 4)}.` : '') +
     (films.length ? ` Films and albums include ${someOf(films, 3)}.` : '') +
     (ar.bio ? ` ${ar.bio}` : '') +
-    ` Listen to ${ar.name} songs online free on VinaX, with no subscription.`;
+    ` Listen to ${ar.name} songs online free on VinaX Music, with no subscription.`;
   const details: Array<[string, string]> = [
     ['Artist', ar.name],
     ['Known as', roleText.charAt(0).toUpperCase() + roleText.slice(1)],
@@ -495,7 +497,7 @@ export function playlistPage(p: SeoPlaylist): EntityPage {
     `${p.title} is a${L ? ` ${L}` : ''} playlist of ${n || 'many'} songs on VinaX.` +
     (p.description ? ` ${p.description}` : '') +
     (singers.length ? ` It features ${listText(singers)}.` : '') +
-    ` Listen to ${p.title} online free on VinaX, with no subscription.`;
+    ` Listen to ${p.title} online free on VinaX Music, with no subscription.`;
   const faq: Array<[string, string]> = [
     ...(n > 1 ? [[`How many songs are in ${p.title}?`, `${p.title} has ${n} songs${p.songs.length ? `, including ${someOf(p.songs.slice(0, 5).map((s) => shortName(s.title)), 5)}` : ''}.`] as [string, string]] : []),
     [`Where can I listen to ${p.title} for free?`, `You can listen to ${p.title} free on VinaX Music, on the web and in the Android app, with no subscription.`],
@@ -518,8 +520,8 @@ export function playlistPage(p: SeoPlaylist): EntityPage {
   return {
     kind: 'playlist',
     path,
-    title: fitTitle([`${p.title} - Playlist${L ? ` of ${L} Songs` : ''} | VinaX`, `${p.title} - Playlist | VinaX`, `${p.title} | VinaX`]),
-    description: fitDesc([`Listen to ${p.title} online.`, `${p.title} is a${L ? ` ${L}` : ''} playlist of ${n || 'many'} songs${singers.length ? ` featuring ${someOf(singers, 3)}` : ''}.`, 'Stream it free on VinaX, with no subscription.']),
+    title: fitTitle(brandedTitles([`${p.title} - Playlist${L ? ` of ${L} Songs` : ''}`, `${p.title} - Playlist`, p.title])),
+    description: fitDesc([`Listen to ${p.title} online.`, `${p.title} is a${L ? ` ${L}` : ''} playlist of ${n || 'many'} songs${singers.length ? ` featuring ${someOf(singers, 3)}` : ''}.`, 'Stream it free on VinaX Music, with no subscription.']),
     h1: p.title,
     sub: ['Playlist', n ? `${n} songs` : '', L].filter(Boolean).join(' · '),
     paragraph,

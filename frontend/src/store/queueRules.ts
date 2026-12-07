@@ -309,7 +309,8 @@ export interface QueueContext {
   path?: string;
 }
 
-const APP_SUFFIX = /\s+·\s+VinaX$/;
+/** " · VinaX" (older titles), " | VinaX Music" or " | VinaX" (seo/title.ts) at the end of a page title. */
+const APP_SUFFIX = /\s+[·|]\s+VinaX(?: Music)?$/;
 const NO_CONTEXT = new Set(['/now-playing', '/queue', '/settings', '/together']);
 
 /**
@@ -322,7 +323,7 @@ export function inferContext(pathname: string, title: string): QueueContext | nu
   const path = pathname.replace(/\/+$/, '') || '/';
   if (NO_CONTEXT.has(path)) return null;
   const name = title.replace(APP_SUFFIX, '').trim();
-  const named = name && name !== 'VinaX' ? name : '';
+  const named = name && name !== 'VinaX' && name !== 'VinaX Music' ? name : '';
   if (path === '/') return { kind: 'home', label: 'Home', path };
   if (path === '/favorites') return { kind: 'liked', label: 'Liked songs', path };
   if (path === '/history') return { kind: 'history', label: 'Recently played', path };

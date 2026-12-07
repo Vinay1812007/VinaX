@@ -81,9 +81,80 @@ export function songSections(rows: readonly ListRow[], year = new Date().getFull
   return out;
 }
 
-/** Put a section into a static page, just before its browse bar. */
-export function injectSection(html: string, section: string): string {
-  const at = String(html).indexOf('<nav aria-label="Browse VinaX">');
+/** Put a section into a static page, just before its browse bar (or before `anchor` when the page has it). */
+export function injectSection(html: string, section: string, anchor?: string): string {
+  const atAnchor = anchor ? String(html).indexOf(anchor) : -1;
+  const at = atAnchor >= 0 ? atAnchor : String(html).indexOf('<nav aria-label="Browse VinaX">');
   if (!section || at < 0) return html;
   return html.slice(0, at) + section + html.slice(at);
 }
+
+/** A built page as the browse lists see it (azindex.ts AzEntry). */
+export interface BrowseEntry {
+  path: string;
+  name: string;
+  note?: string;
+  tag?: string;
+}
+
+const entryOl = (rows: readonly BrowseEntry[]): string =>
+  `<ol>${rows.map((r) => `<li><a href="${esc(r.path)}">${esc(r.name)}</a>${r.note ? ` — ${esc(r.note)}` : ''}</li>`).join('')}</ol>`;
+
+function entryListLd(name: string, rows: readonly BrowseEntry[]): string {
+  return `<script type="application/ld+json">${jsonForScript({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    numberOfItems: rows.length,
+    itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name, url: `${ORIGIN}${r.path}` })),
+  })}</script>`;
+}
+
+const AZ_LINKS = '<h2>Browse A to Z</h2><p><a href="/songs/">Songs A–Z</a> · <a href="/albums/">Albums and movies A–Z</a> · <a href="/artists/">Artists A–Z</a></p>';
+
+/**
+ * The lists the other browse pages and Home carry, from the pages this build
+ * has: the most linked songs, albums, films, artists and playlists (how many
+ * built pages link to a page stands in for how popular it is), and the
+ * charts' songs for Home. Every link is to a built page.
+ */
+export function browseSections(entries: readonly BrowseEntry[], rank: (path: string) => number, rows: readonly ListRow[], year = new Date().getFullYear()): Record<string, string> {
+  const top = (kind: string, n: number, keep: (e: BrowseEntry) => boolean = () => true): BrowseEntry[] =>
+    entries
+      .filter((e) => e.path.startsWith(`/${kind}/`) && keep(e))
+      .map((e, i) => [e, rank(e.path), i] as const)
+      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+      .slice(0, n)
+      .map(([e]) => e);
+  const songs = top('song', 40);
+  const albums = top('album', 60, (e) => e.tag !== 'Movie soundtrack');
+  const films = top('album', 60, (e) => e.tag === 'Movie soundtrack');
+  const artists = top('artist', 60);
+  const playlists = top('playlist', 40);
+  const byPlays = [...rows].sort((a, b) => b.plays - a.plays);
+  const fresh = byPlays.filter((r) => r.year >= year - 1);
+  const out: Record<string, string> = {};
+  const block = (heading: string, list: readonly BrowseEntry[], min = 3) => (list.length >= min ? `<h2>${esc(heading)}</h2>${entryOl(list)}${entryListLd(heading, list)}` : '');
+
+  out['/most-searched'] = block('Songs people look for most', songs) + AZ_LINKS;
+  out['/top-artists'] = block('Top artists on VinaX Music', artists) + AZ_LINKS;
+  out['/top-playlists'] = block('Top playlists on VinaX Music', playlists) + block('Popular albums', albums.slice(0, 30)) + AZ_LINKS;
+  out['/movies'] = block('Popular movie soundtracks', films) + block('Popular albums', albums.slice(0, 20)) + AZ_LINKS;
+  out['/discover'] = block('Popular movie soundtracks', films.slice(0, 20)) + block('Popular artists', artists.slice(0, 20)) + block('Popular albums', albums.slice(0, 20)) + AZ_LINKS;
+  const trending = (fresh.length >= 10 ? fresh : byPlays).slice(0, 30);
+  const newest = byPlays.filter((r) => r.year >= year).slice(0, 20);
+  out['/'] =
+    (trending.length ? `<h2>Trending now</h2>${songOl(trending)}${itemListLd('Trending now on VinaX Music', trending)}` : '') +
+    (newest.length >= 5 ? `<h2>New releases of ${year}</h2>${songOl(newest)}` : '') +
+    block('Top movie soundtracks', films.slice(0, 20)) +
+    block('Top albums', albums.slice(0, 20)) +
+    block('Top artists', artists.slice(0, 24)) +
+    block('Top playlists', playlists.slice(0, 12)) +
+    `<h2>Top charts by language</h2><p>${HUB_LANGUAGES.map((l) => `<a href="/${l}-songs/">${esc(languageLabel(l))} songs</a>`).join(' · ')} · <a href="/charts/">All top charts</a> · <a href="/new-releases/">New releases</a> · <a href="/trending/">Trending songs</a></p>` +
+    AZ_LINKS;
+  for (const k of Object.keys(out)) if (!/<a href="\/(song|album|artist|playlist)\//.test(out[k])) delete out[k];
+  return out;
+}
+
+/** Links on a page to song, album, artist and playlist pages (what keeps a browse page from reading as empty). */
+export const entityLinkCount = (html: string): number => (String(html).match(/<a href="\/(?:song|album|artist|playlist)\/[\w-]+"/g) ?? []).length;

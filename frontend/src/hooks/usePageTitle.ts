@@ -1,16 +1,21 @@
 import { useEffect } from 'react';
 import { useUiStore } from '@/store/uiStore';
+import { brandTitle } from '@/seo/title';
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || 'VinaX';
-
-export function usePageTitle(title?: string): void {
+/**
+ * The tab title (" | VinaX Music", seo/title.ts, the same suffix the static
+ * pages carry) and the name the sticky top bar shows. `documentTitle`, when
+ * given, is the tab's words instead of `title` (a public page whose search
+ * title is longer than its name, e.g. Help).
+ */
+export function usePageTitle(title?: string, documentTitle?: string): void {
   useEffect(() => {
-    document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
+    document.title = brandTitle(documentTitle ?? title);
     // 1.15 — the sticky top bar shows the page's name once it scrolls.
     useUiStore.getState().setPage({ pageTitle: title || null });
     return () => {
-      document.title = APP_NAME;
+      document.title = brandTitle();
       useUiStore.getState().setPage({ pageTitle: null });
     };
-  }, [title]);
+  }, [title, documentTitle]);
 }

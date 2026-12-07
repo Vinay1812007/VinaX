@@ -3,12 +3,14 @@
  *
  *   sitemap.xml          the index
  *   sitemap-static.xml   the site's own pages and the language pages
- *   sitemap-hubs.xml     the 72 mood pages
+ *   sitemap-hubs.xml     the 72 mood pages and the A–Z browse pages
  *   entity-pages.xml     the song, album, artist and playlist pages, each
  *                        with its cover art (Google's image extension)
  *
- * No per-URL lastmod on the pages: it was "today" on every build, which
- * Google learns to ignore. The index carries the build date.
+ * An entity page's lastmod is the day a build rendered it (true, so Google
+ * can trust it); a page copied as it was keeps its old date and one copied
+ * from the live site has none. Site pages carry none: "today" on every build
+ * is a date Google learns to ignore. The index carries the build date.
  */
 import { ORIGIN } from './brand';
 import { MOOD_PATHS } from './hubs';
@@ -29,20 +31,23 @@ export function sitemapIndex(date = new Date()): string {
 }
 
 export function staticSitemap(): string {
-  const pages = [...STATIC_PAGES, ...LANGUAGE_PAGES];
+  const pages = [...STATIC_PAGES, ...LANGUAGE_PAGES].filter((p) => !p.noindex);
   return `${URLSET}${pages.map((p) => `<url><loc>${pageUrl(p.path)}</loc><changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority></url>`).join('')}</urlset>`;
 }
 
-export function hubsSitemap(): string {
-  return `${URLSET}${MOOD_PATHS.map((p) => `<url><loc>${ORIGIN}${p}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`).join('')}</urlset>`;
+/** The mood pages, then the A–Z pages the build wrote (paths as served: "/songs/", "/songs/a"). */
+export function hubsSitemap(azPaths: readonly string[] = []): string {
+  const rows: Array<[string, string]> = [...MOOD_PATHS.map((p) => [p, '0.7'] as [string, string]), ...azPaths.map((p) => [p, p.endsWith('/') ? '0.6' : '0.5'] as [string, string])];
+  return `${URLSET}${rows.map(([p, pr]) => `<url><loc>${ORIGIN}${xmlEsc(p)}</loc><changefreq>weekly</changefreq><priority>${pr}</priority></url>`).join('')}</urlset>`;
 }
 
-/** The entity map: paths ("/song/x-1") and, when known, each page's cover art. */
-export function entitySitemap(paths: readonly string[], images: ReadonlyMap<string, string> = new Map()): string {
+/** The entity map: paths ("/song/x-1") and, when known, each page's render date (YYYY-MM-DD) and cover art. */
+export function entitySitemap(paths: readonly string[], images: ReadonlyMap<string, string> = new Map(), lastmods: ReadonlyMap<string, string> = new Map()): string {
   return `${URLSET}${paths
     .map((p) => {
       const img = images.get(p);
-      return `<url><loc>${ORIGIN}${xmlEsc(p)}</loc>${img ? `<image:image><image:loc>${xmlEsc(img)}</image:loc></image:image>` : ''}</url>`;
+      const day = lastmods.get(p);
+      return `<url><loc>${ORIGIN}${xmlEsc(p)}</loc>${day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? `<lastmod>${day}</lastmod>` : ''}${img ? `<image:image><image:loc>${xmlEsc(img)}</image:loc></image:image>` : ''}</url>`;
     })
     .join('')}</urlset>`;
 }

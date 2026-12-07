@@ -33,15 +33,21 @@ describe('the brand', () => {
     const g = brandGraph()['@graph'] as Array<Record<string, unknown>>;
     const site = g.find((n) => n['@type'] === 'WebSite')!;
     const org = g.find((n) => n['@type'] === 'Organization')!;
-    for (const node of [site, org]) expect(node.alternateName).toEqual(expect.arrayContaining(['VinaX Music', 'Vinax', 'Vinax Music']));
+    for (const node of [site, org]) {
+      expect(node.name).toBe('VinaX Music');
+      expect(node.alternateName).toEqual(expect.arrayContaining(['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic']));
+    }
     expect(site.potentialAction).toMatchObject({ '@type': 'SearchAction' });
     expect(g.find((n) => n['@type'] === 'SoftwareApplication')).toMatchObject({ offers: { price: '0' }, isAccessibleForFree: true });
     expect(BRAND.description).toContain('VinaX Music');
   });
 
   it('adds the brand to a title once and keeps it under 70 characters', () => {
-    expect(brandTitle('Top Charts')).toBe('Top Charts | VinaX');
+    expect(brandTitle('Top Charts')).toBe('Top Charts | VinaX Music');
     expect(brandTitle('About VinaX Music')).toBe('About VinaX Music');
+    expect(brandTitle('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music')).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music');
+    // No room for the full name: the short one.
+    expect(brandTitle(`${'y'.repeat(60)}`)).toBe(`${'y'.repeat(60)} | VinaX`);
     expect(brandTitle('x'.repeat(90)).length).toBeLessThanOrEqual(70);
     expect(brandTitle('x'.repeat(90))).toMatch(/… \| VinaX$/);
   });
@@ -63,11 +69,11 @@ describe('the site pages', () => {
     expect(pageTitle(pageSeo('/')!)).toContain('VinaX Music');
     expect(pageTitle(pageSeo('/about')!)).toContain('VinaX Music');
     expect(pageSeo('/about')!.description).toContain('Vinax');
-    expect(pageTitle(pageSeo('/new-releases')!)).toMatch(/^New Songs \d{4} - Latest Hindi, Telugu & Tamil Songs \| VinaX$/);
+    expect(pageTitle(pageSeo('/new-releases')!)).toMatch(/^New Songs \d{4} - Latest Hindi, Telugu & Tamil Songs \| VinaX Music$/);
     expect(languagePageSeo('telugu', 2026).title).toBe('Telugu Songs 2026 - New & Top Telugu Hits Online');
     expect(moodPageSeo('telugu', 'romantic', 2026)).toMatchObject({ path: '/telugu-romantic-songs', title: 'Telugu Romantic Songs 2026 - Best Telugu Romantic Hits', h1: 'Telugu Romantic Songs' });
     expect(moodPageSeo('malayalam', 'devotional', 2026)!.title).toBe('Malayalam Devotional Songs 2026 - Best Devotional Hits');
-    expect(pageTitle(moodPageSeo('malayalam', 'devotional', 2026)!)).toBe('Malayalam Devotional Songs 2026 - Best Devotional Hits | VinaX');
+    expect(pageTitle(moodPageSeo('malayalam', 'devotional', 2026)!)).toBe('Malayalam Devotional Songs 2026 - Best Devotional Hits | VinaX Music');
     expect(moodPageSeo('klingon', 'sad')).toBeNull();
     expect(pageSeo('/nope')).toBeNull();
     expect(matchMoodPage('/hindi-sad-songs')).toEqual({ language: 'hindi', mood: 'sad' });
@@ -104,13 +110,13 @@ describe('song pages', () => {
   });
 
   it('titles and describes the song the way Google ranks music pages', () => {
-    expect(songTitle('Raavana', 'Jai Lava Kusa', ['Divya Kumar'], 'telugu')).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX');
+    expect(songTitle('Raavana', 'Jai Lava Kusa', ['Divya Kumar'], 'telugu')).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music');
     // Sentences that fit within 160 characters stay; here the duration does not fit after the album line.
     expect(songDesc(song)).toBe('Listen to Raavana online. Raavana is a Telugu language song and is sung by Divya Kumar. Raavana, from the album Jai Lava Kusa, was released in the year 2017.');
     expect(songDesc({ ...song, album: undefined })).toBe('Listen to Raavana online. Raavana is a Telugu language song and is sung by Divya Kumar. It was released in the year 2017. The duration of the song is 4:18.');
     // A compilation is not a film, a second singer makes way for the film, and a long name is cut at a word.
-    expect(songTitle('Kesariya', 'Wedding Love Songs', ['Arijit Singh', 'Shreya Ghoshal'], 'hindi')).toBe('Kesariya - Song by Arijit Singh and Shreya Ghoshal | VinaX');
-    expect(songTitle('Kesariya', 'Wedding Love Songs', ['Arijit Singh'], 'hindi')).toBe('Kesariya - Song by Arijit Singh | Hindi Song | VinaX');
+    expect(songTitle('Kesariya', 'Wedding Love Songs', ['Arijit Singh', 'Shreya Ghoshal'], 'hindi')).toBe('Kesariya - Song by Arijit Singh and Shreya Ghoshal | VinaX Music');
+    expect(songTitle('Kesariya', 'Wedding Love Songs', ['Arijit Singh'], 'hindi')).toBe('Kesariya - Song by Arijit Singh | Hindi Song | VinaX Music');
     expect(songTitle('A Very Long Song Name That Goes On And On Forever Without Stopping', 'An Equally Long Film Name Indeed', ['Singer One', 'Singer Two'], 'tamil').length).toBeLessThanOrEqual(70);
     // Without a singer credit the page says "by", never "sung by".
     const noCredit = { ...song, credits: [] };
@@ -133,7 +139,7 @@ describe('song pages', () => {
     const html = entityHtml(SHELL, songPage(song), (r) => `/song/x-${r.id}`);
     const a = auditHtml('/song/raavana-dG7VkQKS', html, ORIGIN);
     expect(a.issues).toEqual([]);
-    expect(a.title).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX');
+    expect(a.title).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music');
     expect(a.jsonLd).toEqual(expect.arrayContaining(['MusicRecording', 'MusicGroup', 'MusicAlbum', 'MusicComposition', 'ListenAction', 'BreadcrumbList', 'FAQPage', 'Question', 'Answer']));
     expect(html).toContain('<meta property="og:type" content="music.song"/>');
     expect(html).toContain('<meta property="og:image" content="https://c.saavncdn.com/430/x-500x500.jpg"/>');
@@ -152,7 +158,7 @@ describe('song pages', () => {
       images: [{ quality: '500x500', url: 'https://c.saavncdn.com/430/x-500x500.jpg' }], audio: [], duration: 258, language: 'telugu', year: '2017', explicit: false, hasLyrics: false, playCount: 1,
       credits: [{ id: '473376', name: 'Divya Kumar', role: 'singer' }, { id: '455170', name: 'Devi Sri Prasad', role: 'music' }],
     });
-    expect(songPage(s).title).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX');
+    expect(songPage(s).title).toBe('Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music');
   });
 });
 
@@ -160,11 +166,11 @@ describe('album, artist and playlist pages', () => {
   const album = fromCatalogAlbum({ id: '67204435', name: 'Jai Lava Kusa', year: 2017, language: 'telugu', image: 'https://img/x.jpg', artists: { primary: [{ id: '455170', name: 'Devi Sri Prasad', role: '' }] }, songs: [RAAVANA, { ...RAAVANA, id: 'q2', name: 'Tring Tring', artists: { primary: [{ id: '2', name: 'Rahul Sipligunj' }], all: [{ id: '455170', name: 'Devi Sri Prasad', role: 'music' }, { id: '2', name: 'Rahul Sipligunj', role: 'singer' }] } }] })!;
 
   it('names albums as people search for them', () => {
-    expect(albumTitle('Gangs Of Godavari', '2024', 'telugu', true)).toBe('Gangs Of Godavari Songs - Telugu Movie Songs 2024 | VinaX');
-    expect(albumTitle('Wedding Love Songs', '2026', 'hindi', false)).toBe('Wedding Love Songs - Hindi Album 2026 | VinaX');
-    expect(albumTitle('Mahi (From "Deewana")', '2024', 'punjabi', false)).toBe('Mahi (From "Deewana") | Punjabi Song | VinaX');
+    expect(albumTitle('Gangs Of Godavari', '2024', 'telugu', true)).toBe('Gangs Of Godavari Songs - Telugu Movie Songs 2024 | VinaX Music');
+    expect(albumTitle('Wedding Love Songs', '2026', 'hindi', false)).toBe('Wedding Love Songs - Hindi Album 2026 | VinaX Music');
+    expect(albumTitle('Mahi (From "Deewana")', '2024', 'punjabi', false)).toBe('Mahi (From "Deewana") | Punjabi Song | VinaX Music');
     const p = albumPage(album);
-    expect(p.title).toBe('Jai Lava Kusa Songs - Telugu Movie Songs 2017 | VinaX');
+    expect(p.title).toBe('Jai Lava Kusa Songs - Telugu Movie Songs 2017 | VinaX Music');
     expect(p.description).toBe('Listen to Jai Lava Kusa songs online. Jai Lava Kusa is a Telugu movie soundtrack released in 2017. There are a total of 2 songs in Jai Lava Kusa.');
     expect(p.details).toEqual(expect.arrayContaining([['Movie', 'Jai Lava Kusa (2017)'], ['Music', 'Devi Sri Prasad'], ['Singers', 'Divya Kumar and Rahul Sipligunj']]));
     expect(p.jsonLd[0]).toMatchObject({ '@type': 'MusicAlbum', albumProductionType: 'https://schema.org/SoundtrackAlbum', numTracks: 2 });
@@ -172,12 +178,12 @@ describe('album, artist and playlist pages', () => {
   });
 
   it('names artists by their songs and main language, and builds their page', () => {
-    expect(artistTitle('Anirudh Ravichander', 'tamil')).toBe('Anirudh Ravichander Songs - Top Tamil Hits | VinaX');
+    expect(artistTitle('Anirudh Ravichander', 'tamil')).toBe('Anirudh Ravichander Songs - Top Tamil Hits | VinaX Music');
     const ar = fromCatalogArtist({ id: '455170', name: 'Devi Sri Prasad', dominantLanguage: 'telugu', dominantType: 'music director', availableLanguages: ['telugu', 'tamil', 'hindi'], bio: [], followerCount: 5008364, image: 'https://img/a.jpg', topSongs: [RAAVANA], topAlbums: [{ id: '67204435', name: 'Jai Lava Kusa', year: '2017' }] })!;
     expect(ar).toMatchObject({ role: 'composer', language: 'telugu', otherLanguages: ['tamil', 'hindi'], followers: 5008364 });
     const p = artistPage(ar);
-    expect(p.title).toBe('Devi Sri Prasad Songs - Top Telugu Hits | VinaX');
-    expect(p.description).toBe('Listen to Devi Sri Prasad songs online: Raavana and more. Devi Sri Prasad is a Telugu music director known for Jai Lava Kusa. Stream free on VinaX.');
+    expect(p.title).toBe('Devi Sri Prasad Songs - Top Telugu Hits | VinaX Music');
+    expect(p.description).toBe('Listen to Devi Sri Prasad songs online: Raavana and more. Devi Sri Prasad is a Telugu music director known for Jai Lava Kusa. Stream free on VinaX Music.');
     expect(p.paragraph).toContain('mostly in Telugu, with others in Tamil and Hindi');
     expect(p.jsonLd[0]).toMatchObject({ '@type': ['MusicGroup', 'Person'] });
     expect(auditHtml(p.path, entityHtml(SHELL, p, () => null), ORIGIN).issues).toEqual([]);
@@ -185,7 +191,7 @@ describe('album, artist and playlist pages', () => {
 
   it('builds a playlist page that passes the crawler check', () => {
     const p = playlistPage({ id: '1134543272', title: 'Hindi: India Superhits Top 50', description: 'Top 50 Hindi songs.', language: 'hindi', songs: [fromCatalogSong(RAAVANA)!] });
-    expect(p.title).toBe('Hindi: India Superhits Top 50 - Playlist of Hindi Songs | VinaX');
+    expect(p.title).toBe('Hindi: India Superhits Top 50 - Playlist of Hindi Songs | VinaX Music');
     expect(auditHtml(p.path, entityHtml(SHELL, p, () => null), ORIGIN).issues).toEqual([]);
   });
 });
@@ -214,10 +220,15 @@ describe('sitemaps and llms.txt', () => {
     expect(stat[0]).toBe('/');
     expect(stat).toContain('/charts/');
     expect(stat).toContain('/telugu-songs/');
-    expect(stat).toHaveLength(STATIC_PAGES.length + 12);
+    // Pages with no catalogue of their own (personal mixes, the radio and video players) are noindex and left out.
+    expect(stat).toHaveLength(STATIC_PAGES.filter((p) => !p.noindex).length + 12);
+    expect(stat).not.toContain('/made-for-you/');
     expect(sitemapPaths(hubsSitemap())).toHaveLength(72);
-    const ent = entitySitemap(['/song/a-1', '/album/b-2'], new Map([['/song/a-1', 'https://img/x.jpg?a=1&b=2']]));
+    expect(sitemapPaths(hubsSitemap(['/songs/', '/songs/a']))).toEqual(expect.arrayContaining(['/songs/', '/songs/a']));
+    const ent = entitySitemap(['/song/a-1', '/album/b-2'], new Map([['/song/a-1', 'https://img/x.jpg?a=1&b=2']]), new Map([['/song/a-1', '2026-12-07'], ['/album/b-2', 'junk']]));
     expect(ent).toContain('<image:loc>https://img/x.jpg?a=1&amp;b=2</image:loc>');
+    expect(ent).toContain('<loc>https://www.vinaxmusic.online/song/a-1</loc><lastmod>2026-12-07</lastmod>');
+    expect(ent).not.toContain('junk');
     expect(sitemapPaths(ent)).toEqual(['/song/a-1', '/album/b-2']);
     expect(sitemapPaths(`<loc>https://evil.example/x</loc><loc>${ORIGIN}/a</loc>`)).toEqual(['/a']);
   });

@@ -305,7 +305,7 @@ describe('HomePage 1.11 — JioSaavn-style Home', () => {
     signedIn.on = false;
     onTestFinished(() => { signedIn.on = true; });
     renderHome();
-    expect(await screen.findByRole('heading', { name: 'Hi there' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'VinaX Music' })).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Sign in' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Trending now' })).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Shortcuts' })).toBeNull();

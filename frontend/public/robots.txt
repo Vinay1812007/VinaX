@@ -54,7 +54,5 @@ Disallow: /handoff
 Disallow: /offline
 Disallow: /collection/
 Disallow: /cache-info
-# Politeness hint (Bing/Yandex honor it; Google uses Search Console settings)
-Crawl-delay: 5
 
 Sitemap: https://www.vinaxmusic.online/sitemap.xml

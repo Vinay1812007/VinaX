@@ -127,6 +127,8 @@ describe('queueRules', () => {
   it('inferContext reads what the listener played from the page', () => {
     expect(inferContext('/album/1', 'Pushpa 2 · VinaX')).toEqual({ kind: 'album', label: 'Pushpa 2', path: '/album/1' });
     expect(inferContext('/queue', 'Queue · VinaX')).toBeNull();
+    expect(inferContext('/album/1', 'Pushpa 2 | VinaX Music')).toEqual({ kind: 'album', label: 'Pushpa 2', path: '/album/1' });
+    expect(inferContext('/discover', 'VinaX Music')).toBeNull();
     expect(isQueueContext({ kind: 'album', label: 'x' })).toBe(true);
     expect(isQueueContext({ kind: 'nope', label: 'x' })).toBe(false);
   });

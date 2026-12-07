@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { pageSeo } from '@/seo/pages';
 import { DISPLAY_VERSION } from '@/constants/version';
 import { canInstall, onInstallAvailable, promptInstall } from '@/utils/installPrompt';
 import { shareLink } from '@/utils/share';
@@ -17,7 +18,7 @@ const LINKS: Array<{ to: string; label: string; hint: string }> = [
 ];
 
 export default function AboutPage() {
-  usePageTitle('About');
+  usePageTitle('About', pageSeo('/about')?.title);
   const [installable, setInstallable] = useState(canInstall());
   useEffect(() => onInstallAvailable(() => setInstallable(true)), []);
   return (
@@ -25,7 +26,7 @@ export default function AboutPage() {
       <header className="vx-hero-row vx-sec-block">
         <img src="/icons/icon.svg" alt="" width={96} height={96} className="w-24 h-24 shrink-0 rounded-[var(--vx-radius-panel)] shadow-[var(--vx-art-shadow)]" />
         <div>
-          <h1 className="vx-display">VinaX</h1>
+          <h1 className="vx-display">VinaX Music</h1>
           <p className="mt-2 text-[14px] font-semibold text-ink-400 tabular-nums">{DISPLAY_VERSION}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {installable && (
@@ -39,7 +40,7 @@ export default function AboutPage() {
             )}
             <button
               type="button"
-              onClick={() => void shareLink('/', 'VinaX — music tuned to you').then((r) => r === 'copied' && toast('Link copied'))}
+              onClick={() => void shareLink('/', 'VinaX Music — free music streaming for India').then((r) => r === 'copied' && toast('Link copied'))}
               className="px-5 rounded-full btn-secondary text-sm"
             >
               Share app

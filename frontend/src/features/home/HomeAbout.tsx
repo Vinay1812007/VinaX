@@ -39,9 +39,9 @@ export function HomeAbout() {
       </div>
 
       <div className="vx-article">
-        <h2 id="vx-home-about">About VinaX</h2>
+        <h2 id="vx-home-about">About VinaX Music</h2>
         <p>
-          VinaX is a free music app for India. It plays Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali,
+          VinaX Music (also written Vinax, Vinax Music or VinaxMusic) is a free music app for India, at vinaxmusic.online. It plays Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali,
           Marathi, Bhojpuri, Gujarati, Urdu and English songs: sign in with Google or your email and press play.
           It works in the browser and as an Android app with background playback and offline downloads.
         </p>
@@ -81,6 +81,9 @@ export function HomeAbout() {
           <Link to="/about">About</Link> · <Link to="/help">Help and FAQ</Link> · <Link to="/privacy">Privacy</Link> ·{' '}
           <Link to="/terms">Terms</Link> · <Link to="/dmca">Copyright and takedowns</Link> ·{' '}
           <Link to="/contact">Contact</Link>
+        </p>
+        <p className="vxh-about-links">
+          Browse A to Z: <a href="/songs/">Songs</a> · <a href="/albums/">Albums and movies</a> · <a href="/artists/">Artists</a>
         </p>
       </div>
     </section>

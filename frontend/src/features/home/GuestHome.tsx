@@ -13,6 +13,7 @@ import { Shelf } from '@/components/Shelf';
 import { MediaCard } from '@/components/MediaCard';
 import { albumPath } from '@/utils/slug';
 import { bestImage } from '@/utils/images';
+import { HomeAbout } from './HomeAbout';
 
 /**
  * Home for a signed-out visitor: the catalogue only (trending, charts,
@@ -55,8 +56,10 @@ export function GuestHome() {
   return (
     <HomeSignalsProvider generation={0}>
       <div className="vx-home vx-stagger vxh-guest">
+        {/* 2026-12-07 — the heading names the site, as the static Home does: Google renders this page, and "Hi there" was its H1. */}
         <header className="vxh-greet is-compact">
-          <h1>Hi there</h1>
+          <h1>VinaX Music</h1>
+          <p className="vxh-greet-sub">Hi there. Free music in your languages, with no subscription.</p>
         </header>
         <GuestSignInCard />
         <nav className="vxh-chips" aria-label="Browse">
@@ -75,6 +78,7 @@ export function GuestHome() {
         <DeferredBlock render={() => <ArtistStationsRow />} />
         <DeferredBlock render={() => <PodcastsRow />} />
         <DeferredBlock render={() => <MoodsBlock />} />
+        <DeferredBlock render={() => <HomeAbout />} />
       </div>
     </HomeSignalsProvider>
   );

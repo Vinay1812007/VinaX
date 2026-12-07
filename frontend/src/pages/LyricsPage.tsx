@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { extractId, songPath } from '@/utils/slug';
+import { extractSongId, songPath } from '@/utils/slug';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useSongDetails } from '@/features/player/useSongDetails';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
@@ -18,7 +18,8 @@ import '@/styles/pages/player.css';
 
 export default function LyricsPage() {
   const { id: rawId } = useParams();
-  const id = extractId(rawId);
+  // Song ids are 8 characters and may hold a dash (utils/slug.ts): extractId cut those.
+  const id = extractSongId(rawId);
   const { data: song, isLoading: songLoading } = useSongDetails(id);
   const lyrics = useSyncedLyrics(song);
   const current = useCurrentSong();

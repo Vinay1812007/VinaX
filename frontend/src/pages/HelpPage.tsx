@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { pageSeo } from '@/seo/pages';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Chip } from '@/components/Chip';
@@ -58,7 +59,7 @@ const LEGAL: Array<{ to: string; label: HelpUiKey }> = [
 
 export default function HelpPage() {
   const clientCfg = useClientConfig();
-  usePageTitle('Help & Feedback');
+  usePageTitle('Help & Feedback', pageSeo('/help')?.title);
   const openTour = useUiStore((s) => s.openTour);
   const navigate = useNavigate();
   const startTour = useTutorialStore((s) => s.start);

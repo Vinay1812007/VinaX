@@ -99,7 +99,8 @@ export function robotsTxt(raw: unknown, origin = 'https://www.vinaxmusic.online'
   }
   lines.push('# ---- Everyone else ----', 'User-agent: *', 'Allow: /');
   for (const p of PRIVATE_PATHS) lines.push(`Disallow: ${p}`);
-  lines.push('# Politeness hint (Bing/Yandex honor it; Google uses Search Console settings)', 'Crawl-delay: 5', '', `Sitemap: ${origin}/sitemap.xml`, '');
+  // 2026-12-07 — no Crawl-delay: at 5 s Bing could read at most ~17k pages a day of a site with ~19k; Google ignores it anyway.
+  lines.push('', `Sitemap: ${origin}/sitemap.xml`, '');
   return lines.join('\n');
 }
 

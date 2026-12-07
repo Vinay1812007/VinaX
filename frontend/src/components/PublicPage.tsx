@@ -93,6 +93,10 @@ export default function PublicPage({ page }: { page: ServerPage }): ReactNode {
       <footer className="vx-public-foot">
         <a href="/about/">About</a> · <a href="/help/">Help</a> · <a href="/download/">Get the app</a> · <a href="/privacy/">Privacy</a> ·{' '}
         <a href="/terms/">Terms</a> · <a href="/contact/">Contact</a>
+        <br />
+        Browse A to Z: <a href="/songs/">Songs</a> · <a href="/albums/">Albums</a> · <a href="/artists/">Artists</a>
+        <br />
+        VinaX Music (VinaxMusic) · vinaxmusic.online · free music streaming for India
       </footer>
 
       {/* Phones: the sign-in card sits after the text; this keeps it one tap away. */}

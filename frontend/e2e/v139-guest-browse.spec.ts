@@ -74,7 +74,7 @@ test('the top bar Sign in button opens the sheet; the sign-in page links to Disc
   await expect(page.getByRole('dialog', { name: 'Sign in to VinaX' })).toHaveCount(0);
   // 1.11 — Home is the catalogue Home for a visitor, with a slim sign-in card.
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hi there' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'VinaX Music', exact: true })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Sign in' })).toBeVisible();
   await expect(page.locator('main.vx-auth')).toHaveCount(0);
   // A personal page sends you to sign in; that page links into Discover.
