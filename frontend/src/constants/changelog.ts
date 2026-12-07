@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.26.0': {
+    title: 'A Christmas app style, with fairy lights and falling snow',
+    changes: [
+      { type: 'new', text: 'New app style: Christmas. A pine-green night (snowy white by day) with cranberry red and candle gold, in Settings › Appearance › App style.' },
+      { type: 'improved', text: 'Fairy lights hang along the top of the window and twinkle in turn, and the panels get a frosted edge.' },
+      { type: 'improved', text: 'Snow drifts gently over the app in the Christmas style. Settings › Appearance › Snowfall can bring it to every style or turn it off.' },
+      { type: 'improved', text: 'Snow and twinkling stay still with Reduce motion, and the snow stays off with Data saver.' },
+    ],
+  },
   '1.25.0': {
     title: 'A new look that fits every screen, and six app styles to choose from',
     changes: [
