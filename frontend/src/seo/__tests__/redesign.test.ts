@@ -18,7 +18,7 @@ const RAAVANA = fromCatalogSong({
   image: [{ quality: '500x500', url: 'https://c.saavncdn.com/430/x-500x500.jpg' }],
 })!;
 
-const songs = (n: number, start = 'S'): AzEntry[] => Array.from({ length: n }, (_, i) => ({ path: `/song/${start.toLowerCase()}${i}-abcdefg${i % 10}`, name: `${start}ong ${String(i).padStart(4, '0')}`, note: 'Singer · Film · Telugu · 2026', tag: 'Song' }));
+const songs = (n: number, start = 'S'): AzEntry[] => Array.from({ length: n }, (_, i) => ({ path: `/song/${start.toLowerCase()}${i}-abcdefg${i % 10}`, name: `${start}ong ${String(i).padStart(4, '0')}`, note: `Singer ${i} · Film ${i} · Telugu · 2026`, tag: 'Song' }));
 
 describe('A–Z pages', () => {
   it('files a name under its first Latin letter, everything else under 0–9', () => {
@@ -117,6 +117,15 @@ describe('Home and the browse pages', () => {
     for (const route of ['/most-searched', '/top-artists', '/movies', '/discover']) expect(entityLinkCount(sections[route]), route).toBeGreaterThanOrEqual(10);
     // Too few playlists: that list is left out, the albums still fill the page.
     expect(sections['/top-playlists']).not.toContain('Top playlists');
+  });
+
+  it('one album or singer cannot fill a list; chart songs lead', () => {
+    const same = Array.from({ length: 20 }, (_, i) => ({ path: `/song/kid-${i}-abcdefg${i % 10}`, name: `Kid ${i}`, note: 'Sach Din · Kids Party Hits · English · 2025', tag: 'Song' }));
+    const other = Array.from({ length: 20 }, (_, i) => ({ path: `/song/hit-${i}-hgfedcb${i % 10}`, name: `Hit ${i}`, note: `Singer ${i} · Film ${i} · Hindi · 2026`, tag: 'Song' }));
+    const s = browseSections([...same, ...other], (p) => (p.includes('/kid-') ? 50 : 1), [{ path: other[5].path, title: 'Hit 5', artist: 'Singer 5', album: 'Film 5', lang: 'hindi', year: 2026, plays: 9 }], 2026)['/most-searched'];
+    // Each listed song appears twice: the link and the ItemList entry.
+    expect((s.match(/<a href="\/song\/kid-/g) ?? []).length).toBe(2);
+    expect(s.indexOf(other[5].path)).toBeLessThan(s.indexOf('/song/kid-'));
   });
 
   it('personal and player pages are noindex', () => {

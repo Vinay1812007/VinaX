@@ -43,7 +43,7 @@ export default function PublicPage({ page }: { page: ServerPage }): ReactNode {
       <header className="vx-public-bar">
         <a href="/" className="vx-public-brand" aria-label="VinaX home">
           <img src="/icons/icon.svg" alt="" width={32} height={32} />
-          <span>VinaX</span>
+          <span>VinaX Music</span>
         </a>
         <nav className="vx-public-nav" aria-label="Browse">
           {PUBLIC_BROWSE.map((l) => (

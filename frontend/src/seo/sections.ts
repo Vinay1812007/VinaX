@@ -119,13 +119,17 @@ const AZ_LINKS = '<h2>Browse A to Z</h2><p><a href="/songs/">Songs A–Z</a> · 
  * charts' songs for Home. Every link is to a built page.
  */
 export function browseSections(entries: readonly BrowseEntry[], rank: (path: string) => number, rows: readonly ListRow[], year = new Date().getFullYear()): Record<string, string> {
+  // Songs on the day's charts rank by plays, ahead of the rest; then by inbound links.
+  const plays = new Map(rows.map((r) => [r.path, r.plays] as const));
   const top = (kind: string, n: number, keep: (e: BrowseEntry) => boolean = () => true): BrowseEntry[] =>
-    entries
-      .filter((e) => e.path.startsWith(`/${kind}/`) && keep(e))
-      .map((e, i) => [e, rank(e.path), i] as const)
-      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
-      .slice(0, n)
-      .map(([e]) => e);
+    diverse(
+      entries
+        .filter((e) => e.path.startsWith(`/${kind}/`) && keep(e))
+        .map((e, i) => [e, plays.get(e.path) ?? -1, rank(e.path), i] as const)
+        .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3])
+        .map(([e]) => e),
+      n,
+    );
   const songs = top('song', 40);
   const albums = top('album', 60, (e) => e.tag !== 'Movie soundtrack');
   const films = top('album', 60, (e) => e.tag === 'Movie soundtrack');
@@ -142,7 +146,8 @@ export function browseSections(entries: readonly BrowseEntry[], rank: (path: str
   out['/movies'] = block('Popular movie soundtracks', films) + block('Popular albums', albums.slice(0, 20)) + AZ_LINKS;
   out['/discover'] = block('Popular movie soundtracks', films.slice(0, 20)) + block('Popular artists', artists.slice(0, 20)) + block('Popular albums', albums.slice(0, 20)) + AZ_LINKS;
   const trending = (fresh.length >= 10 ? fresh : byPlays).slice(0, 30);
-  const newest = byPlays.filter((r) => r.year >= year).slice(0, 20);
+  const shown = new Set(trending.map((r) => r.path));
+  const newest = byPlays.filter((r) => r.year >= year && !shown.has(r.path)).slice(0, 20);
   out['/'] =
     (trending.length ? `<h2>Trending now</h2>${songOl(trending)}${itemListLd('Trending now on VinaX Music', trending)}` : '') +
     (newest.length >= 5 ? `<h2>New releases of ${year}</h2>${songOl(newest)}` : '') +
@@ -153,6 +158,31 @@ export function browseSections(entries: readonly BrowseEntry[], rank: (path: str
     `<h2>Top charts by language</h2><p>${HUB_LANGUAGES.map((l) => `<a href="/${l}-songs/">${esc(languageLabel(l))} songs</a>`).join(' · ')} · <a href="/charts/">All top charts</a> · <a href="/new-releases/">New releases</a> · <a href="/trending/">Trending songs</a></p>` +
     AZ_LINKS;
   for (const k of Object.keys(out)) if (!/<a href="\/(song|album|artist|playlist)\//.test(out[k])) delete out[k];
+  return out;
+}
+
+/**
+ * The first `n` entries, at most two from one album or film and three by one
+ * singer (read from the grey line "Singer · Album · Language · Year"), so one
+ * big album whose tracks all link to each other cannot fill a list.
+ */
+export function diverse(list: readonly BrowseEntry[], n: number): BrowseEntry[] {
+  const out: BrowseEntry[] = [];
+  const seen = new Map<string, number>();
+  const room = (key: string, max: number) => !key || (seen.get(key) ?? 0) < max;
+  const take = (key: string) => key && seen.set(key, (seen.get(key) ?? 0) + 1);
+  for (const e of list) {
+    if (out.length >= n) break;
+    const parts = (e.note ?? '').split(' · ');
+    const song = e.path.startsWith('/song/');
+    // No grey line (or no name in it): nothing to group by.
+    const by = song && parts[0] ? `by:${parts[0]}` : '';
+    const from = song && parts.length > 3 && parts[1] ? `from:${parts[1]}` : e.path.startsWith('/album/') && parts[0] && parts.length > 2 ? `by:${parts[0]}` : '';
+    if (!room(from, 2) || !room(by, 3)) continue;
+    take(from);
+    take(by);
+    out.push(e);
+  }
   return out;
 }
 

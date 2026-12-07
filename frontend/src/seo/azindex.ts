@@ -107,12 +107,12 @@ const letterLabel = (l: string): string => (l === '0-9' ? '0–9' : l.toUpperCas
 
 /** The A–Z bar: every letter that has a page, linked. */
 function lettersBar(kind: AzKind, letters: ReadonlyMap<string, unknown>, current?: string): string {
-  return `<p>${AZ_LETTERS.filter((l) => letters.has(l))
+  return `<p class="vx-az-letters">${AZ_LETTERS.filter((l) => letters.has(l))
     .map((l) => (l === current ? `<strong>${letterLabel(l)}</strong>` : `<a href="${azPath(kind, l)}">${letterLabel(l)}</a>`))
     .join(' · ')}</p>`;
 }
 
-const kindsBar = (): string => `<p>Browse A–Z: ${AZ_KINDS.map((k) => `<a href="${azIndexPath(k)}">${LABEL[k].Many}</a>`).join(' · ')}</p>`;
+const kindsBar = (): string => `<p class="vx-az-kinds">Browse A–Z: ${AZ_KINDS.map((k) => `<a href="${azIndexPath(k)}">${LABEL[k].Many}</a>`).join(' · ')}</p>`;
 
 function crumbsLd(items: Array<[string, string?]>): Record<string, unknown> {
   return {

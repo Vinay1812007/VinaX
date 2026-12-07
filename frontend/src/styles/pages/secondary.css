@@ -428,3 +428,21 @@ textarea.vx-sec-field { min-height: 128px; padding: 12px 16px; line-height: 1.55
 html.reduce-motion .vx-sec *, html.reduce-motion .vx-sec *::before, html.reduce-motion .vx-sec *::after, html.reduce-motion .vx-empty-page * { transition: none !important; animation: none !important; }
 
 
+
+/* 2026-12-07 — A–Z browse pages (pages/AzBrowsePage.tsx): the build's static text (src/seo/azindex.ts) laid out as a page. */
+.vx-sec.vx-az { max-width: 1100px; }
+.vx-az h1 { margin: 8px 0 12px; color: rgb(var(--ink-100)); font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.vx-az > p { max-width: 72ch; color: rgb(var(--ink-400)); }
+.vx-az h2 { font-size: 18px; }
+.vx-az .vx-az-letters { display: flex; flex-wrap: wrap; gap: 6px; max-width: none; margin: 20px 0; }
+.vx-az .vx-az-letters a, .vx-az .vx-az-letters strong {
+  display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-100)); font-size: 14px; text-decoration: none;
+}
+.vx-az .vx-az-letters strong { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
+.vx-az ol { columns: 2 320px; column-gap: 32px; margin: 16px 0; padding: 0; list-style: none; }
+.vx-az ol li { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid var(--vx-border); color: rgb(var(--ink-400)); font-size: 13px; line-height: 1.45; }
+.vx-az ol li a { display: block; font-size: 15px; text-decoration: none; }
+.vx-az nav { margin-top: 32px; font-size: 13px; line-height: 2; }
+.vx-az nav a { margin-right: 14px; font-weight: 500; }
+.vx-az nav + p { font-size: 12px; }
