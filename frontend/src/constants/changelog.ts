@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.26.1': {
+    title: 'VinaX Music everywhere, Songs A to Z, and a Home that lists the music',
+    changes: [
+      { type: 'improved', text: 'The site now goes by one name, VinaX Music, in every page title, share card and search result.' },
+      { type: 'new', text: 'New Songs, Albums and Artists A to Z pages list every song, film and artist page on the site.' },
+      { type: 'new', text: 'Home opens with Trending now, new releases, top films, albums and artists for visitors who are not signed in.' },
+      { type: 'improved', text: 'Song pages show where you are (Home › Telugu Songs › film › song) and what is trending now.' },
+    ],
+  },
   '1.26.0': {
     title: 'A Christmas app style, with fairy lights and falling snow',
     changes: [

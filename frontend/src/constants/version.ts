@@ -3,7 +3,7 @@
  * onboarding) never drags the full changelog history into the first-load
  * bundle. Bumped every release alongside package.json and the changelog.
  */
-export const LATEST_VERSION = '1.26.0';
+export const LATEST_VERSION = '1.26.1';
 
 /**
  * Marketing display name for the release — what listeners see everywhere a
