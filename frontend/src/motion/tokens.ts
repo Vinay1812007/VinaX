@@ -104,6 +104,8 @@ export const STYLE_MOTION: Partial<Record<TemplateId, StyleMotion>> = {
   bloom: { spring: { snappy: spring(0.2, 0.15), gentle: spring(0.36, 0.18), bouncy: spring(0.4, 0.35), sheet: spring(0.42, 0.12) }, press: 0.94 },
   // Utsav: warm and gentle.
   utsav: { spring: { gentle: spring(0.34, 0.1), bouncy: spring(0.36, 0.25) } },
+  // Christmas: soft, like snow settling.
+  christmas: { spring: { gentle: spring(0.38, 0.08), sheet: spring(0.42, 0.05), bouncy: spring(0.38, 0.22) } },
 };
 
 /** The default springs as they were defined, before any style re-tuned the live ones. */

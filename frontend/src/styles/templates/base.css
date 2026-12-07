@@ -126,3 +126,12 @@ html[data-template] :is(.vx-play-fab, .np-play-desktop, .vx-np-play, .card-play)
 @media (prefers-reduced-motion: reduce) {
   html[data-template] .animate-fade-up { animation: none !important; }
 }
+
+/* Christmas (christmas.css): the fairy lights light alternate bulbs in turn.
+   The first two glow layers belong to bulbs 1 and 3, the next two to bulbs
+   2 and 4; a glow is put out by moving it above its tile. Kept here because
+   a style sheet holds only its own html[data-template] rules. */
+@keyframes vx-xmas-twinkle {
+  0%, 100% { background-position: 0 0, 0 0, 0 -40px, 0 -40px, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  50% { background-position: 0 -40px, 0 -40px, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+}

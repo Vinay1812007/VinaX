@@ -1,0 +1,181 @@
+/* ============================================================================
+   Christmas — app style (seasonal, 2026-12).
+
+   A pine-green night (snowy white by day) with cranberry red and a candle
+   gold, rounded 14px controls, a string of fairy lights along the top of the
+   window that twinkle in turn, a frosted edge on the panels and a red and
+   green glow rising from the top. Snow falls over it when Settings ›
+   Appearance › Snowfall says so (utils/snowfall.ts). The lights' twinkle
+   lives in base.css (@keyframes vx-xmas-twinkle).
+   It starts from the shared look (shared.css, light.css) and overrides its
+   colours, shapes, motion feel and a few rules of its own. Contract:
+   src/constants/templates.test.ts; README.md › App styles.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='christmas']:root {
+  --ink-950: 6 16 12;
+  --ink-900: 11 26 20;
+  --ink-850: 16 34 27;
+  --ink-800: 21 42 34;
+  --ink-700: 33 60 49;
+  --ink-600: 104 132 120;
+  --ink-500: 150 178 166;
+  --ink-400: 174 198 187;
+  --ink-300: 202 220 212;
+  --ink-200: 230 240 235;
+  --ink-100: 248 252 250;
+  --ember-600: 232 64 72;
+  --ember-500: 255 96 100;
+  --ember-400: 255 134 134;
+  --ember-300: 255 174 168;
+  --tide-500: 242 196 84;
+  --tide-400: 248 214 120;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 83 83 83;
+}
+html.light[data-template='christmas']:root {
+  --ink-950: 250 252 252;
+  --ink-900: 242 247 245;
+  --ink-850: 235 242 239;
+  --ink-800: 227 236 232;
+  --ink-700: 212 224 219;
+  --ink-600: 120 140 132;
+  --ink-500: 72 92 84;
+  --ink-400: 56 74 66;
+  --ink-300: 44 60 53;
+  --ink-200: 28 42 36;
+  --ink-100: 14 26 21;
+  --ember-600: 200 44 54;
+  --ember-500: 228 72 76;
+  --ember-400: 168 26 38;
+  --ember-300: 178 32 44;
+  --tide-500: 176 128 0;
+  --tide-400: 116 82 0;
+  --art: 200 196 190;
+  /* By day the main action is solid in the accent (black label, 4.5:1 and up). */
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-logo-fill-hover: rgb(var(--ember-600));
+  --vx-cta: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--ember-600)));
+  --vx-cta-hover: rgb(var(--ember-600));
+  --vx-cta-ink: 0 0 0;
+  --vx-cta-edge: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 22px -12px rgb(var(--ember-600) / 0.6);
+  --vx-song-a: rgb(var(--ember-500) / 0.2);
+  --vx-song-b: rgb(40 150 96 / 0.18);
+}
+
+/* The main action (play, the big buttons): cranberry with a candle-gold rim. */
+html[data-template='christmas'] {
+  --vx-logo-fill: linear-gradient(135deg, rgb(var(--ember-400)), rgb(var(--ember-600)));
+  --vx-logo-fill-hover: linear-gradient(135deg, rgb(var(--ember-300)), rgb(var(--ember-500)));
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='christmas'] {
+  --tpl-r-art: 14px;
+  --tpl-r-art-sm: 10px;
+  --tpl-r-control: 14px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 10px;
+  --tpl-r-tile: 18px;
+  --tpl-r-input: 12px;
+  --tpl-r-mini: 20px;
+  --tpl-r-np-art: 18px;
+  --tpl-r-dock: 24px;
+  --tpl-title-weight: 700;
+  --tpl-title-tracking: -0.025em;
+  --tpl-enter-dur: var(--dur-base);
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-press: 0.97;
+  --vx-radius-panel: 22px;
+  --vx-radius-card: 18px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+  /* The fairy lights: four bulb colours and the wire they hang from. */
+  --xmas-red: 255 84 84;
+  --xmas-gold: 255 200 80;
+  --xmas-green: 72 220 130;
+  --xmas-blue: 110 170 255;
+  --xmas-wire: 92 118 104 / 0.85;
+  --xmas-frost: 255 255 255 / 0.26;
+}
+html.light[data-template='christmas'] {
+  --xmas-wire: 30 50 42 / 0.5;
+  --xmas-frost: var(--ember-500) / 0.4;
+}
+
+/* ------------------------------------------------------------------ glass */
+/* Follows the Glass effect dial like the default look (floored where text sits). */
+html[data-template='christmas'] {
+  --vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 1.6), 1));
+  --vx-mat-chrome: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.04), 1));
+  --vx-mat-thick: rgb(var(--ink-700) / clamp(0.86, calc(var(--glass-alpha) + 0.12), 1));
+}
+html[data-template='christmas']:root .vx-workspace { background: var(--vx-panel-fill); }
+html[data-template='christmas'] :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-panel-fill); }
+
+/* ------------------------------------------------------------- atmosphere */
+/* Painted once, never animated: cranberry from the top left, pine from the
+   top right, a candle glow in the middle. */
+html[data-template='christmas']:root .vx-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(70% 55% at 14% -8%, rgb(var(--ember-500) / 0.22), transparent 70%),
+    radial-gradient(50% 45% at 86% -6%, rgb(40 170 100 / 0.2), transparent 72%),
+    radial-gradient(40% 30% at 52% -8%, rgb(var(--tide-500) / 0.12), transparent 70%),
+    rgb(var(--ink-950));
+}
+
+/* ----------------------------------------------------------- fairy lights */
+/* A string of lights along the top of the window: a sagging wire, four
+   bulb colours, and two glows that light alternate bulbs in turn
+   (base.css › vx-xmas-twinkle). Drawn with gradients on one pseudo-element:
+   no images, no script, never in the way of a tap. */
+html[data-template='christmas'] .vx-shell::after {
+  content: '';
+  position: fixed;
+  /* Over the panels, under the window bar's search and buttons. */
+  z-index: var(--z-nav);
+  top: var(--safe-top, 0px);
+  left: 0;
+  right: 0;
+  height: 20px;
+  pointer-events: none;
+  background-image:
+    /* glow on bulbs 1 and 3 */
+    radial-gradient(circle at 14px 10px, rgb(var(--xmas-red) / 0.6), transparent 9px),
+    radial-gradient(circle at 70px 10px, rgb(var(--xmas-green) / 0.6), transparent 9px),
+    /* glow on bulbs 2 and 4 */
+    radial-gradient(circle at 42px 10px, rgb(var(--xmas-gold) / 0.6), transparent 9px),
+    radial-gradient(circle at 98px 10px, rgb(var(--xmas-blue) / 0.6), transparent 9px),
+    /* the bulbs */
+    radial-gradient(circle at 14px 10px, rgb(var(--xmas-red)) 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 42px 10px, rgb(var(--xmas-gold)) 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 70px 10px, rgb(var(--xmas-green)) 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 98px 10px, rgb(var(--xmas-blue)) 0 2.8px, transparent 3.4px),
+    /* the wire, one scallop per bulb, its lowest point just above the bulb */
+    radial-gradient(circle at 14px -11px, transparent 17.6px, rgb(var(--xmas-wire)) 18px 19px, transparent 19.4px);
+  background-size: 112px 20px, 112px 20px, 112px 20px, 112px 20px, 112px 20px, 112px 20px, 112px 20px, 112px 20px, 28px 20px;
+  background-repeat: repeat-x;
+}
+/* Phones: the top bar is solid and sticky (z 35) and the window bar is not
+   there, so the string hangs over the top bar, a little smaller, above the
+   title (sheets and dialogs still cover it). */
+@media (max-width: 599.98px) {
+  html[data-template='christmas'] .vx-shell::after { z-index: calc(var(--z-nav) + 6); transform: scale(0.8); transform-origin: 0 0; width: 125%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-template='christmas']:not(.reduce-motion) .vx-shell::after { animation: vx-xmas-twinkle 2.4s steps(1, end) infinite; }
+}
+
+/* ------------------------------------------------------------- its own */
+html[data-template='christmas'] :is(.vx-play-fab, .vx-np-play, .card-play) { background: var(--vx-logo-fill); color: var(--vx-on-accent); box-shadow: inset 0 0 0 2px rgb(var(--tide-500) / 0.7); }
+html[data-template='christmas'] .vx-chip-on { background: rgb(var(--ember-500)); border-color: rgb(var(--ember-500)); color: var(--vx-on-accent); box-shadow: inset 0 0 0 1px rgb(var(--tide-500) / 0.6); }
+html[data-template='christmas'] .vx-np-play { width: 64px; height: 64px; }
+/* A frosted edge along the top of the panels, like fresh snow on a sill. */
+html[data-template='christmas'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { box-shadow: inset 0 2px 0 rgb(var(--xmas-frost)), inset 0 0 0 1px rgb(var(--ink-100) / 0.08); }

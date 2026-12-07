@@ -22,6 +22,9 @@ export function resolveDiscoveryMode(s: { discoveryMode?: unknown; exploreMode?:
 /** 1.15.1 — the theme: follow the device, or always light, or always dark. */
 export type ThemePref = 'system' | 'light' | 'dark';
 
+/** 2026-12 — when snow falls over the app. */
+export type SnowfallPref = 'christmas' | 'always' | 'off';
+
 export interface SettingsState {
   theme: ThemePref;
   /**
@@ -43,6 +46,8 @@ export interface SettingsState {
   highContrast: boolean;
   /** Desktop mouse: the pointer is the see-through VinaX logo (utils/logoCursor.ts). */
   logoCursor: boolean;
+  /** 2026-12 — snow over the app (utils/snowfall.ts): with the Christmas style, in every style, or never. */
+  snowfall: SnowfallPref;
   /** 0-100 — iOS-style adjustable glass translucency (utils/theme.ts). */
   glassLevel: number;
   /** 0-100 — background blur intensity, independent from glassLevel. */
@@ -133,6 +138,7 @@ export interface SettingsState {
   setStartPage(v: 'home' | 'search' | 'library' | 'last'): void;
   setHighContrast(v: boolean): void;
   setLogoCursor(v: boolean): void;
+  setSnowfall(v: SnowfallPref): void;
   setTemplate(template: string): void;
   setGlassLevel(v: number): void;
   setGlassBlur(v: number): void;
@@ -200,6 +206,7 @@ const defaults = {
   startPage: 'home' as const,
   highContrast: false,
   logoCursor: true,
+  snowfall: 'christmas' as SnowfallPref,
   glassLevel: 40,
   glassBlur: 40,
   autoplay: true,
@@ -251,7 +258,8 @@ export type SettingsData = typeof defaults;
 
 const SETTINGS_ENUMS: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'light', 'dark'],
-  template: ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav'],
+  snowfall: ['christmas', 'always', 'off'],
+  template: ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav', 'christmas'],
   uiScale: ['sm', 'md', 'lg'],
   startPage: ['home', 'search', 'library', 'last'],
   density: ['comfortable', 'compact'],
@@ -335,6 +343,7 @@ export const useSettingsStore = create<SettingsState>()(
       setStartPage: (startPage) => set({ startPage }),
       setHighContrast: (highContrast) => set({ highContrast }),
       setLogoCursor: (logoCursor) => set({ logoCursor }),
+      setSnowfall: (snowfall) => set({ snowfall: snowfall === 'always' || snowfall === 'off' ? snowfall : 'christmas' }),
       setTemplate: (template) => set({ template: normalizeTemplate(template) }),
       setGlassLevel: (v) => set({ glassLevel: Math.min(100, Math.max(0, Math.round(v))) }),
       setGlassBlur: (v) => set({ glassBlur: Math.min(100, Math.max(0, Math.round(v))) }),

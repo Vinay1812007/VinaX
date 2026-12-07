@@ -859,7 +859,7 @@ Aurora (1.23, redesigned 2026-12-04): one design system in three flavours. The m
 
 ## App styles
 
-Six looks, each in System, Light or Dark, chosen in Settings › Appearance › App style (`StylePicker`). Aurora (`vinax`) is the default; older stored ids open in it (`LEGACY_TEMPLATES` in `utils/theme.ts`).
+Seven looks, each in System, Light or Dark, chosen in Settings › Appearance › App style (`StylePicker`). Aurora (`vinax`) is the default; older stored ids open in it (`LEGACY_TEMPLATES` in `utils/theme.ts`).
 
 | Style | Id | Character | Motion (`STYLE_MOTION`) |
 | --- | --- | --- | --- |
@@ -869,13 +869,16 @@ Six looks, each in System, Light or Dark, chosen in Settings › Appearance › 
 | Neon | `neon` | Indigo-black, hot pink with cyan, a soft glow on what is chosen and playing | lively, bouncy |
 | Bloom | `bloom` | Pastel coral and lilac, big round corners, bubbly chips and tab bar; suits Kid mode | the bounciest |
 | Utsav | `utsav` | Marigold on deep plum (warm ivory by day) with rani pink, a marigold glow and panel edge | warm and gentle |
+| Christmas | `christmas` | Pine-green night (snowy white by day), cranberry red with candle gold, fairy lights along the top that twinkle in turn, frosted panel edges, snowfall | soft, like snow settling |
 
 - **Layers** (`styles/templates/index.css`, in this order): `base.css` (the dials and the high-contrast override), `shared.css` (the shared look: dials' values, shapes, page and card rules, Home's layout identity), `vinax.css` (Aurora's colours, glass, aurora and logo-gradient actions), `light.css` (the light layer: liquid glass, song washes), then the other styles. Shared rules use `html[data-template]`, exactly as strong as `html[data-template='<id>']`, so a style overrides by loading later.
 - **A style is** its colour blocks (dark and `html.light`, both `:root`-weighted), its main-action fill (`--vx-logo-fill`, and `--vx-cta` by day), its dials (`--tpl-r-*` including `--tpl-r-dock` and `--tpl-r-mini`, so the tab bar and mini player take its shape; the radius scale; title weight; press depth), its atmosphere, and a few rules of its own. Its springs live in `motion/tokens.ts` `STYLE_MOTION`; `MotionProvider` re-tunes the live springs when the style changes (`applyStyleSprings`).
-- **Contrast:** every style's text and accent tiers clear AA on its panels in both themes and its accent carries a black label at 4.5:1 or more (`templates.test.ts`); `e2e/app-styles.spec.ts` runs the WCAG scan on Home and Settings for all six in both themes.
+- **Contrast:** every style's text and accent tiers clear AA on its panels in both themes and its accent carries a black label at 4.5:1 or more (`templates.test.ts`); `e2e/app-styles.spec.ts` runs the WCAG scan on Home and Settings for all seven in both themes.
 - **Aurora's light theme** (`light.css`): the same aurora by day over a near-white window, cool neutral inks. A song's colour is lifted 45% of the way to white (`--vx-song-lift`) and laid on at 38% / 30% through the registered `--vx-song-a`/`--vx-song-b`, so a change fades and a dark cover still makes a light wash; `glass.test.ts` checks text AA on the clearest glass over every hue. Other styles set their own no-song washes.
 - **Shell, Player, VinaX AI, Settings:** described in the Design system section; they read the same tokens in every style.
 - Reduced transparency thickens all of it. User-facing copy never names another product.
+- **Christmas extras.** The fairy lights are one `.vx-shell::after` of gradients (wire, four bulbs, two glows) in `christmas.css`; `@keyframes vx-xmas-twinkle` in `base.css` moves alternate glows out of their tile, in steps, so the lights repaint twice in 2.4 s and stand still with reduced motion. Under the desktop window bar (z 36); on phones over the sticky top bar, at 80%.
+- **Snowfall** (`utils/snowfall.ts`, setting `snowfall`: `christmas` (default) / `always` / `off`, Settings › Appearance › Snowfall). One fixed canvas over the window and player, under menus, sheets and dialogs, `pointer-events: none`. `main.tsx` imports it only after load, the first tap or key and an idle moment, and only once snow could fall; never with Reduce motion (app or device) or Data saver. Flakes are one pre-drawn sprite (white by night, blue-grey by day), 30 fps on touch devices, asleep while the tab is hidden; a device whose frames average over 4 ms gets 40% fewer flakes, then none for the session. Tests: `snowfall.test.ts`, `e2e/snowfall.spec.ts`.
 
 ### Adding an app style
 

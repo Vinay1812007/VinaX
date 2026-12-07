@@ -15,6 +15,7 @@ import './styles/templates/index.css';
 import { captureServerPage } from './services/seo/serverPage';
 import { initI18n } from './i18n';
 import { reloadPage } from './utils/pageReload';
+import { useSettingsStore } from './store/settingsStore';
 
 // 13.5.0 — keep this URL's server-rendered text before React replaces #root
 // (signed-out visitors read it on PublicPage; see services/seo/serverPage.ts).
@@ -120,6 +121,26 @@ applyDeviceClass();
 if (window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches && !navigator.webdriver) {
   void import('./utils/logoCursor').then((m) => m.installLogoCursor()).catch(() => undefined);
 }
+// 2026-12 — Snowfall (utils/snowfall.ts, Settings › Appearance). Loaded on
+// its own, and only after the page has loaded, the listener's first tap,
+// click or key and an idle moment, and only once snow could fall: a
+// full-screen canvas that paints by itself becomes the page's largest paint.
+(function armSnowfall(): void {
+  const could = (s: { snowfall: string; template: string }) => s.snowfall === 'always' || (s.snowfall === 'christmas' && s.template === 'christmas');
+  const load = () => void import('./utils/snowfall').then((m) => m.installSnowfall()).catch(() => undefined);
+  const EVENTS = ['pointerdown', 'keydown'] as const;
+  const touched = () => {
+    for (const e of EVENTS) window.removeEventListener(e, touched);
+    const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
+    ric(() => {
+      if (could(useSettingsStore.getState())) return load();
+      const off = useSettingsStore.subscribe((s) => { if (could(s)) { off(); load(); } });
+    });
+  };
+  const arm = () => { for (const e of EVENTS) window.addEventListener(e, touched, { passive: true }); };
+  if (document.readyState === 'complete') arm();
+  else window.addEventListener('load', arm, { once: true });
+})();
 // Coalesce burst resize events with a rAF-throttled scheduler so a
 // desktop drag doesn't fire tens of classList toggles per second and
 // force a style recalc each time (audit finding L4).

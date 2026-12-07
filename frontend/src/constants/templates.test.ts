@@ -85,10 +85,10 @@ function resolved(id: string): { dark: Record<string, RGB>; light: Record<string
 }
 
 describe('app styles: the list', () => {
-  it('has six styles (adaptive redesign), Aurora first and the default', () => {
-    expect(TEMPLATE_OPTIONS).toHaveLength(6);
-    expect(new Set(TEMPLATE_IDS).size).toBe(6);
-    expect(new Set(TEMPLATE_OPTIONS.map((t) => t.label)).size).toBe(6);
+  it('has seven styles (adaptive redesign + Christmas), Aurora first and the default', () => {
+    expect(TEMPLATE_OPTIONS).toHaveLength(7);
+    expect(new Set(TEMPLATE_IDS).size).toBe(7);
+    expect(new Set(TEMPLATE_OPTIONS.map((t) => t.label)).size).toBe(7);
     expect(TEMPLATE_IDS[0]).toBe(DEFAULT_TEMPLATE);
     expect(TEMPLATE_IDS).toContain(DEFAULT_TEMPLATE);
     expect(Object.keys(TEMPLATE_CANVAS).sort()).toEqual([...TEMPLATE_IDS].sort());

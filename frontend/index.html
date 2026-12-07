@@ -62,7 +62,7 @@
           document.documentElement.classList.toggle('dark', dark);
           // 11.0 — the app style before first paint (mirrors TEMPLATE_CANVAS in
           // src/utils/theme.ts: the window canvas per style and theme).
-          var TC = { vinax: { dark: '#000000', light: '#ffffff' }, studio: { dark: '#000000', light: '#ffffff' }, analog: { dark: '#120d0a', light: '#faf4ea' }, neon: { dark: '#060410', light: '#fcfaff' }, bloom: { dark: '#100e16', light: '#fffcfa' }, utsav: { dark: '#140816', light: '#fffbf2' } };
+          var TC = { vinax: { dark: '#000000', light: '#ffffff' }, studio: { dark: '#000000', light: '#ffffff' }, analog: { dark: '#120d0a', light: '#faf4ea' }, neon: { dark: '#060410', light: '#fcfaff' }, bloom: { dark: '#100e16', light: '#fffcfa' }, utsav: { dark: '#140816', light: '#fffbf2' }, christmas: { dark: '#06100c', light: '#fafcfc' } };
           // 2.0 — one look: every style id an earlier release stored opens in it.
           var tpl = TC.hasOwnProperty(st.template) ? st.template : 'vinax';
           document.documentElement.setAttribute('data-template', tpl);

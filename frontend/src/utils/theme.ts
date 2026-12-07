@@ -10,10 +10,10 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 // App style ("template"): html[data-template] names the look the stylesheets
 // in styles/templates/ are written for. Adaptive redesign (batch 9): six —
 // Aurora (`vinax`, the default), Studio, Analog, Neon, Bloom and Utsav, each
-// in light or dark (README.md › App styles).
+// in light or dark (README.md › App styles). 2026-12 — a seventh, Christmas.
 // ---------------------------------------------------------------------------
 
-export type TemplateId = 'vinax' | 'studio' | 'analog' | 'neon' | 'bloom' | 'utsav';
+export type TemplateId = 'vinax' | 'studio' | 'analog' | 'neon' | 'bloom' | 'utsav' | 'christmas';
 export const DEFAULT_TEMPLATE: TemplateId = 'vinax';
 
 /** The page canvas (= the style's --ink-950, the window behind the panels)
@@ -26,6 +26,7 @@ export const TEMPLATE_CANVAS: Record<TemplateId, { dark: string; light: string }
   neon: { dark: '#060410', light: '#fcfaff' },
   bloom: { dark: '#100e16', light: '#fffcfa' },
   utsav: { dark: '#140816', light: '#fffbf2' },
+  christmas: { dark: '#06100c', light: '#fafcfc' },
 };
 
 /** 2.0 — every style id an earlier release stored (the six of 15.0–1.13 and

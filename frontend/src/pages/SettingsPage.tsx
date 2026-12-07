@@ -533,11 +533,14 @@ export default function SettingsPage() {
           </Section>
 
           <Section title="Appearance" id="appearance" lede="App style, theme, glass, language, size and motion.">
-            <Row stack label="App style" note="Colours, shapes and how things move. Every style comes in light and dark." keywords="style look skin template studio analog neon bloom utsav aurora colours shape">
+            <Row stack label="App style" note="Colours, shapes and how things move. Every style comes in light and dark." keywords="style look skin template studio analog neon bloom utsav christmas xmas festive aurora colours shape">
               <StylePicker value={s.template} onChange={s.setTemplate} />
             </Row>
             <Row stack label="Theme" note="System follows your device’s light or dark setting." keywords="dark light system mode night day appearance">
               <ThemePicker value={s.theme} onChange={s.setTheme} />
+            </Row>
+            <Row stack label="Snowfall" note="Soft snow drifting over the app. It stays off with Reduce motion or Data saver." keywords="snow christmas xmas winter festive effect flakes">
+              <Segmented label="Snowfall" value={s.snowfall} onChange={s.setSnowfall} options={[{ value: 'christmas', label: 'Christmas style' }, { value: 'always', label: 'Every style' }, { value: 'off', label: 'Off' }]} />
             </Row>
             <Row stack label="Glass effect" note="From solid panels to frosted glass, with the playing song’s colour behind them." keywords="transparency see-through frosted solid glass">
               <RangeRow from="Solid" to="Glass">

@@ -1,7 +1,7 @@
 /**
  * App styles ("templates"). Adaptive redesign (batch 9): six looks, each in
  * light and dark — Aurora (the default), Studio, Analog, Neon, Bloom and
- * Utsav. The older ids a listener may have stored open in Aurora
+ * Utsav; 2026-12 adds a seventh, Christmas (snow: utils/snowfall.ts). The older ids a listener may have stored open in Aurora
  * (utils/theme.ts, LEGACY_TEMPLATES).
  *
  * `id` maps 1:1 to `html[data-template='…']` and to a stylesheet in
@@ -66,6 +66,13 @@ export const TEMPLATE_OPTIONS: readonly TemplateOption[] = [
     tagline: 'Festive colour',
     traits: 'Marigold on deep plum (warm ivory by day) with rani pink, rounded 14px controls, a marigold glow and edge, gentle springs.',
     swatch: { canvas: '#140816', raised: '#2e1832', accent: '#ffb028', second: '#ec4892' },
+  },
+  {
+    id: 'christmas',
+    label: 'Christmas',
+    tagline: 'Snow and fairy lights',
+    traits: 'A pine-green night (snowy white by day), cranberry red with candle gold, a string of fairy lights that twinkle along the top, frosted panel edges and falling snow, soft springs.',
+    swatch: { canvas: '#06100c', raised: '#152a22', accent: '#ff6064', second: '#f2c454' },
   },
 ];
 
