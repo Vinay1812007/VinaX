@@ -49,8 +49,10 @@ export function noteFailure(spec: ModelSpec, err: ProviderError, now = Date.now(
   lastErrors.set(spec.provider, { kind: err.kind, status: err.status, at: now });
   const rest = restFor(err, now);
   if (!rest) return;
-  // Workers AI's free pool is per account: a spent pool rests every model on it.
-  const key = rest.scope === 'provider' || (spec.provider === 'cloudflare' && err.kind === 'quota') ? providerKey(spec.provider) : modelKey(spec);
+  // Workers AI's free pool is per account: a spent pool rests every model on it. APInex counts
+  // 15 requests a minute and one daily allowance for the whole account, across all its models.
+  const accountWide = (spec.provider === 'cloudflare' && err.kind === 'quota') || (spec.provider === 'apinex' && (err.kind === 'quota' || err.kind === 'rate'));
+  const key = rest.scope === 'provider' || accountWide ? providerKey(spec.provider) : modelKey(spec);
   const existing = rests.get(key);
   if (existing && existing.until >= rest.until) return;
   rests.set(key, { until: rest.until, kind: err.kind, at: now });

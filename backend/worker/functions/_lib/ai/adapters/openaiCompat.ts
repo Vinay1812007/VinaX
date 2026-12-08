@@ -105,8 +105,10 @@ export function openAiCompatAdapter(opts: OpenAiCompatOptions): WireAdapter {
   };
 }
 
-/** The three OpenAI-compatible providers; the connectors' tool loop (connectors/toolLoop.ts) reads these too. */
-export const OPENAI_COMPAT: Readonly<Record<'groq' | 'openrouter' | 'nvidia', OpenAiCompatOptions>> = {
+export type OpenAiCompatProvider = 'groq' | 'openrouter' | 'nvidia' | 'apinex';
+
+/** The OpenAI-compatible providers; the connectors' tool loop (connectors/toolLoop.ts) reads these too. */
+export const OPENAI_COMPAT: Readonly<Record<OpenAiCompatProvider, OpenAiCompatOptions>> = {
   groq: { url: 'https://api.groq.com/openai/v1/chat/completions', key: (env) => env.GROQ_API_KEY },
   openrouter: {
     url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -114,8 +116,10 @@ export const OPENAI_COMPAT: Readonly<Record<'groq' | 'openrouter' | 'nvidia', Op
     headers: { 'HTTP-Referer': 'https://www.vinaxmusic.online', 'X-Title': 'VinaX AI' },
   },
   nvidia: { url: 'https://integrate.api.nvidia.com/v1/chat/completions', key: (env) => env.NVIDIA_API_KEY },
+  apinex: { url: 'https://api.apinex.bond/v1/chat/completions', key: (env) => env.APINEX_API_KEY },
 };
 
 export const groq = openAiCompatAdapter(OPENAI_COMPAT.groq);
 export const openrouter = openAiCompatAdapter(OPENAI_COMPAT.openrouter);
 export const nvidia = openAiCompatAdapter(OPENAI_COMPAT.nvidia);
+export const apinex = openAiCompatAdapter(OPENAI_COMPAT.apinex);

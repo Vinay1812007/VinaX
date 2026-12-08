@@ -9,7 +9,7 @@
  *   npm run ai:probe -- --no-voice                 # skip the voice checks
  *
  * Reads keys from worker/.dev.vars (gitignored): GROQ_API_KEY, GEMINI_API_KEY,
- * OPENROUTER_API_KEY, NVIDIA_API_KEY, and for Workers AI over REST
+ * OPENROUTER_API_KEY, NVIDIA_API_KEY, APINEX_API_KEY, and for Workers AI over REST
  * CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (optional). For each model in
  * worker/functions/_lib/ai/models.ts it records:
  *
@@ -58,11 +58,12 @@ function readDevVars() {
 }
 
 const env = { ...readDevVars() };
-const KEYS = { groq: env.GROQ_API_KEY, gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY, nvidia: env.NVIDIA_API_KEY };
+const KEYS = { groq: env.GROQ_API_KEY, gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY, nvidia: env.NVIDIA_API_KEY, apinex: env.APINEX_API_KEY };
 const OPENAI_URL = {
   groq: 'https://api.groq.com/openai/v1',
   openrouter: 'https://openrouter.ai/api/v1',
   nvidia: 'https://integrate.api.nvidia.com/v1',
+  apinex: 'https://api.apinex.bond/v1',
 };
 const EXTRA_HEADERS = { openrouter: { 'HTTP-Referer': 'https://www.vinaxmusic.online', 'X-Title': 'VinaX AI' } };
 

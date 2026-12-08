@@ -1,11 +1,11 @@
 /** VinaX AI — the adapter for each provider, and whether its key is set. */
 import { anthropic } from './anthropic';
 import { gemini } from './gemini';
-import { groq, nvidia, openrouter } from './openaiCompat';
+import { apinex, groq, nvidia, openrouter } from './openaiCompat';
 import { workersAi } from './workersAi';
 import type { AiEnv, ProviderId, WireAdapter } from '../types';
 
-export const ADAPTERS: Readonly<Record<ProviderId, WireAdapter>> = { groq, gemini, openrouter, nvidia, cloudflare: workersAi, anthropic };
+export const ADAPTERS: Readonly<Record<ProviderId, WireAdapter>> = { groq, gemini, openrouter, nvidia, cloudflare: workersAi, anthropic, apinex };
 
 export const PROVIDER_NAMES: Readonly<Record<ProviderId, string>> = {
   groq: 'Groq',
@@ -14,9 +14,10 @@ export const PROVIDER_NAMES: Readonly<Record<ProviderId, string>> = {
   nvidia: 'NVIDIA',
   cloudflare: 'Cloudflare',
   anthropic: 'Anthropic',
+  apinex: 'APInex',
 };
 
-export const PROVIDERS: readonly ProviderId[] = ['groq', 'gemini', 'openrouter', 'nvidia', 'cloudflare', 'anthropic'];
+export const PROVIDERS: readonly ProviderId[] = ['groq', 'gemini', 'openrouter', 'nvidia', 'cloudflare', 'anthropic', 'apinex'];
 
 const set = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;
 
@@ -28,6 +29,7 @@ export function providerConfigured(env: AiEnv, provider: ProviderId): boolean {
     case 'nvidia': return set(env.NVIDIA_API_KEY);
     case 'cloudflare': return !!env.AI && typeof env.AI.run === 'function';
     case 'anthropic': return set(env.ANTHROPIC_API_KEY);
+    case 'apinex': return set(env.APINEX_API_KEY);
   }
 }
 

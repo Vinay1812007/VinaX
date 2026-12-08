@@ -254,7 +254,7 @@ Create the Supabase project; run `backend/supabase/schema.sql` in the SQL editor
 
 ### VinaX AI keys
 
-Any one is enough: `GROQ_API_KEY` (default models, dictation, Read aloud), `GEMINI_API_KEY` (images, PDFs, Live voice), `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY` (paid, owner-only via `claudeAccess.ts`), `SEARCH_API_KEY` (required for web search; vars `SEARCH_API_PROVIDER` `tavily`/`serper`, `SEARCH_DAILY_LIMIT` 100, `0` = off). Workers AI needs no secret. Probe before switching on: `npm run ai:probe` with keys in `backend/worker/.dev.vars` (`-- --voice-only` for voice).
+Any one is enough: `GROQ_API_KEY` (default models, dictation, Read aloud), `GEMINI_API_KEY` (images, PDFs, Live voice), `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `APINEX_API_KEY` (APInex `free/*` models), `ANTHROPIC_API_KEY` (paid, owner-only via `claudeAccess.ts`), `SEARCH_API_KEY` (required for web search; vars `SEARCH_API_PROVIDER` `tavily`/`serper`, `SEARCH_DAILY_LIMIT` 100, `0` = off). Workers AI needs no secret. Probe before switching on: `npm run ai:probe` with keys in `backend/worker/.dev.vars` (`-- --voice-only` for voice).
 
 The chat is **off** until the `vinax-ai` setting (App Settings > Features & AI): `{ "enabled": false, "testers": ["<account id>"] }` = you only; `{ "enabled": true }` = everyone signed in; `{ "enabled": false }` = kill switch. Applies within a minute.
 
@@ -296,7 +296,7 @@ The frontend has none. Set each Worker secret with `cd backend && npx wrangler s
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No web push |
 | `FCM_SERVICE_ACCOUNT` | No Android push ([setup](#android-push-setup)) |
 | `CATALOG_UPSTREAMS`, `CATALOG_DIRECT_URL` (optional) | Catalogue wrapper list (6 s each, benched a minute on failure); changes without a release |
-| `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY`, `SEARCH_API_KEY` | None: `/api/ai/*` `503 ai_not_configured` |
+| `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `APINEX_API_KEY`, `ANTHROPIC_API_KEY`, `SEARCH_API_KEY` | None: `/api/ai/*` `503 ai_not_configured` |
 | `TURNSTILE_SECRET_KEY` | No sign-in check |
 | `RESEND_API_KEY` | No emails; email sign-in `503` |
 | `PAGES_DEPLOY_HOOK` | robots.txt changes wait for the next build |
@@ -573,6 +573,7 @@ No key, upstream host or raw provider error reaches the browser; logs never carr
 | `GEMINI_API_KEY` | Gemini | Flash Lite (long ladder, titles), hand-picked Gemini/Gemma, Live voice, voice fallbacks |
 | `OPENROUTER_API_KEY` | OpenRouter | `:free` models |
 | `NVIDIA_API_KEY` | NVIDIA NIM | Nemotron 3.5 Bolt/Lightning/Super VL, Mistral Large 4 |
+| `APINEX_API_KEY` | APInex (`api.apinex.bond/v1`, OpenAI-compatible) | 23 `free/*` models (GPT-6 Luna, Gemini 3.1 Pro, Kimi K3, DeepSeek V4, Qwen 3.8 Max…), own picker group, never in a ladder |
 | `AI` binding | Workers AI | Hand-picked chat models only (shared ~10,000 neurons/day), Create image |
 | `ANTHROPIC_API_KEY` | Anthropic | Every current Claude model except Fable (Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6, Sonnet 4.6, Haiku 4.5; since 2026-12-05), owner-only, paid; Opus 5.5, Opus 5 and Sonnet 5.5 use server-side refusal fallback. Maths in `\( \)` and `\[ \]` renders too (`normalizeMathDelimiters`) |
 | `SEARCH_API_KEY` + vars `SEARCH_API_PROVIDER`, `SEARCH_DAILY_LIMIT` | Tavily or Serper | Web search |
@@ -585,6 +586,7 @@ Any one key is enough; with none, `/api/ai/*` answers `503 ai_not_configured`.
 
 - **`APPROVED_MODELS`** (in `models.ts`) is the allowlist. `registryFor`/`pickerRegistryFor` (`config.ts`) drop everything else; a picked id outside it gets `400 unknown_model`. Model discovery is gone: add a model by adding its id, after a live test.
 - **`PAUSED_MODELS`**: ids that failed a live test, or that a provider started listing and nobody has tested yet; offered nowhere. The daily `ai-model-check` job (`modelCheck.ts`, result in the `ai-model-check` setting) tests them; one that answered within 12 s in the last two days returns to the menu, hand-picked only. Move an id into `APPROVED_MODELS` to make it permanent (and eligible for a ladder). A test asserts `MODELS` = approved + paused.
+- **APInex (2026-12-08):** 23 `free/*` chat models from apinex.bond's model pages (ids use dots, `free/claude-opus-4.6`, not the page slugs; `free/jev-1.13` is a `/v1/decisions` model, left out). All start paused: the daily check promotes the ones that answer. The free tier is one account-wide allowance (15 requests a minute, a daily token quota, and a daily check-in on apinex.bond unless the account pays), so a 429 rests every APInex model (cooldown.ts), the daily check spaces them 4.1 s apart, and none is in a ladder. Thinking is not assumed (the pages don't mention it). The API refused the build machine (Cloudflare block), so nothing was live-tested when it was added.
 - OpenRouter's `:free` list rotates; `openRouterList.ts` hides a curated model OpenRouter no longer lists.
 - **Live check 2026-12-04:** every approved and paused model was probed twice through the console's probe (`POST /api/admin/ai`, "Reply with OK", 12 s). Failed both times and approved → paused: GLM 5.3 Flash (NVIDIA, timeout), Gemma 4 26B on Google AI (503) and on OpenRouter (429). Failed both times and paused → removed: Kimi K3.1 Pro, Gemini 3.8 Flash, MiniMax M3.1 Flash, Particle 1, both Gemma 4 31Bs, Gemma 3 12B (gone), and on Workers AI DeepSeek V4.1 Flash, Inkling 2 Small, Clairic, Clairic Flash, Clef Omni (400). Answered both times → approved: Step 5 Preview, Nemotron 3 Ultra 550B and Nemotron 3 Nano Omni (NVIDIA), Flint 1.1, ERNIE 5.5 Flash, LFM 3 1.7B (OpenRouter), Gemini 3.6 Flash (first word 8–9 s, so never in a ladder), Mistral Small 3.1 and Llama 3.3 70B Fast (Workers AI). New paused candidates from NVIDIA's list: Gemma 3 4B, Cosmos Reason 2 8B, Laguna XS 2.1, Inkling 2 Small. Workers AI models answer only where the `AI` binding exists (the Worker), not on the VM API server, which has no Workers AI token.
 

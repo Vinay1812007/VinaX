@@ -7,7 +7,7 @@ import type { AuthEnv } from '../googleAuth';
 import type { DbEnv } from '../db';
 
 /** `anthropic` (Claude) is paid and locked to the accounts in claudeAccess.ts. */
-export type ProviderId = 'groq' | 'gemini' | 'openrouter' | 'nvidia' | 'cloudflare' | 'anthropic';
+export type ProviderId = 'groq' | 'gemini' | 'openrouter' | 'nvidia' | 'cloudflare' | 'anthropic' | 'apinex';
 
 /** Where a model's reasoning arrives: a separate delta field, <think> tags in the text, Gemini thought parts, or nowhere. */
 export type ThinkFormat = 'field' | 'tags' | 'parts' | 'none';
@@ -31,7 +31,7 @@ export interface ModelFlags {
  * Picker groups; null = never shown (web search only). `more` holds niche and
  * slow-to-start models.
  */
-export type ModelGroup = 'fast' | 'balanced' | 'smart' | 'vision' | 'code' | 'more' | 'cloudflare' | 'claude';
+export type ModelGroup = 'fast' | 'balanced' | 'smart' | 'vision' | 'code' | 'more' | 'cloudflare' | 'claude' | 'apinex';
 
 export interface ModelSpec {
   /** Registry id, unique across providers: `<provider>:<upstream id>`. */
@@ -131,6 +131,8 @@ export interface AiKeysEnv {
   GEMINI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
   NVIDIA_API_KEY?: string;
+  /** APInex (api.apinex.bond, OpenAI-compatible): its free/* models, 15 requests a minute for the whole account. */
+  APINEX_API_KEY?: string;
   /** Claude (Anthropic Messages API); only the accounts in claudeAccess.ts may use it. */
   ANTHROPIC_API_KEY?: string;
   AI?: WorkersAiBinding;

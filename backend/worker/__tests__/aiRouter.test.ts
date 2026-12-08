@@ -142,7 +142,7 @@ function fakeAdapters(scripts: Record<string, Script>, calls: string[]): Record<
       }
     },
   };
-  return { groq: adapter, gemini: adapter, openrouter: adapter, nvidia: adapter, cloudflare: adapter, anthropic: adapter };
+  return { groq: adapter, gemini: adapter, openrouter: adapter, nvidia: adapter, cloudflare: adapter, anthropic: adapter, apinex: adapter };
 }
 
 async function run(candidates: string[], scripts: Record<string, Script>, opts: { picked?: boolean; signal?: AbortSignal; firstEventMs?: number } = {}) {

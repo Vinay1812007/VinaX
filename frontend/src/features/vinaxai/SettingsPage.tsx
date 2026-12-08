@@ -66,7 +66,7 @@ const STYLES: Array<{ value: ReplyStyle; label: string }> = [
 ];
 
 const GROUP_LABEL: Record<string, string> = {
-  fast: 'Fast', balanced: 'Balanced', smart: 'Smart', vision: 'Vision', code: 'Code', claude: 'Claude', cloudflare: 'Cloudflare', more: 'More models',
+  fast: 'Fast', balanced: 'Balanced', smart: 'Smart', vision: 'Vision', code: 'Code', claude: 'Claude', cloudflare: 'Cloudflare', apinex: 'APInex (free)', more: 'More models',
 };
 const SEARCH: Array<{ value: WebSearch; label: string }> = [
   { value: 'auto', label: 'Auto: when you ask about something current' },

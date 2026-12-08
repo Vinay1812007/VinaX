@@ -12,7 +12,9 @@
  * join an Auto ladder this way: they are picked by hand only.
  *
  * Providers are checked side by side, one model at a time each, so a
- * provider never sees a burst. Twelve requests a day at most.
+ * provider never sees a burst: one request per paused model a day. APInex
+ * counts 15 requests a minute for the whole account, so its checks start at
+ * least 4.1 s apart.
  */
 import { writeSetting } from '../settings';
 import { MODEL_CHECK_KEY } from './config';
@@ -20,16 +22,21 @@ import type { DbEnv } from '../db';
 import { providerConfigured } from './adapters';
 import { MODELS, PAUSED_MODELS, modelById } from './models';
 import { probeModel } from '../../api/admin/ai';
-import type { AiEnv, ModelSpec } from './types';
+import type { AiEnv, ModelSpec, ProviderId } from './types';
 
 /** The first word must come this soon (Auto's first-event wait). */
 export const CHECK_FIRST_TOKEN_MS = 12_000;
 
 export interface ModelCheck { ok: boolean; at: string; ms: number | null; kind?: string }
 
+/** The least time between two checks' starts on one provider (its per-minute limit). */
+export const CHECK_GAP_MS: Partial<Record<ProviderId, number>> = { apinex: 4_100 };
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 type Probe = (env: AiEnv, spec: ModelSpec) => Promise<{ ok: boolean; ms: number; firstTokenMs: number | null; kind?: string }>;
 
-export async function runModelCheck(env: DbEnv & AiEnv, now = Date.now(), probe: Probe = probeModel): Promise<Record<string, unknown>> {
+export async function runModelCheck(env: DbEnv & AiEnv, now = Date.now(), probe: Probe = probeModel, wait: (ms: number) => Promise<void> = pause): Promise<Record<string, unknown>> {
   const specs = [...PAUSED_MODELS].map((id) => modelById(MODELS, id)).filter((s): s is ModelSpec => !!s && providerConfigured(env, s.provider));
   if (!specs.length) return { checked: 0, skipped: 'no paused model has a key' };
   const byProvider = new Map<string, ModelSpec[]>();
@@ -37,7 +44,12 @@ export async function runModelCheck(env: DbEnv & AiEnv, now = Date.now(), probe:
   const at = new Date(now).toISOString();
   const results: Record<string, ModelCheck> = {};
   await Promise.all([...byProvider.values()].map(async (list) => {
+    let lastStart = 0;
     for (const spec of list) {
+      const gap = CHECK_GAP_MS[spec.provider] ?? 0;
+      const since = Date.now() - lastStart;
+      if (lastStart && gap > since) await wait(gap - since);
+      lastStart = Date.now();
       try {
         const r = await probe(env, spec);
         const ok = r.ok && r.firstTokenMs != null && r.firstTokenMs <= CHECK_FIRST_TOKEN_MS;

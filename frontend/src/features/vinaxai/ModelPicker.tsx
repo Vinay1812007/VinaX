@@ -17,7 +17,7 @@ import { ChevronDownSmallIcon } from './icons';
 import type { ModelKind, PickerModel } from './types';
 
 export const GROUP_LABELS: Record<PickerModel['group'], string> = {
-  fast: 'Fast', balanced: 'Balanced', smart: 'Smart', vision: 'Vision', code: 'Code', claude: 'Claude', more: 'More models', cloudflare: 'Cloudflare',
+  fast: 'Fast', balanced: 'Balanced', smart: 'Smart', vision: 'Vision', code: 'Code', claude: 'Claude', more: 'More models', cloudflare: 'Cloudflare', apinex: 'APInex (free)',
 };
 
 /** More models than this and the picker gets a search box. */

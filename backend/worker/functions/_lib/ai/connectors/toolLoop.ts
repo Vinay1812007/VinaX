@@ -20,7 +20,7 @@
  * connector each one is.
  */
 import { ANTHROPIC_URL, ANTHROPIC_VERSION, anthropicBody, FALLBACK_BETA } from '../adapters/anthropic';
-import { OPENAI_COMPAT, requestBody } from '../adapters/openaiCompat';
+import { OPENAI_COMPAT, requestBody, type OpenAiCompatProvider } from '../adapters/openaiCompat';
 import { classifyHttp, errorText, ProviderError } from '../errors';
 import type { AiEnv, ChatRequest, ModelSpec } from '../types';
 import { TOOL_INPUT_SHOWN, TOOL_OUTPUT_SHOWN, type ActiveConnector, type ToolCallRecord, type ToolOutcome } from './types';
@@ -127,7 +127,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function openAiRound(o: LoopOptions, extra: unknown[], tools: ReturnType<typeof toolCatalog>['tools'] | null, signal: AbortSignal): Promise<RoundAnswer> {
-  const provider = o.request.model.provider as 'groq' | 'openrouter' | 'nvidia';
+  const provider = o.request.model.provider as OpenAiCompatProvider;
   const opts = OPENAI_COMPAT[provider];
   const key = opts.key(o.env)?.trim();
   if (!key) throw new ProviderError('not_configured');
@@ -185,7 +185,7 @@ function resultTurns(provider: ModelSpec['provider'], results: Array<{ id: strin
   return results.map((r) => ({ role: 'tool', tool_call_id: r.id, content: r.text || '(no answer)' }));
 }
 
-export const supportsToolLoop = (spec: ModelSpec): boolean => spec.flags.tools && (spec.provider === 'anthropic' || spec.provider === 'groq' || spec.provider === 'nvidia' || spec.provider === 'openrouter');
+export const supportsToolLoop = (spec: ModelSpec): boolean => spec.flags.tools && (spec.provider === 'anthropic' || spec.provider === 'groq' || spec.provider === 'nvidia' || spec.provider === 'openrouter' || spec.provider === 'apinex');
 
 /** Run the loop; throws a ProviderError when the model itself fails (before any text reached the page). */
 export async function runToolLoop(o: LoopOptions): Promise<LoopResult> {

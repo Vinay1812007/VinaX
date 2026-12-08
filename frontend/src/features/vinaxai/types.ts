@@ -7,7 +7,7 @@ export interface ModelLabel {
 }
 
 export interface PickerModel extends ModelLabel {
-  group: 'fast' | 'balanced' | 'smart' | 'vision' | 'code' | 'more' | 'cloudflare' | 'claude';
+  group: 'fast' | 'balanced' | 'smart' | 'vision' | 'code' | 'more' | 'cloudflare' | 'claude' | 'apinex';
   description: string;
   flags: { vision: boolean; web: boolean; thinking: boolean; code: boolean; pdf?: boolean; tools?: boolean };
   available: boolean;
