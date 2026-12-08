@@ -80,9 +80,10 @@ describe('pickLadder', () => {
     for (const m of picker) expect(PICKER_GROUPS, m.id).toContain(m.group);
   });
 
-  it('no curated model is slow to start any more (none needs its own first-event wait)', () => {
-    // Every model that kept its place after the 2026-11-12 check answers inside the normal wait.
-    expect(MODELS.filter((m) => m.firstEventMs).map((m) => m.id)).toEqual([]);
+  it('only APInex models need their own first-event wait', () => {
+    // Every other model that kept its place after the 2026-11-12 check answers inside the normal wait;
+    // APInex sends only keep-alives until its first chunk is ready (aiApinex.test.ts).
+    expect(MODELS.filter((m) => m.firstEventMs && m.provider !== 'apinex').map((m) => m.id)).toEqual([]);
   });
 
   it('utility models (guards, embeddings, parsers, AQA) never reach the picker or a ladder', () => {

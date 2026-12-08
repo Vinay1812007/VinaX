@@ -36,8 +36,9 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 type Probe = (env: AiEnv, spec: ModelSpec) => Promise<{ ok: boolean; ms: number; firstTokenMs: number | null; kind?: string }>;
 
-export async function runModelCheck(env: DbEnv & AiEnv, now = Date.now(), probe: Probe = probeModel, wait: (ms: number) => Promise<void> = pause): Promise<Record<string, unknown>> {
-  const specs = [...PAUSED_MODELS].map((id) => modelById(MODELS, id)).filter((s): s is ModelSpec => !!s && providerConfigured(env, s.provider));
+export async function runModelCheck(env: DbEnv & AiEnv, now = Date.now(), probe: Probe = probeModel, opts: { wait?: (ms: number) => Promise<void>; paused?: Iterable<string> } = {}): Promise<Record<string, unknown>> {
+  const wait = opts.wait ?? pause;
+  const specs = [...(opts.paused ?? PAUSED_MODELS)].map((id) => modelById(MODELS, id)).filter((s): s is ModelSpec => !!s && providerConfigured(env, s.provider));
   if (!specs.length) return { checked: 0, skipped: 'no paused model has a key' };
   const byProvider = new Map<string, ModelSpec[]>();
   for (const s of specs) byProvider.set(s.provider, [...(byProvider.get(s.provider) ?? []), s]);

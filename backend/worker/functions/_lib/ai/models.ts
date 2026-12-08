@@ -16,7 +16,8 @@
  * within 12 s is offered in the menu (hand-picked only) until a check fails;
  * move an id into APPROVED_MODELS to make it permanent and eligible for a
  * ladder. Groq's and Gemini's lists need a key and were not re-read.
- * APInex's free/* models (2026-12-08) come from its model pages, not a list.
+ * APInex's free/* models were checked against its /v1/models list and called
+ * from the VM on 2026-12-08: the 11 that answer without a subscription.
  *
  * `flags.tools`: the model takes OpenAI-style function calling (or
  * Anthropic tools) and the connectors' tool loop (connectors/) can drive it;
@@ -66,6 +67,12 @@ const CF_CTX = 60_000;
  * by every user of VinaX AI), so threads are kept to NVIDIA's size.
  */
 const APINEX_CTX = 100_000;
+/**
+ * APInex sends nothing (keep-alive comments only) until the whole first chunk
+ * is ready: 4.6-16.1 s to the first word under an 8K-token prompt on
+ * 2026-12-08, so a picked APInex model is given 30 s to start.
+ */
+const APINEX_FIRST_EVENT_MS = 30_000;
 /**
  * Answer room for the big NVIDIA and OpenRouter models (they take 64K or more):
  * a whole page or app fits, and a longer one is carried on by the page's
@@ -117,31 +124,6 @@ export const PAUSED_MODELS: ReadonlySet<string> = new Set([
   'nvidia:nvidia/cosmos-reason2-8b',
   'nvidia:poolside/laguna-xs-2.1',
   'nvidia:thinkingmachines/inkling-2-small',
-  // APInex's free/* models (api.apinex.bond), added 2026-12-08 from its model pages and never
-  // called yet (the API refused the build machine): offered once the daily check sees one answer.
-  'apinex:free/gpt-6-luna',
-  'apinex:free/claude-opus-4.6',
-  'apinex:free/claude-sonnet-4.6',
-  'apinex:free/gemini-3.1-pro',
-  'apinex:free/gemini-3.8-flash',
-  'apinex:free/gemini-4-hydrogen',
-  'apinex:free/deepseek-v4.1-flash',
-  'apinex:free/deepseek-v4-flash-0731',
-  'apinex:free/deepseek-v4-pro-0813',
-  'apinex:free/kimi-k3',
-  'apinex:free/kimi-k2.8',
-  'apinex:free/glm-5.3',
-  'apinex:free/glm-5.3-flash',
-  'apinex:free/glm-5.3-flashx',
-  'apinex:free/qwen-3.8-max',
-  'apinex:free/minimax-m3',
-  'apinex:free/minimax-m3.1-flash',
-  'apinex:free/mimo-v2.6-pro',
-  'apinex:free/mimo-v2.6-flash',
-  'apinex:free/hy4',
-  'apinex:free/hy4-flash',
-  'apinex:free/muse-spark-1.3',
-  'apinex:free/drex-v2.0',
 ]);
 
 /**
@@ -197,6 +179,20 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   'anthropic:claude-opus-4-6',
   'anthropic:claude-sonnet-4-6',
   'anthropic:claude-haiku-4-5',
+  // APInex free/* models (one account-wide allowance, 15 a minute): picked by hand only, never
+  // in a ladder. Each answered from the VM on 2026-12-08 (first word 4.6-16.1 s under an 8K-token
+  // prompt) and made a tool call. APInex's other free/* ids answered 402 "subscription only".
+  'apinex:free/gpt-6-luna',
+  'apinex:free/gemini-4-hydrogen',
+  'apinex:free/deepseek-v4.1-flash',
+  'apinex:free/deepseek-v4-flash-0731',
+  'apinex:free/deepseek-v4-pro-0813',
+  'apinex:free/glm-5.3',
+  'apinex:free/glm-5.3-flash',
+  'apinex:free/glm-5.3-flashx',
+  'apinex:free/qwen-3.8-max',
+  'apinex:free/minimax-m3.1-flash',
+  'apinex:free/muse-spark-1.3',
 ]);
 
 export const isApproved = (id: string): boolean => APPROVED_MODELS.has(id);
@@ -259,7 +255,7 @@ const cf = (upstream: string, name: string, group: ModelGroup, description: stri
  */
 const apinex = (upstream: string, name: string, description: string, extra: Partial<Omit<ModelSpec, 'flags'>> & { flags?: Partial<ModelFlags> } = {}): ModelSpec => {
   const { flags, ...rest } = extra;
-  return m('apinex', upstream, name, 'apinex', { description, maxContextChars: APINEX_CTX, maxOutput: LONG_OUT, ...rest, flags: { artifacts: true, tools: true, ...flags } });
+  return m('apinex', upstream, name, 'apinex', { description, maxContextChars: APINEX_CTX, maxOutput: LONG_OUT, firstEventMs: APINEX_FIRST_EVENT_MS, ...rest, flags: { artifacts: true, tools: true, ...flags } });
 };
 
 /** Exactly the approved and paused models (a test checks both ways), in picker order within each group. */
@@ -323,28 +319,16 @@ export const MODELS: readonly ModelSpec[] = [
   cf('@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B Fast', 'cloudflare', 'Meta’s Llama 3.3, quick on the edge network', { maxContextChars: 20_000, maxOutput: 4_096, flags: { reasoning: false, thinkFormat: 'none' } }),
   // ---- APInex (free/* models; picked by hand only, never in a ladder)
   apinex('free/gpt-6-luna', 'GPT-6 Luna', 'OpenAI’s GPT-6 Luna, free through APInex', { flags: { vision: true } }),
-  apinex('free/claude-opus-4.6', 'Claude Opus 4.6 (APInex)', 'Anthropic’s Opus 4.6, free through APInex', { flags: { vision: true } }),
-  apinex('free/claude-sonnet-4.6', 'Claude Sonnet 4.6 (APInex)', 'Anthropic’s Sonnet 4.6, free through APInex', { flags: { vision: true } }),
-  apinex('free/gemini-3.1-pro', 'Gemini 3.1 Pro', 'Google’s Gemini 3.1 Pro: careful, sees images', { flags: { vision: true } }),
-  apinex('free/gemini-3.8-flash', 'Gemini 3.8 Flash', 'Google’s quick Gemini, sees images', { flags: { vision: true } }),
   apinex('free/gemini-4-hydrogen', 'Gemini 4 Hydrogen', 'Google’s Gemini 4 Hydrogen', { flags: { vision: true } }),
   apinex('free/deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 'DeepSeek’s quick model, sees images', { flags: { vision: true } }),
   apinex('free/deepseek-v4-flash-0731', 'DeepSeek V4 Flash', 'DeepSeek V4 Flash (0731), text only'),
   apinex('free/deepseek-v4-pro-0813', 'DeepSeek V4 Pro', 'DeepSeek’s bigger V4 (0813), text only'),
-  apinex('free/kimi-k3', 'Kimi K3', 'Moonshot’s Kimi K3, strong at code', { flags: { vision: true } }),
-  apinex('free/kimi-k2.8', 'Kimi K2.8', 'Moonshot’s Kimi K2.8', { flags: { vision: true } }),
   apinex('free/glm-5.3', 'GLM 5.3', 'Z.ai’s GLM 5.3, text only'),
   apinex('free/glm-5.3-flash', 'GLM 5.3 Flash (APInex)', 'Z.ai’s quick GLM, sees images', { flags: { vision: true } }),
   apinex('free/glm-5.3-flashx', 'GLM 5.3 FlashX', 'Z.ai’s quickest GLM', { flags: { vision: true } }),
-  apinex('free/qwen-3.8-max', 'Qwen 3.8 Max', 'Alibaba’s biggest Qwen', { flags: { vision: true } }),
-  apinex('free/minimax-m3', 'MiniMax M3', 'MiniMax’s M3', { flags: { vision: true } }),
+  apinex('free/qwen-3.8-max', 'Qwen 3.8 Max', 'Alibaba’s biggest Qwen (text only)'),
   apinex('free/minimax-m3.1-flash', 'MiniMax M3.1 Flash', 'MiniMax’s quick M3.1', { flags: { vision: true } }),
-  apinex('free/mimo-v2.6-pro', 'MiMo V2.6 Pro', 'Xiaomi’s MiMo Pro', { flags: { vision: true } }),
-  apinex('free/mimo-v2.6-flash', 'MiMo V2.6 Flash', 'Xiaomi’s quick MiMo', { flags: { vision: true } }),
-  apinex('free/hy4', 'HY 4', 'Tencent’s Hunyuan 4, text only'),
-  apinex('free/hy4-flash', 'HY 4 Flash', 'Tencent’s quick Hunyuan 4', { flags: { vision: true } }),
   apinex('free/muse-spark-1.3', 'Muse Spark 1.3', 'Muse Spark 1.3, sees images', { flags: { vision: true } }),
-  apinex('free/drex-v2.0', 'Drex 2.0', 'Drex 2.0: text only, no connectors', { maxContextChars: 60_000, flags: { tools: false } }),
 ];
 
 /**
