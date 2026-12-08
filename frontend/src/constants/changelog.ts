@@ -18,6 +18,13 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.26.3': {
+    title: 'VinaX AI: the free APInex models now show in the model menu',
+    changes: [
+      { type: 'improved', text: 'The APInex (free) models now show in VinaX AI\'s model menu: GPT-6 Luna, Gemini 4 Hydrogen, DeepSeek V4 Pro, DeepSeek V4.1 Flash, GLM 5.3, Qwen 3.8 Max and five more.' },
+      { type: 'fixed', text: 'APInex models that need a paid APInex subscription are no longer listed.' },
+    ],
+  },
   '1.26.2': {
     title: 'VinaX AI: 23 free models from APInex',
     changes: [
