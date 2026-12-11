@@ -1,5 +1,6 @@
 /**
- * GET  /api/admin/database → { configured, reachable, schema, schemaWanted, tables, counts, jobs, retention, missing }
+ * GET  /api/admin/database → { configured, reachable, schema, schemaWanted, tables, counts, jobs, retention, missing,
+ *                               database: { bytes, allowanceBytes, readOnly } | null (schema 30) }
  * POST /api/admin/database (owner)
  *        { action: 'purge_events', days } | { action: 'sweep_rooms' } | { action: 'retire_push', days }
  *        { action: 'run_job', job } | { action: 'job_setting', job, enabled?, every? }
@@ -14,7 +15,7 @@
  */
 import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost } from '../../_lib/adminRoute';
-import { db, q } from '../../_lib/db';
+import { databaseSizeOf, db, q } from '../../_lib/db';
 import { intIn } from '../../_lib/edge';
 import { isJobId, isOverdue, jobSettings, JOBS, retentionOf, runJob } from '../../_lib/jobs';
 import { setting, writeSetting } from '../../_lib/settings';
@@ -84,10 +85,12 @@ interface TableRow { name: string; rows: number; bytes: number }
 interface RunRow { job: string; started_at: string; finished_at: string | null; ok: boolean | null; summary: unknown }
 
 export const onRequestGet = adminGet(async ({ env }) => {
-  const [meta, tables, counts, runs, retentionRaw, jobsRaw] = await Promise.all([
+  const [meta, tables, counts, size, runs, retentionRaw, jobsRaw] = await Promise.all([
     db.select<MetaRow>(env, 'meta', q().eq('key', 'schema').select('value').limit(1)),
     db.rpc<TableRow[]>(env, 'table_stats'),
     db.rpc<Record<string, number>>(env, 'table_counts'),
+    // Schema 30: the whole database against the plan's size allowance. Before the update: unknown.
+    db.rpc<unknown>(env, 'db_size'),
     db.select<RunRow>(env, 'job_runs', q().select('job,started_at,finished_at,ok,summary').order('started_at', 'desc').limit(80)),
     setting(env, 'retention'),
     setting(env, 'jobs'),
@@ -132,6 +135,7 @@ export const onRequestGet = adminGet(async ({ env }) => {
     tables: tableRows,
     counts: exact,
     totalBytes: tableRows.reduce((n, t) => n + (Number(t.bytes) || 0), 0),
+    database: size.ok ? databaseSizeOf(size.value) : null,
     jobs,
     jobsReadable: runs.ok,
     retention,

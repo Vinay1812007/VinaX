@@ -143,7 +143,32 @@ begin
     assert activity_raw_from(_ist_today() - 59) = _ist_today() - 1, format('activity_raw_from: raw from yesterday only, not %s', activity_raw_from(_ist_today() - 59));
     assert stats_overview() = before_ov, format('stats_overview unchanged by the rollup: %s vs %s', stats_overview(), before_ov);
     assert stats_timeline(60) = before_tl, 'stats_timeline unchanged by the rollup';
+    -- version 30: activity_by_day reads raw events in two pieces (the last three
+    -- India days, and any older day the rollup has not finished). A rollup that
+    -- is a week behind must still answer the same rows and the same numbers.
+    create temp table check_abd on commit drop as select * from activity_by_day(_ist_today() - 59);
+    delete from activity_rolled where day > _ist_today() - 9;
+    delete from activity_days where day > _ist_today() - 9;
+    assert activity_raw_from(_ist_today() - 59) = _ist_today() - 8, format('activity_raw_from: raw from the first day that is not rolled, not %s', activity_raw_from(_ist_today() - 59));
+    assert not exists (select * from check_abd except select * from activity_by_day(_ist_today() - 59))
+       and not exists (select * from activity_by_day(_ist_today() - 59) except select * from check_abd), 'activity_by_day: the same rows when the rollup is behind';
+    assert (select count(*) from activity_by_day(_ist_today() - 59)) = (select count(*) from check_abd), 'activity_by_day: no day counted twice';
+    assert stats_overview() = before_ov, 'stats_overview unchanged when the rollup is behind';
+    assert stats_timeline(60) = before_tl, 'stats_timeline unchanged when the rollup is behind';
+    assert activity_rollup() > 0, 'activity_rollup: rolls the days it missed';
+    assert activity_raw_from(_ist_today() - 59) = _ist_today() - 1, 'activity_rollup: caught up';
+    assert stats_timeline(60) = before_tl, 'stats_timeline unchanged after catching up';
   end;
+
+  -- version 30: the database's size for the Dashboard, and whether it only accepts reads
+  v := db_size();
+  assert (v ->> 'bytes')::bigint = pg_database_size(current_database()) and (v ->> 'bytes')::bigint > 0, 'db_size: the whole database, in bytes';
+  assert jsonb_typeof(v -> 'readOnly') = 'boolean' and (v ->> 'readOnly')::boolean = (current_setting('default_transaction_read_only') = 'on'), 'db_size: readOnly follows default_transaction_read_only';
+  set local default_transaction_read_only = on;
+  assert (db_size() ->> 'readOnly')::boolean, 'db_size: says when the database only accepts reads';
+  set local default_transaction_read_only = off;
+  assert not (db_size() ->> 'readOnly')::boolean, 'db_size: and when it accepts writes again';
+  assert not has_function_privilege('anon', 'public.db_size()', 'execute'), 'anon cannot call db_size';
 
   -- version 29: a listener's own skill; bad sizes are refused; it goes with the account
   insert into ai_skills (id, account_id, name, description, triggers, instructions) values
@@ -705,7 +730,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 29, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 30, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');

@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 29
+-- VinaX database · schema version 30
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,14 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 30 makes the console's reads follow the window they ask for: the
+--  Dashboard (activity_by_day) read every row of events to count two days,
+--  and listening time (_listen_spans, app_time) read every row for one
+--  person or one day, because Postgres could not see the bounds. stats_geo
+--  and stats_engagement count from small groups instead of sorting every
+--  event several times, and the two slow outreach_* lists read through the
+--  device index. No number changes. db_size() tells the Dashboard how big the
+--  database is and whether it only accepts reads. Nothing new is stored;
 --  version 29 adds ai_skills (section 9): a listener's own VinaX AI skills,
 --  instructions VinaX AI follows when a request calls for them;
 --  version 28 adds activity_days (section 3): one row per device per India
@@ -1250,6 +1258,15 @@ $$;
 -- Version 28 — per device, per India day, from p_from to today: rolled days
 -- from activity_days, every later day counted from raw events. Raw starts
 -- at the first day that is not rolled, so a missed day is slower, never lost.
+-- Version 30: the raw part is read in two pieces. Postgres plans a query
+-- before it knows what activity_raw_from() answers, so with that as the only
+-- bound it guessed "a third of the table" and read every row of events (on
+-- a local copy the size of production, 2026-12-11: 870,000 rows to count the
+-- 52,000 of two days, on every Dashboard load, twice). The first piece adds a
+-- bound it can see, the last three India days, and so reads the `at` index;
+-- the second piece holds any older day the rollup has not finished and does
+-- not run at all when there is none (the usual case). Days never straddle
+-- the two pieces.
 create or replace function activity_by_day(p_from date)
 returns table (day date, listener_id text, events int, plays int, searches int, heartbeats int, errors int)
 language sql stable set search_path = public, pg_temp as $$
@@ -1262,6 +1279,16 @@ language sql stable set search_path = public, pg_temp as $$
          (count(*) filter (where e.kind = 'heartbeat'))::int, (count(*) filter (where e.kind = 'error'))::int
   from events e
   where e.at >= ((select activity_raw_from(p_from))::timestamp at time zone 'Asia/Kolkata')
+    and e.at >= ((_ist_today() - 3)::timestamp at time zone 'Asia/Kolkata')
+  group by 1, 2
+  union all
+  select (e.at at time zone 'Asia/Kolkata')::date, coalesce(e.listener_id, ''), count(*)::int,
+         (count(*) filter (where e.kind = 'play'))::int, (count(*) filter (where e.kind = 'search'))::int,
+         (count(*) filter (where e.kind = 'heartbeat'))::int, (count(*) filter (where e.kind = 'error'))::int
+  from events e
+  where (select activity_raw_from(p_from)) < _ist_today() - 3
+    and e.at >= ((select activity_raw_from(p_from))::timestamp at time zone 'Asia/Kolkata')
+    and e.at <  ((_ist_today() - 3)::timestamp at time zone 'Asia/Kolkata')
   group by 1, 2;
 $$;
 
@@ -1408,28 +1435,39 @@ language sql stable set search_path = public, pg_temp as $$
 $$;
 
 -- Where signed-in users are (edge geo, never IPs): countries, states, cities.
+-- Version 30: one pass makes a row per place and person (a few thousand),
+-- and the three lists count from those. Before, every event of the window
+-- was sorted three times to count the distinct people (305 MB of temporary
+-- files for 90 days on a local copy the size of production). Equal rows now
+-- have a fixed order.
+-- PL/pgSQL so the query is planned with the window it is asked for.
 create or replace function stats_geo(p_days int default 7) returns jsonb
-language sql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+begin
+  return (
   with s as (select * from signed_devices()),
   ev as (
-    select e.country, e.region, e.city, s.account_id, e.kind
+    select e.country, e.region, e.city, s.account_id, count(*) filter (where e.kind = 'play') as plays
     from events e join s on s.listener_id = e.listener_id
     where e.at > now() - make_interval(days => _days(p_days))
+    group by 1, 2, 3, 4
   )
   select jsonb_build_object(
     'countries', coalesce((select jsonb_agg(t) from (
         select coalesce(country, 'XX') as country, count(distinct account_id) as listeners,
-               count(*) filter (where kind = 'play') as plays
-        from ev group by 1 order by listeners desc, plays desc limit 60) t), '[]'::jsonb),
+               sum(plays)::bigint as plays
+        from ev group by 1 order by listeners desc, plays desc, 1 limit 60) t), '[]'::jsonb),
     'regions', coalesce((select jsonb_agg(t) from (
         select coalesce(country, 'XX') as country, coalesce(region, 'Unknown') as region,
-               count(distinct account_id) as listeners, count(*) filter (where kind = 'play') as plays
-        from ev group by 1, 2 order by listeners desc, plays desc limit 100) t), '[]'::jsonb),
+               count(distinct account_id) as listeners, sum(plays)::bigint as plays
+        from ev group by 1, 2 order by listeners desc, plays desc, 1, 2 limit 100) t), '[]'::jsonb),
     'cities', coalesce((select jsonb_agg(t) from (
         select coalesce(country, 'XX') as country, region, coalesce(city, 'Unknown') as city,
-               count(distinct account_id) as listeners, count(*) filter (where kind = 'play') as plays
-        from ev group by 1, 2, 3 order by listeners desc, plays desc limit 150) t), '[]'::jsonb)
+               count(distinct account_id) as listeners, sum(plays)::bigint as plays
+        from ev group by 1, 2, 3 order by listeners desc, plays desc, 1, 2, 3 limit 150) t), '[]'::jsonb)
+  )
   );
+end;
 $$;
 
 -- Platforms and app versions of signed-in users (one row per person in the
@@ -1451,36 +1489,46 @@ $$;
 
 -- Engagement of signed-in users: hour-of-week heat map (IST), event mix,
 -- platforms, per-day plays per person, and segments of accounts.
+-- Version 30: the window's events are read once and counted into four small
+-- sets of groups (kind × person, platform × person, person × day, weekday ×
+-- hour); every number below comes from those. Before, each list sorted every
+-- event of the window again to count distinct people (278 MB of temporary
+-- files for 90 days on a local copy the size of production). Equal rows now
+-- have a fixed order.
+-- PL/pgSQL so the query is planned with the window it is asked for (a
+-- 7-day page reads 7 days through the index, not the whole table).
 create or replace function stats_engagement(p_days int default 7) returns jsonb
-language sql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+begin
+  return (
   with s as (select * from signed_devices()),
-  ev as (
-    select e.kind, e.platform, s.account_id, e.at
+  ev as materialized (
+    select e.kind, coalesce(nullif(e.platform, ''), 'web') as platform, s.account_id,
+           (e.at at time zone 'Asia/Kolkata')::date as day,
+           extract(dow  from (e.at at time zone 'Asia/Kolkata'))::int as d,
+           extract(hour from (e.at at time zone 'Asia/Kolkata'))::int as h
     from events e join s on s.listener_id = e.listener_id
     where e.at > now() - make_interval(days => _days(p_days))
   ),
-  hm as (
-    select extract(dow  from (at at time zone 'Asia/Kolkata'))::int as d,
-           extract(hour from (at at time zone 'Asia/Kolkata'))::int as h,
-           count(*)::int as n
-    from ev where kind in ('play', 'heartbeat') group by 1, 2
-  ),
+  by_kind     as (select kind, account_id, count(*) as n from ev group by 1, 2),
+  by_platform as (select platform, account_id, count(*) as n from ev group by 1, 2),
+  by_day      as (select account_id, day, count(*) filter (where kind = 'play') as plays from ev group by 1, 2),
+  hm          as (select d, h, count(*)::int as n from ev where kind in ('play', 'heartbeat') group by 1, 2),
   grid as (
     select gd.d, gh.h, coalesce(hm.n, 0) as n
     from generate_series(0, 6) gd(d) cross join generate_series(0, 23) gh(h)
     left join hm on hm.d = gd.d and hm.h = gh.h
   ),
   per as (
-    select account_id, count(*) filter (where kind = 'play') as plays,
-           count(distinct (at at time zone 'Asia/Kolkata')::date) as days
-    from ev group by 1
+    select account_id, sum(plays)::bigint as plays, count(*) as days
+    from by_day group by 1
   )
   select jsonb_build_object(
     'byKind', coalesce((select jsonb_agg(t) from (
-        select kind, count(*) as n, count(distinct account_id) as listeners from ev group by 1 order by n desc) t), '[]'::jsonb),
+        select kind, sum(n)::bigint as n, count(*) as listeners from by_kind group by 1 order by n desc, 1) t), '[]'::jsonb),
     'byPlatform', coalesce((select jsonb_agg(t) from (
-        select coalesce(nullif(platform, ''), 'web') as platform, count(*) as n, count(distinct account_id) as listeners
-        from ev group by 1 order by n desc) t), '[]'::jsonb),
+        select platform, sum(n)::bigint as n, count(*) as listeners
+        from by_platform group by 1 order by n desc, 1) t), '[]'::jsonb),
     'hourly', jsonb_build_object(
         'cells', (select jsonb_agg(cells order by d) from (select d, jsonb_agg(n order by h) as cells from grid group by d) r),
         'peak', (select jsonb_build_object('day', d, 'hour', h, 'n', n) from hm where n > 0 order by n desc, d, h limit 1)),
@@ -1500,8 +1548,10 @@ language sql stable set search_path = public, pg_temp as $$
         'power',       (select count(*) from (
                           select s.account_id from events e join s on s.listener_id = e.listener_id
                           where e.kind = 'play' and e.at > now() - interval '30 days' group by 1 having count(*) >= 20) p)),
-    'total', (select count(*) from ev)
+    'total', (select coalesce(sum(n), 0)::bigint from by_kind)
+  )
   );
+end;
 $$;
 
 -- Weekly cohorts of signed-in users. Version 14: a cohort is the people
@@ -1550,8 +1600,12 @@ $$;
 -- The sign-up journey: of everyone who opened the app in the window, how
 -- many played a song, signed in with Google, and came back on another day
 -- after signing in. Aggregate numbers only; no device is listed anywhere.
+-- Version 30: PL/pgSQL so the query is planned with the window it is asked
+-- for (today or 7 days read the `at` index instead of every event).
 create or replace function stats_funnel(p_days int default 7) returns jsonb
-language sql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+begin
+  return (
   with ev as (
     select listener_id, kind, (at at time zone 'Asia/Kolkata')::date as day from events
     where at > now() - make_interval(days => _days(p_days)) and listener_id is not null
@@ -1569,7 +1623,9 @@ language sql stable set search_path = public, pg_temp as $$
     jsonb_build_object('id', 'play',   'label', 'Played a song',  'listeners', (select count(*) from played)),
     jsonb_build_object('id', 'signin', 'label', 'Signed in with Google', 'listeners', (select count(distinct account_id) from signed)),
     jsonb_build_object('id', 'return', 'label', 'Came back another day', 'listeners', (select count(*) from back))
+  )
   );
+end;
 $$;
 
 -- Songs signed-in users skip: skip rate among songs with at least p_min plays.
@@ -2052,9 +2108,15 @@ $$;
 -- minutes (as listen_time); each open, pause or presence at most 3 minutes
 -- (a longer gap means the app was closed). Seconds per device per India-time
 -- day, from p_since (all time when null), for p_listeners (all when null).
+-- Version 30: PL/pgSQL, planned with the values it is called with. As an SQL
+-- function the "is null or" tests hid the device list and the start time
+-- from Postgres, so one person's profile read every row of events.
 create or replace function app_time(p_listeners text[] default null, p_since timestamptz default null)
 returns table (listener_id text, day date, seconds bigint)
-language sql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return query
   select x.listener_id, (x.at at time zone 'Asia/Kolkata')::date as day,
          sum(greatest(0, extract(epoch from least(coalesce(x.nxt, now()),
              x.at + case when x.kind in ('play', 'heartbeat') then interval '6 minutes' else interval '3 minutes' end) - x.at)))::bigint as seconds
@@ -2066,7 +2128,8 @@ language sql stable set search_path = public, pg_temp as $$
       and (p_listeners is null or e.listener_id = any (p_listeners))
       and (p_since is null or e.at > p_since)
   ) x
-  group by 1, 2
+  group by 1, 2;
+end;
 $$;
 
 -- Time in the app per signed-in person, for a page of the console's lists
@@ -2164,11 +2227,16 @@ grant execute on function device_breakdown(int) to service_role;
 -- Version 14 — the stretches listen_time() adds up: one row per play or
 -- heartbeat, when it started and the seconds it counts (the rule above).
 -- The console's heat map, Top listeners and At risk read these directly.
+-- Version 30: PL/pgSQL, planned with the values it is called with (see
+-- app_time): "today" and one person's devices no longer read every event.
 create or replace function _listen_spans(p_listeners text[] default null, p_since timestamptz default null)
 returns table (listener_id text, at timestamptz, seconds numeric)
-language sql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return query
   select x.listener_id, x.at,
-         greatest(0, extract(epoch from least(coalesce(x.nxt, now()), x.at + interval '6 minutes') - x.at))
+         greatest(0, extract(epoch from least(coalesce(x.nxt, now()), x.at + interval '6 minutes') - x.at))::numeric
   from (
     select e.listener_id, e.kind, e.at, lead(e.at) over (partition by e.listener_id order by e.at) as nxt
     from events e
@@ -2177,7 +2245,8 @@ language sql stable set search_path = public, pg_temp as $$
       and (p_listeners is null or e.listener_id = any (p_listeners))
       and (p_since is null or e.at > p_since)
   ) x
-  where x.kind in ('play', 'heartbeat')
+  where x.kind in ('play', 'heartbeat');
+end;
 $$;
 
 create or replace function listen_time(p_listeners text[] default null, p_since timestamptz default null)
@@ -2755,6 +2824,20 @@ language sql stable set search_path = public, pg_temp as $$
   where n.nspname = 'public' and c.relkind = 'r';
 $$;
 
+-- Version 30 — how much room the database takes, for the Dashboard's "nearly
+-- full" notice: `bytes` is the whole database (tables, indexes, the catalog),
+-- the figure a hosting plan's size allowance is measured against. `readOnly`
+-- is true when the database refuses writes by default, which is what a host
+-- does to a database over its allowance: reads still answer, nothing new is
+-- saved. Both are instant (no table is read).
+create or replace function db_size() returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+    'bytes', pg_database_size(current_database()),
+    'readOnly', coalesce(current_setting('default_transaction_read_only', true), 'off') = 'on'
+  );
+$$;
+
 -- Exact counts for the small tables (cheap) and the estimate for the big ones.
 create or replace function table_counts() returns jsonb
 language sql stable set search_path = public, pg_temp as $$
@@ -2905,18 +2988,21 @@ $$;
 -- 30 days before that, with the top artist of their last 90 active days, when
 -- the last win-back went to them, and how many went unanswered in a row (sent
 -- after their last activity). Most recently quiet first.
+-- Version 30: the last activity is one look-up per device in the (device,
+-- time) index, and the plays are read only for the people who turn out to be
+-- quiet. Before, 130 days of every reachable person's events were read (the
+-- hourly job this runs in took 30 seconds and more on the free database).
 create or replace function outreach_winback(p_quiet_days int default 7, p_limit int default 300, p_accounts text[] default null) returns jsonb
 language sql stable set search_path = public, pg_temp as $$
   with ppl as (select * from _outreach_people() where p_accounts is null or account_id = any (p_accounts)),
   s as (select sd.listener_id, sd.account_id from signed_devices() sd join ppl on ppl.account_id = sd.account_id),
-  ev as (
-    select s.account_id, e.kind, e.at, e.song_artist
-    from events e join s on s.listener_id = e.listener_id
-    where e.at > now() - interval '130 days'
+  seen as (
+    select s.account_id, (select max(e.at) from events e where e.listener_id = s.listener_id and e.at > now() - interval '130 days') as at
+    from s
   ),
   last as (
-    select ppl.account_id, greatest(coalesce(max(ev.at), a.last_seen), a.last_seen) as last_at
-    from ppl join accounts a on a.id = ppl.account_id left join ev on ev.account_id = ppl.account_id
+    select ppl.account_id, greatest(coalesce(max(seen.at), a.last_seen), a.last_seen) as last_at
+    from ppl join accounts a on a.id = ppl.account_id left join seen on seen.account_id = ppl.account_id
     group by ppl.account_id, a.last_seen
   ),
   quiet as (
@@ -2928,9 +3014,11 @@ language sql stable set search_path = public, pg_temp as $$
   ),
   art as (
     select distinct on (account_id) account_id, song_artist from (
-      select ev.account_id, ev.song_artist, count(*) as n
-      from ev join quiet q on q.account_id = ev.account_id
-      where ev.kind = 'play' and ev.song_artist is not null and ev.song_artist <> '' and ev.at > q.last_at - interval '90 days'
+      select q.account_id, e.song_artist, count(*) as n
+      from quiet q join s on s.account_id = q.account_id
+      join events e on e.listener_id = s.listener_id
+      where e.kind = 'play' and e.song_artist is not null and e.song_artist <> ''
+        and e.at > now() - interval '130 days' and e.at > q.last_at - interval '90 days'
       group by 1, 2) x
     order by account_id, n desc, song_artist
   ),
@@ -2980,11 +3068,15 @@ language sql stable set search_path = public, pg_temp as $$
     select o.account_id, array_agg(distinct sid) as ids
     from outreach o, jsonb_array_elements_text(coalesce(o.facts -> 'songIds', '[]'::jsonb)) sid
     where o.kind = 'release' and o.sent_at > now() - interval '90 days' group by 1
-  )
+  ),
+  -- Version 30: each person's top three, made once. They used to be worked
+  -- out again for every person in the answer (the whole 90 days each time).
+  art3 as (select account_id, jsonb_agg(song_artist order by rn) as top from art where rn <= 3 group by 1),
+  lang3 as (select account_id, jsonb_agg(language order by rn) as top from lang where rn <= 3 group by 1)
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', a.id, 'name', a.name, 'tzOffset', ppl.tz_offset,
-      'artists', coalesce((select jsonb_agg(song_artist order by rn) from art where art.account_id = ac.account_id and rn <= 3), '[]'::jsonb),
-      'languages', coalesce((select jsonb_agg(language order by rn) from lang where lang.account_id = ac.account_id and rn <= 3), '[]'::jsonb),
+      'artists', coalesce(art3.top, '[]'::jsonb),
+      'languages', coalesce(lang3.top, '[]'::jsonb),
       'sentSongs', coalesce(to_jsonb(st.ids), '[]'::jsonb),
       'lastReleaseAt', (select max(o.sent_at) from outreach o where o.account_id = ac.account_id and o.kind = 'release')
     )), '[]'::jsonb)
@@ -2992,6 +3084,8 @@ language sql stable set search_path = public, pg_temp as $$
   join ppl on ppl.account_id = ac.account_id
   join accounts a on a.id = ac.account_id
   left join sent st on st.account_id = ac.account_id
+  left join art3 on art3.account_id = ac.account_id
+  left join lang3 on lang3.account_id = ac.account_id
 $$;
 
 -- The console's Automatic Notifications page: the last p_days of automatic
@@ -3067,12 +3161,12 @@ begin
                         'stats_engagement', 'stats_retention', '_device_key', 'listen_time', '_listen_spans', '_window_start', 'stats_top_listeners', 'stats_at_risk', 'stats_listening', 'stats_funnel', 'stats_skips', 'stats_errors', 'stats_trending', 'stats_searches',
                         'stats_song_problems', 'stats_experiment',
                         'listener_profile', 'delete_listener', 'room_request', 'room_control', 'room_sweep',
-                        'purge_events', 'retire_push_devices', 'uptime_tick', 'uptime_report', 'table_stats', 'table_counts',
+                        'purge_events', 'retire_push_devices', 'uptime_tick', 'uptime_report', 'table_stats', 'table_counts', 'db_size',
                         'ai_conversation_search', 'ai_artifact_list', 'ai_export', 'ai_take_daily', 'ai_feedback_stats',
                         'profile_extras', 'owner_tags',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
-                        'activity_rollup', 'activity_by_day', 'activity_raw_from')
+                        'activity_rollup', 'activity_by_day', 'activity_raw_from', 'weekly_summary')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
@@ -3090,7 +3184,7 @@ select activity_rollup() as activity_days_rolled;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 29, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 29, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 30, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 30, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 29 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 30 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

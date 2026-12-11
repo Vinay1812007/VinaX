@@ -46,6 +46,22 @@ export interface DbEnv {
 
 /** Deadline for one request, connect to last byte. */
 export const DB_TIMEOUT_MS = 8_000;
+/**
+ * The size the hosting plan allows the whole database (Supabase free: 500 MB,
+ * counted the way `pg_database_size` counts). The Dashboard warns from
+ * DB_SIZE_WARN_SHARE of it; at or over it the host may stop saving new data.
+ */
+export const DB_SIZE_ALLOWANCE_BYTES = 500 * 1024 * 1024;
+export const DB_SIZE_WARN_SHARE = 0.8;
+/** How big the database is against what the plan allows, and whether it refuses writes. */
+export interface DatabaseSize { bytes: number; allowanceBytes: number; readOnly: boolean }
+/** db_size()'s answer (schema 30) as a DatabaseSize, or null when it is not one (an older database, a failed call). */
+export function databaseSizeOf(v: unknown, allowanceBytes = DB_SIZE_ALLOWANCE_BYTES): DatabaseSize | null {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  const bytes = Number(o?.bytes);
+  if (!o || !Number.isFinite(bytes) || bytes <= 0) return null;
+  return { bytes, allowanceBytes, readOnly: o.readOnly === true };
+}
 /** PostgREST's default `max-rows`: a bigger limit is cut to this per request. */
 export const DB_PAGE_ROWS = 1000;
 /** Pages one read may take (subrequest budget). */

@@ -372,6 +372,7 @@ describe('database and jobs', () => {
       if (p === 'meta') return json([{ value: { version: 1, appliedAt: 'x' } }]);
       if (p === 'rpc/table_stats') return json([{ name: 'events', rows: 1200, bytes: 4096 }, { name: 'listeners', rows: 40, bytes: 2048 }]);
       if (p === 'rpc/table_counts') return json({ listeners: 40, events: 1200 });
+      if (p === 'rpc/db_size') return json({ bytes: 591_396_864, readOnly: false });
       if (p === 'job_runs') return json([{ job: 'status-tick', started_at: new Date().toISOString(), finished_at: new Date().toISOString(), ok: true, summary: { website: 'up' } }, { job: 'housekeeping', started_at: old, finished_at: old, ok: false, summary: { error: 'x' } }]);
       if (p === 'settings') return json([{ key: 'retention', value: { eventsDays: 90 }, updated_at: 't', updated_by: 'owner' }]);
       return undefined;
@@ -382,6 +383,8 @@ describe('database and jobs', () => {
     expect(body?.schema).toEqual({ version: 1, appliedAt: 'x' });
     expect(body?.tables).toHaveLength(2);
     expect(body?.counts).toEqual({ listeners: 40, events: 1200 });
+    // Schema 30: the whole database against the plan's allowance (the tables' own sum leaves the catalog out).
+    expect(body?.database).toEqual({ bytes: 591_396_864, allowanceBytes: 500 * 1024 * 1024, readOnly: false });
     expect(body?.retention).toEqual({ eventsDays: 90, errorsDays: null, feedbackDays: null, notificationsDays: null });
     expect((body?.tables as Array<{ name: string; label: string; keptFor: string; approximate: boolean }>).find((t) => t.name === 'events')).toMatchObject({ label: 'Play history and activity', keptFor: '90 days', approximate: true });
     expect((body?.missing as string[])).toContain('accounts');

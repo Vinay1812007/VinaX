@@ -17,6 +17,7 @@ import { issueSession, resetGoogleKeys } from '../functions/_lib/googleAuth';
 import { signId } from '../functions/_lib/identity';
 import { _resetRateLimitsForTests } from '../functions/_lib/ratelimit';
 import { DB_ENV, fakeDb } from './helpers/fakeDb';
+import { databaseSizeOf, DB_SIZE_ALLOWANCE_BYTES } from '../functions/_lib/db';
 
 const TOKEN = 'owner-password-for-tests';
 const DB = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service-key' };
@@ -84,6 +85,116 @@ describe('Dashboard (overview)', () => {
   it('clamps the range and asks for the database update when the schema is behind', () => {
     expect(overview.attentionFor({}, { version: 7 })[0]).toMatchObject({ id: 'schema-old', page: 'db-maintenance' });
     expect(overview.attentionFor({}, null)[0]).toMatchObject({ id: 'schema-missing', level: 'bad' });
+  });
+
+  // One slow or failed piece used to answer 502 for the whole Dashboard.
+  const GOOD: Record<string, unknown> = {
+    'rpc/stats_overview': { activeNow: 2, users: 15, pushDevices: 3 },
+    'rpc/stats_timeline': [{ day: '2026-12-10', plays: 4 }, { day: '2026-12-11', plays: 6 }],
+    'rpc/stats_platforms': { platforms: [{ platform: 'android', users: 9 }], versions: [{ platform: 'android', appVersion: '1.26.3', users: 9 }] },
+    meta: [{ key: 'schema', value: { version: 99, appliedAt: 'x' } }],
+  };
+  const dashboard = (broken: Record<string, () => Response | Promise<never>>, extra: Record<string, unknown> = {}) => {
+    stub((c) => {
+      const p = path(c);
+      if (broken[p]) return broken[p]() as Response;
+      if (p in extra) return json(extra[p]);
+      return p in GOOD ? json(GOOD[p]) : undefined;
+    });
+    return run(overview.onRequestGet as Handler, '/api/admin/overview?days=7');
+  };
+  const down = () => json({ message: 'canceling statement due to statement timeout', code: '57014' }, 500);
+  const timedOut = () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); };
+
+  it('answers 200 with the pieces that loaded and names the ones that did not', async () => {
+    const { res, body } = await dashboard({ 'rpc/stats_timeline': down });
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ configured: true, days: 7, partial: ['timeline'], timeline: [], kpis: GOOD['rpc/stats_overview'], schema: { version: 99, appliedAt: 'x' } });
+    expect(body?.platforms).toEqual([{ platform: 'android', users: 9 }]);
+    expect((body?.versions as unknown[])).toHaveLength(1);
+    expect(body?.attention).toEqual([]);
+
+    const whole = await dashboard({});
+    expect(whole.res.status).toBe(200);
+    expect(whole.body?.partial).toEqual([]);
+    expect(whole.body?.timeline).toEqual(GOOD['rpc/stats_timeline']);
+  });
+
+  it('keeps the charts when the key numbers time out, and says nothing it does not know', async () => {
+    const { res, body } = await dashboard({ 'rpc/stats_overview': timedOut, 'rpc/stats_platforms': down });
+    expect(res.status).toBe(200);
+    expect(body?.partial).toEqual(['kpis', 'platforms']);
+    expect(body?.kpis).toEqual({});
+    expect(body?.platforms).toEqual([]);
+    expect(body?.versions).toEqual([]);
+    expect(body?.timeline).toEqual(GOOD['rpc/stats_timeline']);
+    // No numbers: no "No phones are set up" (0 push devices is not what is known), no error count.
+    expect(body?.attention).toEqual([]);
+  });
+
+  it('does not call the database "not set up" when only the version read failed', async () => {
+    const { res, body } = await dashboard({ meta: down });
+    expect(res.status).toBe(200);
+    expect(body?.partial).toEqual(['schema']);
+    expect(body?.schema).toBeNull();
+    expect((body?.attention as Array<{ id: string }>).map((a) => a.id)).toEqual([]);
+    // The table answering with no row is the real "not set up".
+    const empty = await dashboard({}, { meta: [] });
+    expect(empty.body?.partial).toEqual([]);
+    expect((empty.body?.attention as Array<{ id: string }>)[0]).toMatchObject({ id: 'schema-missing' });
+  });
+
+  it('still answers the failure when no piece loaded', async () => {
+    const all = await dashboard({ 'rpc/stats_overview': down, 'rpc/stats_timeline': down, 'rpc/stats_platforms': timedOut });
+    expect(all.res.status).toBe(502);
+    expect(all.body).toMatchObject({ configured: true, error: 'db_unavailable' });
+    expect(all.body?.partial).toBeUndefined();
+    // A database that still runs an older schema keeps its own answer.
+    const missing = () => json({ code: 'PGRST202', message: 'Could not find the function public.stats_overview' }, 404);
+    const behind = await dashboard({ 'rpc/stats_overview': missing, 'rpc/stats_timeline': missing, 'rpc/stats_platforms': missing });
+    expect(behind.res.status).toBe(502);
+    expect(behind.body?.error).toBe('db_update_needed');
+  });
+
+  it('says when the database is nearly full, over its allowance, or only accepts reads', async () => {
+    const MB = 1024 * 1024;
+    const k = { pushDevices: 3 };
+    const schema = { version: 99 };
+    const size = (mb: number, readOnly = false) => ({ bytes: mb * MB, allowanceBytes: DB_SIZE_ALLOWANCE_BYTES, readOnly });
+    expect(DB_SIZE_ALLOWANCE_BYTES).toBe(500 * MB);
+    expect(overview.attentionFor(k, schema, null, size(399))).toEqual([]);
+    expect(overview.attentionFor(k, schema, null, size(400))).toEqual([
+      { id: 'database-size', level: 'warn', text: 'The database is 80% full: 400 MB of 500 MB.', action: 'See sizes', page: 'db-tables' },
+    ]);
+    expect(overview.attentionFor(k, schema, null, size(499))[0]).toMatchObject({ id: 'database-size', level: 'warn' });
+    expect(overview.attentionFor(k, schema, null, size(500))[0]).toMatchObject({ id: 'database-size', level: 'bad' });
+    expect(overview.attentionFor(k, schema, null, size(564))[0]).toMatchObject({
+      id: 'database-size', level: 'bad', page: 'db-tables',
+      text: 'The database is over its size allowance: 564 MB of 500 MB. The host can stop saving new data until it is smaller.',
+    });
+    expect(overview.attentionFor(k, schema, null, size(100, true)).map((a) => `${a.level}:${a.id}`)).toEqual(['bad:database-read-only']);
+    expect(overview.attentionFor(k, schema, null, size(564, true)).map((a) => a.id)).toEqual(['database-read-only', 'database-size']);
+    // Unknown size (an older database, a failed call) and a nonsense allowance: no item.
+    expect(overview.attentionFor(k, schema, null, null)).toEqual([]);
+    expect(overview.attentionFor(k, schema, null, { bytes: 564 * MB, allowanceBytes: 0, readOnly: false })).toEqual([]);
+    expect(databaseSizeOf(null)).toBeNull();
+    expect(databaseSizeOf({ bytes: 'x' })).toBeNull();
+    expect(databaseSizeOf({ bytes: 0 })).toBeNull();
+    expect(databaseSizeOf({ bytes: 7, readOnly: 'yes' })).toEqual({ bytes: 7, allowanceBytes: DB_SIZE_ALLOWANCE_BYTES, readOnly: false });
+
+    const full = await dashboard({}, { 'rpc/db_size': { bytes: 564 * MB, readOnly: false } });
+    expect(full.res.status).toBe(200);
+    expect(full.body?.database).toEqual({ bytes: 564 * MB, allowanceBytes: DB_SIZE_ALLOWANCE_BYTES, readOnly: false });
+    expect((full.body?.attention as Array<{ id: string; level: string }>).map((a) => `${a.level}:${a.id}`)).toEqual(['bad:database-size']);
+    expect(calls.filter((c) => path(c) === 'rpc/db_size')).toHaveLength(1);
+
+    // The size never fails the Dashboard: a database before schema 30 has no db_size().
+    const old = await dashboard({ 'rpc/db_size': () => json({ code: 'PGRST202', message: 'Could not find the function public.db_size' }, 404) });
+    expect(old.res.status).toBe(200);
+    expect(old.body).toMatchObject({ database: null, partial: [], attention: [] });
+    const slow = await dashboard({ 'rpc/db_size': timedOut });
+    expect(slow.res.status).toBe(200);
+    expect(slow.body).toMatchObject({ database: null, partial: [] });
   });
 });
 

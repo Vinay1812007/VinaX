@@ -37,10 +37,20 @@
       var tables = arr(d.tables), missing = arr(d.missing);
       var schema = obj(d.schema);
       var behind = d.schemaWanted && (schema.version == null || num(schema.version) < num(d.schemaWanted));
+      // Schema 30: the whole database against the plan's size allowance (null before the update: the tables' own sum).
+      var size = d.database && num(d.database.bytes) > 0 && num(d.database.allowanceBytes) > 0 ? d.database : null;
+      var share = size ? num(size.bytes) / num(size.allowanceBytes) : 0;
+      var privacy = function () { ctx.go('app-settings/privacy'); };
       return [
         behind ? ui.notice(h('span', 'The database needs a one-time update. ', ui.button('How to update', { kind: 'ghost', small: true, onClick: function () { ctx.go('db-maintenance'); } })), 'warn') : null,
+        size && size.readOnly ? ui.notice('The database only accepts reads right now. Nothing new is being saved until it accepts writes again.', 'bad') : null,
+        share >= 1 ? ui.notice(h('span', 'The database is over its size allowance (' + fmt.bytes(size.bytes) + ' of ' + fmt.bytes(size.allowanceBytes) + '). The host can stop saving new data until it is smaller. The biggest tables are listed first. ',
+          ui.button('How long data is kept', { kind: 'ghost', small: true, onClick: privacy })), 'bad') : null,
         ui.stats([
-          { label: 'Total size', value: fmt.bytes(d.totalBytes), info: 'Space the whole database uses, including its search indexes. The free plan allows 500 MB.' },
+          size
+            ? { label: 'Total size', value: fmt.bytes(size.bytes), sub: Math.floor(share * 100) + '% of ' + fmt.bytes(size.allowanceBytes), tone: share >= 1 ? 'bad' : share >= 0.8 ? 'warn' : null,
+              info: 'Space the whole database uses, including its search indexes, against what the hosting plan allows.' }
+            : { label: 'Total size', value: fmt.bytes(d.totalBytes), info: 'Space the whole database uses, including its search indexes. The free plan allows 500 MB.' },
           { label: 'Tables', value: fmt.num(tables.length) + (missing.length ? '' : ' ✓'), sub: missing.length ? fmt.plural(missing.length, 'missing') : 'all present', tone: missing.length ? 'bad' : 'ok', info: 'Each table holds one kind of data. All of them must exist for every page to work.' },
           { label: 'Database version', value: schema.version != null ? String(schema.version) : '—', sub: behind ? 'update to ' + d.schemaWanted + ' needed' : 'up to date', tone: behind ? 'warn' : null, info: 'Which version of the database layout is installed. The console needs version ' + (d.schemaWanted || 8) + '.' }
         ]),

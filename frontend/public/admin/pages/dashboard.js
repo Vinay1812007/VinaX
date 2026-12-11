@@ -5,7 +5,10 @@
  * an eye on, the app versions people run, and quick actions. Charts follow
  * the date range in the top bar. Every card and chart opens the page behind
  * it with the matching filter already applied. "Customise" (in the page
- * header) lets each admin move, resize and hide cards (kept per browser). */
+ * header) lets each admin move, resize and hide cards (kept per browser).
+ * The answer can be partial: `partial` names the pieces that did not load
+ * ('kpis', 'timeline', 'platforms', 'schema'); every other card shows as
+ * usual and the cards a missing piece feeds say so, with a Retry. */
 (function () {
   'use strict';
   var VX = window.VX, h = VX.h, ui = VX.ui, fmt = VX.fmt, arr = VX.arr, obj = VX.obj, num = VX.num;
@@ -161,10 +164,24 @@
     var span = range.key === 'custom' ? range.label : range.label.toLowerCase();
     var go = function (page, tab, params) { return function () { ctx.go(page, tab || null, params || {}); }; };
     var series = function (key) { return timeline.map(function (r) { return num(r[key]); }); };
+    // Pieces of the answer that did not load this time; the rest is shown as usual.
+    var lost = {};
+    arr(d.partial).forEach(function (piece) { lost[piece] = true; });
+    var retry = function () { VX.api.clearMemo(); ctx.refresh(); };
+    /** What a card shows in place of a piece that did not load. */
+    var unloaded = function (what) {
+      return h('div.dash-unloaded', { role: 'status' }, VX.icon('alert'),
+        h('span.dash-unloaded-text', what + ' did not load this time. The rest of this page is up to date.'),
+        ui.button('Retry', { kind: 'ghost', small: true, icon: 'refresh', onClick: retry }));
+    };
     var attention = arr(d.attention).map(function (a) {
       return { id: a.id || a.text, level: a.level, text: a.text, action: a.page ? { label: a.action || 'Open', onClick: go(a.page, a.tab, a.params) } : null };
     });
-    var group = function (title, stats) { return h('div.dash-group', h('h2.subhead.dash-head', title), ui.stats(stats)); };
+    // Without the numbers the server cannot check errors, feedback or phones: say the list is short, never "All clear".
+    if (lost.kpis) attention.push({ id: 'dashboard-partial', level: 'warn', text: 'Some checks were skipped because today\'s numbers did not load.', action: { label: 'Retry', onClick: retry } });
+    var group = function (title, stats) {
+      return h('div.dash-group', h('h2.subhead.dash-head', title), lost.kpis ? ui.card({ body: unloaded('These numbers') }) : ui.stats(stats));
+    };
     // The last two weeks of a timeline column, for a stat card's sparkline.
     var spark = function (key) { return series(key).slice(-14); };
     return {
@@ -186,7 +203,7 @@
         var items = Object.keys(by).map(function (key) { var r = by[key]; return { label: r.label, value: r.value, sub: r.plats.join(', '), key: key }; })
           .sort(function (a, b) { return b.value - a.value; });
         return chartCard('App versions in use', 'Everyone signed in, by the app version they last used', go('app-versions'),
-          ui.hbars(items, { limit: 6, empty: 'No versions reported yet' }));
+          lost.platforms ? unloaded('This list') : ui.hbars(items, { limit: 6, empty: 'No versions reported yet' }));
       },
       // 2.0 — the jobs an admin comes here for, one tap each. Changes are for
       // editors and owners: a viewer sees only the read-only ones.
@@ -252,22 +269,22 @@
       },
       plays: function () {
         return chartCard('Plays and active users per day', span, go('top-songs', null, rangeParams(range)),
-          ui.chart({ labels: days, type: 'area', height: 260, title: 'Plays and active users per day',
+          lost.timeline ? unloaded('This chart') : ui.chart({ labels: days, type: 'area', height: 260, title: 'Plays and active users per day',
             series: [{ name: 'Plays', values: series('plays') }, { name: 'Active users', values: series('listeners'), color: 'var(--c3)' }],
             empty: 'No plays in this period', emptyHint: 'Plays by signed-in users show up here.' }));
       },
       platforms: function () {
         return chartCard('Users by platform', 'Everyone signed in', go('users'),
-          ui.share(platforms.map(function (p) { return { label: VX.platformName(p.platform), value: num(p.users != null ? p.users : p.listeners) }; }), { title: 'Users by platform', empty: 'No users yet', totalLabel: 'users' }));
+          lost.platforms ? unloaded('This chart') : ui.share(platforms.map(function (p) { return { label: VX.platformName(p.platform), value: num(p.users != null ? p.users : p.listeners) }; }), { title: 'Users by platform', empty: 'No users yet', totalLabel: 'users' }));
       },
       newUsers: function () {
         return chartCard('New users per day', span, go('users', null, { sort: 'joined' }),
-          ui.chart({ labels: days, type: 'bar', height: 200, title: 'New users per day',
+          lost.timeline ? unloaded('This chart') : ui.chart({ labels: days, type: 'bar', height: 200, title: 'New users per day',
             series: [{ name: 'New users', values: series('newListeners') }], empty: 'Nobody new in this period' }));
       },
       searches: function () {
         return chartCard('Searches and errors per day', span, go('app-errors', null, rangeParams(range)),
-          ui.chart({ labels: days, type: 'line', height: 200, title: 'Searches and errors per day',
+          lost.timeline ? unloaded('This chart') : ui.chart({ labels: days, type: 'line', height: 200, title: 'Searches and errors per day',
             series: [{ name: 'Searches', values: series('searches'), color: 'var(--c2)' }, { name: 'Errors', values: series('errors'), color: 'var(--c5)' }],
             empty: 'No searches or errors in this period' }));
       }

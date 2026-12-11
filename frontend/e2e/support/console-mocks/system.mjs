@@ -80,6 +80,7 @@ export default {
   }),
   'GET /api/admin/database': () => ({
     configured: true, reachable: true, schema: { version: 11, appliedAt: ago(60 * 5) }, schemaWanted: 11, expected: 33, missing: [], totalBytes: 48_000_000,
+    database: { bytes: 441 * 1024 * 1024, allowanceBytes: 500 * 1024 * 1024, readOnly: false },
     retention: { eventsDays: 180, errorsDays: 30, feedbackDays: null, notificationsDays: null },
     tables: [
       { name: 'events', label: 'Play history and activity', about: 'Plays, skips, searches, likes and app error reports.', rows: 182340, bytes: 31_000_000, approximate: true, keptFor: '180 days (error reports 30 days)' },

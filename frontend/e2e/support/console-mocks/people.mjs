@@ -100,6 +100,7 @@ export default {
         { id: 'push', level: 'warn', text: 'No phones are set up for notifications yet.', action: 'Set up', page: 'notification-setup' },
         { id: 'rooms', level: 'info', text: '1 Listen Together room open right now.', action: 'See rooms', page: 'listen-together' },
       ],
+      database: { bytes: 441 * 1024 * 1024, allowanceBytes: 500 * 1024 * 1024, readOnly: false }, partial: [],
       checkedAt: new Date().toISOString(),
     };
   },

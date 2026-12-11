@@ -83,6 +83,65 @@ test.describe('console pages', () => {
     }
   });
 
+  test('the Dashboard shows what loaded when a piece of it did not, with a Retry', async ({ page }) => {
+    const errors = watchErrors(page);
+    await mockConsole(page);
+    await signedIn(page);
+    // The server answers 200 with `partial` naming the pieces that failed (overview.ts).
+    let partial: string[] = ['timeline'];
+    let asked = 0;
+    await page.route('**/api/admin/overview*', async (route) => {
+      asked += 1;
+      const days = Array.from({ length: 7 }, (_, i) => ({ day: `2026-12-0${i + 1}`, plays: 40 + i, listeners: 5, newListeners: 1, errors: 2, searches: 9 }));
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        configured: true, schema: { version: 30, appliedAt: 'x' }, days: 7, partial,
+        kpis: partial.includes('kpis') ? {} : { activeNow: 4, playingNow: 3, users: 15, playsToday: 148, playsYesterday: 131, dau: 9, dauPrev: 8, wau: 13, wauPrev: 12, mau: 15, mauPrev: 11, errors24h: 3, feedbackNew: 0, pushDevices: 4, pushPeople: 3, roomsActive: 0 },
+        timeline: partial.includes('timeline') ? [] : days,
+        platforms: partial.includes('platforms') ? [] : [{ platform: 'android', users: 9 }, { platform: 'web', users: 6 }],
+        versions: [],
+        attention: [{ id: 'database-size', level: 'bad', text: 'The database is over its size allowance: 564 MB of 500 MB. The host can stop saving new data until it is smaller.', action: 'See sizes', page: 'db-tables' }],
+        database: { bytes: 564 * 1024 * 1024, allowanceBytes: 500 * 1024 * 1024, readOnly: false },
+      }) });
+    });
+    await page.goto('/admin/#/dashboard?range=7');
+    await settle(page);
+    const card = (id: string) => page.locator(`.dash-w[data-widget="${id}"]`);
+    // The numbers and the platform chart are there; the three timeline charts say they did not load.
+    await expect(card('today').locator('.stat-wrap')).toHaveCount(4);
+    await expect(card('today')).toContainText('148');
+    await expect(card('platforms').locator('.donut')).toBeVisible();
+    for (const id of ['plays', 'newUsers', 'searches']) {
+      await expect(card(id).locator('.dash-unloaded')).toContainText('This chart did not load this time');
+      await expect(card(id).getByRole('button', { name: 'Retry' })).toBeVisible();
+    }
+    await expect(page.locator('#pageBody .state.error')).toHaveCount(0);
+    await expect(card('attention')).toContainText('over its size allowance: 564 MB of 500 MB');
+    // Retry asks again; this time everything loads.
+    partial = [];
+    const before = asked;
+    await card('plays').getByRole('button', { name: 'Retry' }).click();
+    await expect(page.locator('.dash-unloaded')).toHaveCount(0);
+    await expect(card('plays').locator('.chart-svg')).toBeVisible();
+    expect(asked).toBeGreaterThan(before);
+    // Without the key numbers: no zeros shown as if real, and never "All clear".
+    partial = ['kpis'];
+    await page.reload();
+    await settle(page);
+    for (const id of ['today', 'usage', 'watch']) {
+      await expect(card(id).locator('.dash-unloaded')).toContainText('These numbers did not load this time');
+      await expect(card(id).locator('.stat-wrap')).toHaveCount(0);
+    }
+    await expect(card('plays').locator('.chart-svg')).toBeVisible();
+    await expect(card('attention')).toContainText('Some checks were skipped');
+    await expect(card('attention')).not.toContainText('All clear');
+    // The size notice opens Database Tables, which shows the size against the allowance.
+    await card('attention').getByRole('button', { name: 'See sizes' }).click();
+    await expect(page).toHaveURL(/#\/db-tables/);
+    await settle(page);
+    await expect(page.locator('#pageBody .stat-wrap').first()).toContainText('88% of 500 MB');
+    expect(errors).toEqual([]);
+  });
+
   test('pages fit a phone: no sideways scrolling', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 390, height: 844 });
