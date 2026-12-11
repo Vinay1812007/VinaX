@@ -63,9 +63,9 @@
           document.documentElement.classList.toggle('dark', dark);
           // 11.0 — the app style before first paint (mirrors TEMPLATE_CANVAS in
           // src/utils/theme.ts: the window canvas per style and theme).
-          var TC = { vinax: { dark: '#000000', light: '#ffffff' }, studio: { dark: '#000000', light: '#ffffff' }, analog: { dark: '#120d0a', light: '#faf4ea' }, neon: { dark: '#060410', light: '#fcfaff' }, bloom: { dark: '#100e16', light: '#fffcfa' }, utsav: { dark: '#140816', light: '#fffbf2' }, christmas: { dark: '#06100c', light: '#fafcfc' } };
+          var TC = { paper: { dark: '#141311', light: '#faf7f0' }, 'paper-indigo': { dark: '#0e101a', light: '#f8f9fd' }, 'paper-moss': { dark: '#0e1210', light: '#f7faf6' }, 'paper-rosewood': { dark: '#160e0f', light: '#fcf7f4' }, vinax: { dark: '#000000', light: '#ffffff' }, christmas: { dark: '#06100c', light: '#fafcfc' } };
           // 2.0 — one look: every style id an earlier release stored opens in it.
-          var tpl = TC.hasOwnProperty(st.template) ? st.template : 'vinax';
+          var tpl = TC.hasOwnProperty(st.template) ? st.template : 'paper';
           document.documentElement.setAttribute('data-template', tpl);
           var bg = TC[tpl][dark ? 'dark' : 'light'];
           document.documentElement.style.background = bg;
@@ -73,7 +73,7 @@
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', bg);
         } catch (e) { /* keep the static dark default */ }
-        if (!document.documentElement.getAttribute('data-template')) document.documentElement.setAttribute('data-template', 'vinax');
+        if (!document.documentElement.getAttribute('data-template')) document.documentElement.setAttribute('data-template', 'paper');
       })();
     </script>
     <script>
@@ -167,7 +167,7 @@
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
       /* 11.0 — the canvas is the app style's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #000000); margin: 0; }
+      html, body { background: var(--boot-bg, #141311); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -189,7 +189,7 @@
          #boot id at mount (the recovery script below reads a missing #boot as
          "mounted"), waits for the reveal to finish, then fades it out. Styles
          key on .vxb, never #boot, so dropping the id keeps every animation. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #000000); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #141311); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
       .vxb.out { animation: vxb-out .35s ease-in forwards; pointer-events: none; }
       .vxb-sign { position: relative; width: 112px; height: 112px; }
       .vxb-sign svg { position: relative; display: block; width: 100%; height: 100%; }

@@ -45,7 +45,7 @@ test('first run walks the welcome: name → languages → slides → app shell',
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // 1.15 — no look step: one dark look.
-  await expect(page.locator('html')).toHaveAttribute('data-template', 'vinax');
+  await expect(page.locator('html')).toHaveAttribute('data-template', 'paper');
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   // Catalogue unreachable → the songs step is left out and the slides follow.

@@ -12,7 +12,7 @@ it('migrates retired queue and Home controls while preserving listener preferenc
   }));
   await useSettingsStore.persist.rehydrate();
   const saved = JSON.parse(localStorage.getItem(KEYS.settings) ?? '{}');
-  expect(saved.version).toBe(8);
+  expect(saved.version).toBe(9);
   expect(localStorage.getItem('vinax.home.shown.v1')).toBeNull();
   expect(localStorage.getItem('vinax.aihome.recent.v1')).toBeNull();
   // 1.15.1 — a record from before 1.15 keeps its theme choice.
@@ -41,24 +41,39 @@ it('turns the old explore switch into the three-way discovery mode, and keeps th
   expect(resolveDiscoveryMode({ discoveryMode: 'nonsense', exploreMode: false })).toBe('balanced');
 });
 
-it('2.0 — there is one app style: it is the default, survives a reload, and every older id opens in it', async () => {
+it('1.27 — Paper is the default, survives a reload, and every older id opens in a style of today', async () => {
   useSettingsStore.getState().resetSettings();
-  expect(useSettingsStore.getState().template).toBe('vinax');
+  expect(useSettingsStore.getState().template).toBe('paper');
   useSettingsStore.getState().setTemplate('not-a-style');
-  expect(useSettingsStore.getState().template).toBe('vinax');
+  expect(useSettingsStore.getState().template).toBe('paper');
   // A record from before 11.0 has no style: the default applies.
   localStorage.setItem(KEYS.settings, JSON.stringify({ version: 4, state: { uiScale: 'lg' } }));
   await useSettingsStore.persist.rehydrate();
-  expect(useSettingsStore.getState()).toMatchObject({ uiScale: 'lg', template: 'vinax' });
-  // A style stored by 15.0–1.13, or by 11.0–14.x, comes back as the one look; a damaged one is ignored.
+  expect(useSettingsStore.getState()).toMatchObject({ uiScale: 'lg', template: 'paper' });
+  // A style stored by 15.0–1.13, or by 11.0–14.x, opens in the default; a damaged one is ignored.
   for (const stored of ['onyx', 'monsoon', 'pulse', 'marquee', 'constructor']) {
     localStorage.setItem(KEYS.settings, JSON.stringify({ version: 4, state: { template: stored } }));
     await useSettingsStore.persist.rehydrate();
-    expect(useSettingsStore.getState().template).toBe('vinax');
+    expect(useSettingsStore.getState().template).toBe('paper');
   }
-  expect(pickSettings({ template: 'marquee' })).toEqual({ template: 'vinax' });
-  expect(pickSettings({ template: 'monsoon' })).toEqual({ template: 'vinax' });
+  // A device on Aurora, the default until 1.27, moves to Paper once…
+  localStorage.setItem(KEYS.settings, JSON.stringify({ version: 8, state: { template: 'vinax' } }));
+  await useSettingsStore.persist.rehydrate();
+  expect(useSettingsStore.getState().template).toBe('paper');
+  // …and a listener who picks Aurora again afterwards keeps it.
+  localStorage.setItem(KEYS.settings, JSON.stringify({ version: 9, state: { template: 'vinax' } }));
+  await useSettingsStore.persist.rehydrate();
+  expect(useSettingsStore.getState().template).toBe('vinax');
+  // The five styles of 1.25 open in the nearest of the Paper family; Christmas is kept.
+  for (const [stored, opens] of [['studio', 'paper'], ['analog', 'paper-rosewood'], ['neon', 'paper-indigo'], ['bloom', 'paper'], ['utsav', 'paper-rosewood'], ['christmas', 'christmas']]) {
+    localStorage.setItem(KEYS.settings, JSON.stringify({ version: 8, state: { template: stored } }));
+    await useSettingsStore.persist.rehydrate();
+    expect(useSettingsStore.getState().template).toBe(opens);
+  }
+  expect(pickSettings({ template: 'marquee' })).toEqual({ template: 'paper' });
+  expect(pickSettings({ template: 'monsoon' })).toEqual({ template: 'paper' });
   expect(pickSettings({ template: 'vinax' })).toEqual({ template: 'vinax' });
+  expect(pickSettings({ template: 'neon' })).toEqual({ template: 'paper-indigo' });
   expect(pickSettings({ template: 7 })).toEqual({});
   useSettingsStore.getState().resetSettings();
 });

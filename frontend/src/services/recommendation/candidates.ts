@@ -11,6 +11,7 @@ import type { ArtistRef, Song } from '@/types';
 import { isSongBlocked, useLibraryStore } from '@/store/libraryStore';
 import { provenPicks } from './recMemory';
 import { styleQueries } from './style';
+import { artistDeep, bankCandidates, bankedCandidates, eraSearch, eraSongs, lovedSeeds, secondStep, similarAlbumSongs, walkRng } from './walk';
 
 const REDISCOVERY_AGE_MS = 14 * 86_400_000;
 
@@ -403,6 +404,39 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
     for (const pick of rotate(provenPicks({ now: now(), limit: 12 }).filter((p) => p.song.id !== seed.id), ctx.salt, 2)) add('proven', pick.song.id, suggest(pick.song.id, 10), pick.song.title);
   }
 
+  // 1.27 — the taste walk (./walk.ts): sources that are drawn anew for every
+  // plan, so the same seed does not lead to the same songs. Each task has its
+  // own generator (the plan's salt and the task's number), so the draws do
+  // not depend on which request answers first. The salt is in every key: a
+  // new plan asks again, a retry of the same plan shares the answer.
+  if (ctx.walk) {
+    const rng = (n: number): (() => number) => walkRng(salt * 31 + n);
+    const seed = ctx.seedSong ?? null;
+    const mutedLang = (l: string | null | undefined): boolean => !!l && ctx.mutedLanguages.includes(l);
+    if (seed) {
+      add('second-step', seed.id, { key: `w2|${seed.id}|${salt}`, limit: 36, fetch: (_n, signal) => secondStep(seed, rng(1), signal) }, seed.title);
+      seed.artists.slice(0, 2).forEach((a, i) => {
+        if (a?.id) add('artist-deep', a.id, { key: `wa|${a.id}|${salt}`, limit: 12, fetch: (_n, signal) => artistDeep(a.id, rng(2 + i), signal) }, a.name);
+      });
+      const albumId = seed.album?.id;
+      if (albumId) add('similar-album', albumId, { key: `wsa|${albumId}|${salt}`, limit: 16, fetch: (_n, signal) => similarAlbumSongs(albumId, rng(4), signal) }, seed.album?.name);
+      const era = mutedLang(seed.language) ? null : eraSearch(seed, rng(5));
+      if (era) add('era', `${era.query}:p${era.page}`, { key: `q|${era.query}|${era.page}`, limit: 20, fetch: (n, signal) => eraSongs(era, n, signal) });
+    }
+    // Songs like the ones the listener loves: two for a seeded plan, three for Home, one of Home's walked a step further.
+    const loved = lovedSeeds(ctx, rng(6), seed ? 2 : 3);
+    for (const song of loved) add('loved', song.id, suggest(song.id, 16), song.title);
+    if (!seed && loved[0]) {
+      const from = loved[0];
+      add('second-step', from.id, { key: `w2|${from.id}|${salt}`, limit: 24, fetch: (_n, signal) => secondStep(from, rng(7), signal) }, from.title);
+    }
+    // Home: a deeper page of two of the listener's artists (the profile keys an artist by its catalogue id when it knows one).
+    if (!seed) {
+      const known = topArtists(ctx.profile, 8).filter((a) => a.key && !a.key.startsWith('name:'));
+      rotate(known, ctx.salt, 2).forEach((a, i) => add('artist-deep', a.key, { key: `wa|${a.key}|${salt}`, limit: 10, fetch: (_n, signal) => artistDeep(a.key, rng(8 + i), signal) }, a.affinity.name));
+    }
+  }
+
   // 1. Related to recent listens (strongest signal).
   const recentSongs = ctx.history.slice(0, 6);
   const uniqueRecent = recentSongs.filter((e, i) => recentSongs.findIndex((x) => x.song.id === e.song.id) === i).slice(0, 3);
@@ -525,7 +559,12 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
   const library = useLibraryStore.getState();
   const kid = kidModeOn();
   const t = now();
-  return mergeCandidates([...pool, ...local]).filter(({ song }) =>
+  // 1.27 — what earlier plans of this session found and did not use joins the
+  // pool after this plan's own gather (a fresh answer wins a tie), and this
+  // gather is banked for the next plan. Rules below run on all of it.
+  const banked = ctx.walk ? bankedCandidates(t) : [];
+  if (ctx.walk) bankCandidates(mergeCandidates(pool), t);
+  return mergeCandidates([...pool, ...local, ...banked]).filter(({ song }) =>
     !isSongBlocked(song, library) && !isBlockedSong(song) && !isJunkTrack(song) && !softMutedArtist(song, ctx.profile?.softMuted, t) && !(kid && song.explicit));
 }
 

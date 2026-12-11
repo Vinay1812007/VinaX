@@ -13,6 +13,18 @@ import { DEFAULT_TEMPLATE, TEMPLATE_CANVAS, TEMPLATE_IDS, TEMPLATE_OPTIONS, norm
 const read = (p: string): string => readFileSync(resolve(__dirname, p), 'utf8');
 const base = read('../styles/index.css');
 const tplCss = (id: string): string => read(`../styles/templates/${id}.css`);
+/**
+ * 1.27 — the Paper family. `paper.css` carries Paper's colours AND the
+ * structure all four share, written for `html[data-template|='paper']` (an
+ * id that is `paper` or starts with `paper-`); the other three files are
+ * colour blocks only.
+ */
+const FAMILY = 'paper';
+const inFamily = (id: string): boolean => id === FAMILY || id.startsWith(`${FAMILY}-`);
+/** Where a style's shapes and rules live: its own file, or the family's. */
+const structureCss = (id: string): string => (inFamily(id) ? tplCss(FAMILY) : tplCss(id));
+/** How the pre-paint table in index.html writes an id (a dashed id is a quoted key). */
+const tableKey = (id: string): string => (/^[a-z]+$/.test(id) ? id : `'${id}'`);
 const indexHtml = read('../../index.html');
 
 type RGB = [number, number, number];
@@ -85,10 +97,12 @@ function resolved(id: string): { dark: Record<string, RGB>; light: Record<string
 }
 
 describe('app styles: the list', () => {
-  it('has seven styles (adaptive redesign + Christmas), Aurora first and the default', () => {
-    expect(TEMPLATE_OPTIONS).toHaveLength(7);
-    expect(new Set(TEMPLATE_IDS).size).toBe(7);
-    expect(new Set(TEMPLATE_OPTIONS.map((t) => t.label)).size).toBe(7);
+  it('has six styles (the Paper family of four, Aurora, Christmas), Paper first and the default', () => {
+    expect(TEMPLATE_OPTIONS).toHaveLength(6);
+    expect(new Set(TEMPLATE_IDS).size).toBe(6);
+    expect(new Set(TEMPLATE_OPTIONS.map((t) => t.label)).size).toBe(6);
+    expect(DEFAULT_TEMPLATE).toBe('paper');
+    expect(TEMPLATE_IDS.filter(inFamily)).toEqual(['paper', 'paper-indigo', 'paper-moss', 'paper-rosewood']);
     expect(TEMPLATE_IDS[0]).toBe(DEFAULT_TEMPLATE);
     expect(TEMPLATE_IDS).toContain(DEFAULT_TEMPLATE);
     expect(Object.keys(TEMPLATE_CANVAS).sort()).toEqual([...TEMPLATE_IDS].sort());
@@ -97,6 +111,8 @@ describe('app styles: the list', () => {
   it('falls back to the default for anything it does not know', () => {
     for (const bad of [undefined, null, '', 'marigold', 42, {}, 'AURA', 'constructor', '__proto__', 'toString', 'lumen', 'onyx', 'pulse']) expect(normalizeTemplate(bad)).toBe(DEFAULT_TEMPLATE);
     for (const id of TEMPLATE_IDS) expect(normalizeTemplate(id)).toBe(id);
+    // 1.27 — the five styles of 1.25 open in the nearest of the Paper family.
+    expect(['studio', 'analog', 'neon', 'bloom', 'utsav'].map(normalizeTemplate)).toEqual(['paper', 'paper-rosewood', 'paper-indigo', 'paper', 'paper-rosewood']);
     expect(templateOption('nope').id).toBe(DEFAULT_TEMPLATE);
   });
 
@@ -112,11 +128,19 @@ describe.each(TEMPLATE_IDS.map((id) => [id]))('app style %s: stylesheet contract
   it('is imported by the template index and only styles its own selector', () => {
     expect(read('../styles/templates/index.css')).toContain(`@import './${id}.css';`);
     // Every rule starts from html[data-template='<id>'] (possibly html.light…).
+    // The family's structure file may also start from the family selector; a
+    // colourway is its two colour blocks and nothing else.
     const blocks = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-    expect(blocks.length).toBeGreaterThan(10);
+    const colourway = inFamily(id) && id !== FAMILY;
+    if (colourway) expect(blocks.length).toBe(2);
+    else expect(blocks.length).toBeGreaterThan(10);
+    const own = `\\[data-template='${id}'\\]`;
+    const allowed = id === FAMILY ? `(?:${own}|\\[data-template\\|='${FAMILY}'\\])` : own;
     for (const [, group] of blocks) {
       for (const one of splitSelectors(group)) {
-        expect(one, `${id}: stray selector "${one}"`).toMatch(new RegExp(`^html(\\.light)?\\[data-template='${id}'\\]`));
+        // A rule inside @media keeps the at-rule's text in front of its first selector.
+        const sel = one.replace(/^@media[^{]*\{\s*/, '');
+        expect(sel, `${id}: stray selector "${sel}"`).toMatch(new RegExp(`^html(\\.light)?${allowed}`));
       }
     }
   });
@@ -136,7 +160,7 @@ describe.each(TEMPLATE_IDS.map((id) => [id]))('app style %s: stylesheet contract
     const t = resolved(id);
     expect(toHex(t.dark['ink-950'])).toBe(TEMPLATE_CANVAS[id].dark);
     expect(toHex(t.light['ink-950'])).toBe(TEMPLATE_CANVAS[id].light);
-    expect(indexHtml).toContain(`${id}: { dark: '${TEMPLATE_CANVAS[id].dark}', light: '${TEMPLATE_CANVAS[id].light}' }`);
+    expect(indexHtml).toContain(`${tableKey(id)}: { dark: '${TEMPLATE_CANVAS[id].dark}', light: '${TEMPLATE_CANVAS[id].light}' }`);
   });
 
   it.each([['dark'], ['light']] as const)('keeps text and accent tiers readable (%s)', (theme) => {
@@ -183,7 +207,7 @@ describe('app styles: the shared layer', () => {
     for (const pair of ['--radius-art: var(--tpl-r-art-sm);', '--radius-control: var(--tpl-r-control);', '--radius-tile: var(--tpl-r-tile);', '--radius-input: var(--tpl-r-input);']) expect(shared).toContain(pair);
     // The press depth only where motion is allowed (tokens.css zeroes it otherwise).
     expect(shared).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*html\[data-template\]:not\(\.reduce-motion\) \{ --press-scale: var\(--tpl-press\); \}/);
-    for (const id of TEMPLATE_IDS) expect(tplCss(id), `${id} states its control radius`).toMatch(/--tpl-r-control:\s*\S+;/);
+    for (const id of TEMPLATE_IDS) expect(structureCss(id), `${id} states its control radius`).toMatch(/--tpl-r-control:\s*\S+;/);
   });
 
   const shared = read('../styles/templates/base.css');

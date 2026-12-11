@@ -6,9 +6,10 @@
 @import './shared.css';
 @import './vinax.css';
 @import './light.css';
-@import './studio.css';
-@import './analog.css';
-@import './neon.css';
-@import './bloom.css';
-@import './utsav.css';
 @import './christmas.css';
+/* 1.27 — the Paper family: the structure and Paper's own colours, then the
+   three colourways (colour blocks only). */
+@import './paper.css';
+@import './paper-indigo.css';
+@import './paper-moss.css';
+@import './paper-rosewood.css';

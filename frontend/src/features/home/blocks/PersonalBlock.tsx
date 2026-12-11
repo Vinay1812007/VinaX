@@ -23,6 +23,7 @@ import { useContinueListening } from '../useHomeShelves';
 import { useYourArtists } from '../useYourArtists';
 import { useSimilarArtists } from '../useSimilarArtists';
 import { useDailyMix } from '../useDailyMix';
+import { useHomeGeneration } from '../homeRefresh';
 import { useMostListened, useOnRepeat, useRepeatRewind, useRecentlyPlayedAlbums, useBecauseYouListenedTo } from '../usePersonalShelves';
 import { useShelfDedupe } from '../shelfLedger';
 import { DeferredBlock, MoreShelves, SongShelf, useShelfLens } from './shared';
@@ -71,8 +72,10 @@ export function PersonalBlock() {
   const lens = useShelfLens();
   const favorites = useLibraryStore((s) => s.favorites);
   const continueListening = useContinueListening();
-  const likedSeed = useMemo(() => pickDailyFavorite(favorites, localDateKey()), [favorites]);
-  const becauseLiked = useBecauseYouLiked(likedSeed);
+  // 1.27 — another favourite, and another walk out from it, per Home generation.
+  const gen = useHomeGeneration();
+  const likedSeed = useMemo(() => pickDailyFavorite(favorites, `${localDateKey()}-${gen}`), [favorites, gen]);
+  const becauseLiked = useBecauseYouLiked(likedSeed, gen);
   const mixes = useRecommendations();
   const daily = useDailyMix();
   const weekly = useWeeklyMix();

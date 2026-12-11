@@ -237,7 +237,7 @@ describe('HomePage 10.0 — the first visit', () => {
     const tiles = within(screen.getByRole('region', { name: 'Everything included, all free' })).getAllByRole('link');
     expect(tiles.map((a) => a.getAttribute('href'))).toEqual(['/radio', '/together', '/karaoke', '/download', '/languages']);
     // The Aura Mix stays (the guided tour points at its play button).
-    const auraPlay = screen.getByRole('button', { name: /^Play your \w+ Mix$/ }) as HTMLButtonElement;
+    const auraPlay = screen.getByRole('button', { name: 'Play your mix' }) as HTMLButtonElement;
     // Wait for the opening mix, then start it from the welcome.
     await vi.waitFor(() => expect(auraPlay.disabled).toBe(false), { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: /Start listening/ }));
@@ -293,12 +293,12 @@ describe('HomePage 1.3 — the catalogue’s own feeds', () => {
 });
 
 describe('HomePage 1.11 — JioSaavn-style Home', () => {
-  it('opens with Trending now, before the hero', async () => {
+  it('1.27 — signed in, the listener\'s own mix leads and Trending now follows it', async () => {
     renderHome();
     const trending = await screen.findByRole('heading', { name: 'Trending now' });
     const hero = document.querySelector('.vx-hero');
     expect(hero).toBeTruthy();
-    expect(trending.compareDocumentPosition(hero!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hero!.compareDocumentPosition(trending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('signed out, Home is the catalogue Home with a sign-in card and none of the personal blocks', async () => {

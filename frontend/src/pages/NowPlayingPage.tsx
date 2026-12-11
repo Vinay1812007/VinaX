@@ -837,7 +837,7 @@ export default function NowPlayingPage() {
                 {upNext.length === 0 ? (
                   <p className="vx-np-empty" role="status">
                     <SparkleIcon className={cn('w-4 h-4 shrink-0', autoplayLoading && 'animate-pulse')} />
-                    {tx(autoplayLoading ? 'Autoplay is finding songs like this one…' : 'Add songs with Add to queue.')}
+                    {tx(autoplayLoading ? 'Autoplay is picking your next songs…' : 'Add songs with Add to queue.')}
                   </p>
                 ) : (
                   <UpNextRows songs={upNext} start={index + 1} variant="stage" />

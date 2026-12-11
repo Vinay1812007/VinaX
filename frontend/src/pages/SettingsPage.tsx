@@ -533,7 +533,7 @@ export default function SettingsPage() {
           </Section>
 
           <Section title="Appearance" id="appearance" lede="App style, theme, glass, language, size and motion.">
-            <Row stack label="App style" note="Colours, shapes and how things move. Every style comes in light and dark." keywords="style look skin template studio analog neon bloom utsav christmas xmas festive aurora colours shape">
+            <Row stack label="App style" note="Colours, shapes and how things move. Every style comes in light and dark." keywords="style look skin template paper indigo moss rosewood christmas xmas festive aurora colours shape serif">
               <StylePicker value={s.template} onChange={s.setTemplate} />
             </Row>
             <Row stack label="Theme" note="System follows your device’s light or dark setting." keywords="dark light system mode night day appearance">

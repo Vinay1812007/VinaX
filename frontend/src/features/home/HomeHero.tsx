@@ -5,9 +5,7 @@ import { PlayIcon, SparkleIcon } from '@/components/Icons';
 import { RadioGlyph } from '@/features/radio/RadioGlyph';
 import { bestImage, artSrcSet, FALLBACK_ART } from '@/utils/images';
 import { languageLabel } from '@/constants/languages';
-import { templateOption } from '@/constants/templates';
-import { useSettingsStore } from '@/store/settingsStore';
-import type { HomeDesign } from '@/services/recommendation/homeDesign';
+import { DEFAULT_HOME, type HomeDesign } from '@/services/recommendation/homeDesign';
 
 const onArtError = (e: SyntheticEvent<HTMLImageElement>) => {
   e.currentTarget.srcset = '';
@@ -36,6 +34,19 @@ function mixLine(songs: Song[]): string | null {
   return langs.length ? `${langs.join(' and ')}, familiar first` : null;
 }
 
+/** Who is in the mix: its first three lead artists, "and more" when there are others. Null for an empty mix. */
+export function leadArtists(songs: Song[]): string | null {
+  const names: string[] = [];
+  for (const s of songs) {
+    const name = s.artists?.[0]?.name?.trim();
+    if (name && !names.includes(name)) names.push(name);
+  }
+  if (!names.length) return null;
+  const shown = names.slice(0, 3);
+  if (names.length > 3) return `${shown.join(', ')} and more`;
+  return shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+}
+
 /**
  * 9.0.0 — the top of Home: ONE obvious listening action. The Aura Mix card
  * (artwork-led, the mix's own colours behind it) with a large play button,
@@ -59,9 +70,12 @@ export function HomeHero({ design, songs, lead, onPlay, onRadio, onSurprise }: {
   const cover = songs[0] ? bestImage(songs[0].images, 350) : FALLBACK_ART;
   const collage = collageArt(songs);
   const line = mixLine(songs);
-  // 13.0 — the mix wears the active app style's name ("Vibe Mix"); "Aura Mix"
-  // under another style read like a leftover.
-  const mixName = `${templateOption(useSettingsStore((s) => s.template)).label} Mix`;
+  // 1.27 — it is simply "your mix" (it used to wear the app style's name: "Aurora Mix").
+  const mixName = 'mix';
+  // The headline says who is in it. A title the listener or the owner wrote in Customise Home still wins.
+  const who = leadArtists(songs);
+  const title = design.title === DEFAULT_HOME.title && who ? who : design.title;
+  const description = design.description === DEFAULT_HOME.description ? 'Picked on this device from what you play and like.' : design.description;
   return (
     <div className={lead ? 'vxh-opening is-welcome' : 'vxh-opening'}>
       {lead}
@@ -73,9 +87,9 @@ export function HomeHero({ design, songs, lead, onPlay, onRadio, onSurprise }: {
             : <img src={cover} alt="" width={240} height={240} decoding="async" onError={onArtError} />}
         </div>
         <div className="vxh-hero-copy">
-          <p className="vxh-hero-kicker"><SparkleIcon /> {mixName}{songs.length > 0 && ` · ${songs.length} songs`}</p>
-          <h2 className="vxh-hero-title">{design.title}</h2>
-          <p className="vxh-hero-desc">{line ? `${line}. ` : ''}{design.description}</p>
+          <p className="vxh-hero-kicker"><SparkleIcon /> Your mix{songs.length > 0 && ` · ${songs.length} songs`}</p>
+          <h2 className="vxh-hero-title">{title}</h2>
+          <p className="vxh-hero-desc">{line ? `${line}. ` : ''}{description}</p>
           <div className="vxh-hero-actions">
             <button type="button" onClick={onPlay} disabled={!songs.length} className="vx-play-fab is-lg" data-tour="hero-play" aria-label={`Play your ${mixName}`}><PlayIcon /></button>
             <button type="button" onClick={onRadio} className="vxh-pill"><RadioGlyph /> Radio</button>

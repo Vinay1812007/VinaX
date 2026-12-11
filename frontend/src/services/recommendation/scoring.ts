@@ -65,7 +65,19 @@ const SOURCE_BOOST: Record<Candidate['source'], number> = {
   // and the seed's own neighbourhood: real evidence that this song is current,
   // but evidence about the world, not about this listener.
   'verified-trend': 0.12,
+  // 1.27 — the taste walk (./walk.ts). A suggestion of a song the listener
+  // loves is their own taste speaking; the second step is the seed's
+  // neighbourhood one move out; a deep artist page and a similar album stay
+  // close to the seed; the seed's years are broad, a little above trending.
+  loved: 0.15,
+  'second-step': 0.13,
+  'artist-deep': 0.11,
+  'similar-album': 0.1,
+  era: 0.07,
 };
+
+/** 1.27 — a song an earlier plan found for another seed keeps this share of its source's boost. */
+export const BANKED_SOURCE_SHARE = 0.6;
 
 /** How each source's boost is explained (favourite-artist and -album name what they came from). */
 const SOURCE_REASON: Record<Candidate['source'], ReasonKind> = {
@@ -83,6 +95,11 @@ const SOURCE_REASON: Record<Candidate['source'], ReasonKind> = {
   genre: 'genre',
   'verified-trend': 'popular-now',
   style: 'style',
+  loved: 'related',
+  'second-step': 'related',
+  'artist-deep': 'artist',
+  'similar-album': 'album',
+  era: 'genre',
 };
 
 /**
@@ -376,7 +393,7 @@ export function scoreCandidate(c: Candidate, ctx: RecommendationContext, frame: 
   if (song.language && profile.languages[song.language]) add('low-skip', (lowSkipScore(profile.languages[song.language]) - 0.5) * 0.2 * blend, song.language);
   add('low-skip', (artistSkipScore(profile, artistIds, artistNames) - 0.5) * 0.14 * blend, leadName);
 
-  add(SOURCE_REASON[c.source], SOURCE_BOOST[c.source], c.source === 'explore' ? song.language : c.source === 'style' ? ctx.style : c.source === 'genre' ? undefined : c.source !== 'trending' && c.source !== 'history' && c.source !== 'rediscovery' && c.source !== 'intent' ? c.seedTitle : undefined);
+  add(SOURCE_REASON[c.source], Math.max(0.01, SOURCE_BOOST[c.source] * (c.banked ? BANKED_SOURCE_SHARE : 1) + (ctx.armLift?.[c.source] ?? 0)), c.source === 'explore' ? song.language : c.source === 'style' ? ctx.style : c.source === 'genre' || c.source === 'era' ? undefined : c.source !== 'trending' && c.source !== 'history' && c.source !== 'rediscovery' && c.source !== 'intent' ? c.seedTitle : undefined);
 
   // 8.3.0 — the listener's style (DJ remixes, folk, devotional): a song in it
   // rises, a song outside it sinks, so a DJ session goes on with DJ remixes
@@ -519,5 +536,25 @@ export function rankCandidates(candidates: Candidate[], ctx: RecommendationConte
     else onDrop?.(scored);
   }
   out.sort((a, b) => b.score - a.score);
+  if (ctx.temperature && ctx.temperature > 0) return rerankCandidates(sampleScores(out, ctx.salt, ctx.temperature), ctx);
   return rerankCandidates(shuffleTiers(out, ctx.salt), ctx);
+}
+
+/**
+ * 1.27 — sampled ranking. Each score gets a Gumbel draw scaled by
+ * `temperature` (clamped to ±3 temperatures, so a weak song can never leap
+ * the whole list), which makes the order a draw from a Plackett–Luce model:
+ * a song's chance of leading grows with its score, and close scores trade
+ * places from plan to plan. The banded shuffle above only reordered ties;
+ * this lets the fifteenth-best song of a pool of two hundred be heard too.
+ * Seeded by the plan's salt, so one plan is repeatable.
+ */
+export function sampleScores(list: ScoredCandidate[], salt: number, temperature: number): ScoredCandidate[] {
+  const rng = mulberry32((salt | 0) || 1);
+  const out = list.map((item) => {
+    const u = Math.min(1 - 1e-9, Math.max(1e-9, rng()));
+    const draw = Math.min(3, Math.max(-3, -Math.log(-Math.log(u))));
+    return { ...item, score: item.score + temperature * draw };
+  });
+  return out.sort((a, b) => b.score - a.score);
 }

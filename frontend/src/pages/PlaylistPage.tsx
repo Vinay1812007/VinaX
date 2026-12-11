@@ -8,6 +8,7 @@ import { usePlayerStore } from '@/store/playerStore';
 import { SongRow, TrackListHead } from '@/components/SongRow';
 import { EntityAction, EntityHeader, EntityMenu, EntityMeta, PlayFab, songsLabel, totalDuration } from '@/components/EntityHeader';
 import { languageLabel } from '@/constants/languages';
+import { ListRecommendations } from '@/features/recommendations/ListRecommendations';
 import { HeaderSkeleton, ListSkeleton } from '@/components/Skeletons';
 import { EmptyState, ErrorState } from '@/components/States';
 import { ShareIcon, ShuffleIcon } from '@/components/Icons';
@@ -84,6 +85,7 @@ export default function PlaylistPage() {
           {playlist.songs.map((song, i) => <SongRow key={`${song.id}-${i}`} song={song} songs={playlist.songs} index={i} />)}
         </div>
       )}
+      <ListRecommendations listId={`playlist-${playlist.id}`} songs={playlist.songs} />
     </div>
   );
 }

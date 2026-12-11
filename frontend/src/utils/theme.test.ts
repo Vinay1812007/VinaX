@@ -85,18 +85,18 @@ describe('the one look, applied', () => {
     applyThemeClasses(root, undefined, 'light');
     expect(root.dataset.template).toBe('vinax');
     expect(root.style.background).toBe('rgb(255, 255, 255)');
-    // Nonsense falls back to the one look.
+    // Nonsense falls back to the default look (1.27: Paper).
     applyThemeClasses(root, 'nonsense');
-    expect(root.dataset.template).toBe('vinax');
-    expect(root.style.background).toBe('rgb(0, 0, 0)');
+    expect(root.dataset.template).toBe('paper');
+    expect(root.style.background).toBe('rgb(20, 19, 17)');
   });
 
-  it('2.0 — every style id an earlier release stored opens in the one look', () => {
-    for (const old of ['lumen', 'verdant', 'monsoon', 'harbour', 'verse', 'onyx', 'aura', 'pulse', 'sangam', 'nocturne', 'vibe', 'marquee']) expect(normalizeTemplate(old)).toBe('vinax');
+  it('every style id an earlier release stored opens in a style of today', () => {
+    for (const old of ['lumen', 'verdant', 'monsoon', 'harbour', 'verse', 'onyx', 'aura', 'pulse', 'sangam', 'nocturne', 'vibe', 'marquee']) expect(normalizeTemplate(old)).toBe('paper');
     const root = document.createElement('html');
     applyThemeClasses(root, 'marquee');
-    expect(root.dataset.template).toBe('vinax');
-    expect(root.style.background).toBe('rgb(0, 0, 0)');
+    expect(root.dataset.template).toBe('paper');
+    expect(root.style.background).toBe('rgb(20, 19, 17)');
   });
 
   it('1.15.1 — light or dark, and a black class an older build left behind is removed', () => {

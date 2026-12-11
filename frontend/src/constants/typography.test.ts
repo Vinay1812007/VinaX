@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
-const STYLES = ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav', 'christmas'] as const;
+const STYLES = ['paper', 'paper-indigo', 'paper-moss', 'paper-rosewood', 'vinax', 'christmas'] as const;
 
 describe('the app text is in the style face, never the device font', () => {
   it('#root sets no font-family; body carries the boot face', () => {
@@ -55,11 +55,22 @@ describe('display faces', () => {
     }
   });
 
-  it('the look titles in Outfit and reads in DM Sans', () => {
-    for (const id of STYLES) {
-      const css = read(`src/styles/templates/${id}.css`);
-      expect(/--vx-font-display:\s*'([^']+)'/.exec(css)?.[1], id).toBe('Outfit');
+  it('titles: Outfit in Aurora and Christmas, the device\'s serif in the Paper family; everything reads in DM Sans', () => {
+    for (const id of ['vinax', 'christmas']) {
+      expect(/--vx-font-display:\s*'([^']+)'/.exec(read(`src/styles/templates/${id}.css`))?.[1], id).toBe('Outfit');
     }
+    // 1.27 — Paper sets its titles in a serif that is already on the device
+    // (New York on Apple devices, Noto Serif on Android, Georgia elsewhere):
+    // no font file. The stack must be serif from its first name to its last,
+    // so a phone's theme font (which replaces the default SANS) can never
+    // take the titles; the colourways state no face of their own.
+    const stack = /--vx-font-display:\s*([^;]+);/.exec(read('src/styles/templates/paper.css'))?.[1] ?? '';
+    const names = stack.split(',').map((n) => n.trim().replace(/'/g, ''));
+    expect(names[0]).toBe('ui-serif');
+    expect(names[names.length - 1]).toBe('serif');
+    expect(names).toEqual(expect.arrayContaining(['Georgia', 'Noto Serif']));
+    for (const n of names) expect(n).not.toMatch(/sans|system-ui|-apple-system|Roboto|Segoe/i);
+    for (const id of ['paper-indigo', 'paper-moss', 'paper-rosewood']) expect(read(`src/styles/templates/${id}.css`)).not.toMatch(/font/);
     expect(read('src/styles/templates/base.css')).toMatch(/--tpl-font-body:\s*'DM Sans'/);
     expect(read('src/styles/tokens.css')).toMatch(/--font-body:\s*'DM Sans'/);
   });

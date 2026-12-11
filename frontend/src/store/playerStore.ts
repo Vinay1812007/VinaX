@@ -100,6 +100,8 @@ export interface PlayerState {
   context: QueueContext | null;
   /** 1.20 — true while Autoplay is looking for the next songs at the end of the list. */
   autoplayLoading: boolean;
+  /** 1.27 — New picks: the Autoplay songs still waiting leave the queue and a fresh plan replaces them. */
+  refreshAutoplay(): void;
 
   initEngine(): void;
   setSleepSongs(n: number): void;
@@ -417,7 +419,7 @@ export const usePlayerStore = create<PlayerState>()(
               if (feedMisses >= 2) feed = null;
             }
             const { queue } = get();
-            const found = await within(findAutoplaySongs(queue, queue.length - 1, abort.signal), deadline, [] as Song[]);
+            const found = await within(findAutoplaySongs(queue, queue.length - 1, abort.signal, { urgent: !!opts.urgent }), deadline, [] as Song[]);
             // Read the state as it is NOW, after the await: a song hidden or
             // Kid mode switched on meanwhile never gets in.
             if (stale()) return false;
@@ -1161,6 +1163,13 @@ export const usePlayerStore = create<PlayerState>()(
             invalidateQueue();
             apply(dropAutoplay(snap()));
           } else if (get().isPlaying && canAutoplay() && songsLeft() <= AUTOPLAY_WHEN_LEFT) void topUpAutoplay();
+        },
+
+        refreshAutoplay: () => {
+          if (!canAutoplay() || !get().queue.length) return;
+          invalidateQueue();
+          apply(dropAutoplay(snap()));
+          void topUpAutoplay();
         },
 
         toggleShuffle: () => {

@@ -186,6 +186,28 @@ describe('Autoplay', () => {
     expect(now()).toBe('sim1');
   });
 
+  it('1.27 — New picks: the waiting Autoplay songs are replaced by a fresh plan; the list and your own adds stay', async () => {
+    useSettingsStore.setState({ autoplay: true });
+    autoplayMock.mockResolvedValueOnce([song('sim1'), song('sim2')]);
+    st().playQueue([song('a'), song('b')], 0);
+    await vi.advanceTimersByTimeAsync(0);
+    st().enqueue(song('mine'));
+    expect(next()).toEqual(['queued:mine', 'context:b', 'autoplay:sim1', 'autoplay:sim2']);
+    autoplayMock.mockResolvedValueOnce([song('new1'), song('new2')]);
+    st().refreshAutoplay();
+    // The old picks leave at once; the new ones arrive when the plan does.
+    expect(next()).toEqual(['queued:mine', 'context:b']);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(next()).toEqual(['queued:mine', 'context:b', 'autoplay:new1', 'autoplay:new2']);
+    // With Autoplay off (or repeat on) it does nothing.
+    useSettingsStore.setState({ autoplay: false });
+    await vi.advanceTimersByTimeAsync(0);
+    autoplayMock.mockClear();
+    st().refreshAutoplay();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autoplayMock).not.toHaveBeenCalled();
+  });
+
   it('waits at the end of the list, then carries on; says so when nothing comes back', async () => {
     useSettingsStore.setState({ autoplay: true });
     st().playSong(song('solo'));

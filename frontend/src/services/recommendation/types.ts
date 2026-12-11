@@ -36,14 +36,28 @@ export type CandidateSource =
    * bonus to a song some other source had already returned — a chart entry the
    * catalogue searches missed could never be recommended.
    */
-  | 'verified-trend';
+  | 'verified-trend'
+  /**
+   * 1.27 — the taste walk (./walk.ts): one step further out than `related`.
+   * Songs like a few of the songs that are like the seed, the few drawn anew
+   * for every plan, so the same seed reaches a different neighbourhood each time.
+   */
+  | 'second-step'
+  /** 1.27 — a random page of the seed artist's (or a featured artist's) full catalogue, by popularity or by date. */
+  | 'artist-deep'
+  /** 1.27 — an album the catalogue lists as similar to the seed's album. */
+  | 'similar-album'
+  /** 1.27 — the seed's language in the years around the seed, from a random page of the catalogue. */
+  | 'era'
+  /** 1.27 — a suggestion of a song the listener loves (a favourite or a song they keep finishing), the song drawn anew for every plan. */
+  | 'loved';
 
 /**
  * 7.2.0 — which source a song "belongs to" when several found it: the first
  * of these it has. The listener's stated intent wins, then the seed and taste
  * sources, then the broad ones (the order of the scorer's source boosts).
  */
-export const SOURCE_PRIORITY: readonly CandidateSource[] = ['intent', 'related', 'favorite-artist', 'album', 'favorite-album', 'related-artist', 'style', 'proven', 'verified-trend', 'history', 'rediscovery', 'genre', 'explore', 'trending'];
+export const SOURCE_PRIORITY: readonly CandidateSource[] = ['intent', 'related', 'favorite-artist', 'album', 'favorite-album', 'loved', 'second-step', 'related-artist', 'artist-deep', 'similar-album', 'style', 'proven', 'verified-trend', 'history', 'rediscovery', 'genre', 'era', 'explore', 'trending'];
 
 const rank = (s: CandidateSource): number => SOURCE_PRIORITY.indexOf(s);
 const titlesOf = (c: Candidate): string[] => c.seedTitles ?? (c.seedTitle ? [c.seedTitle] : []);
@@ -122,6 +136,12 @@ export interface Candidate {
    * audio at play time) and for songs from the device.
    */
   unplayable?: boolean;
+  /**
+   * 1.27 — found by an earlier plan of this session, not by this plan's own
+   * gather (./walk.ts, the session's bank). Its source says how it was found
+   * THEN, for another seed, so the scorer gives that source less weight.
+   */
+  banked?: boolean;
 }
 
 export type ReasonKind =
@@ -204,7 +224,9 @@ export type MixKind =
   | 'late-night'
   | 'comeback'
   | 'artist-radio'
-  | 'discover-weekly';
+  | 'discover-weekly'
+  /** 1.27 — songs never played, by artists the listener plays. */
+  | 'unheard';
 
 export interface Mix {
   id: string;
@@ -256,6 +278,22 @@ export interface RecommendationContext {
    */
   anchorSong?: Song | null;
   surface?: 'home' | 'next' | 'radio' | 'playlist';
+  /**
+   * 1.27 — the taste walk: gather from the wider, re-drawn sources of
+   * ./walk.ts as well (second step, deep artist pages, similar albums, the
+   * seed's years, songs like the listener's loved ones) and keep what earlier
+   * plans of this session found. Set by Autoplay, Radio and Home.
+   */
+  walk?: boolean;
+  /** 1.27 — this plan's draw of the per-source record (./arms.ts): a small lift or cut per source. */
+  armLift?: Partial<Record<CandidateSource, number>>;
+  /**
+   * 1.27 — how freely the ranking is sampled, in score units (0 or absent =
+   * the 9.x banded shuffle). Each candidate's score gets a draw of this size
+   * before the diversity pass, so two plans from one seed order close scores
+   * differently while a clearly better song still wins.
+   */
+  temperature?: number;
   userProfile?: UserRecommendationProfile;
   sessionProfile?: SessionRecommendationProfile;
   /** v7.0.0 — Familiar / Balanced / Discover. Absent = balanced (or discover when `explore` is set). */

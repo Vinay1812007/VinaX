@@ -1,8 +1,9 @@
 /**
- * App styles ("templates"). Adaptive redesign (batch 9): six looks, each in
- * light and dark — Aurora (the default), Studio, Analog, Neon, Bloom and
- * Utsav; 2026-12 adds a seventh, Christmas (snow: utils/snowfall.ts). The older ids a listener may have stored open in Aurora
- * (utils/theme.ts, LEGACY_TEMPLATES).
+ * App styles ("templates"). 1.27 — six looks, each in light and dark: the
+ * Paper family (Paper, the default, then Indigo, Moss and Rosewood: one
+ * structure, four colourways), Aurora (the default of 1.23–1.26) and
+ * Christmas (snow: utils/snowfall.ts). Older ids a listener may have stored
+ * open in the nearest of these (utils/theme.ts, LEGACY_TEMPLATES).
  *
  * `id` maps 1:1 to `html[data-template='…']` and to a stylesheet in
  * src/styles/templates/<id>.css. The id and its page canvas live in
@@ -26,46 +27,39 @@ export interface TemplateOption {
 
 export const TEMPLATE_OPTIONS: readonly TemplateOption[] = [
   {
+    id: 'paper',
+    label: 'Paper',
+    tagline: 'Like a record sleeve',
+    traits: 'Warm charcoal by night and cream paper by day, flat ruled panels with no glass or glow, serif titles, covers with small square corners, an ink-and-paper play button and one vermilion accent.',
+    swatch: { canvas: '#141311', raised: '#282622', accent: '#ec6e3e', second: '#7aa296' },
+  },
+  {
+    id: 'paper-indigo',
+    label: 'Indigo',
+    tagline: 'Dyed cloth and turmeric',
+    traits: 'The Paper look in deep indigo (cool cotton white by day) with a turmeric accent.',
+    swatch: { canvas: '#0e101a', raised: '#1f2436', accent: '#ecb634', second: '#7e98e2' },
+  },
+  {
+    id: 'paper-moss',
+    label: 'Moss',
+    tagline: 'After the rain',
+    traits: 'The Paper look in forest charcoal (mist white by day) with a leaf-green accent and straw beside it.',
+    swatch: { canvas: '#0e1210', raised: '#202823', accent: '#8ec66e', second: '#d6b06e' },
+  },
+  {
+    id: 'paper-rosewood',
+    label: 'Rosewood',
+    tagline: 'Warm wood and brass',
+    traits: 'The Paper look in deep rosewood (blush paper by day) with a brass accent and rose beside it.',
+    swatch: { canvas: '#160e0f', raised: '#2e2021', accent: '#e0ac76', second: '#e27a8a' },
+  },
+  {
     id: 'vinax',
     label: 'Aurora',
     tagline: 'Black, lit by your music',
     traits: 'A black window lit by an aurora in the playing song’s colour, glass panels, the logo’s orange and pink, pill chips and buttons, a round logo-gradient play.',
     swatch: { canvas: '#000000', raised: '#16161b', accent: '#ffa42e', second: '#ff6384' },
-  },
-  {
-    id: 'studio',
-    label: 'Studio',
-    tagline: 'Black and white, nothing extra',
-    traits: 'Pure black and white, near-square corners, no glass or glow, denser rows, one cobalt signal colour, quick springs with no bounce.',
-    swatch: { canvas: '#000000', raised: '#151515', accent: '#60a5fa', second: '#c8c8c8' },
-  },
-  {
-    id: 'analog',
-    label: 'Analog',
-    tagline: 'Warm, like a record',
-    traits: 'A coffee-brown window (cream by day), burnt sienna with mustard, 12px controls, a still paper grain, slow gentle springs, a record-sleeve mini player.',
-    swatch: { canvas: '#120d0a', raised: '#28201a', accent: '#e28050', second: '#d6aa46' },
-  },
-  {
-    id: 'neon',
-    label: 'Neon',
-    tagline: 'Night out',
-    traits: 'An indigo-black window, hot pink with cyan, a soft glow on what is chosen and playing, pills everywhere, bouncy springs.',
-    swatch: { canvas: '#060410', raised: '#18142e', accent: '#ff54aa', second: '#28dcf0' },
-  },
-  {
-    id: 'bloom',
-    label: 'Bloom',
-    tagline: 'Soft and playful',
-    traits: 'Pastel coral and lilac, big round corners, bubbly chips and tab bar, the bounciest springs; light first, suits Kid mode.',
-    swatch: { canvas: '#fffcfa', raised: '#f3e6e4', accent: '#e8625e', second: '#8264dc' },
-  },
-  {
-    id: 'utsav',
-    label: 'Utsav',
-    tagline: 'Festive colour',
-    traits: 'Marigold on deep plum (warm ivory by day) with rani pink, rounded 14px controls, a marigold glow and edge, gentle springs.',
-    swatch: { canvas: '#140816', raised: '#2e1832', accent: '#ffb028', second: '#ec4892' },
   },
   {
     id: 'christmas',

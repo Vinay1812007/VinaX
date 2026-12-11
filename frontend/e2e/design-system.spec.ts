@@ -116,6 +116,6 @@ test('the v2 primitives take the app style\'s shape (Phase 7)', async ({ page })
   await seed(page);
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  // The look's dials (styles/templates/vinax.css): cards have a 16px corner (1.23 Aurora).
-  await expect.poll(() => radius('.vx-card')).toBe('16px');
+  // The look's dials (styles/templates/paper.css): cards have an 8px corner (1.27 Paper; Aurora's is 16px).
+  await expect.poll(() => radius('.vx-card')).toBe('8px');
 });

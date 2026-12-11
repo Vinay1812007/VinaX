@@ -92,18 +92,15 @@ export type StyleMotion = Partial<Omit<MotionSet, 'spring'>> & { spring?: Partia
  * An app style may bring its own feel, merged over the default. Add an
  * entry here with the style (README.md › App styles).
  */
+const PAPER_MOTION: StyleMotion = { spring: { snappy: spring(0.17, 0), gentle: spring(0.3, 0.02), bouncy: spring(0.32, 0.12), sheet: spring(0.36, 0.02) }, press: 0.98 };
+
 export const STYLE_MOTION: Partial<Record<TemplateId, StyleMotion>> = {
+  // Paper and its family: settled and exact. Things arrive and stop; very little overshoot.
+  paper: PAPER_MOTION,
+  'paper-indigo': PAPER_MOTION,
+  'paper-moss': PAPER_MOTION,
+  'paper-rosewood': PAPER_MOTION,
   vinax: {},
-  // Studio: quick and exact, no overshoot anywhere.
-  studio: { spring: { snappy: spring(0.16, 0), gentle: spring(0.28, 0), bouncy: spring(0.3, 0.1), sheet: spring(0.34, 0) }, press: 0.98 },
-  // Analog: slower and softer, like a platter coming up to speed.
-  analog: { spring: { gentle: spring(0.4, 0.05), sheet: spring(0.45, 0.02), layout: spring(0.46, 0.05) } },
-  // Neon: lively, a little more spring in everything.
-  neon: { spring: { snappy: spring(0.18, 0.1), bouncy: spring(0.35, 0.35) }, press: 0.95 },
-  // Bloom: the bounciest set.
-  bloom: { spring: { snappy: spring(0.2, 0.15), gentle: spring(0.36, 0.18), bouncy: spring(0.4, 0.35), sheet: spring(0.42, 0.12) }, press: 0.94 },
-  // Utsav: warm and gentle.
-  utsav: { spring: { gentle: spring(0.34, 0.1), bouncy: spring(0.36, 0.25) } },
   // Christmas: soft, like snow settling.
   christmas: { spring: { gentle: spring(0.38, 0.08), sheet: spring(0.42, 0.05), bouncy: spring(0.38, 0.22) } },
 };

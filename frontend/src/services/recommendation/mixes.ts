@@ -134,9 +134,24 @@ export function buildMixes(rankedInput: ScoredCandidate[], ctx: RecommendationCo
   });
 
   // Because You Played — grouped by related-seed.
+  // 1.27 — "New from artists you play": songs this listener has never played,
+  // by artists they do play. The shelf that answers "I like them, what else
+  // have they got?", which no other mix did: Made For You is free to repeat
+  // favourites and the weekly lane is for artists never played.
+  {
+    const { knownArtists, playedSongIds } = listenerFamiliarity(ctx);
+    const unheard = take((s) => {
+      const song = s.candidate.song;
+      return !playedSongIds.has(song.id) && knownArtists.has((song.artists[0]?.name ?? '').trim().toLowerCase());
+    }, 15);
+    const mNew = mix('unheard', 'unheard', 'New from artists you play', songsOf(unheard, 15), ctx);
+    if (mNew) out.push(mNew);
+  }
+
   const seeds = new Map<string, ScoredCandidate[]>();
   for (const s of ranked) {
-    if (s.candidate.source === 'related' && s.candidate.seedTitle) {
+    // 1.27 — a song found by walking out from a seed (the second step, a loved song's neighbours) belongs to that seed too.
+    if ((s.candidate.source === 'related' || s.candidate.source === 'loved' || s.candidate.source === 'second-step') && s.candidate.seedTitle) {
       const arr = seeds.get(s.candidate.seedTitle) ?? [];
       arr.push(s);
       seeds.set(s.candidate.seedTitle, arr);

@@ -19,7 +19,7 @@ describe('snowfall: when it falls', () => {
     expect(snowWanted({ ...base, template: 'vinax' })).toBe(false);
   });
   it('"Every style" falls in any style; "Off" never', () => {
-    expect(snowWanted({ ...base, pref: 'always', template: 'studio' })).toBe(true);
+    expect(snowWanted({ ...base, pref: 'always', template: 'paper' })).toBe(true);
     expect(snowWanted({ ...base, pref: 'off' })).toBe(false);
   });
   it('never with Reduce motion (app or device) or Data saver', () => {

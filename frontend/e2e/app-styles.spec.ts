@@ -1,5 +1,6 @@
 /**
- * App styles (README.md › App styles): six looks, each in light and dark.
+ * App styles (README.md › App styles): six looks, each in light and dark
+ * (1.27: the Paper family of four, Aurora and Christmas).
  * Settings › Appearance › App style switches the look on the spot and it
  * survives a reload; every style passes the WCAG A/AA scan (colour contrast
  * included) on Home and Settings in both themes.
@@ -18,7 +19,7 @@ async function seed(page: Page, theme: 'dark' | 'light', template: string) {
       // Seeded once: a reload must show what the listener chose since.
       if (!sessionStorage.getItem('vx-e2e-seeded')) {
         sessionStorage.setItem('vx-e2e-seeded', '1');
-        localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme: t, template: tpl, pinnedLanguages: ['telugu'] }, version: 7 }));
+        localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme: t, template: tpl, pinnedLanguages: ['telugu'] }, version: 9 }));
       }
       localStorage.setItem('vinax.onboarded.v1', 'true');
       localStorage.setItem('vinax.user-name', JSON.stringify('Tester'));
@@ -37,18 +38,18 @@ async function seed(page: Page, theme: 'dark' | 'light', template: string) {
 }
 
 test('Settings › Appearance › App style switches the look and keeps it', async ({ page }) => {
-  await seed(page, 'dark', 'vinax');
+  await seed(page, 'dark', 'paper');
   await page.goto('/settings#appearance');
   const group = page.getByRole('radiogroup', { name: 'App style' });
   await expect(group).toBeVisible({ timeout: 15_000 });
   await expect(group.getByRole('radio')).toHaveCount(TEMPLATE_OPTIONS.length);
-  await expect(group.getByRole('radio', { name: /Aurora/ })).toHaveAttribute('aria-checked', 'true');
-  await group.getByRole('radio', { name: /Neon/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-template', 'neon');
+  await expect(group.getByRole('radio', { name: /Paper/ })).toHaveAttribute('aria-checked', 'true');
+  await group.getByRole('radio', { name: /Indigo/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-template', 'paper-indigo');
   // The window canvas follows before the next paint too (the pre-paint script reads the setting).
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-template', 'neon');
-  await expect(page.getByRole('radiogroup', { name: 'App style' }).getByRole('radio', { name: /Neon/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-template', 'paper-indigo');
+  await expect(page.getByRole('radiogroup', { name: 'App style' }).getByRole('radio', { name: /Indigo/ })).toHaveAttribute('aria-checked', 'true');
 });
 
 for (const { id, label } of TEMPLATE_OPTIONS) {

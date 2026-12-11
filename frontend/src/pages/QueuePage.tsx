@@ -178,7 +178,9 @@ function SectionHead({ run, onClear }: { run: QueueRun; onClear: () => void }) {
   return (
     <li role="presentation" className="vx-queue-group is-auto">
       <span className="vx-queue-group-title">Autoplay</span>
-      <span className="vx-queue-group-note">Similar songs play when your music ends</span>
+      <span className="vx-queue-group-note">Picked for you from what you play and like</span>
+      {/* 1.27 — not in the mood for these: the waiting picks are replaced by a new plan. */}
+      <button type="button" className="vx-queue-clear" onClick={() => usePlayerStore.getState().refreshAutoplay()}>New picks</button>
     </li>
   );
 }
@@ -529,7 +531,7 @@ export default function QueuePage() {
                 {autoplayLoading ? (
                   <>
                     <span className="vx-np-spinner" aria-hidden />
-                    Autoplay is finding songs like this one…
+                    Autoplay is picking your next songs…
                   </>
                 ) : (
                   <span>
@@ -550,7 +552,7 @@ export default function QueuePage() {
               <div className="min-w-0">
                 <p className="vx-queue-autoplay-title">Autoplay</p>
                 <p className="vx-queue-note">
-                  {repeat !== 'off' ? 'Paused while repeat is on.' : 'When your music ends, keep playing similar songs.'}
+                  {repeat !== 'off' ? 'Paused while repeat is on.' : 'When your music ends, keep playing songs picked for you.'}
                 </p>
               </div>
               <Toggle on={autoplay} onChange={(v) => useSettingsStore.getState().setAutoplay(v)} label="Autoplay" />

@@ -162,6 +162,8 @@ export function explainMix(kind: string, ctx: RecommendationContext, detail?: st
       return detail ? `A station around ${detail} — songs that co-play with them for you` : 'An artist-anchored station';
     case 'discover-weekly':
       return 'This week’s discovery lane: fresh-to-you picks refreshed every Monday';
+    case 'unheard':
+      return 'Songs you have not played yet, by artists you do play';
     default:
       return 'Picked for you, locally';
   }

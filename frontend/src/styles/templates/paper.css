@@ -1,0 +1,326 @@
+/* ============================================================================
+   Paper — the app's look since 1.27, and the structure its family shares.
+
+   The idea: a record sleeve, not a screen. Warm charcoal by night, cream
+   paper by day; flat panels divided by hairline rules instead of floating
+   glass cards; no glow, no blur, no gradient; titles in a serif, everything
+   you read in DM Sans; covers with small square corners, the way printed
+   covers have them; buttons that are rectangles; a play button that is
+   simply ink on paper (paper on ink by night); and ONE flat accent,
+   vermilion, kept for what is chosen, playing or asked of the listener.
+
+   The family. Every rule here is written for `html[data-template|='paper']`,
+   which matches `paper` and any id that starts with `paper-`: Indigo, Moss
+   and Rosewood (paper-indigo.css, …) are colour blocks only and take all of
+   this structure. The selector is exactly as strong as
+   `html[data-template='<id>']`, so the family overrides the shared look by
+   loading later, like any style. Contract: src/constants/templates.test.ts;
+   README.md › App styles.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='paper']:root {
+  --ink-950: 20 19 17;
+  --ink-900: 26 25 22;
+  --ink-850: 32 30 27;
+  --ink-800: 40 38 34;
+  --ink-700: 56 53 48;
+  --ink-600: 110 105 96;
+  --ink-500: 150 144 133;
+  --ink-400: 176 170 158;
+  --ink-300: 200 194 182;
+  --ink-200: 228 223 212;
+  --ink-100: 245 241 232;
+  --ember-600: 214 88 44;
+  --ember-500: 236 110 62;
+  --ember-400: 244 144 102;
+  --ember-300: 250 184 152;
+  --tide-500: 122 162 150;
+  --tide-400: 150 186 174;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 60 56 50;
+}
+html.light[data-template='paper']:root {
+  --ink-950: 250 247 240;
+  --ink-900: 244 240 231;
+  --ink-850: 240 235 225;
+  --ink-800: 232 226 214;
+  --ink-700: 216 209 196;
+  --ink-600: 150 143 130;
+  --ink-500: 104 98 88;
+  --ink-400: 78 73 65;
+  --ink-300: 60 56 50;
+  --ink-200: 38 35 31;
+  --ink-100: 24 22 19;
+  --ember-600: 200 80 38;
+  --ember-500: 222 98 52;
+  --ember-400: 172 56 18;
+  --ember-300: 142 44 12;
+  --tide-500: 44 104 90;
+  --tide-400: 34 84 72;
+  --art: 214 206 192;
+}
+
+/* ------------------------------------------------- the family's materials */
+/* Solid, in both themes: nothing is translucent and nothing blurs. The one
+   line a raised thing has is a hairline in the ink colour. The main action
+   (sign in, send, the chosen state) is the flat accent with a black label. */
+html[data-template|='paper']:root {
+  --glass-alpha: 1;
+  --glass-blur-boost: 0;
+  --vx-mat-thin-blur: 0px;
+  --vx-mat-regular-blur: 0px;
+  --vx-mat-chrome-blur: 0px;
+  --vx-mat-thick-blur: 0px;
+  --vx-mat-specular: transparent;
+  --vx-mat-hairline: rgb(var(--ink-100) / 0.1);
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-400));
+  --paper-rule: rgb(var(--ink-100) / 0.12);
+  --paper-rule-strong: rgb(var(--ink-100) / 0.24);
+}
+html.light[data-template|='paper']:root {
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-600));
+  --vx-cta: rgb(var(--ember-500));
+  --vx-cta-hover: rgb(var(--ember-600));
+  --vx-cta-ink: 0 0 0;
+  --vx-cta-edge: none;
+  --vx-song-a: transparent;
+  --vx-song-b: transparent;
+  --vx-mat-hairline: rgb(var(--ink-100) / 0.12);
+  --paper-rule: rgb(var(--ink-100) / 0.14);
+  --paper-rule-strong: rgb(var(--ink-100) / 0.3);
+  /* The shared light layer is liquid glass (light.css). Here its glass is
+     paper: solid fills, no sheen, a hairline where it had a lit rim. */
+  --vx-panel-fill: rgb(var(--ink-900));
+  --vx-mat-regular: rgb(var(--ink-900));
+  --vx-mat-chrome: rgb(var(--ink-950));
+  --vx-mat-thick: rgb(var(--ink-900));
+  --vx-mat-sat: 100%;
+  --vx-mat-specular: transparent;
+  --vx-sheen: linear-gradient(transparent, transparent);
+  --vx-rim: inset 0 0 0 1px var(--paper-rule);
+  --vx-lift: 0 0 rgb(0 0 0 / 0);
+  --vx-glass-pill: transparent;
+  --vx-glass-pill-hover: rgb(var(--ink-100) / 0.05);
+  --vx-pill-rim: inset 0 0 0 1px var(--paper-rule-strong);
+  --vx-glow: rgb(var(--ember-500));
+  --vx-hover: rgb(var(--ink-100) / 0.05);
+  --vx-pressed: rgb(var(--ink-100) / 0.09);
+  --vx-art-shadow: 0 1px 2px rgb(60 40 20 / 0.18), 0 10px 24px -14px rgb(60 40 20 / 0.4);
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template|='paper'] {
+  --tpl-r-art: 6px;
+  --tpl-r-art-sm: 4px;
+  --tpl-r-control: 8px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 6px;
+  --tpl-r-tile: 8px;
+  --tpl-r-input: 8px;
+  --tpl-r-deck: 0px;
+  --tpl-r-mini: 10px;
+  --tpl-r-np-art: 8px;
+  --tpl-r-dock: 0px;
+  /* The device's own serif: New York on Apple devices, Noto Serif on Android
+     (which also answers to Georgia and Palatino there), Georgia elsewhere.
+     No font file, no first-load cost; serif from first name to last, so a
+     phone's theme font (it replaces the default sans) never takes the titles. */
+  --vx-font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --tpl-title-weight: 600;
+  --tpl-title-tracking: -0.012em;
+  --tpl-section-weight: 600;
+  --tpl-section-tracking: -0.006em;
+  --tpl-card-title-weight: 500;
+  --tpl-enter-dur: var(--dur-base);
+  --tpl-press: 0.98;
+  --vx-radius-panel: 0px;
+  --vx-radius-card: 8px;
+  --vx-art-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 10px 24px -14px rgb(0 0 0 / 0.55);
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+}
+
+/* ------------------------------------------------------------- atmosphere */
+/* One flat window. The panels sit edge to edge and a hairline divides them. */
+html[data-template|='paper']:root .vx-shell { background: rgb(var(--ink-950)); }
+html[data-template|='paper']:root :is(.vx-shell, .vx-panels) { --vx-panel-gap: 0px; }
+html[data-template|='paper']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
+  background: rgb(var(--ink-900));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-template|='paper']:root :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library) { background: rgb(var(--ink-950)); }
+html[data-template|='paper']:root .vx-sidebar > .vx-library { border-top: 1px solid var(--paper-rule); }
+/* From the tablet rail up the page is a panel between rules. A phone has no
+   panels: the page is the window, and a rule at its sides would only steal
+   two pixels from it (pages sized to the window then scroll sideways). */
+@media (min-width: 600px) {
+  html[data-template|='paper']:root .vx-workspace { border-inline: 1px solid var(--paper-rule); border-top: 1px solid var(--paper-rule); }
+}
+html[data-template|='paper']:root .vx-playing-rail { background: rgb(var(--ink-950)); border-top: 1px solid var(--paper-rule); }
+html[data-template|='paper']:root .vx-deck { border-top: 1px solid var(--paper-rule); background: rgb(var(--ink-950)); box-shadow: none; }
+
+/* ------------------------------------------------------------------- type */
+html[data-template|='paper']:root :is(.vx-section-header h2, .vxh-head h2, .vxh-explore-head h2, .vx-page-header h1, .vx-page-title, .vxh-greet h1, .vxh-hero-title, .vx-queue-title) { font-family: var(--vx-font-display); font-weight: var(--tpl-section-weight); }
+html[data-template|='paper']:root :is(.vx-page-header h1, .vx-page-title, .vxh-hero-title) { font-weight: var(--tpl-title-weight); }
+html[data-template|='paper']:root .vxh-greet h1 { font-weight: 500; }
+html[data-template|='paper']:root .vx-section-header h2 { text-transform: none; }
+html[data-template|='paper']:root .vx-media-title { font-size: 15px; }
+html[data-template|='paper']:root .vx-section-link { font-weight: 600; text-decoration: underline; text-decoration-color: var(--paper-rule-strong); text-underline-offset: 4px; }
+html[data-template|='paper']:root .vx-section-link:hover { text-decoration-color: currentColor; }
+
+/* ------------------------------------------------------- what you press */
+/* Play: ink on paper. Paper on ink by night. No shadow, no gradient. */
+html[data-template|='paper']:root :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .np-mini .np-mini-play, .vxh-disc) {
+  background: rgb(var(--ink-100));
+  color: rgb(var(--ink-950));
+  box-shadow: none;
+}
+html[data-template|='paper']:root :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop):hover { background: rgb(var(--ink-200)); }
+/* Chips and quiet buttons: ruled, not filled. The chosen one is ink. */
+html[data-template|='paper']:root :is(.vx-chip-idle, .vxh-chip, .vx-lib-chip) { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); color: rgb(var(--ink-200)); font-weight: 500; }
+html[data-template|='paper']:root :is(.vx-chip-idle, .vxh-chip, .vx-lib-chip):hover { background: rgb(var(--ink-100) / 0.06); }
+html[data-template|='paper']:root :is(.vx-chip-on, .vx-lib-chip[aria-pressed='true'], .vx-lib-chip.is-on) { background: rgb(var(--ink-100)); box-shadow: none; color: rgb(var(--ink-950)); }
+html[data-template|='paper']:root .vxh-pill { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vxh-pill:hover { background: rgb(var(--ink-100) / 0.06); }
+html[data-template|='paper']:root .vx-np-tabs [role='tab'][aria-selected='true'] { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
+
+/* ---------------------------------------------------------------- home */
+/* The mix leads the page as a ruled block, not a glowing card. */
+html[data-template|='paper']:root .vx-home .vx-hero.vxh-hero { border-radius: 0; background: transparent; box-shadow: none; border-block: 1px solid var(--paper-rule); }
+html[data-template|='paper']:root .vx-home .vxh-hero::before { display: none; }
+html[data-template|='paper']:root .vx-home .vxh-hero-wash { display: none; }
+html[data-template|='paper']:root .vx-home .vxh-hero-kicker { color: rgb(var(--ember-400)); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+html[data-template|='paper']:root .vx-home .vxh-hero-kicker svg { display: none; }
+html[data-template|='paper']:root .vx-home .vxh-hero-title { font-weight: 600; letter-spacing: -0.015em; }
+html[data-template|='paper']:root .vx-home .vxh-tile { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule); }
+html[data-template|='paper']:root .vx-home .vxh-tile:hover { background: rgb(var(--ink-100) / 0.05); }
+html[data-template|='paper']:root .vx-home .vxh-tile img { border-radius: 0; }
+
+/* ---------------------------------------------------------------- lists */
+html[data-template|='paper']:root .vx-track-row.is-current { background: rgb(var(--ink-100) / 0.07); }
+html[data-template|='paper']:root .vx-track-row.is-current :is(.vx-track-title, .vx-track-index) { color: rgb(var(--ember-400)); }
+html[data-template|='paper']:root .vx-tracklist .vx-track-row + .vx-track-row { box-shadow: inset 0 1px 0 var(--paper-rule); }
+html[data-template|='paper']:root .vx-tracklist .vx-track-row:hover + .vx-track-row,
+html[data-template|='paper']:root .vx-tracklist .vx-track-row:hover { box-shadow: none; }
+
+/* ------------------------------------------------------------- phone bars */
+html[data-template|='paper']:root .vx-dock-slider > i { background: rgb(var(--ink-100) / 0.1); box-shadow: none; }
+html[data-template|='paper']:root .vx-nav-item.is-active .vx-nav-icon { color: rgb(var(--ember-400)); }
+
+/* ------------------------------------------------------------ window bar */
+html[data-template|='paper']:root .vx-winbar-search { border-radius: var(--radius-lg); background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vx-winbar-search:hover { background: rgb(var(--ink-100) / 0.04); }
+html[data-template|='paper']:root :is(.vx-winbar-search.is-active, .vx-winbar-search:focus-within) { background: transparent; box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
+html[data-template|='paper']:root .vx-winbar-search-field { border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+
+/* ----------------------------------------------------- home, continued */
+/* No wash of the song's colour over the page: the paper stays paper. */
+html[data-template|='paper']:root .vx-home::before { display: none; }
+html[data-template|='paper']:root .vx-home .vx-hero.vxh-hero { border-inline: 0; padding-inline: 0; }
+html[data-template|='paper']:root .vx-home .vxh-hero-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(1.5rem, 4.4cqi, 2.375rem);
+  line-height: 1.14;
+}
+html[data-template|='paper']:root .vxh-greet h1 { font-weight: 500; }
+
+/* ------------------------------------------------- phone: bar and strip */
+/* The tab bar is a bar: full width, a rule along its top, a short accent
+   line over the current tab instead of a lit pill. The mini player is the
+   strip above it. Nothing floats and nothing is see-through. */
+@media (max-width: 599px) {
+  html[data-template|='paper']:root .vx-dock {
+    margin: 0;
+    border-radius: 0;
+    background: rgb(var(--ink-950));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 1px 0 var(--paper-rule);
+  }
+  html[data-template|='paper']:root .vx-dock-slider > i { inset: -6px 50% auto auto; width: 28px; height: 2px; margin-right: -14px; border-radius: 0; background: rgb(var(--ember-500)); box-shadow: none; }
+  html[data-template|='paper']:root .vx-bottom-chrome > [data-tour='player'] { padding: 0; }
+  html[data-template|='paper']:root .np-mini {
+    border-radius: 0;
+    background: rgb(var(--ink-850));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 1px 0 var(--paper-rule);
+  }
+}
+@media (min-width: 600px) {
+  html[data-template|='paper']:root .np-mini { background: rgb(var(--ink-850)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--paper-rule-strong), 0 12px 28px -18px rgb(0 0 0 / 0.7); }
+}
+html[data-template|='paper']:root .np-mini .np-mini-play { box-shadow: none; }
+
+/* ------------------------------------------------------------- the player */
+html[data-template|='paper']:root .vx-nowcard { background: rgb(var(--ink-100) / 0.05); }
+html[data-template|='paper']:root .vx-rail-lyrics-card p.is-now { font-family: var(--vx-font-display); font-weight: 600; text-shadow: none; }
+
+/* ------------------------------------------- albums, playlists, artists */
+/* The header is the cover and its words on the page, no wash of the cover's
+   colour behind them; what kind of thing it is sits above the title in small
+   capitals, in the accent. */
+html[data-template|='paper']:root .vx-ehead-wash { display: none; }
+html[data-template|='paper']:root .vx-ehead-kind { color: rgb(var(--ember-400)); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ----------------------------------------------- the now-playing panel */
+html[data-template|='paper']:root .vx-rail-card { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule); }
+html[data-template|='paper']:root .vx-rail-card.is-lyrics { --rail-lyrics-wash: transparent; background: rgb(var(--ink-850)); }
+html[data-template|='paper']:root .vx-rail-card.is-lyrics:hover { transform: none; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vx-rail-lyrics-card { background: transparent; }
+html[data-template|='paper']:root .vx-rail-lyrics-card:hover { background: rgb(var(--ink-100) / 0.03); }
+
+/* ------------------------------------------------ the light theme, flat */
+/* The few places the shared light layer (light.css) is stronger than a
+   family rule: its `:root`-weighted and media-wrapped rules. */
+html.light[data-template|='paper']:root .vx-shell { background: rgb(var(--ink-950)); }
+html.light[data-template|='paper']:root .vx-shell::before { display: none; }
+html.light[data-template|='paper']:root :is(.vx-workspace, .vx-playing-rail) { background: rgb(var(--ink-900)); }
+html.light[data-template|='paper']:root :is(.vx-sidebar > .vx-nav, .vx-sidebar > .vx-library) { background: rgb(var(--ink-950)); }
+html.light[data-template|='paper']:root .vx-home :is(.vxh-welcome, .vx-hero.vxh-hero) { border-radius: 0; background: transparent; box-shadow: none; }
+html.light[data-template|='paper']:root .vx-chip-on { box-shadow: none; }
+html.light[data-template|='paper']:root :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html.light[data-template|='paper']:root .vx-np-seek input[type='range'] { --range-on: rgb(var(--ink-100)); }
+html.light[data-template|='paper']:root .vx-wordmark em { color: rgb(var(--ember-400)); }
+html.light[data-template|='paper']:root .vx-deck-wrap { margin: 0; border-radius: 0; background: rgb(var(--ink-950)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 var(--paper-rule); }
+@media (min-width: 600px) {
+  html.light[data-template|='paper']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { box-shadow: none; }
+  html.light[data-template|='paper']:root .vx-panels { --vx-panel-gap: 0px; }
+}
+@media (hover: hover) {
+  html.light[data-template|='paper']:root .vx-media-card:hover { background: rgb(var(--ink-100) / 0.04); box-shadow: none; }
+  html.light[data-template|='paper']:root .vx-media-card:hover .vx-media-art { box-shadow: var(--vx-art-shadow); }
+}
+@media (max-width: 599px) {
+  html.light[data-template|='paper']:root .vx-dock { background: rgb(var(--ink-950)); box-shadow: inset 0 1px 0 var(--paper-rule); }
+  html.light[data-template|='paper']:root .vx-dock-slider > i { background: rgb(var(--ember-500)); box-shadow: none; }
+  html.light[data-template|='paper']:root .np-mini { background: rgb(var(--ink-850)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 var(--paper-rule); }
+  html.light[data-template|='paper']:root :is(.np-mini-thumb, .np-mini .np-mini-play) { box-shadow: none; }
+  html.light[data-template|='paper']:root :is(.vx-langbtn, .vx-topbar-feedback, .vx-topbar-actions .vx-icon-btn) { background: transparent; box-shadow: none; }
+  html.light[data-template|='paper']:root .vx-avatar { box-shadow: none; }
+}
+
+/* ---------------------------------------------------------- full player */
+/* The cover on the page: no blurred copy of it behind. */
+html[data-template|='paper']:root :is(.vx-np-bg-art, .vx-np-bg-wash) { display: none; }
+html[data-template|='paper']:root .vx-np-tools { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vx-np-seek input[type='range'] { --range-on: rgb(var(--ink-100)); }
+/* By day the shared light layer paints play in the logo's colours, with more
+   weight than a family rule: say it again at that weight. Ink on paper. */
+html.light[data-template|='paper']:root :is(.vx-play-fab, .card-play, .vx-np-play, .vx-home .vxh-cta:not(.is-quiet), .vx-home .vxh-welcome-badge) { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); box-shadow: none; }
+html.light[data-template|='paper']:root :is(.vx-play-fab, .card-play, .vx-np-play, .vx-home .vxh-cta:not(.is-quiet)):hover { background: rgb(var(--ink-200)); }
+html[data-template|='paper']:root :is(.vx-np-tools, .vx-np-tabs) { border-radius: var(--radius-xl); }
+html[data-template|='paper']:root .vx-np-tabs [role='tab'] { border-radius: var(--radius-lg); }

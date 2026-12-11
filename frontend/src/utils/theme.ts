@@ -8,43 +8,55 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 
 // ---------------------------------------------------------------------------
 // App style ("template"): html[data-template] names the look the stylesheets
-// in styles/templates/ are written for. Adaptive redesign (batch 9): six —
-// Aurora (`vinax`, the default), Studio, Analog, Neon, Bloom and Utsav, each
-// in light or dark (README.md › App styles). 2026-12 — a seventh, Christmas.
+// in styles/templates/ are written for. 1.27: six — the Paper family (Paper,
+// the default, with Indigo, Moss and Rosewood), Aurora (`vinax`) and
+// Christmas, each in light or dark (README.md › App styles).
 // ---------------------------------------------------------------------------
 
-export type TemplateId = 'vinax' | 'studio' | 'analog' | 'neon' | 'bloom' | 'utsav' | 'christmas';
-export const DEFAULT_TEMPLATE: TemplateId = 'vinax';
+export type TemplateId = 'paper' | 'paper-indigo' | 'paper-moss' | 'paper-rosewood' | 'vinax' | 'christmas';
+/**
+ * 1.27 — Paper is the look the app opens in. Its family (Paper, Indigo, Moss,
+ * Rosewood) shares one structure, styles/templates/paper.css, written for
+ * `html[data-template|='paper']`: an id in the family is `paper` or starts
+ * with `paper-`. Aurora (`vinax`, the default of 1.23–1.26) and Christmas stay.
+ */
+export const DEFAULT_TEMPLATE: TemplateId = 'paper';
 
 /** The page canvas (= the style's --ink-950, the window behind the panels)
  *  per theme. The pre-paint script in index.html carries the same table —
  *  keep in sync (asserted in templates.test.ts). */
 export const TEMPLATE_CANVAS: Record<TemplateId, { dark: string; light: string }> = {
+  paper: { dark: '#141311', light: '#faf7f0' },
+  'paper-indigo': { dark: '#0e101a', light: '#f8f9fd' },
+  'paper-moss': { dark: '#0e1210', light: '#f7faf6' },
+  'paper-rosewood': { dark: '#160e0f', light: '#fcf7f4' },
   vinax: { dark: '#000000', light: '#ffffff' },
-  studio: { dark: '#000000', light: '#ffffff' },
-  analog: { dark: '#120d0a', light: '#faf4ea' },
-  neon: { dark: '#060410', light: '#fcfaff' },
-  bloom: { dark: '#100e16', light: '#fffcfa' },
-  utsav: { dark: '#140816', light: '#fffbf2' },
   christmas: { dark: '#06100c', light: '#fafcfc' },
 };
 
-/** 2.0 — every style id an earlier release stored (the six of 15.0–1.13 and
- *  the six of 11.0–14.x) opens in the one look. Settings and backups that
- *  carry one of these are rewritten to `vinax` by the settings sanitiser. */
+/** Every style id an earlier release stored opens in a style of today: the
+ *  twelve of 11.0–1.13 in the default, the five of 1.25 in the nearest of the
+ *  Paper family. Settings and backups that carry one of these are rewritten
+ *  by the settings sanitiser. */
 export const LEGACY_TEMPLATES: Readonly<Record<string, TemplateId>> = {
-  lumen: 'vinax',
-  verdant: 'vinax',
-  monsoon: 'vinax',
-  harbour: 'vinax',
-  verse: 'vinax',
-  onyx: 'vinax',
-  aura: 'vinax',
-  pulse: 'vinax',
-  sangam: 'vinax',
-  nocturne: 'vinax',
-  vibe: 'vinax',
-  marquee: 'vinax',
+  lumen: 'paper',
+  verdant: 'paper',
+  monsoon: 'paper',
+  harbour: 'paper',
+  verse: 'paper',
+  onyx: 'paper',
+  aura: 'paper',
+  pulse: 'paper',
+  sangam: 'paper',
+  nocturne: 'paper',
+  vibe: 'paper',
+  marquee: 'paper',
+  // 1.27 — the five styles of 1.25 are retired; each opens in the nearest of the Paper family.
+  studio: 'paper',
+  analog: 'paper-rosewood',
+  neon: 'paper-indigo',
+  bloom: 'paper',
+  utsav: 'paper-rosewood',
 };
 
 /** Anything not in the table (an older build's id, damaged storage) → default. */

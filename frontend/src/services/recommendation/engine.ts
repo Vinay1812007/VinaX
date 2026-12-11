@@ -8,7 +8,7 @@ import { buildMixes } from './mixes';
 import { songKey } from './songIdentity';
 import { explainTopReasons } from './explanations';
 import { useReasonStore } from '@/store/reasonStore';
-import type { Candidate, Mix, RecommendationContext, RejectedCandidate, ScoredCandidate } from './types';
+import type { Candidate, CandidateSource, Mix, RecommendationContext, RejectedCandidate, ScoredCandidate } from './types';
 import type { Song } from '@/types';
 import { isSongBlocked, useLibraryStore } from '@/store/libraryStore';
 import { kidModeOn } from '@/services/kidMode';
@@ -198,6 +198,8 @@ export interface NextSongsPlan {
   discoveryIds: ReadonlySet<string>;
   /** The language the stretch is locked to (null = none known). */
   language: string | null;
+  /** 1.27 — every source that found each shipped song (by id), for the per-source record (./arms.ts). */
+  sources?: ReadonlyMap<string, CandidateSource[]>;
   /**
    * 1.4 — Never repeat found nothing the listener has not heard, even after
    * widening every source it may widen. The player says so and stops rather
@@ -538,6 +540,7 @@ export async function planNextSongs(seed: Song, ctx: RecommendationContext, opti
     relaxed: [...new Set([...(arc.relaxed ?? []), ...local.relaxed])],
     discoveryIds,
     language: lock,
+    sources: new Map(ranked.filter((item) => shipped.has(item.candidate.song.id)).map((item) => [item.candidate.song.id, item.candidate.sources ?? [item.candidate.source]])),
     commit: (accepted) => publishFor(accepted, true),
     topUp,
     ...(heardBefore && !songs.length ? { exhausted: true, notice: NEVER_REPEAT_EXHAUSTED } : {}),

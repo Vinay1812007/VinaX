@@ -259,7 +259,7 @@ export type SettingsData = typeof defaults;
 const SETTINGS_ENUMS: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'light', 'dark'],
   snowfall: ['christmas', 'always', 'off'],
-  template: ['vinax', 'studio', 'analog', 'neon', 'bloom', 'utsav', 'christmas'],
+  template: ['paper', 'paper-indigo', 'paper-moss', 'paper-rosewood', 'vinax', 'christmas'],
   uiScale: ['sm', 'md', 'lg'],
   startPage: ['home', 'search', 'library', 'last'],
   density: ['comfortable', 'compact'],
@@ -410,7 +410,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: KEYS.settings,
-      version: 8,
+      version: 9,
       // One-time migrations: turn off artwork-tinting (v1) and reset to the
       // single brand accent (v2) when the old picker was removed. The picker
       // RETURNED in 4.7.0 with per-accent light ramps — v2 stays as-is so
@@ -423,6 +423,11 @@ export const useSettingsStore = create<SettingsState>()(
       // had it removed and start on System.
       migrate: (persisted: unknown, version: number) => {
         const state = (persisted ?? {}) as Partial<SettingsState>;
+        // v9 (1.27) — the app opens in Paper. A device still on Aurora, the
+        // default until now, moves to it once (Aurora stays in Settings ›
+        // Appearance); the five retired styles open in the nearest of the
+        // Paper family (LEGACY_TEMPLATES, applied by the sanitiser below).
+        if (version < 9 && ((state as { template?: unknown }).template === 'vinax' || (state as { template?: unknown }).template === undefined)) (state as { template?: unknown }).template = DEFAULT_TEMPLATE;
         // v4 (7.0.0) — the explore switch became the three-way discovery mode.
         if (version < 4 || !isDiscoveryMode(state.discoveryMode)) state.discoveryMode = state.exploreMode ? 'discover' : 'balanced';
         const legacy = state as Partial<SettingsState> & Record<string, unknown>;

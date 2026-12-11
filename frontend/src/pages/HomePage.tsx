@@ -111,8 +111,9 @@ const BLOCK_EXTRAS: Partial<Record<HomeSection, () => ReactNode>> = {
 };
 
 // Default order honours the home-shelf-order experiment (personal <-> discovery).
-// 2.0 — the catalogue first, the way a music app opens: charts and new albums right after the shortcuts.
-const HOME_BLOCK_KEYS: HomeSection[] = ['quick', 'charts', 'albums', 'personal', 'discovery', 'seasonal', 'moods', 'genres', 'artists', 'daypicks', 'loved', 'feed'];
+// 1.27 — the listener first: their own mixes and discoveries lead, the catalogue's charts and albums follow.
+// (2.0 had the catalogue first; those lists are the same for everyone and the same all day.)
+const HOME_BLOCK_KEYS: HomeSection[] = ['quick', 'personal', 'discovery', 'charts', 'albums', 'seasonal', 'moods', 'genres', 'artists', 'daypicks', 'loved', 'feed'];
 /**
  * 9.0.0 — progressive disclosure: the first PRIMARY_BLOCKS visible blocks
  * (by default the shortcuts, For you, Designed for you and Fresh
@@ -399,7 +400,6 @@ function SignedInHome() {
 
           <BrowseChips className="vxh-chips vxh-topchips" railLangs={railLangs} />
           <JumpBackIn recent={continueListening} onResume={(index) => playQueue(continueListening, index)} />
-          <TrendingNowRow songs={trendingNow.data} loading={trendingNow.isLoading} />
 
           <HomeHero
             design={design}
@@ -409,6 +409,8 @@ function SignedInHome() {
             onRadio={() => navigate('/radio')}
             onSurprise={surprise}
           />
+          {/* 1.27 — the catalogue's trending row follows the listener's own mix instead of leading the page. */}
+          <TrendingNowRow songs={trendingNow.data} loading={trendingNow.isLoading} />
           {firstVisit && <HomeFeatures />}
           {/* VinaX Recap: in season (1 Dec – 15 Jan) with enough plays, until hidden. */}
           <RecapHomeCard />
