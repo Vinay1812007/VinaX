@@ -24,7 +24,7 @@
  */
 import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost } from '../../_lib/adminRoute';
-import { db, q } from '../../_lib/db';
+import { db } from '../../_lib/db';
 import { daysParam } from '../../_lib/edge';
 
 const VIEWS = ['music', 'rising', 'geo', 'engagement', 'listening', 'retention', 'funnel', 'skips', 'errors', 'devices', 'problems'] as const;
@@ -70,8 +70,8 @@ export const onRequestGet = adminGet(async ({ env, url }) => {
 
 export const onRequestPost = adminPost(async ({ env, body, audit }) => {
   if (body.action !== 'clear_errors') return badRequest('unknown_action');
-  const r = await db.remove<{ id: number }>(env, 'events', q().eq('kind', 'error').select('id'), { returning: true });
+  const r = await db.rpc<number>(env, 'events_clear_errors');
   if (!r.ok) return dbFailure(r);
-  await audit({ action: 'errors-clear', summary: `cleared ${r.rows.length} app error${r.rows.length === 1 ? '' : 's'}` });
-  return adminJson({ ok: true, deleted: r.rows.length });
+  await audit({ action: 'errors-clear', summary: `cleared ${r.value ?? 0} app error${r.value === 1 ? '' : 's'}` });
+  return adminJson({ ok: true, deleted: r.value ?? 0 });
 }, { role: (b) => (b.action === 'clear_errors' ? 'owner' : 'editor') });

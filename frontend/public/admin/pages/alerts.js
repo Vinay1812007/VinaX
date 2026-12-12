@@ -21,7 +21,8 @@
     { id: 'noPlays', title: 'No songs played', desc: 'When nobody plays a song for a while — playback may be broken.' },
     { id: 'newFeedback', title: 'New feedback', desc: 'When new feedback messages arrive from the app.' },
     { id: 'jobsFailing', title: 'Scheduled job failing', desc: 'When a background job (clean-up, status check, scheduled notifications…) fails twice in a row or stops running.' },
-    { id: 'quotaHigh', title: 'Daily server requests running low', desc: 'When today’s server requests pass a share of the free plan’s daily allowance. At most once a day, and sent even during quiet hours.' }
+    { id: 'quotaHigh', title: 'Daily server requests running low', desc: 'When today’s server requests pass a share of the free plan’s daily allowance. At most once a day, and sent even during quiet hours.' },
+    { id: 'databaseFull', title: 'A database is getting full', desc: 'When Supabase, Neon, Turso or Cloudflare D1 passes a share of the space its plan allows. Once a week, and once a day from 85%.' }
   ];
   var RULE_NAME = {}; RULES.forEach(function (r) { RULE_NAME[r.id] = r.title; });
   var WHO = [
@@ -56,7 +57,7 @@
   function fromRules(raw) {
     var r = obj(raw), q = obj(r.quiet), rules = obj(r.rules);
     var es = obj(rules.errorsSpike), sd = obj(rules.siteDown), np = obj(rules.noPlays), nf = obj(rules.newFeedback);
-    var jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh);
+    var jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh), df = obj(rules.databaseFull);
     return {
       enabled: r.enabled !== false,
       who: r.who === 'editors' || r.who === 'all' ? r.who : 'owners',
@@ -68,7 +69,8 @@
         noPlays: { on: np.on !== false, minutes: MINUTES.indexOf(num(np.minutes)) >= 0 ? num(np.minutes) : 60, onlyIfUsualPlays: np.onlyIfUsualPlays !== false },
         newFeedback: { on: nf.on !== false, minCount: num(nf.minCount) > 0 ? num(nf.minCount) : 1 },
         jobsFailing: { on: jf.on !== false },
-        quotaHigh: { on: qh.on !== false, percent: QUOTA_PERCENTS.indexOf(num(qh.percent)) >= 0 ? num(qh.percent) : 80 }
+        quotaHigh: { on: qh.on !== false, percent: QUOTA_PERCENTS.indexOf(num(qh.percent)) >= 0 ? num(qh.percent) : 80 },
+        databaseFull: { on: df.on !== false, percent: QUOTA_PERCENTS.indexOf(num(df.percent)) >= 0 ? num(df.percent) : 70 }
       }
     };
   }
@@ -254,7 +256,9 @@
       quotaHigh: h('div.alert-rule-opts',
         dd('When used reaches', QUOTA_PERCENTS, r.quotaHigh.percent, function (v) { return v + '% of the day’s requests'; }, function (v) { r.quotaHigh.percent = v; }),
         meterReady ? null : h('p.muted.small', 'Needs the daily request meter’s two keys. Server Checks shows how to add them. ',
-          ctx.go ? h('a', { href: '#/server-checks', onclick: function (e) { e.preventDefault(); ctx.go('server-checks'); } }, 'Open Server Checks') : null))
+          ctx.go ? h('a', { href: '#/server-checks', onclick: function (e) { e.preventDefault(); ctx.go('server-checks'); } }, 'Open Server Checks') : null)),
+      databaseFull: h('div.alert-rule-opts',
+        dd('When a database reaches', QUOTA_PERCENTS, r.databaseFull.percent, function (v) { return v + '% full'; }, function (v) { r.databaseFull.percent = v; }))
     };
 
     VX.mount(form,

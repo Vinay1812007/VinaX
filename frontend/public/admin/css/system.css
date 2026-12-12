@@ -27,6 +27,8 @@ details.dev-help .json { margin-top: 8px; }
 .job-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 16px; }
 .job-switch { display: inline-flex; align-items: center; gap: 8px; }
 .job-body { display: grid; gap: 12px; }
+.db-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
+.db-row > :last-child { display: grid; gap: 2px; justify-items: end; text-align: right; }
 .job-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; }
 .job-problem { color: var(--bad); }
 .dd > .pill { justify-self: start; }

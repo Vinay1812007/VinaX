@@ -8,6 +8,7 @@
  * delete a person's data; a blocked person cannot sign in or keep a session;
  * a device the owner signed out loses its session.
  */
+import { SCHEMA_WANTED } from '../functions/api/admin/session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as overview from '../functions/api/admin/overview';
 import * as live from '../functions/api/admin/live';
@@ -66,7 +67,7 @@ describe('Dashboard (overview)', () => {
       if (p === 'rpc/stats_overview') return json(kpis);
       if (p === 'rpc/stats_timeline') { expect(c.body).toEqual({ p_days: 30 }); return json([{ day: '2026-11-01', plays: 4 }]); }
       if (p === 'rpc/stats_platforms') return json({ platforms: [{ platform: 'android', users: 9 }], versions: [] });
-      if (p === 'meta') return json([{ key: 'schema', value: { version: 25, appliedAt: 'x' } }]);
+      if (p === 'meta') return json([{ key: 'schema', value: { version: SCHEMA_WANTED, appliedAt: 'x' } }]);
       return undefined;
     });
     const { res, body } = await run(overview.onRequestGet as Handler, '/api/admin/overview?days=30');

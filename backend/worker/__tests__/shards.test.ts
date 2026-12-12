@@ -1,6 +1,6 @@
 /**
  * Database shards (SHARD_MAP): routing by table group, hashing the blobs
- * tables over Turso and D1, PostgREST-on-SQLite, dual writes while a group
+ * tables over two SQLite databases, PostgREST-on-SQLite, dual writes while a group
  * moves, and the core functions that reach into a moved group.
  *
  * Turso and D1 are played by real SQLite databases (node:sqlite) behind fake
@@ -11,13 +11,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { db, q } from '../functions/_lib/db';
+import { databaseUsage, db, q } from '../functions/_lib/db';
+import { NO_DEVICE, partsOf, purgeArchive, rawDaysFor, runEventArchive, type ArchivePage } from '../functions/_lib/eventArchive';
 import { fnv1a, shardMap, slotFor, type Group } from '../functions/_lib/shards/config';
 import { comparator, eqValue } from '../functions/_lib/shards/route';
 import { splitList } from '../functions/_lib/shards/sqlite';
 import { copyPage, copyRefusal, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
 
-const SCHEMA = readFileSync(new URL('../../supabase/shards/blobs.sqlite.sql', import.meta.url), 'utf8');
+const SCHEMA = ['blobs', 'archive'].map((f) => readFileSync(new URL(`../../supabase/shards/${f}.sqlite.sql`, import.meta.url), 'utf8')).join('\n');
 
 // ------------------------------------------------------------- fake servers
 
@@ -27,6 +28,7 @@ interface PgCall { host: string; method: string; path: string; query: string; pr
 let turso: DatabaseSync;
 let d1: DatabaseSync;
 let pg: PgCall[];
+let d1Down: string;
 let pgAnswer: (c: PgCall) => Response | null;
 
 function fresh(): DatabaseSync {
@@ -70,20 +72,20 @@ function libsql(database: DatabaseSync, body: { requests: Array<{ type: string; 
   return new Response(JSON.stringify({ results }), { status: 200 });
 }
 
-/** VinaX-DB's POST /rest/v1/query: one transaction. */
-function d1Query(database: DatabaseSync, body: { statements: Array<{ sql: string; params?: Array<string | number | null> }> }) {
+/** Cloudflare's POST …/d1/database/<id>/query with a `batch`: one transaction. */
+function d1Query(database: DatabaseSync, body: { batch: Array<{ sql: string; params?: Array<string | number | null> }> }) {
   try {
     database.exec('BEGIN');
-    const results = body.statements.map((s) => {
+    const results = body.batch.map((s) => {
       const st = database.prepare(s.sql);
       const rows = st.columns().length ? (st.all(...(s.params ?? [])) as Row[]) : (st.run(...(s.params ?? [])), []);
-      return { rows, changes: Number((database.prepare('SELECT changes() AS c').get() as Row).c) };
+      return { success: true, results: rows, meta: { changes: Number((database.prepare('SELECT changes() AS c').get() as Row).c), size_after: 12_288 } };
     });
     database.exec('COMMIT');
-    return new Response(JSON.stringify({ results }), { status: 200 });
+    return new Response(JSON.stringify({ success: true, errors: [], messages: [], result: results }), { status: 200 });
   } catch (e) {
     database.exec('ROLLBACK');
-    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 400 });
+    return new Response(JSON.stringify({ success: false, errors: [{ code: 7500, message: `${(e as Error).message}: SQLITE_ERROR` }], messages: [], result: [] }), { status: 400 });
   }
 }
 
@@ -91,6 +93,7 @@ beforeEach(() => {
   turso = fresh();
   d1 = fresh();
   pg = [];
+  d1Down = '';
   pgAnswer = () => null;
   vi.stubGlobal('fetch', vi.fn(async (u: unknown, init?: RequestInit) => {
     const url = new URL(String(u));
@@ -99,8 +102,10 @@ beforeEach(() => {
       expect((init?.headers as Record<string, string>).authorization).toBe('Bearer turso-token');
       return libsql(turso, body);
     }
-    if (url.host === 'd1.test') {
-      expect((init?.headers as Record<string, string>).apikey).toBe('vx_service_d1');
+    if (url.host === 'api.cloudflare.test') {
+      expect((init?.headers as Record<string, string>).authorization).toBe('Bearer d1-token');
+      expect(url.pathname).toBe('/client/v4/accounts/acc/d1/database/db1/query');
+      if (d1Down) return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: d1Down }] }), { status: 500 });
       return d1Query(d1, body);
     }
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -121,7 +126,7 @@ const BASE = { SUPABASE_URL: 'https://core.supabase.test', SUPABASE_SERVICE_ROLE
 const SHARDS = {
   neon: { kind: 'postgrest', url: 'https://neon.test/', key: '$NEON_KEY' },
   turso: { kind: 'libsql', url: 'libsql://blobs.turso.test', key: 'turso-token' },
-  d1: { kind: 'd1', url: 'https://d1.test', key: 'vx_service_d1' },
+  d1: { kind: 'd1', url: 'https://api.cloudflare.test/client/v4/accounts/acc/d1/database/db1', key: 'd1-token' },
 };
 function env(groups: Record<string, unknown>) {
   return { ...BASE, NEON_KEY: 'neon-jwt', SHARD_MAP: JSON.stringify({ shards: SHARDS, groups }) };
@@ -400,6 +405,113 @@ describe('copying a group from Supabase', () => {
 });
 
 // ------------------------------------------------------------------- pieces
+
+// --------------------------------------------------------------- archive
+
+describe('the event archive on D1', () => {
+  const ARCHIVE = env({ archive: { shards: ['d1'] } });
+  const rowsOf = (n: number, from = 0) => Array.from({ length: n }, (_, i) => [from + i, i * 1000, 'heartbeat', 0, 0, true, null, null, null]);
+  const device = (listener_id: string, n: number): ArchivePage => ({ day: '2026-12-01', listener_id, n, data: { songs: [['s1', 'Song', 'Artist', null, 'telugu']], places: [['web', '1.0', 'IN', null, null]], rows: rowsOf(n) } });
+
+  /** Supabase with one finished day of these devices waiting. */
+  function waiting(devices: ArchivePage[], over: { archive?: number; bytes?: number } = {}) {
+    const total = devices.reduce((n, d) => n + d.n, 0);
+    let moved = false;
+    pgAnswer = (c) => {
+      const b = c.body as Record<string, unknown>;
+      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
+      if (c.path.endsWith('/rpc/db_size')) return json({ bytes: over.bytes ?? 100 * 1024 * 1024, readOnly: false });
+      if (c.path.endsWith('/rpc/events_next_day')) return json(moved ? null : { day: '2026-12-01', events: total, archive: over.archive ?? total });
+      if (c.path.endsWith('/rpc/events_archive_page')) return json(devices.filter((d) => b.p_after === null || d.listener_id > String(b.p_after)).slice(0, Number(b.p_limit)));
+      if (c.path.endsWith('/rpc/events_compact')) { moved = true; return json({ day: b.p_day, moved: total }); }
+      return null;
+    };
+  }
+  const compacted = () => pg.filter((c) => c.path.endsWith('/rpc/events_compact')).map((c) => c.body);
+  const held = () => Number((d1.prepare('SELECT COALESCE(SUM(n), 0) AS n FROM event_archive').get() as Row).n);
+
+  it('copies a day, counts it, then moves it; every page of devices', async () => {
+    waiting(Array.from({ length: 120 }, (_, i) => device(i === 0 ? '' : `d_${String(i).padStart(3, '0')}`, 3)));
+    const run = await runEventArchive(ARCHIVE);
+    expect(run).toMatchObject({ state: 'ok', days: ['2026-12-01'], events: 360, rawDays: 8, more: false });
+    expect(pg.filter((c) => c.path.endsWith('/rpc/events_archive_page')).map((c) => (c.body as Row).p_after)).toEqual([null, 'd_049', 'd_099']);
+    expect(held()).toBe(360);
+    expect((d1.prepare('SELECT COUNT(*) AS n FROM event_archive WHERE listener_id = ?').get(NO_DEVICE) as Row).n).toBe(1);
+    expect(compacted()).toEqual([{ p_day: '2026-12-01', p_archived: 360 }]);
+  });
+
+  it('moves nothing when the archive is down, and starts the day again next time', async () => {
+    waiting([device('d_1', 5)]);
+    d1Down = 'internal error';
+    const run = await runEventArchive(ARCHIVE);
+    expect(run.state).toBe('failed');
+    expect(compacted()).toEqual([]);
+    // A copy that stopped half way is replaced, not added to.
+    d1Down = '';
+    d1.exec("INSERT INTO event_archive (day, listener_id, part, n, data) VALUES ('2026-12-01', 'd_old', 0, 4, '{}')");
+    expect(await runEventArchive(ARCHIVE)).toMatchObject({ state: 'ok', events: 5 });
+    expect(held()).toBe(5);
+  });
+
+  it('moves nothing when the count does not match', async () => {
+    waiting([device('d_1', 5)], { archive: 6 });
+    expect(await runEventArchive(ARCHIVE)).toMatchObject({ state: 'failed', error: '2026-12-01: the archive holds 5 of 6 events' });
+    expect(compacted()).toEqual([]);
+  });
+
+  it('is off without an archive group, and fails closed on a broken map', async () => {
+    waiting([device('d_1', 5)]);
+    expect((await runEventArchive(BLOBS)).state).toBe('off');
+    expect((await runEventArchive({ ...BASE, SHARD_MAP: '{' })).state).toBe('failed');
+    expect(shardMap(env({ archive: { shards: ['neon'] } }))).toContain('SQLite shards only');
+    expect(compacted()).toEqual([]);
+  });
+
+  it('keeps fewer days raw as the database fills up', () => {
+    expect([null, 0.5, 0.7, 0.84, 0.85, 1.2].map(rawDaysFor)).toEqual([8, 8, 5, 5, 3, 3]);
+  });
+
+  it('splits a day that is too long for one value; nothing is lost', () => {
+    const big = device('d_1', 30_000);
+    const parts = partsOf(big);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.every((p) => JSON.stringify(p.data).length < 1_000_000)).toBe(true);
+    expect(parts.reduce((n, p) => n + p.n, 0)).toBe(30_000);
+    expect(parts.flatMap((p) => (p.data as { rows: unknown[] }).rows)).toEqual(big.data.rows);
+    expect(parts.map((p) => 'songs' in (p.data as Row))).toEqual(parts.map((_, i) => i === 0));
+  });
+
+  it('deletes by age (India days) and with the person, archive first', async () => {
+    for (const [day, who] of [['2026-11-01', 'd_1'], ['2026-11-02', 'd_1'], ['2026-11-02', 'd_2']]) {
+      d1.prepare('INSERT INTO event_archive (day, listener_id, part, n, data) VALUES (?, ?, 0, 1, ?)').run(day, who, '{}');
+    }
+    // 20:00 UTC on 1 December is already 2 December in India.
+    expect(await purgeArchive(ARCHIVE, 30, Date.parse('2026-12-01T20:00:00Z'))).toEqual({ ok: true });
+    expect(held()).toBe(2);
+    pgAnswer = (c) => (c.method === 'GET' && c.path.endsWith('/accounts') ? new Response(JSON.stringify([{ listener_id: 'd_1' }]), { status: 200 })
+      : c.path.endsWith('/rpc/delete_listener') ? new Response('{"listener":1}', { status: 200 }) : null);
+    d1Down = 'internal error';
+    expect((await db.rpc(ARCHIVE, 'delete_listener', { p_listener: null, p_account: 'a_1' })).ok).toBe(false);
+    expect(pg.some((c) => c.path.endsWith('/rpc/delete_listener'))).toBe(false);
+    d1Down = '';
+    expect((await db.rpc(ARCHIVE, 'delete_listener', { p_listener: null, p_account: 'a_1' })).ok).toBe(true);
+    expect((d1.prepare('SELECT listener_id FROM event_archive').all() as Row[]).map((r) => r.listener_id)).toEqual(['d_2']);
+  });
+
+  it('a spent daily allowance on D1 reads as unavailable, not as a bad query', async () => {
+    d1Down = 'D1_ERROR: Exceeded daily limit of rows written';
+    expect(await db.select(ARCHIVE, 'event_archive', q().eq('day', 'x'))).toMatchObject({ ok: false, error: 'unavailable' });
+  });
+
+  it('says how full every database is', async () => {
+    pgAnswer = (c) => (c.path.endsWith('/rpc/db_size') ? new Response(JSON.stringify({ bytes: c.host === 'neon.test' ? 10 : 20, readOnly: false }), { status: 200 }) : null);
+    const all = await databaseUsage(env({ ai: { shards: ['neon'], read: 'new' }, blobs: { shards: ['turso'], read: 'new' }, archive: { shards: ['d1'] } }));
+    expect(all.map((d) => [d.id, d.provider, d.allowanceBytes / 1024 / 1024])).toEqual([['core', 'Supabase', 500], ['neon', 'Neon', 1024], ['turso', 'Turso', 5120], ['d1', 'Cloudflare D1', 500]]);
+    expect(all.map((d) => d.bytes)).toEqual([20, 10, expect.any(Number), 12_288]);
+    d1Down = 'no';
+    expect((await databaseUsage(ARCHIVE))[1]).toMatchObject({ bytes: null, error: 'unavailable' });
+  });
+});
 
 describe('helpers', () => {
   it('ai.sql (the Neon schema) is generated from the current schema.sql', () => {

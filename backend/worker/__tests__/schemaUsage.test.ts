@@ -17,6 +17,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../functions', import.meta.url));
+const ARCHIVE = readFileSync(fileURLToPath(new URL('../../supabase/shards/archive.sqlite.sql', import.meta.url)), 'utf8').toLowerCase();
 const SCHEMA = readFileSync(fileURLToPath(new URL('../../supabase/schema.sql', import.meta.url)), 'utf8');
 
 // ----------------------------------------------------------- schema.sql
@@ -155,7 +156,8 @@ function sourceFiles(): string[] {
 interface Finding { where: string; text: string }
 
 function audit(): { calls: number; problems: Finding[]; unresolved: Finding[] } {
-  const tables = tablesOf(SCHEMA);
+  // event_archive is not on Supabase: it lives on Cloudflare D1 (shards/archive.sqlite.sql).
+  const tables = new Map([...tablesOf(SCHEMA), ...tablesOf(ARCHIVE)]);
   const functions = functionsOf(SCHEMA);
   const files = sourceFiles();
   const program = ts.createProgram(files, { noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, skipLibCheck: true });

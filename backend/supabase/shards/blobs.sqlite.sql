@@ -1,11 +1,10 @@
 -- =============================================================================
--- VinaX database · the "blobs" shards (SQLite: Turso / libSQL, or D1 via VinaX-DB)
+-- VinaX database · the "blobs" shards (SQLite: Turso / libSQL)
 --
 -- account_backups and shared_playlists, hashed by key over the shards that
 -- SHARD_MAP's blobs group lists. The same file goes on every blobs shard:
 --
 --   turso db shell <db> < backend/supabase/shards/blobs.sqlite.sql
---   (D1)  npx wrangler d1 execute vinax-db --remote --file backend/supabase/shards/blobs.sqlite.sql
 --
 -- Mirrors the Postgres tables in schema.sql, the SQLite way: jsonb is TEXT
 -- holding JSON, boolean is 0/1, timestamptz is ISO-8601 UTC text. There is no

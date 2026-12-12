@@ -10,7 +10,7 @@
 #   3. shard_repair for the keys that differ, then verifies again
 #
 # The server refuses to copy unless SHARD_MAP has the group with read "old"
-# and dualWrite true (backend/supabase/shards/README.md, step 2).
+# and dualWrite true (README.md, "Four databases").
 # ADMIN_TOKEN is the owner password, or a console session token. Needs curl and jq.
 # =============================================================================
 set -euo pipefail

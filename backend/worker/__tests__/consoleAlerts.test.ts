@@ -70,7 +70,7 @@ describe('the alert-rules setting', () => {
   it('unset means on, owners only, the default thresholds', () => {
     expect(alertRulesOf(null)).toEqual({
       enabled: true, who: 'owners', quiet: { enabled: false, start: '23:00', end: '07:00' }, cooldownMinutes: 60,
-      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: true, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 } },
+      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: true, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 }, databaseFull: { on: true, percent: 70 } },
     });
   });
 
@@ -296,7 +296,7 @@ describe('jobsFailing', () => {
   });
 
   it('the job reads job_runs itself on Check now, and reuses the scheduler\'s runs from the cron', async () => {
-    const quietRules = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false } } });
+    const quietRules = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, databaseFull: { on: false } } });
     const fake = seed({
       settings: [quietRules],
       job_runs: [
@@ -337,12 +337,52 @@ describe('jobsFailing from the cron', () => {
   });
 });
 
+describe('databaseFull', () => {
+  const MB = 1024 * 1024;
+  const only = rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
+  const loud = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
+  const cleanUp = (mb: number) => ({ job: 'housekeeping', started_at: ago(20), ok: true, summary: { databases: [{ id: 'core', provider: 'Supabase', bytes: mb * MB, allowanceBytes: 500 * MB }, { id: 'neon', provider: 'Neon', bytes: null, allowanceBytes: 1024 * MB }] } });
+
+  it('reads the sizes the last clean-up noted, and asks no database itself', async () => {
+    const fake = seed({ settings: [loud], job_runs: [cleanUp(360)] });
+    const out = await runAlerts(ENV, NOW);
+    expect(out.sent.map((x) => x.rule)).toEqual(['databaseFull']);
+    expect(fake.rows('notifications')[0]).toMatchObject({ title: 'A database is getting full', body: 'Supabase is 72% full. At 100% new data may not be saved. Tap to see the sizes.', link: '/admin/#/db-tables' });
+    expect(fake.calls.some((c) => c.table.includes('db_size'))).toBe(false);
+    // Under 85%: once a week.
+    expect((await runAlerts(ENV, NOW + 2 * 86_400_000)).held).toEqual([{ rule: 'databaseFull', reason: 'cooldown' }]);
+    expect((await runAlerts(ENV, NOW + 8 * 86_400_000)).sent.map((x) => x.rule)).toEqual(['databaseFull']);
+  });
+
+  it('repeats daily from 85%, and says when it is over', async () => {
+    const fake = seed({ settings: [loud], job_runs: [cleanUp(564)] });
+    await runAlerts(ENV, NOW);
+    expect(fake.rows('notifications')[0]).toMatchObject({ title: 'A database is over its size limit', body: 'Supabase is 112% full. New data may not be saved. Tap to see the sizes.' });
+    expect((await runAlerts(ENV, NOW + 86_400_000)).sent.map((x) => x.rule)).toEqual(['databaseFull']);
+  });
+
+  it('waits for quiet hours to end', async () => {
+    seed({ settings: [only], job_runs: [cleanUp(564)] });
+    expect((await runAlerts(ENV, NOW)).held).toEqual([{ rule: 'databaseFull', reason: 'quiet_hours' }]);
+  });
+
+  it('says nothing below the limit', async () => {
+    seed({ settings: [loud], job_runs: [cleanUp(300)] });
+    expect((await runAlerts(ENV, NOW)).firing).toEqual([]);
+  });
+
+  it('is not judged when no clean-up noted a size', async () => {
+    seed({ settings: [loud], job_runs: [] });
+    expect((await runAlerts(ENV, NOW)).firing).toEqual([]);
+  });
+});
+
 describe('quotaHigh', () => {
   const METER = { CF_ANALYTICS_TOKEN: 'cf-token', CF_ACCOUNT_ID: 'acc123' };
   const graphql = (requests: number) => (url: string) => (url === CF_GRAPHQL_URL
     ? new Response(JSON.stringify({ data: { viewer: { accounts: [{ workersInvocationsAdaptive: [{ sum: { requests, errors: 0, subrequests: 0 }, dimensions: { scriptName: 'vinax-api', status: 'success' } }] }] } }, errors: null }), { status: 200, headers: { 'content-type': 'application/json' } })
     : new Response('ok'));
-  const onlyQuota = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false } } });
+  const onlyQuota = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } });
   const base: AlertSignals = { errorsLastHour: 0, errorsHourBefore: 0, playsRecent: 10, playsYesterday: 10, newFeedback: 0, probes: {} };
 
   it('fires at the chosen share of the daily allowance', () => {
@@ -355,7 +395,7 @@ describe('quotaHigh', () => {
   });
 
   it('alerts once per UTC day, even in quiet hours, and is not judged without the keys', async () => {
-    const fake = seed({ settings: [rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false } } })] }, graphql(85_000));
+    const fake = seed({ settings: [rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } })] }, graphql(85_000));
     const out = await runAlerts({ ...ENV, ...METER }, NOW);
     expect(out.checked).toEqual(['quotaHigh']);
     expect(out.sent.map((x) => x.rule)).toEqual(['quotaHigh']); // quiet hours do not hold it

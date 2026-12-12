@@ -1,9 +1,11 @@
 /**
  * GET  /api/admin/database → { configured, reachable, schema, schemaWanted, tables, counts, jobs, retention, missing,
- *                               database: { bytes, allowanceBytes, readOnly } | null (schema 30) }
+ *                               database: { bytes, allowanceBytes, readOnly } | null (schema 30),
+ *                               databases: [{ id, provider, holds, bytes, allowanceBytes, readOnly?, error? }] }
  * POST /api/admin/database (owner)
  *        { action: 'purge_events', days } | { action: 'sweep_rooms' } | { action: 'retire_push', days }
  *        { action: 'run_job', job } | { action: 'job_setting', job, enabled?, every? }
+ *        { action: 'events_archive', days? }                        move up to `days` (1–5) finished days of events to the archive and the compact history
  *        { action: 'shard_copy', group, table?, offset?, limit? }   one page Supabase → the group's shards
  *        { action: 'shard_verify', group }                          counts (and blobs versions) on both sides
  *        { action: 'shard_repair', group, table, keys }             copy these keys again
@@ -15,7 +17,8 @@
  */
 import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost } from '../../_lib/adminRoute';
-import { databaseSizeOf, db, q } from '../../_lib/db';
+import { databaseUsage, db, q } from '../../_lib/db';
+import { purgeArchive, runEventArchive } from '../../_lib/eventArchive';
 import { intIn } from '../../_lib/edge';
 import { isJobId, isOverdue, jobSettings, JOBS, retentionOf, runJob } from '../../_lib/jobs';
 import { setting, writeSetting } from '../../_lib/settings';
@@ -25,7 +28,7 @@ import { copyPage, copyRefusal, isGroup, repairKeys, verifyGroup } from '../../_
 export const EXPECTED_TABLES = [
   'meta', 'listeners', 'accounts', 'account_backups', 'profiles', 'follows', 'shared_playlists', 'events', 'feedback', 'blocked_content', 'rooms', 'room_members',
   'push_devices', 'notifications', 'settings', 'settings_history', 'experiments', 'audit_log', 'uptime_days', 'uptime_latest', 'job_runs',
-  'admins', 'error_status',
+  'admins', 'error_status', 'activity_days', 'events_old', 'event_devices', 'event_songs', 'event_places',
   'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
 ] as const;
 
@@ -39,6 +42,12 @@ export const TABLE_NAMES: Record<string, { name: string; about: string }> = {
   follows: { name: 'Follows', about: 'Who follows whom.' },
   shared_playlists: { name: 'Shared playlists', about: 'Playlists users shared or made together.' },
   events: { name: 'Play history and activity', about: 'Plays, skips, searches, likes and app error reports.' },
+  events_old: { name: 'Older activity', about: 'Plays, skips, searches and likes from before the recent days, kept in a compact form.' },
+  event_devices: { name: 'Older activity: devices', about: 'The devices “Older activity” names by number.' },
+  event_songs: { name: 'Older activity: songs', about: 'The songs “Older activity” names by number.' },
+  event_places: { name: 'Older activity: places', about: 'The app versions and places “Older activity” names by number.' },
+  event_archive: { name: 'Activity archive', about: 'The original records of “Older activity”, kept in a separate database.' },
+  activity_days: { name: 'Activity by day', about: 'How much each device did per day; the Dashboard reads it.' },
   feedback: { name: 'Feedback', about: 'Messages users send from Settings → Feedback.' },
   blocked_content: { name: 'Blocked songs and albums', about: 'Songs, albums, artists and words hidden from the app.' },
   rooms: { name: 'Listen Together rooms', about: 'Rooms where friends listen at the same time.' },
@@ -62,13 +71,13 @@ export const TABLE_NAMES: Record<string, { name: string; about: string }> = {
 };
 
 /** The large tables whose row counts come from the database's quick estimate. */
-const ESTIMATED = new Set(['events']);
+const ESTIMATED = new Set(['events', 'events_old']);
 
 /** How long a table's rows are kept, in words. */
 function keptFor(table: string, r: ReturnType<typeof retentionOf>): string {
   const d = (n: number | null): string => (n ? (n % 365 === 0 ? `${n / 365} year${n === 365 ? '' : 's'}` : `${n} days`) : 'Forever');
   switch (table) {
-    case 'events': return r.errorsDays ? `${d(r.eventsDays)} (error reports ${d(r.errorsDays)})` : d(r.eventsDays);
+    case 'events': case 'events_old': case 'event_archive': return r.errorsDays && table !== 'event_archive' ? `${d(r.eventsDays)} (error reports ${d(r.errorsDays)})` : d(r.eventsDays);
     case 'feedback': return d(r.feedbackDays);
     case 'notifications': return d(r.notificationsDays);
     case 'push_devices': return '180 days after the last notification';
@@ -89,8 +98,8 @@ export const onRequestGet = adminGet(async ({ env }) => {
     db.select<MetaRow>(env, 'meta', q().eq('key', 'schema').select('value').limit(1)),
     db.rpc<TableRow[]>(env, 'table_stats'),
     db.rpc<Record<string, number>>(env, 'table_counts'),
-    // Schema 30: the whole database against the plan's size allowance. Before the update: unknown.
-    db.rpc<unknown>(env, 'db_size'),
+    // Every database against its plan's size allowance (Supabase first; unknown before schema 30).
+    databaseUsage(env),
     db.select<RunRow>(env, 'job_runs', q().select('job,started_at,finished_at,ok,summary').order('started_at', 'desc').limit(80)),
     setting(env, 'retention'),
     setting(env, 'jobs'),
@@ -135,7 +144,8 @@ export const onRequestGet = adminGet(async ({ env }) => {
     tables: tableRows,
     counts: exact,
     totalBytes: tableRows.reduce((n, t) => n + (Number(t.bytes) || 0), 0),
-    database: size.ok ? databaseSizeOf(size.value) : null,
+    database: size[0].bytes ? { bytes: size[0].bytes, allowanceBytes: size[0].allowanceBytes, readOnly: size[0].readOnly === true } : null,
+    databases: size,
     jobs,
     jobsReadable: runs.ok,
     retention,
@@ -151,8 +161,16 @@ export const onRequestPost = adminPost(async ({ env, body, audit, me }) => {
     if (!days) return badRequest('bad_days');
     const r = await db.rpc<number>(env, 'purge_events', { p_keep_days: days });
     if (!r.ok) return dbFailure(r);
+    const archive = await purgeArchive(env, days);
+    if (!archive.ok) return adminJson({ error: 'archive_purge_failed', reason: archive.error, deleted: r.value ?? 0 }, 502);
     await audit({ action: 'db-purge-events', summary: `purged ${r.value ?? 0} events older than ${days} days`, after: { days, deleted: r.value } });
     return adminJson({ ok: true, deleted: r.value ?? 0, days });
+  }
+  if (body.action === 'events_archive') {
+    const run = await runEventArchive(env, intIn(body.days, 1, 5) ?? 1);
+    if (run.state === 'off') return badRequest('archive_not_set_up', { reason: 'SHARD_MAP has no "archive" group' });
+    if (run.days.length) await audit({ action: 'db-archive-events', summary: `moved ${run.events} events of ${run.days.join(', ')} out of the recent activity`, after: run });
+    return run.state === 'failed' ? adminJson({ error: 'archive_failed', reason: run.error, ...run }, 502) : adminJson({ ok: true, ...run });
   }
   if (body.action === 'sweep_rooms') {
     const r = await db.rpc<{ rooms: number; members: number }>(env, 'room_sweep');

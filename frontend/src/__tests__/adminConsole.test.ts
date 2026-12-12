@@ -198,8 +198,9 @@ describe('page registry', () => {
   });
 
   it('the console talks to the database only through the Worker (/api/admin), never to Supabase', () => {
+    // supabase.co is the database's own address; a link to the dashboard (supabase.com) is fine.
     for (const f of ['index.html', 'core.js', 'app.js', ...KIT, ...pageFiles.map((x) => `pages/${x}`)]) {
-      expect(read(f), f).not.toMatch(/supabase\.co|supabase-js|service_role|SUPABASE_SERVICE_ROLE_KEY=/);
+      expect(read(f), f).not.toMatch(/supabase\.co\b|supabase-js|service_role|SUPABASE_SERVICE_ROLE_KEY=/);
     }
     const apiPaths = new Set<string>();
     for (const f of [...KIT, ...pageFiles.map((x) => `pages/${x}`)]) for (const m of read(f).matchAll(/VX\.api\.(?:get|post)\('([^']+)'/g)) apiPaths.add(m[1]);

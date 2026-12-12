@@ -404,7 +404,7 @@ create table if not exists activity_rolled (
 comment on table activity_rolled is 'India days activity_rollup() has finished (v28).';
 
 -- Version 31 — the compact history. `events` holds only the last days
--- (settings retention.hotDays, 8 by default); each older India day is moved
+-- (8, fewer when the database is nearly full: _lib/eventArchive.ts); each older India day is moved
 -- here by events_compact(), once its raw rows are safe in the archive
 -- (Cloudflare D1, _lib/eventArchive.ts). What repeats in every event — the
 -- device, the song, the platform and place — is kept once in a small table
@@ -455,7 +455,7 @@ create table if not exists events_old (
 create index if not exists events_old_at_idx on events_old (at);
 create index if not exists events_old_device_at_idx on events_old (device, at);
 alter table events_old set (autovacuum_vacuum_insert_scale_factor = 0.05, autovacuum_analyze_scale_factor = 0.05);
-comment on table events_old is 'Usage events older than retention.hotDays, compact (v31). Purged with events after settings.retention.eventsDays.';
+comment on table events_old is 'Usage events older than the days events keeps, compact (v31). Purged with events after settings.retention.eventsDays.';
 comment on table event_devices is 'The devices events_old names by number (v31). Removed with the device.';
 comment on table event_songs is 'The songs events_old names by number (v31).';
 comment on table event_places is 'The platform, app version and place events_old names by number (v31).';
@@ -2962,7 +2962,7 @@ $$;
 -- archive confirmed (p_archived, as events_next_day's `archive`): a count
 -- that no longer matches moves nothing. Answers how many events moved.
 create or replace function events_compact(p_day date, p_archived int) returns jsonb
-language plpgsql set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+language plpgsql set search_path = public, pg_temp set plan_cache_mode = force_custom_plan set statement_timeout = '60s' as $$
 declare
   v_from timestamptz := p_day::timestamp at time zone 'Asia/Kolkata';
   v_to   timestamptz := (p_day + 1)::timestamp at time zone 'Asia/Kolkata';

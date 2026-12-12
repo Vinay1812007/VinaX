@@ -11,10 +11,10 @@
  * shard_repair) — backend/scripts/shard-move.sh loops it.
  */
 import { q, shardSide, type DbEnv } from '../db';
-import { HASH_KEY, shardMap, type GroupName } from './config';
+import { HASH_KEY, shardMap, type MovableGroup } from './config';
 
 /** Copy order (a parent table before the tables that point to it) and a total order to page by. */
-export const COPY_PLAN: Record<GroupName, ReadonlyArray<{ table: string; order: string }>> = {
+export const COPY_PLAN: Record<MovableGroup, ReadonlyArray<{ table: string; order: string }>> = {
   ai: [
     { table: 'ai_projects', order: 'id.asc' },
     { table: 'ai_conversations', order: 'created_at.asc,id.asc' },
@@ -35,10 +35,10 @@ export const COPY_PLAN: Record<GroupName, ReadonlyArray<{ table: string; order: 
   ],
 };
 
-export const isGroup = (v: unknown): v is GroupName => v === 'ai' || v === 'blobs';
+export const isGroup = (v: unknown): v is MovableGroup => v === 'ai' || v === 'blobs';
 
 /** Why the copy may not run now, or null. */
-export function copyRefusal(env: DbEnv, group: GroupName): string | null {
+export function copyRefusal(env: DbEnv, group: MovableGroup): string | null {
   const map = shardMap(env);
   if (typeof map === 'string') return map;
   const g = map?.groups[group];
@@ -57,7 +57,7 @@ export interface CopyStep {
   next: { table: string; offset: number } | null;
 }
 
-export async function copyPage(env: DbEnv, group: GroupName, table: string | undefined, offset: number, limit: number): Promise<{ ok: true; step: CopyStep } | { ok: false; error: string }> {
+export async function copyPage(env: DbEnv, group: MovableGroup, table: string | undefined, offset: number, limit: number): Promise<{ ok: true; step: CopyStep } | { ok: false; error: string }> {
   const plan = COPY_PLAN[group];
   const at = table ? plan.findIndex((p) => p.table === table) : 0;
   if (at < 0) return { ok: false, error: `${table} is not in the ${group} group` };
@@ -82,7 +82,7 @@ export interface TableCheck {
 }
 
 /** Row counts on both sides; for the versioned blobs tables, every key's version too. */
-export async function verifyGroup(env: DbEnv, group: GroupName): Promise<TableCheck[]> {
+export async function verifyGroup(env: DbEnv, group: MovableGroup): Promise<TableCheck[]> {
   const out: TableCheck[] = [];
   for (const { table } of COPY_PLAN[group]) {
     const [o, n] = await Promise.all([shardSide.countOld(env, table), shardSide.count(env, table)]);

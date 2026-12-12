@@ -17,14 +17,15 @@
  * The key is read from env and never leaves the Worker. Row-level security is
  * forced on every table with no policy, so this key is the only way in.
  *
- * Shards: with SHARD_MAP set, the ai_* tables (Neon) and the blobs tables
- * (account_backups, shared_playlists: Turso + D1) are answered by their own
- * databases, the same API for the caller. See shards/config.ts and
- * backend/supabase/shards/README.md.
+ * Shards: with SHARD_MAP set, the ai_* tables (Neon), the blobs tables
+ * (account_backups, shared_playlists: Turso) and the event archive
+ * (event_archive: Cloudflare D1) are answered by their own databases, the
+ * same API for the caller. See shards/config.ts and README.md (Database).
  */
 
 import { ACCOUNT_COLUMN, GROUP_TABLES, groupOf, shardMap, type Group, type GroupName } from './shards/config';
 import { callGroup, type CallOpts, type Deps } from './shards/route';
+import { sqliteBytes } from './shards/sqlite';
 
 export interface DbEnv {
   SUPABASE_URL?: string;
@@ -427,6 +428,12 @@ function writingGroups(env: DbEnv): Array<[GroupName, Group]> {
   return (Object.entries(map.groups) as Array<[GroupName, Group]>).filter(([, g]) => g.read === 'new' || g.dualWrite);
 }
 
+/** The event archive's group, when SHARD_MAP names one. */
+export function archiveGroup(env: DbEnv): Group | null {
+  const map = shardMap(env);
+  return map && typeof map !== 'string' ? map.groups.archive ?? null : null;
+}
+
 /** The groups that are read from their own shards. */
 function readingGroups(env: DbEnv): Array<[GroupName, Group]> {
   return writingGroups(env).filter(([, g]) => g.read === 'new');
@@ -455,6 +462,20 @@ async function crossShardRpc(env: DbEnv, fn: string, args: Record<string, unknow
     // Learn the account first: once the function ran, nothing points to it.
     let account = str(args.p_account);
     const listener = str(args.p_listener);
+    // The archive goes first, and a failure stops the delete: afterwards no
+    // row is left that says which device to look for.
+    if (archiveGroup(env)) {
+      let device = listener;
+      if (!device && account) {
+        const a = await db.one<{ listener_id: string | null }>(env, 'accounts', q().eq('id', account).select('listener_id'));
+        if (!a.ok) return a;
+        device = str(a.value?.listener_id);
+      }
+      if (device) {
+        const gone = await db.remove(env, 'event_archive', q().eq('listener_id', device));
+        if (!gone.ok) return { ok: false, error: gone.error, status: gone.status, code: gone.code, detail: `event archive: ${gone.detail ?? gone.error}` };
+      }
+    }
     if (!account && listener) {
       const l = await db.one<{ account_id: string | null }>(env, 'listeners', q().eq('id', listener).select('account_id'));
       account = l.ok ? str(l.value?.account_id) : null;
@@ -526,6 +547,68 @@ export function firstFailure(...results: Array<{ ok: true } | DbFail>): DbFail |
 /** ISO string for `now - ms`. */
 export const since = (ms: number, now = Date.now()): string => new Date(now - ms).toISOString();
 export const DAY_MS = 86_400_000;
+
+// --------------------------------------------------- how full each one is
+
+export interface DatabaseUsage {
+  /** 'core', or the shard's id in SHARD_MAP. */
+  id: string;
+  provider: 'Supabase' | 'Postgres' | 'Neon' | 'Turso' | 'Cloudflare D1';
+  /** What it holds, in plain words. */
+  holds: string;
+  /** null: it did not say. */
+  bytes: number | null;
+  allowanceBytes: number;
+  readOnly?: boolean;
+  error?: string;
+}
+
+const HOLDS: Record<GroupName, string> = {
+  ai: 'VinaX AI chats, files and settings',
+  blobs: 'Library backups and shared playlists',
+  archive: 'Raw activity older than the recent days',
+};
+
+/**
+ * Every database's size against what its plan allows. Asking wakes a Neon
+ * database that sleeps, so this runs hourly (housekeeping) and when the
+ * console's Database page is open, never in the 5-minute jobs.
+ */
+export async function databaseUsage(env: DbEnv, timeoutMs = 5_000): Promise<DatabaseUsage[]> {
+  const core = (async (): Promise<DatabaseUsage> => {
+    const r = await rpcOn<unknown>(env, 'db_size', {}, { timeoutMs });
+    const size = r.ok ? databaseSizeOf(r.value) : null;
+    return {
+      id: 'core', provider: ownRest(env) ? 'Postgres' : 'Supabase', holds: 'Users, devices, recent activity, statistics and settings',
+      bytes: size?.bytes ?? null, allowanceBytes: DB_SIZE_ALLOWANCE_BYTES, ...(size ? { readOnly: size.readOnly } : { error: r.ok ? 'no size' : r.error }),
+    };
+  })();
+  const map = shardMap(env);
+  const held = new Map<string, { shard: Group['slots'][number]; holds: string[] }>();
+  if (map && typeof map !== 'string') {
+    for (const [name, g] of Object.entries(map.groups) as Array<[GroupName, Group]>) {
+      for (const s of g.slots) {
+        const h = held.get(s.id) ?? { shard: s, holds: [] };
+        if (!h.holds.includes(HOLDS[name])) h.holds.push(HOLDS[name]);
+        held.set(s.id, h);
+      }
+    }
+  }
+  const shards = [...held.values()].map(async ({ shard, holds }): Promise<DatabaseUsage> => {
+    const base = {
+      id: shard.id, holds: holds.join(' · '), allowanceBytes: shard.allowanceBytes,
+      provider: shard.kind === 'd1' ? 'Cloudflare D1' as const : shard.kind === 'libsql' ? 'Turso' as const : 'Neon' as const,
+    };
+    if (shard.kind !== 'postgrest') {
+      const r = await sqliteBytes(shard, SHARD_DEPS.fetcher, timeoutMs);
+      return r.ok ? { ...base, bytes: r.bytes } : { ...base, bytes: null, error: r.error };
+    }
+    const r = await SHARD_DEPS.postgrest(shard, 'POST', 'rpc/db_size', {}, { timeoutMs });
+    const size = r.ok ? databaseSizeOf(await r.res.json().catch(() => null), shard.allowanceBytes) : null;
+    return size ? { ...base, bytes: size.bytes, readOnly: size.readOnly } : { ...base, bytes: null, error: r.ok ? 'no size' : r.error };
+  });
+  return Promise.all([core, ...shards]);
+}
 
 // ------------------------------------------------------- moving a group
 

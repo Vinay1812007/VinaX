@@ -8,7 +8,8 @@
  *   housekeeping             hourly         room_sweep · old data removed per the `retention` setting · sign-ins after 90 days
  *                                           (usage, error reports, feedback, notification history)
  *                                           · retire_push_devices · VinaX AI chats deleted more than a
- *                                           day ago
+ *                                           day ago · usage events older than the recent days move to the archive
+ *                                           and the compact history (_lib/eventArchive.ts) · every database's size
  *   alerts                   every run      Smart Alerts: errors rising, site down, no plays, new
  *                                           feedback, a job failing or late, the daily request allowance
  *                                           running low → one push to the admins' phones (_lib/alerts.ts)
@@ -29,7 +30,7 @@
  *
  * Nothing runs without the database: the jobs exist to write into it.
  */
-import { DAY_MS, db, dbConfigured, q, since, type DbEnv } from './db';
+import { DAY_MS, databaseUsage, db, dbConfigured, q, since, type DbEnv } from './db';
 import { setting } from './settings';
 import { purgeAiChats } from './ai/cleanup';
 import { COMPONENTS, probeAll } from '../api/status';
@@ -39,6 +40,7 @@ import { runIndexNow, type IndexNowEnv } from './indexnow';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
 import { runModelCheck } from './ai/modelCheck';
+import { purgeArchive, runEventArchive } from './eventArchive';
 import { isDue, jobSettings, JOBS, type JobContext, type JobId, type RecentRun, type RecentRuns } from './jobSpecs';
 
 export { isDue, isJobId, isOverdue, jobSettings, JOBS, lateAfter } from './jobSpecs';
@@ -107,6 +109,14 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   // second; the first run after the update may roll many. Not fatal before the update.
   const rolled = await db.rpc<number>(env, 'activity_rollup', {}, { timeoutMs: 60_000 });
   out.activityDaysRolled = rolled.ok ? rolled.value : `failed: ${rolled.error}`;
+  // Schema 31: one finished day a run leaves `events` (a day's worth arrives a
+  // day, so hourly runs also catch up). Needs the rollup above.
+  const archived = await runEventArchive(env);
+  if (archived.state !== 'off') out.eventDaysArchived = archived.state === 'ok' ? archived.days.length : `failed: ${archived.error}`;
+  const archivePurged = await purgeArchive(env, keep.eventsDays, now);
+  if (!archivePurged.ok) out.archivePurged = `failed: ${archivePurged.error}`;
+  // How full every database is: Smart Alerts' databaseFull reads it from this run's summary.
+  out.databases = (await databaseUsage(env)).map((d) => ({ id: d.id, provider: d.provider, bytes: d.bytes, allowanceBytes: d.allowanceBytes }));
   // Not fatal: before schema v4 is applied the table does not exist yet.
   out.aiChatsPurged = chats.chats;
   out.aiFilesPurged = chats.files;
@@ -123,6 +133,9 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   const pruned = await db.remove(env, 'job_runs', q().lt('started_at', since(30 * DAY_MS)));
   out.jobRunsPruned = pruned.ok ? 'done' : `failed: ${pruned.error}`;
   if (!rooms.ok || !purged.ok || !retired.ok) throw new Error('housekeeping: a step failed');
+  // A day that cannot leave `events` fills the database: say so like any failing job.
+  if (archived.state === 'failed') throw new Error(`housekeeping: event archive ${archived.error}`);
+  if (!archivePurged.ok) throw new Error(`housekeeping: event archive purge ${archivePurged.error}`);
   return out;
 }
 

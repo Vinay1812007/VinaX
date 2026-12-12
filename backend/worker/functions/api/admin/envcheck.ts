@@ -32,7 +32,7 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
   { name: 'SUPABASE_SERVICE_ROLE_KEY', group: 'Database', required: true, note: 'database service-role key (server only)' },
   { name: 'DB_REST_URL', group: 'Database', required: false, note: 'our own PostgREST base URL (no /rest/v1); with DB_REST_KEY the tables are read from it instead of Supabase' },
   { name: 'DB_REST_KEY', group: 'Database', required: false, note: 'JWT with role service_role, signed with that PostgREST\'s jwt-secret (server only)' },
-  { name: 'SHARD_MAP', group: 'Database', required: false, note: 'JSON: which free database (Neon, Turso, D1) holds the ai and blobs table groups; unset keeps every table on Supabase' },
+  { name: 'SHARD_MAP', group: 'Database', required: false, note: 'JSON: which free database (Neon, Turso, D1) holds the ai, blobs and archive groups; unset keeps every table on Supabase and moves no old activity' },
   { name: 'CRON_SECRET', group: 'Cron', required: false, note: 'runs a job by hand through POST /api/cron/run; the Cron Trigger needs no secret' },
   { name: 'VAPID_PUBLIC_KEY', group: 'Push', required: false, note: 'web push' },
   { name: 'VAPID_PRIVATE_KEY', group: 'Push', required: false, note: 'web push' },

@@ -6,6 +6,7 @@
  * (only listed, verified emails get in) and Admins & Roles (owner-only, the
  * last owner cannot be removed or demoted).
  */
+import { SCHEMA_WANTED } from '../functions/api/admin/session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../functions/_lib/googleAuth', async (orig) => {
@@ -182,7 +183,7 @@ describe('POST /api/admin/session', () => {
     expect(anon.body).toMatchObject({ googleReady: true, passwordAllowed: true, me: null, googleClientId: '1-abc.apps.googleusercontent.com' });
     const t = (await issueAdminSession(ENV, 'viewer@example.com'))!;
     const me = await call(session.onRequestGet, req('/api/admin/session', t));
-    expect(me.body).toMatchObject({ me: { email: 'viewer@example.com', role: 'viewer' }, schema: 25, schemaWanted: 25 });
+    expect(me.body).toMatchObject({ me: { email: 'viewer@example.com', role: 'viewer' }, schema: 25, schemaWanted: SCHEMA_WANTED });
   });
 });
 

@@ -8,7 +8,7 @@
 // What changes on the way: there is no accounts table on the shard, so the
 // `references accounts (id) on delete cascade` clauses go (db.ts deletes an
 // account's rows itself); the foreign keys among the ai_* tables stay. Then
-// table_stats (for the console) and the plain-Postgres grants are added.
+// table_stats and db_size (for the console) and the plain-Postgres grants are added.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const here = new URL('.', import.meta.url);
@@ -22,6 +22,8 @@ if (/references accounts/.test(section)) throw new Error('an accounts reference 
 
 const tableStats = schema.match(/create or replace function table_stats\(\)[\s\S]*?\n\$\$;\n/);
 if (!tableStats) throw new Error('schema.sql: table_stats not found');
+const dbSize = schema.match(/create or replace function db_size\(\)[\s\S]*?\n\$\$;\n/);
+if (!dbSize) throw new Error('schema.sql: db_size not found');
 const grants = readFileSync(new URL('../plain-postgres.sql', here), 'utf8').replace(/^-- =+[\s\S]*?-- =+\n/, '');
 
 const out = `-- =============================================================================
@@ -33,7 +35,7 @@ const out = `-- ================================================================
 --   psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/supabase/shards/ai.sql
 --
 -- The tables, indexes and functions of VinaX AI, without the foreign keys to
--- accounts (that table stays on Supabase), plus table_stats and the
+-- accounts (that table stays on Supabase), plus table_stats, db_size and the
 -- service_role grants PostgREST needs. Idempotent, like schema.sql.
 -- =============================================================================
 
@@ -42,6 +44,8 @@ ${section.trimEnd()}
 -- --------------------------------------------------------- console stats --
 
 ${tableStats[0].trimEnd()}
+
+${dbSize[0].trimEnd()}
 
 -- ----------------------------------------------------- PostgREST grants --
 

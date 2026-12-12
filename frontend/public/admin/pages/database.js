@@ -54,6 +54,7 @@
           { label: 'Tables', value: fmt.num(tables.length) + (missing.length ? '' : ' ✓'), sub: missing.length ? fmt.plural(missing.length, 'missing') : 'all present', tone: missing.length ? 'bad' : 'ok', info: 'Each table holds one kind of data. All of them must exist for every page to work.' },
           { label: 'Database version', value: schema.version != null ? String(schema.version) : '—', sub: behind ? 'update to ' + d.schemaWanted + ' needed' : 'up to date', tone: behind ? 'warn' : null, info: 'Which version of the database layout is installed. The console needs version ' + (d.schemaWanted || 8) + '.' }
         ]),
+        arr(d.databases).length > 1 ? databasesCard(arr(d.databases)) : null,
         missing.length ? ui.notice('Missing tables: ' + missing.join(', ') + '. Run the database update on the Maintenance tab.', 'bad') : null,
         ui.card({ title: 'Tables', sub: 'Biggest first', pad: false, body: ui.dataTable({
           rows: tables, rowId: function (t) { return t.name; }, exportName: 'vinax-tables', search: 'Search tables…', sortKey: 'bytes', sortDir: 'desc', pageSize: 50,
@@ -72,6 +73,19 @@
         h('p.muted.small', 'Change how long data is kept in ', h('a', { href: '#/app-settings/privacy', onclick: function (e) { e.preventDefault(); ctx.go('app-settings/privacy'); } }, 'App Settings → Data & Privacy'), '.')
       ];
     });
+  }
+
+  /* The tables are spread over several free databases (SHARD_MAP): each one's size against its plan. */
+  var PLAN_PAGE = { Supabase: 'https://supabase.com/dashboard/org/_/usage', Neon: 'https://console.neon.tech/app/projects', Turso: 'https://app.turso.tech', 'Cloudflare D1': 'https://dash.cloudflare.com/?to=/:account/workers/d1' };
+  function databasesCard(list) {
+    return ui.card({ title: 'Databases', sub: 'Each one is free up to its own limit', body: h('div.stack', list.map(function (b) {
+      var pct = b.bytes == null ? null : Math.floor(num(b.bytes) * 100 / num(b.allowanceBytes));
+      return h('div.db-row',
+        h('div', h('div.cell-main', b.provider), h('div.cell-sub', b.holds)),
+        h('div', pct == null ? ui.pill('Did not answer', 'warn') : ui.pill(pct + '% full', pct >= 85 ? 'bad' : pct >= 70 ? 'warn' : 'ok'), b.readOnly ? ui.pill('Read only', 'bad') : null,
+          pct == null ? null : h('div.cell-sub', fmt.bytes(b.bytes) + ' of ' + fmt.bytes(b.allowanceBytes)),
+          PLAN_PAGE[b.provider] ? h('a.small', { href: PLAN_PAGE[b.provider], target: '_blank', rel: 'noopener noreferrer' }, 'Traffic and compute') : null));
+    })) });
   }
 
   /* ---------------------------------------------------- Scheduled jobs */

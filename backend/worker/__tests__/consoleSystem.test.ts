@@ -90,10 +90,9 @@ describe('App Errors', () => {
   it('clearing every error is owner-only', async () => {
     const editor = (await issueAdminSession(ENV, 'editor@example.com'))!;
     expect((await call(errors.onRequestPost, req('/api/admin/errors', editor, { action: 'clear' }))).status).toBe(403);
-    stub((c, t) => (t === 'events' && c.method === 'DELETE' ? json([{ id: 1 }, { id: 2 }]) : undefined));
+    stub((_c, t) => (t === 'rpc/events_clear_errors' ? json(2) : undefined)); // recent and older reports (schema 31)
     const r = await call(errors.onRequestPost, req('/api/admin/errors', 'owner-pass', { action: 'clear' }));
     expect(r.body).toEqual({ ok: true, deleted: 2 });
-    expect(calls.find((c) => c.method === 'DELETE')?.url.searchParams.get('kind')).toBe('eq.error');
   });
 
   it('says the database needs updating when the new function is missing', async () => {

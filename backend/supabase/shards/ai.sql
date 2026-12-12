@@ -7,7 +7,7 @@
 --   psql "$NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/supabase/shards/ai.sql
 --
 -- The tables, indexes and functions of VinaX AI, without the foreign keys to
--- accounts (that table stays on Supabase), plus table_stats and the
+-- accounts (that table stays on Supabase), plus table_stats, db_size and the
 -- service_role grants PostgREST needs. Idempotent, like schema.sql.
 -- =============================================================================
 
@@ -417,6 +417,14 @@ language sql stable set search_path = public, pg_temp as $$
     ) order by c.relname), '[]'::jsonb)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r';
+$$;
+
+create or replace function db_size() returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+    'bytes', pg_database_size(current_database()),
+    'readOnly', coalesce(current_setting('default_transaction_read_only', true), 'off') = 'on'
+  );
 $$;
 
 -- ----------------------------------------------------- PostgREST grants --

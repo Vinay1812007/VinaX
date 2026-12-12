@@ -17,6 +17,10 @@
  *   quotaHigh     the account's Worker requests since 00:00 UTC reached `percent` of the
  *                 free plan's daily allowance (_lib/cfAnalytics.ts; needs CF_ANALYTICS_TOKEN
  *                 and CF_ACCOUNT_ID, otherwise not judged). At most once per UTC day
+ *   databaseFull  one of the databases (Supabase, Neon, Turso, Cloudflare D1) reached
+ *                 `percent` of the size its plan allows, from the sizes the last clean-up
+ *                 run noted (asking them every 5 minutes would keep Neon awake). Once a
+ *                 week, once a day from DATABASE_URGENT_PERCENT
  *
  * Who: `who` picks the admins (owners · owners and editors · every admin,
  * plus ADMIN_OWNER_EMAILS); each one's phones are the push devices of the
@@ -48,8 +52,8 @@ import { probeAll } from '../api/status';
 import { analyticsConfigured, readRequestUsage, utcDay, type CfAnalyticsEnv } from './cfAnalytics';
 import { isOverdue, jobSettings, JOBS, type JobContext, type JobId, type JobSetting, type RecentRun, type RecentRuns } from './jobSpecs';
 
-export type AlertRuleId = 'errorsSpike' | 'siteDown' | 'noPlays' | 'newFeedback' | 'jobsFailing' | 'quotaHigh';
-export const ALERT_RULES: readonly AlertRuleId[] = ['errorsSpike', 'siteDown', 'noPlays', 'newFeedback', 'jobsFailing', 'quotaHigh'];
+export type AlertRuleId = 'errorsSpike' | 'siteDown' | 'noPlays' | 'newFeedback' | 'jobsFailing' | 'quotaHigh' | 'databaseFull';
+export const ALERT_RULES: readonly AlertRuleId[] = ['errorsSpike', 'siteDown', 'noPlays', 'newFeedback', 'jobsFailing', 'quotaHigh', 'databaseFull'];
 export type AlertWho = 'owners' | 'editors' | 'all';
 
 export interface AlertRules {
@@ -67,12 +71,16 @@ export interface AlertRules {
     jobsFailing: { on: boolean };
     /** Alert when today's requests reach this percent of the daily allowance. */
     quotaHigh: { on: boolean; percent: number };
+    /** Alert when a database reaches this percent of its size allowance. */
+    databaseFull: { on: boolean; percent: number };
   };
 }
 
 export const COOLDOWN_CHOICES: readonly number[] = [15, 30, 60, 120, 240, 720, 1440];
 export const NO_PLAYS_CHOICES: readonly number[] = [30, 60, 120, 180, 360];
 export const QUOTA_PERCENT_CHOICES: readonly number[] = [50, 70, 80, 90, 95];
+/** From here a full database is a daily alert, not a weekly one. */
+export const DATABASE_URGENT_PERCENT = 85;
 /** Rules that go out even during quiet hours. */
 const IGNORES_QUIET: ReadonlySet<AlertRuleId> = new Set(['siteDown', 'quotaHigh']);
 /** "Usual plays": the same window yesterday had at least this many. */
@@ -93,7 +101,7 @@ export function alertRulesOf(raw: unknown): AlertRules {
   const quiet = obj(r.quiet);
   const rules = obj(r.rules);
   const es = obj(rules.errorsSpike), sd = obj(rules.siteDown), np = obj(rules.noPlays), nf = obj(rules.newFeedback);
-  const jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh);
+  const jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh), df = obj(rules.databaseFull);
   const factor = typeof es.factor === 'number' && Number.isFinite(es.factor) ? Math.min(20, Math.max(1, Math.round(es.factor * 2) / 2)) : 2;
   return {
     enabled: r.enabled !== false,
@@ -111,6 +119,7 @@ export function alertRulesOf(raw: unknown): AlertRules {
       newFeedback: { on: nf.on !== false, minCount: int(nf.minCount, 1, 1000, 1) },
       jobsFailing: { on: jf.on !== false },
       quotaHigh: { on: qh.on !== false, percent: typeof qh.percent === 'number' && QUOTA_PERCENT_CHOICES.includes(qh.percent) ? qh.percent : 80 },
+      databaseFull: { on: df.on !== false, percent: typeof df.percent === 'number' && QUOTA_PERCENT_CHOICES.includes(df.percent) ? df.percent : 70 },
     },
   };
 }
@@ -143,6 +152,8 @@ export interface AlertSignals {
   jobs?: JobTrouble[] | null;
   /** Today's Worker requests and the daily allowance (null = not judged). */
   requests?: { used: number; allowance: number } | null;
+  /** Every database's size and allowance at the last clean-up (null = not judged). */
+  databases?: DatabaseFill[] | null;
 }
 
 /** A scheduled job that needs a look. */
@@ -235,7 +246,7 @@ export async function readSignals(env: DbEnv & CfAnalyticsEnv, rules: AlertRules
   const npMs = r.noPlays.minutes * 60_000;
   const fbSince = Math.max(lastFeedbackAlert ? Date.parse(lastFeedbackAlert) || 0 : 0, now - 24 * HOUR);
   const none = Promise.resolve(null);
-  const [errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobTrouble, requests] = await Promise.all([
+  const [errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobTrouble, requests, databases] = await Promise.all([
     r.errorsSpike.on ? orNull(db.count(env, 'events', q().eq('kind', 'error').gte('at', iso(now - HOUR)))) : none,
     r.errorsSpike.on ? orNull(db.count(env, 'events', q().eq('kind', 'error').gte('at', iso(now - 2 * HOUR)).lt('at', iso(now - HOUR)))) : none,
     r.noPlays.on ? orNull(db.count(env, 'events', q().eq('kind', 'play').gte('at', iso(now - npMs)))) : none,
@@ -244,8 +255,29 @@ export async function readSignals(env: DbEnv & CfAnalyticsEnv, rules: AlertRules
     r.siteDown.on ? readProbes(now) : Promise.resolve({} as Record<string, boolean | null>),
     r.jobsFailing.on ? readJobTroubles(env, now, jobs) : none,
     r.quotaHigh.on && analyticsConfigured(env) ? readRequests(env, now) : none,
+    r.databaseFull.on ? readDatabases(env, jobs) : none,
   ]);
-  return { errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobs: jobTrouble, requests, now };
+  return { errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobs: jobTrouble, requests, databases, now };
+}
+
+interface DatabaseFill { provider: string; bytes: number; allowanceBytes: number }
+
+/** The sizes the newest clean-up run noted (null: none did yet). */
+async function readDatabases(env: DbEnv, jobs?: JobContext): Promise<DatabaseFill[] | null> {
+  let runs = jobs?.recentRuns.get('housekeeping');
+  if (!runs) {
+    const r = await db.select<RecentRun>(env, 'job_runs', q().eq('job', 'housekeeping').select('started_at,ok,summary').order('started_at', 'desc').limit(3));
+    if (!r.ok) return null;
+    runs = r.rows;
+  }
+  for (const run of runs) {
+    const list = obj(run.summary).databases;
+    if (Array.isArray(list)) {
+      return list.map(obj).filter((d) => typeof d.bytes === 'number' && typeof d.allowanceBytes === 'number' && d.allowanceBytes > 0)
+        .map((d) => ({ provider: String(d.provider), bytes: d.bytes as number, allowanceBytes: d.allowanceBytes as number }));
+    }
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------- rules */
@@ -256,6 +288,8 @@ export interface Firing {
   body: string;
   /** The console page to open (a site path: the web push opens it). */
   link: string;
+  /** databaseFull: repeat daily, not weekly. */
+  urgent?: boolean;
 }
 
 const n = (v: number, one: string, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
@@ -304,6 +338,18 @@ export function firingRules(rules: AlertRules, s: AlertSignals): Firing[] {
         rule: 'quotaHigh', title: 'Daily server requests running low',
         body: `${pct}% of today's ${allowance.toLocaleString('en-IN')} server requests are used (${used.toLocaleString('en-IN')}). At 100% the app stops working until 05:30 India time. Tap to see the server checks.`,
         link: '/admin/#/server-checks',
+      });
+    }
+  }
+  if (r.databaseFull.on && s.databases) {
+    const pctOf = (d: DatabaseFill) => Math.floor((d.bytes / d.allowanceBytes) * 100);
+    const full = s.databases.filter((d) => pctOf(d) >= r.databaseFull.percent).sort((a, b) => pctOf(b) - pctOf(a));
+    if (full.length) {
+      const top = pctOf(full[0]);
+      out.push({
+        rule: 'databaseFull', title: top >= 100 ? 'A database is over its size limit' : 'A database is getting full',
+        body: `${full.map((d) => `${d.provider} is ${pctOf(d)}% full`).join('; ')}. ${top >= 100 ? 'New data may not be saved.' : 'At 100% new data may not be saved.'} Tap to see the sizes.`,
+        link: '/admin/#/db-tables', urgent: top >= DATABASE_URGENT_PERCENT,
       });
     }
   }
@@ -420,8 +466,9 @@ export async function runAlerts(env: PushEnv & AdminSessionEnv & CfAnalyticsEnv,
     const due = firing.filter((f) => {
       const at = last.get(f.rule);
       const atMs = at ? Date.parse(at) : NaN;
-      // quotaHigh: once per UTC day (the day the allowance counts), whatever the cooldown.
-      const recent = Number.isFinite(atMs) && (f.rule === 'quotaHigh' ? utcDay(atMs) === today : now - atMs < cooldownMs);
+      // quotaHigh: once per UTC day (the day the allowance counts), whatever the cooldown; databaseFull: the same when urgent, else once a week.
+      const recent = Number.isFinite(atMs) && (f.rule === 'quotaHigh' || (f.rule === 'databaseFull' && f.urgent) ? utcDay(atMs) === today
+        : f.rule === 'databaseFull' ? now - atMs < 7 * 24 * HOUR : now - atMs < cooldownMs);
       if (recent) { summary.held.push({ rule: f.rule, reason: 'cooldown' }); return false; }
       if (quiet && !IGNORES_QUIET.has(f.rule)) { summary.held.push({ rule: f.rule, reason: 'quiet_hours' }); return false; }
       return true;
@@ -439,7 +486,7 @@ export async function runAlerts(env: PushEnv & AdminSessionEnv & CfAnalyticsEnv,
       // The row first: its unique dedupe key is what stops a second run sending the same alert.
       const made = await db.insert<{ id: number }>(env, 'notifications', {
         kind: 'system', title: f.title, body: f.body, link: f.link, status: 'sent', sent_by: 'schedule', created_by: actor,
-        dedupe_key: f.rule === 'quotaHigh' ? `alert:quotaHigh:day:${today}` : `alert:${f.rule}:${rules.cooldownMinutes}:${bucket}`,
+        dedupe_key: f.rule === 'quotaHigh' || f.rule === 'databaseFull' ? `alert:${f.rule}:day:${today}` : `alert:${f.rule}:${rules.cooldownMinutes}:${bucket}`,
         audience: { label: WHO_LABEL[rules.who], alert: f.rule, admins: people.length },
         web_total: devices.filter((d) => d.channel === 'web').length, fcm_total: devices.filter((d) => d.channel === 'fcm').length,
         at: new Date(now).toISOString(),

@@ -1,6 +1,6 @@
 /**
  * PostgREST on SQLite: answers the requests db.ts makes (the subset its Query
- * builder writes) from a Turso (libSQL) database or from D1 through VinaX-DB,
+ * builder writes) from a Turso (libSQL) database or from Cloudflare D1's API,
  * so a route cannot tell a SQLite shard from Supabase.
  *
  *   GET    table?filters&select&order&limit&offset       (Prefer count=exact → content-range)
@@ -22,7 +22,7 @@ import type { Shard } from './config';
 type ColType = 'text' | 'int' | 'bool' | 'json' | 'time';
 interface TableDef { pk: string[]; columns: Record<string, ColType> }
 
-/** Must match backend/supabase/shards/blobs.sqlite.sql. */
+/** Must match backend/supabase/shards/blobs.sqlite.sql and archive.sqlite.sql. */
 export const SQLITE_TABLES: Record<string, TableDef> = {
   account_backups: {
     pk: ['account_id'],
@@ -34,6 +34,10 @@ export const SQLITE_TABLES: Record<string, TableDef> = {
       id: 'text', owner_id: 'text', name: 'text', description: 'text', songs: 'json', public: 'bool',
       collab_token: 'text', version: 'int', created_at: 'time', updated_at: 'time',
     },
+  },
+  event_archive: {
+    pk: ['day', 'listener_id', 'part'],
+    columns: { day: 'text', listener_id: 'text', part: 'int', n: 'int', data: 'json' },
   },
 };
 
@@ -88,14 +92,15 @@ export async function runSqlite(
       if (!rows.length) return answer(201, representation ? [] : null);
       const conflict = params.get('on_conflict')?.split(',').map((c) => checkCol(c.trim(), def)) ?? def.pk;
       const mode = want('resolution=merge-duplicates') ? 'merge' : want('resolution=ignore-duplicates') ? 'ignore' : 'plain';
-      const r = await execute(shard, insertStatements(table, def, rows, conflict, mode), fetcher, timeoutMs);
+      const r = await execute(shard, insertStatements(table, def, rows, conflict, mode, representation), fetcher, timeoutMs);
       if (!r.ok) return r;
       return answer(201, representation ? r.results.flatMap((x) => x.rows.map((row) => decodeRow(row, def))) : null);
     }
 
     if (method === 'PATCH' || method === 'DELETE') {
       const where = buildWhere(params, def);
-      const returning = ` RETURNING ${selectCols(params, def).map(qi).join(', ')}`;
+      const cols = selectCols(params, def).map(qi).join(', ');
+      const returning = representation ? ` RETURNING ${cols}` : '';
       let stmt: Stmt;
       if (method === 'PATCH') {
         const patch = encodeRow(body, def);
@@ -318,7 +323,7 @@ function encodeRow(row: unknown, def: TableDef): { cols: string[]; args: unknown
   return { cols, args: cols.map((c) => toDb((row as Record<string, unknown>)[c], def.columns[c])) };
 }
 
-function insertStatements(table: string, def: TableDef, rows: unknown[], conflict: string[], mode: 'merge' | 'ignore' | 'plain'): Stmt[] {
+function insertStatements(table: string, def: TableDef, rows: unknown[], conflict: string[], mode: 'merge' | 'ignore' | 'plain', returning: boolean): Stmt[] {
   // Rows with the same columns share a statement, MAX_ARGS values at most.
   const byShape = new Map<string, Array<{ cols: string[]; args: unknown[] }>>();
   for (const row of rows) {
@@ -326,7 +331,7 @@ function insertStatements(table: string, def: TableDef, rows: unknown[], conflic
     const shape = enc.cols.join(',');
     byShape.set(shape, [...(byShape.get(shape) ?? []), enc]);
   }
-  const all = Object.keys(def.columns).map(qi).join(', ');
+  const all = returning ? ` RETURNING ${Object.keys(def.columns).map(qi).join(', ')}` : '';
   const stmts: Stmt[] = [];
   for (const [, group] of byShape) {
     const cols = group[0].cols;
@@ -343,7 +348,7 @@ function insertStatements(table: string, def: TableDef, rows: unknown[], conflic
     for (let i = 0; i < group.length; i += per) {
       const chunk = group.slice(i, i + per);
       stmts.push({
-        sql: `INSERT INTO ${qi(table)} (${cols.map(qi).join(', ')}) VALUES ${chunk.map(() => `(${cols.map(() => '?').join(', ')})`).join(', ')}${tail} RETURNING ${all}`,
+        sql: `INSERT INTO ${qi(table)} (${cols.map(qi).join(', ')}) VALUES ${chunk.map(() => `(${cols.map(() => '?').join(', ')})`).join(', ')}${tail}${all}`,
         args: chunk.flatMap((r) => r.args),
       });
     }
@@ -435,18 +440,54 @@ async function execLibsql(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeout
   return { ok: true, results };
 }
 
-// D1, through VinaX-DB's POST /rest/v1/query (service_role key): one D1
-// batch, which D1 runs as a transaction.
-async function execD1(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeoutMs?: number): Promise<Exec> {
-  const res = await fetcher(`${shard.url}/rest/v1/query`, {
+// Cloudflare D1, through Cloudflare's own API (an API token that may only edit
+// D1): one `batch`, which D1 runs as a transaction. It answers one result per
+// statement, with `meta.size_after`, the size of the database in bytes.
+interface D1Answer {
+  success?: boolean;
+  errors?: Array<{ message?: string }>;
+  result?: Array<{ success?: boolean; results?: Record<string, unknown>[]; meta?: { changes?: number; size_after?: number } }>;
+}
+
+async function d1Batch(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeoutMs?: number): Promise<{ ok: true; result: NonNullable<D1Answer['result']> } | DbFail> {
+  const res = await fetcher(`${shard.url}/query`, {
     method: 'POST',
-    headers: { apikey: shard.key, 'content-type': 'application/json' },
-    body: JSON.stringify({ statements: stmts.map((s) => ({ sql: s.sql, params: s.args.map((a) => (typeof a === 'boolean' ? (a ? 1 : 0) : a ?? null)) })) }),
+    headers: { authorization: `Bearer ${shard.key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ batch: stmts.map((s) => ({ sql: s.sql, params: s.args.map((a) => (typeof a === 'boolean' ? (a ? 1 : 0) : a ?? null)) })) }),
   }, timeoutMs);
   const text = await res.text();
-  let body: { error?: string; results?: Array<{ rows?: Record<string, unknown>[]; changes?: number }> };
+  let body: D1Answer;
   try { body = JSON.parse(text); } catch { return fail('unavailable', res.status, null, 'bad body'); }
-  if (!res.ok) return sqliteFailure(res.status, body.error ?? text);
-  if (!Array.isArray(body.results) || body.results.length !== stmts.length) return fail('unavailable', res.status, null, 'bad body');
-  return { ok: true, results: body.results.map((r) => ({ rows: r.rows ?? [], changes: r.changes ?? 0 })) };
+  if (!res.ok || body.success !== true) {
+    const message = body.errors?.[0]?.message ?? text;
+    // 429: Cloudflare's API rate limit, or the plan's rows for today are spent. Worth another try later.
+    if (res.status === 429 || /daily|limit exceeded|rate limit/i.test(message)) return fail('unavailable', res.status, null, message.slice(0, 200));
+    return sqliteFailure(res.ok ? 400 : res.status, message);
+  }
+  if (!Array.isArray(body.result) || body.result.length !== stmts.length) return fail('unavailable', res.status, null, 'bad body');
+  return { ok: true, result: body.result };
+}
+
+async function execD1(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeoutMs?: number): Promise<Exec> {
+  const r = await d1Batch(shard, stmts, fetcher, timeoutMs);
+  if (!r.ok) return r;
+  return { ok: true, results: r.result.map((x) => ({ rows: x.results ?? [], changes: x.meta?.changes ?? 0 })) };
+}
+
+/** How many bytes a SQLite shard takes; a failure says why it is not known. */
+export async function sqliteBytes(shard: Shard, fetcher: Fetcher, timeoutMs?: number): Promise<{ ok: true; bytes: number } | DbFail> {
+  try {
+    if (shard.kind === 'd1') {
+      const r = await d1Batch(shard, [{ sql: 'SELECT 1', args: [] }], fetcher, timeoutMs);
+      if (!r.ok) return r;
+      const bytes = Number(r.result[0].meta?.size_after);
+      return Number.isFinite(bytes) ? { ok: true, bytes } : fail('unavailable', null, null, 'no size in the answer');
+    }
+    const r = await execLibsql(shard, [{ sql: 'SELECT page_count * page_size AS bytes FROM pragma_page_count(), pragma_page_size()', args: [] }], fetcher, timeoutMs);
+    if (!r.ok) return r;
+    const bytes = Number(r.results[0].rows[0]?.bytes);
+    return Number.isFinite(bytes) ? { ok: true, bytes } : fail('unavailable', null, null, 'no size in the answer');
+  } catch (e) {
+    return fail('unavailable', null, null, e instanceof Error && e.name === 'AbortError' ? 'timeout' : 'network');
+  }
 }
