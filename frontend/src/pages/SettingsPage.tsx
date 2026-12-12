@@ -399,6 +399,11 @@ export default function SettingsPage() {
   };
   usePageTitle('Settings');
   const s = useSettingsStore();
+  // 1.27 — the window says whether the side index is worth rendering at all;
+  // the PAGE's width (settings.css, `@container page`) says which of the two
+  // indexes shows. Before, the window alone decided, so on a wide window with
+  // the right panel open (the page under 760px) the side index was put into
+  // a one-column layout: a blank block, the index, then the title below it.
   const wide = useMediaQuery('(min-width: 1024px)');
   // Usage-sharing consent lives outside the settings store (it is never part of a backup).
   const [usageSharing, setUsageSharing] = useState<boolean>(() => getLocal<boolean>(KEYS.analyticsConsent, true) !== false);
@@ -519,7 +524,7 @@ export default function SettingsPage() {
               </p>
             </div>
           )}
-          {!wide && !q && <SectionJump sections={sections} />}
+          {!q && <SectionJump sections={sections} />}
           {q && <SearchStatus q={q} />}
 
           <Section title="Profile" id="profile" lede="Your account (Google, or email and password), what syncs with it, and what VinaX has learned about you.">

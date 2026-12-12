@@ -67,7 +67,7 @@
 .vx-set-index-item[aria-current='true'] { color: rgb(var(--ink-100)); background: var(--vx-accent-wash); }
 .vx-set-index-item[aria-current='true'] svg { color: rgb(var(--ember-400)); }
 
-/* Below 1024px: the same index as a row of pills. */
+/* On a one-column page: the same index as a row of pills. */
 .vx-set-jump {
   display: flex;
   gap: 8px;
@@ -773,3 +773,17 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
 .vx-style-swatch > i:nth-child(1) { inset: 10px 40% 10px 10px; border-radius: var(--radius-sm); background: var(--sw-raised); }
 .vx-style-swatch > i:nth-child(2) { right: 26px; bottom: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--sw-accent); }
 .vx-style-swatch > i:nth-child(3) { right: 10px; bottom: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--sw-second); }
+
+/* ------------------------------------------------- one index, by page width
+   1.27 — which index shows follows the page's own width, like the layout
+   at the top of this file: the side index only beside the two-column page,
+   the row of sections only on the one-column page. (The window alone used
+   to decide in script, so a wide window with the right panel open put the
+   side index into a one-column page.) Last in the file: these must win
+   over the indexes' own `display` rules above. */
+@container page (max-width: 759px) {
+  .vx-set-index { display: none; }
+}
+@container page (min-width: 760px) {
+  .vx-set-jump { display: none; }
+}

@@ -324,3 +324,26 @@ html.light[data-template|='paper']:root :is(.vx-play-fab, .card-play, .vx-np-pla
 html.light[data-template|='paper']:root :is(.vx-play-fab, .card-play, .vx-np-play, .vx-home .vxh-cta:not(.is-quiet)):hover { background: rgb(var(--ink-200)); }
 html[data-template|='paper']:root :is(.vx-np-tools, .vx-np-tabs) { border-radius: var(--radius-xl); }
 html[data-template|='paper']:root .vx-np-tabs [role='tab'] { border-radius: var(--radius-lg); }
+
+/* ------------------------------------- fields and buttons, page by page */
+/* The pages' own pills (search and library fields, the settings buttons and
+   jump row, load-more and "see all" buttons) take the family's rectangle.
+   Switches, sliders and the segmented control keep their round ends: those
+   are shapes of the control, not of the look. */
+html[data-template|='paper']:root :is(.vx-lfield input, .vx-lselect, .vx-lp-view, .vx-quiet-btn, .vx-row-done, .vx-ehead-pill, .vx-set-btn, .vx-set-select, .vx-set-jump-item, .vx-erase-confirm) { border-radius: var(--radius-lg); }
+html[data-template|='paper']:root .vx-browse :is(.bx-field input, .bx-pill, .bx-select, .bx-text-btn, .search-load-more, .search-panel-all, .search-trend-chip, .search-type-pill, .vx-link-chip, .search-preset form button) { border-radius: var(--radius-lg); }
+html[data-template|='paper']:root .vx-set-jump-item { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vx-set-jump-item:hover { background: rgb(var(--ink-100) / 0.06); }
+/* Search's top result: a ruled card, and its play button is round like every other. */
+html[data-template|='paper']:root .vx-browse .search-top-result { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule); }
+html[data-template|='paper']:root .vx-browse .search-top-bg { display: none; }
+html[data-template|='paper']:root .vx-browse :is(.search-top-result > .vx-play-fab, .bx-feature .vx-play-fab) { border-radius: 50%; }
+/* The shell's and the remaining pages' pills: the language button, Ideas &
+   bugs, the library chips and find field, Radio's moods, sign in, the
+   snackbar's action, the A to Z letters. */
+html[data-template|='paper']:root :is(.vx-langbtn, .vx-topbar-feedback, .vx-topbar-signin, .vx-winbar-browse, .vx-lib-chip, .vx-library-find-field, .vx-getapp-btn, .vx-snack-action, .vx-radio-mood, .vx-radio-surprise, .vx-sec-pill, .vx-home .vxh-cta, .vx-home .vxh-friend-join) { border-radius: var(--radius-lg); }
+html[data-template|='paper']:root .vx-az .vx-az-letters :is(a, strong) { border-radius: var(--radius-md); }
+html[data-template|='paper']:root .vx-radio-mood { background: transparent; box-shadow: inset 0 0 0 1px var(--paper-rule-strong); }
+html[data-template|='paper']:root .vx-radio-mood:hover { background: rgb(var(--ink-100) / 0.06); }
+/* Section titles on every page are in the title face, not only the shared header's. */
+html[data-template|='paper']:root :is(.vx-sec-title, .vx-settings h2) { font-family: var(--vx-font-display); font-weight: var(--tpl-section-weight); letter-spacing: var(--tpl-section-tracking); }
