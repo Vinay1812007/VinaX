@@ -3,6 +3,9 @@
  * POST /api/admin/database (owner)
  *        { action: 'purge_events', days } | { action: 'sweep_rooms' } | { action: 'retire_push', days }
  *        { action: 'run_job', job } | { action: 'job_setting', job, enabled?, every? }
+ *        { action: 'shard_copy', group, table?, offset?, limit? }   one page Supabase → the group's shards
+ *        { action: 'shard_verify', group }                          counts (and blobs versions) on both sides
+ *        { action: 'shard_repair', group, table, keys }             copy these keys again
  *
  * The database itself: is it reachable, which schema version is applied,
  * every table with a friendly name, its size and how long its rows are kept,
@@ -16,6 +19,7 @@ import { intIn } from '../../_lib/edge';
 import { isJobId, isOverdue, jobSettings, JOBS, retentionOf, runJob } from '../../_lib/jobs';
 import { setting, writeSetting } from '../../_lib/settings';
 import { SCHEMA_WANTED } from './session';
+import { copyPage, copyRefusal, isGroup, repairKeys, verifyGroup } from '../../_lib/shards/backfill';
 
 export const EXPECTED_TABLES = [
   'meta', 'listeners', 'accounts', 'account_backups', 'profiles', 'follows', 'shared_playlists', 'events', 'feedback', 'blocked_content', 'rooms', 'room_members',
@@ -181,6 +185,26 @@ export const onRequestPost = adminPost(async ({ env, body, audit, me }) => {
     if (!w.ok) return adminJson({ error: w.error }, 502);
     await audit({ action: 'job-setting', summary: `${spec.label}: ${next.enabled ? 'on' : 'off'}, every ${next.every} min`, target: spec.id, before: cfg, after: next });
     return adminJson({ ok: true, job: spec.id, ...next });
+  }
+  if (body.action === 'shard_copy' || body.action === 'shard_verify' || body.action === 'shard_repair') {
+    if (!isGroup(body.group)) return badRequest('bad_group', { groups: ['ai', 'blobs'] });
+    const group = body.group;
+    if (body.action === 'shard_verify') return adminJson({ ok: true, group, tables: await verifyGroup(env, group) });
+    const refusal = copyRefusal(env, group);
+    if (refusal) return badRequest('shard_not_ready', { reason: refusal });
+    if (body.action === 'shard_repair') {
+      const keys = Array.isArray(body.keys) ? body.keys.filter((k): k is string => typeof k === 'string') : [];
+      const r = await repairKeys(env, String(body.table ?? ''), keys);
+      if (!r.ok) return adminJson({ error: 'shard_repair_failed', reason: r.error }, 502);
+      await audit({ action: 'shard-repair', summary: `copied ${r.copied} ${String(body.table)} rows to the ${group} shards again`, target: group });
+      return adminJson({ ok: true, copied: r.copied });
+    }
+    const offset = intIn(body.offset, 0, 100_000_000) ?? 0;
+    const limit = intIn(body.limit, 1, 1000) ?? (group === 'blobs' ? 50 : 200);
+    const r = await copyPage(env, group, typeof body.table === 'string' ? body.table : undefined, offset, limit);
+    if (!r.ok) return adminJson({ error: 'shard_copy_failed', reason: r.error }, 502);
+    if (!r.step.next) await audit({ action: 'shard-copy', summary: `finished copying the ${group} group to its shards`, target: group });
+    return adminJson({ ok: true, ...r.step });
   }
   return badRequest('unknown_action');
 }, { role: 'owner' });

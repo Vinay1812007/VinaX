@@ -16,7 +16,15 @@
  *
  * The key is read from env and never leaves the Worker. Row-level security is
  * forced on every table with no policy, so this key is the only way in.
+ *
+ * Shards: with SHARD_MAP set, the ai_* tables (Neon) and the blobs tables
+ * (account_backups, shared_playlists: Turso + D1) are answered by their own
+ * databases, the same API for the caller. See shards/config.ts and
+ * backend/supabase/shards/README.md.
  */
+
+import { ACCOUNT_COLUMN, GROUP_TABLES, groupOf, shardMap, type Group, type GroupName } from './shards/config';
+import { callGroup, type CallOpts, type Deps } from './shards/route';
 
 export interface DbEnv {
   SUPABASE_URL?: string;
@@ -29,6 +37,11 @@ export interface DbEnv {
    */
   DB_REST_URL?: string;
   DB_REST_KEY?: string;
+  /**
+   * Which free database holds which group of tables (JSON; see
+   * shards/config.ts). Unset: every table is on the pair above.
+   */
+  SHARD_MAP?: string;
 }
 
 /** Deadline for one request, connect to last byte. */
@@ -176,15 +189,76 @@ export async function dbFetch(url: string, init: RequestInit = {}, ms = DB_TIMEO
   }
 }
 
-interface CallOpts {
-  timeoutMs?: number;
-  prefer?: string[];
-  headers?: Record<string, string>;
-}
+type Outcome = { ok: true; res: Response } | DbFail;
 
-async function call(env: DbEnv, method: string, path: string, body: unknown, opts: CallOpts): Promise<{ ok: true; res: Response } | DbFail> {
+/** One PostgREST request to Supabase (or DB_REST_URL): the core tables. */
+async function callCore(env: DbEnv, method: string, path: string, body: unknown, opts: CallOpts): Promise<Outcome> {
   const ep = endpoint(env);
   if (!ep) return fail('not_configured');
+  return callAt(ep, method, path, body, opts);
+}
+
+/** Shards reach PostgREST through the same call, with their own url and key. */
+const SHARD_DEPS: Deps = {
+  postgrest: (shard, method, path, body, opts) => callAt({ url: shard.url, key: shard.key }, method, path, body, opts),
+  fetcher: (url, init, ms) => dbFetch(url, init, ms),
+};
+
+/**
+ * Every request goes through here. A table (or function) of a group that
+ * SHARD_MAP names is answered by that group's shards when the group reads
+ * "new", by Supabase when it reads "old"; with dualWrite on, every write goes
+ * to both sides (the answer is the reading side's).
+ */
+async function call(env: DbEnv, method: string, path: string, body: unknown, opts: CallOpts): Promise<Outcome> {
+  const mark = path.indexOf('?');
+  const resource = mark < 0 ? path : path.slice(0, mark);
+  const qs = mark < 0 ? '' : path.slice(mark + 1);
+  const name = groupOf(resource);
+  if (!name) return callCore(env, method, path, body, opts);
+  const map = shardMap(env);
+  // A broken map fails CLOSED for the grouped tables: never read a stale copy by mistake.
+  if (typeof map === 'string') return fail('not_configured', null, null, map);
+  const group = map?.groups[name];
+  if (!group) return callCore(env, method, path, body, opts);
+
+  type Side = (query: string, payload: unknown, o: CallOpts) => Promise<Outcome>;
+  const toNew: Side = (query, payload, o) => callGroup(SHARD_DEPS, group, method, resource, query, payload, o);
+  const toOld: Side = (query, payload, o) => callCore(env, method, query ? `${resource}?${query}` : resource, payload, o);
+  const primary = group.read === 'new' ? toNew : toOld;
+  const isWrite = method !== 'GET' && !resource.startsWith('rpc/');
+  if (!isWrite || !group.dualWrite) return primary(qs, body, opts);
+
+  const secondary = group.read === 'new' ? toOld : toNew;
+  const report = (r: Outcome) => {
+    if (!r.ok) console.warn(JSON.stringify({ at: 'db.dualWrite', group: name, table: resource, method, to: group.read === 'new' ? 'old' : 'new', error: r.error, code: r.code, detail: r.detail }));
+  };
+  const prefer = (opts.prefer ?? []).filter((p) => !p.startsWith('return='));
+
+  if (method === 'POST') {
+    // The copy must be the very row written (ids and defaults made by the
+    // database), so the first side answers with the rows and the second side
+    // upserts exactly those on its primary key.
+    const wantsRows = (opts.prefer ?? []).includes('return=representation');
+    const first = await primary(qs, body, { ...opts, prefer: [...prefer, 'return=representation'] });
+    if (!first.ok) return first;
+    const text = await first.res.text();
+    let rows: unknown[] = [];
+    try {
+      const parsed = text ? (JSON.parse(text) as unknown) : [];
+      rows = Array.isArray(parsed) ? parsed : [parsed];
+    } catch { /* nothing to copy */ }
+    if (rows.length) report(await secondary('', rows, { timeoutMs: opts.timeoutMs, prefer: ['resolution=merge-duplicates', 'return=minimal'] }));
+    return { ok: true, res: wantsRows ? new Response(text, { status: first.res.status, headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 201 }) };
+  }
+
+  const first = await primary(qs, body, opts);
+  if (!first.ok) return first;
+  report(await secondary(qs, body, { ...opts, prefer: [...prefer, 'return=minimal'] }));
+  return first;
+}
+
+async function callAt(ep: { url: string; key: string }, method: string, path: string, body: unknown, opts: CallOpts): Promise<Outcome> {
   const headers: Record<string, string> = {
     apikey: ep.key,
     authorization: `Bearer ${ep.key}`,
@@ -284,6 +358,13 @@ export const db = {
   async remove<T = unknown>(env: DbEnv, table: string, query: Query | string, opts: { returning?: boolean; timeoutMs?: number } = {}): Promise<Rows<T>> {
     const qs = queryString(query);
     if (!qs) return { ...fail('bad_request', null, null, 'refusing to delete without a filter'), rows: [] };
+    if (table === 'accounts' && writingGroups(env).length) {
+      // On Supabase the account's backup, playlists and chats cascade; on
+      // another database they cannot, so they are deleted here by account id.
+      const r = await rowsOf<T>(await call(env, 'DELETE', `${table}?${qs}`, undefined, { prefer: ['return=representation'], timeoutMs: opts.timeoutMs }));
+      if (r.ok) await cascadeAccounts(env, r.rows.map((row) => String((row as { id?: unknown }).id ?? '')).filter(Boolean));
+      return opts.returning || !r.ok ? r : { ok: true, rows: [] };
+    }
     const prefer = [opts.returning ? 'return=representation' : 'return=minimal'];
     return rowsOf<T>(await call(env, 'DELETE', `${table}?${qs}`, undefined, { prefer, timeoutMs: opts.timeoutMs }));
   },
@@ -299,18 +380,126 @@ export const db = {
     return Number.isFinite(total) ? { ok: true, value: total } : fail('unavailable', r.res.status, null, 'no content-range');
   },
 
-  /** Call a function (POST /rpc/<name>). The answer is whatever it returns, parsed. */
+  /**
+   * Call a function (POST /rpc/<name>). The answer is whatever it returns,
+   * parsed. The few core functions that also read a moved group's tables are
+   * completed from that group's shards (crossShardRpc).
+   */
   async rpc<T>(env: DbEnv, fn: string, args: Record<string, unknown> = {}, opts: CallOpts = {}): Promise<Value<T>> {
-    const r = await call(env, 'POST', `rpc/${fn}`, args, opts);
-    if (!r.ok) return r;
-    const text = await r.res.text();
-    try {
-      return { ok: true, value: (text ? JSON.parse(text) : null) as T };
-    } catch {
-      return fail('unavailable', r.res.status, null, 'bad body');
-    }
+    if (CROSS_SHARD.has(fn) && writingGroups(env).length) return crossShardRpc(env, fn, args, opts) as Promise<Value<T>>;
+    return rpcOn<T>(env, fn, args, opts);
   },
 };
+
+async function rpcOn<T>(env: DbEnv, fn: string, args: Record<string, unknown>, opts: CallOpts): Promise<Value<T>> {
+  const r = await call(env, 'POST', `rpc/${fn}`, args, opts);
+  if (!r.ok) return r;
+  const text = await r.res.text();
+  try {
+    return { ok: true, value: (text ? JSON.parse(text) : null) as T };
+  } catch {
+    return fail('unavailable', r.res.status, null, 'bad body');
+  }
+}
+
+// ------------------------------------------------------- across shards
+
+/** The groups whose own shards take writes now (read there, or dual-written). */
+function writingGroups(env: DbEnv): Array<[GroupName, Group]> {
+  const map = shardMap(env);
+  if (!map || typeof map === 'string') return [];
+  return (Object.entries(map.groups) as Array<[GroupName, Group]>).filter(([, g]) => g.read === 'new' || g.dualWrite);
+}
+
+/** The groups that are read from their own shards. */
+function readingGroups(env: DbEnv): Array<[GroupName, Group]> {
+  return writingGroups(env).filter(([, g]) => g.read === 'new');
+}
+
+/** Deletes, on the groups' shards, every row that belongs to these accounts (what ON DELETE CASCADE does on Supabase). */
+async function cascadeAccounts(env: DbEnv, ids: string[]): Promise<void> {
+  for (const [name, group] of writingGroups(env)) {
+    for (const table of GROUP_TABLES[name]) {
+      const col = ACCOUNT_COLUMN[table];
+      if (!col) continue;
+      for (const id of ids) {
+        const r = await callGroup(SHARD_DEPS, group, 'DELETE', table, `${col}=eq.${encodeURIComponent(id)}`, undefined, { prefer: ['return=minimal'] });
+        if (!r.ok) console.warn(JSON.stringify({ at: 'db.cascade', group: name, table, error: r.error, detail: r.detail }));
+      }
+    }
+  }
+}
+
+const CROSS_SHARD = new Set(['delete_listener', 'table_counts', 'table_stats', 'listener_profile', 'user_profile']);
+
+async function crossShardRpc(env: DbEnv, fn: string, args: Record<string, unknown>, opts: CallOpts): Promise<Value<unknown>> {
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+
+  if (fn === 'delete_listener') {
+    // Learn the account first: once the function ran, nothing points to it.
+    let account = str(args.p_account);
+    const listener = str(args.p_listener);
+    if (!account && listener) {
+      const l = await db.one<{ account_id: string | null }>(env, 'listeners', q().eq('id', listener).select('account_id'));
+      account = l.ok ? str(l.value?.account_id) : null;
+      if (!account) {
+        const a = await db.one<{ id: string }>(env, 'accounts', q().eq('listener_id', listener).select('id'));
+        account = a.ok ? str(a.value?.id) : null;
+      }
+    }
+    const r = await rpcOn(env, fn, args, opts);
+    if (r.ok && account) await cascadeAccounts(env, [account]);
+    return r;
+  }
+
+  const r = await rpcOn<unknown>(env, fn, args, opts);
+  if (!r.ok || !r.value || typeof r.value !== 'object') return r;
+  const reading = readingGroups(env);
+
+  if (fn === 'table_counts') {
+    const counts = { ...(r.value as Record<string, number>) };
+    for (const [name] of reading) {
+      for (const table of GROUP_TABLES[name]) {
+        if (!(table in counts)) continue;
+        const c = await db.count(env, table);
+        if (c.ok) counts[table] = c.value;
+      }
+    }
+    return { ok: true, value: counts };
+  }
+
+  if (fn === 'table_stats' && Array.isArray(r.value)) {
+    type Stat = { name: string; rows: number; bytes: number; shard?: string };
+    let stats = (r.value as Stat[]).map((t) => ({ ...t, shard: 'core' }));
+    for (const [name, group] of reading) {
+      const moved = new Set(GROUP_TABLES[name]);
+      stats = stats.filter((t) => !moved.has(t.name));
+      const ids = [...new Set(group.slots.map((s) => s.id))].join(',');
+      const own = group.slots[0].kind === 'postgrest' && new Set(group.slots.map((s) => s.id)).size === 1
+        ? await callGroup(SHARD_DEPS, group, 'POST', 'rpc/table_stats', '', {}, opts)
+        : null;
+      const ownRows = own?.ok ? ((await own.res.json().catch(() => [])) as Stat[]) : [];
+      for (const table of moved) {
+        const hit = Array.isArray(ownRows) ? ownRows.find((t) => t.name === table) : undefined;
+        if (hit) { stats.push({ ...hit, shard: ids }); continue; }
+        const c = await db.count(env, table);
+        stats.push({ name: table, rows: c.ok ? c.value : 0, bytes: 0, shard: ids });
+      }
+    }
+    return { ok: true, value: stats.sort((a, b) => a.name.localeCompare(b.name)) };
+  }
+
+  if ((fn === 'listener_profile' || fn === 'user_profile') && reading.some(([n]) => n === 'blobs')) {
+    const value = { ...(r.value as Record<string, unknown>) };
+    const account = fn === 'user_profile' ? str(args.p_account) : str((value.account as { id?: unknown } | null)?.id);
+    if (account) {
+      const b = await db.one<{ version: number; bytes: number; updated_at: string }>(env, 'account_backups', q().eq('account_id', account).select('version,bytes,updated_at'));
+      if (b.ok) value.backup = b.value ? { version: b.value.version, bytes: b.value.bytes, updatedAt: b.value.updated_at } : null;
+    }
+    return { ok: true, value };
+  }
+  return r;
+}
 
 /** The first failed result among several, or null when every call succeeded. */
 export function firstFailure(...results: Array<{ ok: true } | DbFail>): DbFail | null {
@@ -321,3 +510,50 @@ export function firstFailure(...results: Array<{ ok: true } | DbFail>): DbFail |
 /** ISO string for `now - ms`. */
 export const since = (ms: number, now = Date.now()): string => new Date(now - ms).toISOString();
 export const DAY_MS = 86_400_000;
+
+// ------------------------------------------------------- moving a group
+
+/**
+ * Straight to a group's own shards, past the read/dual-write switches: what
+ * the copy job (shards/backfill.ts) uses to fill a group's new home while
+ * the app still reads the old one.
+ */
+export const shardSide = {
+  async upsert(env: DbEnv, table: string, rows: unknown[]): Promise<Rows<never>> {
+    const g = groupState(env, table);
+    if (!g.ok) return { ...g, rows: [] };
+    return rowsOf<never>(await callGroup(SHARD_DEPS, g.group, 'POST', table, '', rows, { prefer: ['resolution=merge-duplicates', 'return=minimal'] }));
+  },
+  async select<T>(env: DbEnv, table: string, query: Query | string): Promise<Rows<T>> {
+    const g = groupState(env, table);
+    if (!g.ok) return { ...g, rows: [] };
+    return rowsOf<T>(await callGroup(SHARD_DEPS, g.group, 'GET', table, queryString(query), undefined, {}));
+  },
+  async count(env: DbEnv, table: string): Promise<Value<number>> {
+    const g = groupState(env, table);
+    if (!g.ok) return g;
+    const r = await callGroup(SHARD_DEPS, g.group, 'GET', table, 'limit=1', undefined, { prefer: ['count=exact'] });
+    if (!r.ok) return r;
+    const total = Number((r.res.headers.get('content-range') ?? '').split('/')[1]);
+    return Number.isFinite(total) ? { ok: true, value: total } : fail('unavailable', r.res.status, null, 'no content-range');
+  },
+  /** Supabase's copy, whatever the group reads. */
+  async selectOld<T>(env: DbEnv, table: string, query: Query | string): Promise<Rows<T>> {
+    const qs = queryString(query);
+    return rowsOf<T>(await callCore(env, 'GET', qs ? `${table}?${qs}` : table, undefined, {}));
+  },
+  async countOld(env: DbEnv, table: string): Promise<Value<number>> {
+    const r = await callCore(env, 'GET', `${table}?limit=1`, undefined, { prefer: ['count=exact'] });
+    if (!r.ok) return r;
+    const total = Number((r.res.headers.get('content-range') ?? '').split('/')[1]);
+    return Number.isFinite(total) ? { ok: true, value: total } : fail('unavailable', r.res.status, null, 'no content-range');
+  },
+};
+
+function groupState(env: DbEnv, table: string): { ok: true; group: Group } | DbFail {
+  const name = groupOf(table);
+  const map = shardMap(env);
+  if (typeof map === 'string') return fail('not_configured', null, null, map);
+  const group = name ? map?.groups[name] : undefined;
+  return group ? { ok: true, group } : fail('not_configured', null, null, `${table} is in no group of SHARD_MAP`);
+}

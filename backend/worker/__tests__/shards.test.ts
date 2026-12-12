@@ -1,0 +1,422 @@
+/**
+ * Database shards (SHARD_MAP): routing by table group, hashing the blobs
+ * tables over Turso and D1, PostgREST-on-SQLite, dual writes while a group
+ * moves, and the core functions that reach into a moved group.
+ *
+ * Turso and D1 are played by real SQLite databases (node:sqlite) behind fake
+ * HTTP endpoints that speak their wire formats; Supabase and Neon by a
+ * recorder that answers PostgREST-style.
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { db, q } from '../functions/_lib/db';
+import { fnv1a, shardMap, slotFor, type Group } from '../functions/_lib/shards/config';
+import { comparator, eqValue } from '../functions/_lib/shards/route';
+import { splitList } from '../functions/_lib/shards/sqlite';
+import { copyPage, copyRefusal, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
+
+const SCHEMA = readFileSync(new URL('../../supabase/shards/blobs.sqlite.sql', import.meta.url), 'utf8');
+
+// ------------------------------------------------------------- fake servers
+
+type Row = Record<string, unknown>;
+interface PgCall { host: string; method: string; path: string; query: string; prefer: string; body: unknown }
+
+let turso: DatabaseSync;
+let d1: DatabaseSync;
+let pg: PgCall[];
+let pgAnswer: (c: PgCall) => Response | null;
+
+function fresh(): DatabaseSync {
+  const d = new DatabaseSync(':memory:');
+  d.exec(SCHEMA);
+  return d;
+}
+
+const toWire = (v: unknown) =>
+  v === null || v === undefined ? { type: 'null' }
+    : typeof v === 'number' || typeof v === 'bigint' ? (Number.isInteger(Number(v)) ? { type: 'integer', value: String(v) } : { type: 'float', value: Number(v) })
+      : { type: 'text', value: String(v) };
+const fromWire = (v: { type: string; value?: unknown }) => (v.type === 'null' ? null : v.type === 'integer' ? Number(v.value) : v.value);
+
+type Cond = { type: 'ok'; step: number } | { type: 'not'; cond: Cond };
+
+/** Hrana-over-HTTP batch with step conditions, as Turso runs it. */
+function libsql(database: DatabaseSync, body: { requests: Array<{ type: string; batch?: { steps: Array<{ stmt: { sql: string; args?: Array<{ type: string; value?: unknown }> }; condition?: Cond }> } }> }) {
+  const results = body.requests.map((req) => {
+    if (req.type === 'close') return { type: 'ok', response: { type: 'close' } };
+    const stepResults: unknown[] = [];
+    const stepErrors: unknown[] = [];
+    const holds = (c: Cond): boolean => (c.type === 'ok' ? stepResults[c.step] != null : !holds(c.cond));
+    req.batch!.steps.forEach((step, i) => {
+      stepResults[i] = null;
+      stepErrors[i] = null;
+      if (step.condition && !holds(step.condition)) return;
+      try {
+        const st = database.prepare(step.stmt.sql);
+        const args = (step.stmt.args ?? []).map(fromWire) as Array<string | number | null>;
+        const rows = st.columns().length ? (st.all(...args) as Row[]) : (st.run(...args), []);
+        const changes = Number((database.prepare('SELECT changes() AS c').get() as Row).c);
+        const cols = st.columns().map((c) => ({ name: c.name }));
+        stepResults[i] = { cols, rows: rows.map((r) => cols.map((c) => toWire(r[c.name]))), affected_row_count: changes };
+      } catch (e) {
+        stepErrors[i] = { message: (e as Error).message };
+      }
+    });
+    return { type: 'ok', response: { type: 'batch', result: { step_results: stepResults, step_errors: stepErrors } } };
+  });
+  return new Response(JSON.stringify({ results }), { status: 200 });
+}
+
+/** VinaX-DB's POST /rest/v1/query: one transaction. */
+function d1Query(database: DatabaseSync, body: { statements: Array<{ sql: string; params?: Array<string | number | null> }> }) {
+  try {
+    database.exec('BEGIN');
+    const results = body.statements.map((s) => {
+      const st = database.prepare(s.sql);
+      const rows = st.columns().length ? (st.all(...(s.params ?? [])) as Row[]) : (st.run(...(s.params ?? [])), []);
+      return { rows, changes: Number((database.prepare('SELECT changes() AS c').get() as Row).c) };
+    });
+    database.exec('COMMIT');
+    return new Response(JSON.stringify({ results }), { status: 200 });
+  } catch (e) {
+    database.exec('ROLLBACK');
+    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 400 });
+  }
+}
+
+beforeEach(() => {
+  turso = fresh();
+  d1 = fresh();
+  pg = [];
+  pgAnswer = () => null;
+  vi.stubGlobal('fetch', vi.fn(async (u: unknown, init?: RequestInit) => {
+    const url = new URL(String(u));
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    if (url.host === 'blobs.turso.test') {
+      expect((init?.headers as Record<string, string>).authorization).toBe('Bearer turso-token');
+      return libsql(turso, body);
+    }
+    if (url.host === 'd1.test') {
+      expect((init?.headers as Record<string, string>).apikey).toBe('vx_service_d1');
+      return d1Query(d1, body);
+    }
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const call: PgCall = { host: url.host, method: init?.method ?? 'GET', path: url.pathname, query: url.search.slice(1), prefer: headers.prefer ?? '', body };
+    pg.push(call);
+    const custom = pgAnswer(call);
+    if (custom) return custom;
+    if (call.method === 'POST' && call.prefer.includes('return=representation')) {
+      const rows = (Array.isArray(body) ? body : [body]).map((r: Row, i: number) => ({ id: `gen-${i}`, ...r }));
+      return new Response(JSON.stringify(rows), { status: 201 });
+    }
+    return call.method === 'GET' ? new Response('[]', { status: 200, headers: { 'content-range': '*/0' } }) : new Response(null, { status: 204 });
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const BASE = { SUPABASE_URL: 'https://core.supabase.test', SUPABASE_SERVICE_ROLE_KEY: 'core-key' };
+const SHARDS = {
+  neon: { kind: 'postgrest', url: 'https://neon.test/', key: '$NEON_KEY' },
+  turso: { kind: 'libsql', url: 'libsql://blobs.turso.test', key: 'turso-token' },
+  d1: { kind: 'd1', url: 'https://d1.test', key: 'vx_service_d1' },
+};
+function env(groups: Record<string, unknown>) {
+  return { ...BASE, NEON_KEY: 'neon-jwt', SHARD_MAP: JSON.stringify({ shards: SHARDS, groups }) };
+}
+const BLOBS = env({ blobs: { shards: ['turso', 'd1'], read: 'new' } });
+const blobsGroup = () => (shardMap(BLOBS) as { groups: { blobs: Group } }).groups.blobs;
+const where = (key: string) => (slotFor(blobsGroup(), key).id === 'turso' ? turso : d1);
+const other = (key: string) => (where(key) === turso ? d1 : turso);
+
+/** Two account ids that hash to different shards. */
+function oneOnEach(): [string, string] {
+  let a = '';
+  let b = '';
+  for (let i = 0; !a || !b; i += 1) {
+    const id = `acc_${i}`;
+    if (slotFor(blobsGroup(), id).id === 'turso') a ||= id;
+    else b ||= id;
+  }
+  return [a, b];
+}
+
+// ---------------------------------------------------------------- config
+
+describe('SHARD_MAP', () => {
+  it('unset: every table stays on Supabase', async () => {
+    await db.select(BASE, 'account_backups', q().eq('account_id', 'a'));
+    await db.select(BASE, 'ai_conversations', q().limit(1));
+    expect(pg.map((c) => `${c.host}${c.path}`)).toEqual(['core.supabase.test/rest/v1/account_backups', 'core.supabase.test/rest/v1/ai_conversations']);
+  });
+
+  it('reads $NAME keys from env and refuses an unusable map, for the grouped tables only', async () => {
+    const m = shardMap(env({ ai: { shards: ['neon'], read: 'new' } }));
+    expect(typeof m === 'object' && m?.groups.ai?.slots[0].key).toBe('neon-jwt');
+    expect(shardMap({ SHARD_MAP: '{' })).toBe('SHARD_MAP is not valid JSON');
+    expect(shardMap({ NEON_KEY: 'k', SHARD_MAP: JSON.stringify({ shards: SHARDS, groups: { ai: { shards: ['turso'], read: 'new' } } }) })).toMatch(/exactly one postgrest/);
+    expect(shardMap({ NEON_KEY: 'k', SHARD_MAP: JSON.stringify({ shards: SHARDS, groups: { blobs: { shards: ['nope'], read: 'new' } } }) })).toMatch(/no shard "nope"/);
+    expect(shardMap({ SHARD_MAP: JSON.stringify({ shards: SHARDS, groups: {} }) })).toBe('shard "neon": key is empty');
+
+    const broken = { ...BASE, SHARD_MAP: '{' };
+    const moved = await db.select(broken, 'account_backups', q().eq('account_id', 'a'));
+    expect(moved.ok).toBe(false);
+    if (!moved.ok) expect(moved.error).toBe('not_configured');
+    expect((await db.select(broken, 'listeners', q().limit(1))).ok).toBe(true);
+  });
+
+  it('hashes with FNV-1a, stable everywhere', () => {
+    expect(fnv1a('a')).toBe(0xe40c292c);
+    expect(fnv1a('')).toBe(0x811c9dc5);
+  });
+});
+
+// ------------------------------------------------------------ blobs shards
+
+describe('blobs on Turso + D1', () => {
+  it('the account backup flow: first copy, read, versioned update, stale update', async () => {
+    const [a] = oneOnEach();
+    const made = await db.insert<Row>(BLOBS, 'account_backups', { account_id: a, payload: { library: [1, 2] }, version: 1, bytes: 20, updated_at: '2026-12-11T10:00:00Z' }, { returning: true, onConflict: 'account_id', ignoreDuplicates: true });
+    expect(made.ok && made.rows).toEqual([{ account_id: a, payload: { library: [1, 2] }, version: 1, bytes: 20, updated_at: '2026-12-11T10:00:00.000Z' }]);
+    // The row sits on its own shard only.
+    expect(where(a).prepare('SELECT count(*) AS n FROM account_backups').get()).toEqual({ n: 1 });
+    expect(other(a).prepare('SELECT count(*) AS n FROM account_backups').get()).toEqual({ n: 0 });
+
+    const again = await db.insert<Row>(BLOBS, 'account_backups', { account_id: a, payload: {}, version: 1, bytes: 2 }, { returning: true, onConflict: 'account_id', ignoreDuplicates: true });
+    expect(again.ok && again.rows).toEqual([]); // a collision answers no rows
+
+    const head = await db.one<Row>(BLOBS, 'account_backups', q().eq('account_id', a).select('version,updated_at'));
+    expect(head.ok && head.value).toEqual({ version: 1, updated_at: '2026-12-11T10:00:00.000Z' });
+
+    const done = await db.update<Row>(BLOBS, 'account_backups', q().eq('account_id', a).eq('version', 1).select('version,updated_at'), { payload: { library: [3] }, version: 2, bytes: 14, updated_at: '2026-12-11T11:00:00Z' }, { returning: true });
+    expect(done.ok && done.rows).toEqual([{ version: 2, updated_at: '2026-12-11T11:00:00.000Z' }]);
+    const stale = await db.update<Row>(BLOBS, 'account_backups', q().eq('account_id', a).eq('version', 1), { version: 2 }, { returning: true });
+    expect(stale.ok && stale.rows).toEqual([]);
+
+    const full = await db.one<Row>(BLOBS, 'account_backups', q().eq('account_id', a).select('version,updated_at,payload'));
+    expect(full.ok && full.value?.payload).toEqual({ library: [3] });
+    expect(pg).toEqual([]); // Supabase never asked
+  });
+
+  it('a plain insert of an existing key is a conflict (23505), as on Postgres', async () => {
+    const row = { id: 'abcdefabcdef', owner_id: 'o1', name: 'Mix', songs: [], public: false, version: 1 };
+    expect((await db.insert(BLOBS, 'shared_playlists', row)).ok).toBe(true);
+    const dup = await db.insert(BLOBS, 'shared_playlists', row);
+    expect(dup.ok).toBe(false);
+    if (!dup.ok) expect([dup.error, dup.code]).toEqual(['conflict', '23505']);
+    const badRow = await db.insert(BLOBS, 'shared_playlists', { id: 'x1', owner_id: 'o1', name: '', songs: [] });
+    expect(!badRow.ok && badRow.code).toBe('23514'); // the name length check
+  });
+
+  it('lists across shards in order, with limit, offset and an exact count', async () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `pl${String(i).padStart(10, '0')}`);
+    await db.insert(BLOBS, 'shared_playlists', ids.map((id, i) => ({ id, owner_id: 'owner', name: `P${i}`, songs: [{ id: i }], public: i % 2 === 0, updated_at: `2026-12-0${i + 1}T00:00:00Z` })));
+    await db.insert(BLOBS, 'shared_playlists', { id: 'someoneelse', owner_id: 'x', name: 'X', songs: [] });
+    expect(new Set(ids.map((id) => slotFor(blobsGroup(), id).id)).size).toBe(2); // really spread
+
+    const page = await db.select<Row>(BLOBS, 'shared_playlists', q().eq('owner_id', 'owner').order('updated_at', 'desc').limit(3).offset(1));
+    expect(page.ok && page.rows.map((r) => r.name)).toEqual(['P6', 'P5', 'P4']);
+    expect(page.ok && page.rows[0].public).toBe(true);
+    expect(page.ok && page.rows[0].songs).toEqual([{ id: 6 }]);
+    const n = await db.count(BLOBS, 'shared_playlists', q().eq('owner_id', 'owner'));
+    expect(n.ok && n.value).toBe(8);
+
+    const gone = await db.remove<Row>(BLOBS, 'shared_playlists', q().eq('owner_id', 'owner'), { returning: true });
+    expect(gone.ok && gone.rows.length).toBe(8);
+    expect((await db.count(BLOBS, 'shared_playlists')).ok && (await db.count(BLOBS, 'shared_playlists'))).toEqual({ ok: true, value: 1 });
+  });
+
+  it('understands the filters the Query builder writes', async () => {
+    await db.insert(BLOBS, 'shared_playlists', [
+      { id: 'a1', owner_id: 'o', name: 'Road, "trip" 50%', description: null, songs: [], updated_at: '2026-01-01T00:00:00Z' },
+      { id: 'b2', owner_id: 'o', name: 'Gym', description: 'loud', songs: [], updated_at: '2026-06-01T00:00:00Z' },
+      { id: 'c3', owner_id: 'o', name: 'Sleep', description: null, songs: [], updated_at: '2026-12-01T00:00:00Z' },
+    ]);
+    const names = async (query: ReturnType<typeof q>) => {
+      const r = await db.select<Row>(BLOBS, 'shared_playlists', query.order('id'));
+      return r.ok ? r.rows.map((x) => x.id) : r.error;
+    };
+    expect(await names(q().in('id', ['a1', 'c3']))).toEqual(['a1', 'c3']);
+    expect(await names(q().is('description', 'null'))).toEqual(['a1', 'c3']);
+    expect(await names(q().not('id', 'eq', 'b2'))).toEqual(['a1', 'c3']);
+    expect(await names(q().gte('updated_at', '2026-06-01T00:00:00.000+00:00'))).toEqual(['b2', 'c3']);
+    expect(await names(q().ilike('name', '*road, "TRIP" 50\\%*'))).toEqual(['a1']);
+    expect(await names(q().or('name.ilike.*sle*', 'description.eq.loud'))).toEqual(['b2', 'c3']);
+    expect(await names(q().eq('nope', 1))).toBe('bad_request'); // unknown column, never SQL
+  });
+
+  it('rows without the hash key are refused; Supabase is untouched', async () => {
+    const r = await db.insert(BLOBS, 'account_backups', { payload: {} });
+    expect(!r.ok && r.error).toBe('bad_request');
+    expect(pg).toEqual([]);
+  });
+
+  it('weights: a shard listed twice takes two slots', () => {
+    const m = shardMap(env({ blobs: { shards: ['turso', 'turso', 'd1'], read: 'new' } }));
+    const g = (m as { groups: { blobs: Group } }).groups.blobs;
+    const share = Array.from({ length: 3000 }, (_, i) => slotFor(g, `k${i}`).id).filter((id) => id === 'turso').length / 3000;
+    expect(share).toBeGreaterThan(0.6);
+    expect(share).toBeLessThan(0.73);
+  });
+});
+
+// ---------------------------------------------------------------- ai on Neon
+
+describe('ai on Neon', () => {
+  it('read new: the ai tables and functions go to Neon, the rest stays on Supabase', async () => {
+    const e = env({ ai: { shards: ['neon'], read: 'new' } });
+    await db.select(e, 'ai_conversations', q().eq('account_id', 'a').limit(5));
+    await db.rpc(e, 'ai_take_daily', { p_kind: 'chat', p_limit: 5 });
+    await db.rpc(e, 'stats_overview');
+    await db.select(e, 'accounts', q().limit(1));
+    expect(pg.map((c) => `${c.host}${c.path}?${c.query}`)).toEqual([
+      'neon.test/ai_conversations?account_id=eq.a&limit=5',
+      'neon.test/rpc/ai_take_daily?',
+      'core.supabase.test/rest/v1/rpc/stats_overview?',
+      'core.supabase.test/rest/v1/accounts?limit=1',
+    ]);
+  });
+
+  it('dual write while moving: the row Supabase made is upserted, as is, on Neon', async () => {
+    const e = env({ ai: { shards: ['neon'], read: 'old', dualWrite: true } });
+    const r = await db.insert(e, 'ai_conversations', { account_id: 'a', title: 'Hi' });
+    expect(r.ok && r.rows).toEqual([]); // the caller did not ask for rows
+    expect(pg.map((c) => [c.host, c.method, c.prefer, c.body])).toEqual([
+      ['core.supabase.test', 'POST', 'return=representation', { account_id: 'a', title: 'Hi' }],
+      ['neon.test', 'POST', 'resolution=merge-duplicates,return=minimal', [{ id: 'gen-0', account_id: 'a', title: 'Hi' }]],
+    ]);
+
+    pg = [];
+    await db.update(e, 'ai_conversations', q().eq('id', 'gen-0'), { title: 'Renamed' }, { returning: true });
+    expect(pg.map((c) => [c.host, c.method, c.query, c.prefer])).toEqual([
+      ['core.supabase.test', 'PATCH', 'id=eq.gen-0', 'return=representation'],
+      ['neon.test', 'PATCH', 'id=eq.gen-0', 'return=minimal'],
+    ]);
+  });
+
+  it('a failed copy is logged, never returned', async () => {
+    const e = env({ ai: { shards: ['neon'], read: 'old', dualWrite: true } });
+    pgAnswer = (c) => (c.host === 'neon.test' ? new Response('{"message":"down"}', { status: 503 }) : null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await db.remove(e, 'ai_memories', q().eq('id', 'm1'));
+    expect(r.ok).toBe(true);
+    expect(warn.mock.calls[0][0]).toContain('"at":"db.dualWrite"');
+    warn.mockRestore();
+  });
+});
+
+// ------------------------------------------------------------- across shards
+
+describe('core functions that reach a moved group', () => {
+  const ALL = env({ ai: { shards: ['neon'], read: 'new' }, blobs: { shards: ['turso', 'd1'], read: 'new' } });
+
+  it('deleting an account deletes its rows on every shard', async () => {
+    const [a, b] = oneOnEach();
+    for (const id of [a, b]) await db.insert(ALL, 'account_backups', { account_id: id, payload: {} });
+    await db.insert(ALL, 'shared_playlists', [{ id: 'p1', owner_id: a, name: 'A', songs: [] }, { id: 'p2', owner_id: b, name: 'B', songs: [] }]);
+    pgAnswer = (c) => (c.path.endsWith('/accounts') && c.method === 'DELETE' ? new Response(JSON.stringify([{ id: a }]), { status: 200 }) : null);
+
+    const r = await db.remove(ALL, 'accounts', q().eq('id', a));
+    expect(r.ok && r.rows).toEqual([]);
+    expect(where(a).prepare('SELECT account_id FROM account_backups').all()).toEqual([]);
+    expect((await db.select<Row>(ALL, 'shared_playlists', q().order('id'))).ok && (await db.select<Row>(ALL, 'shared_playlists', q())).rows).toHaveLength(1);
+    const neonDeletes = pg.filter((c) => c.host === 'neon.test' && c.method === 'DELETE').map((c) => `${c.path}?${c.query}`);
+    expect(neonDeletes).toContain(`/ai_conversations?account_id=eq.${a}`);
+    expect(neonDeletes).toContain(`/ai_feedback?account_id=eq.${a}`);
+    expect(neonDeletes).toHaveLength(9); // every ai table with an account column; messages follow their chat
+  });
+
+  it('delete_listener finds the account first, then cascades', async () => {
+    const [a] = oneOnEach();
+    await db.insert(ALL, 'account_backups', { account_id: a, payload: {} });
+    pgAnswer = (c) => (c.path.endsWith('/listeners') && c.method === 'GET' ? new Response(JSON.stringify([{ account_id: a }]), { status: 200 }) : c.path.endsWith('/rpc/delete_listener') ? new Response('{"listener":1}', { status: 200 }) : null);
+    const r = await db.rpc(ALL, 'delete_listener', { p_listener: 'd_1' });
+    expect(r.ok && r.value).toEqual({ listener: 1 });
+    expect(where(a).prepare('SELECT count(*) AS n FROM account_backups').get()).toEqual({ n: 0 });
+  });
+
+  it('table_counts and user_profile take the moved tables from their shards', async () => {
+    const [a, b] = oneOnEach();
+    for (const id of [a, b]) await db.insert(ALL, 'account_backups', { account_id: id, payload: {}, version: 7, bytes: 99, updated_at: '2026-12-11T00:00:00Z' });
+    pgAnswer = (c) => {
+      if (c.path.endsWith('/rpc/table_counts')) return new Response(JSON.stringify({ accounts: 5, account_backups: 0, ai_conversations: 0 }), { status: 200 });
+      if (c.path.endsWith('/rpc/user_profile')) return new Response(JSON.stringify({ account: { id: a }, backup: null }), { status: 200 });
+      if (c.host === 'neon.test' && c.method === 'GET') return new Response('[]', { status: 200, headers: { 'content-range': '*/12' } });
+      return null;
+    };
+    const counts = await db.rpc<Record<string, number>>(ALL, 'table_counts');
+    expect(counts.ok && counts.value).toEqual({ accounts: 5, account_backups: 2, ai_conversations: 12 });
+    const profile = await db.rpc<Row>(ALL, 'user_profile', { p_account: a });
+    expect(profile.ok && profile.value.backup).toEqual({ version: 7, bytes: 99, updatedAt: '2026-12-11T00:00:00.000Z' });
+  });
+});
+
+// ------------------------------------------------------------ moving data
+
+describe('copying a group from Supabase', () => {
+  const MOVING = env({ blobs: { shards: ['turso', 'd1'], read: 'old', dualWrite: true } });
+  const old = Array.from({ length: 5 }, (_, i) => ({ account_id: `acc_${i}`, payload: { n: i }, version: 1, bytes: 9, updated_at: '2026-12-01T00:00:00+00:00' }));
+
+  beforeEach(() => {
+    pgAnswer = (c) => {
+      if (c.host !== 'core.supabase.test' || c.method !== 'GET') return null;
+      const params = new URLSearchParams(c.query);
+      if (c.path.endsWith('/shared_playlists')) return new Response('[]', { status: 200, headers: { 'content-range': '*/0' } });
+      let rows: Row[] = old;
+      const inList = params.get('account_id');
+      if (inList?.startsWith('in.')) rows = rows.filter((r) => inList.includes(`"${String(r.account_id)}"`));
+      const from = Number(params.get('offset') ?? 0);
+      const page = rows.slice(from, from + Number(params.get('limit') ?? 1000));
+      return new Response(JSON.stringify(page), { status: 200, headers: { 'content-range': `0-0/${rows.length}` } });
+    };
+  });
+
+  it('refuses unless the group still reads old with dualWrite on', () => {
+    expect(copyRefusal(BLOBS, 'blobs')).toMatch(/already reads "new"/);
+    expect(copyRefusal(env({ blobs: { shards: ['turso'], read: 'old' } }), 'blobs')).toMatch(/dualWrite/);
+    expect(copyRefusal(MOVING, 'blobs')).toBeNull();
+  });
+
+  it('copies page by page onto each row\'s shard, then verifies and repairs', async () => {
+    const first = await copyPage(MOVING, 'blobs', undefined, 0, 3);
+    expect(first.ok && first.step).toEqual({ table: 'account_backups', offset: 0, copied: 3, next: { table: 'account_backups', offset: 3 } });
+    const second = await copyPage(MOVING, 'blobs', 'account_backups', 3, 3);
+    expect(second.ok && second.step.next).toEqual({ table: 'shared_playlists', offset: 0 });
+    const last = await copyPage(MOVING, 'blobs', 'shared_playlists', 0, 3);
+    expect(last.ok && last.step.next).toBeNull();
+    for (const r of old) expect(where(r.account_id).prepare('SELECT version FROM account_backups WHERE account_id = ?').get(r.account_id)).toEqual({ version: 1 });
+
+    let checks = await verifyGroup(MOVING, 'blobs');
+    expect(checks[0]).toEqual({ table: 'account_backups', old: 5, new: 5, differ: [] });
+
+    where('acc_2').prepare('UPDATE account_backups SET version = 0 WHERE account_id = ?').run('acc_2');
+    checks = await verifyGroup(MOVING, 'blobs');
+    expect(checks[0].differ).toEqual(['acc_2']);
+    expect(await repairKeys(MOVING, 'account_backups', ['acc_2'])).toEqual({ ok: true, copied: 1 });
+    expect((await verifyGroup(MOVING, 'blobs'))[0].differ).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------- pieces
+
+describe('helpers', () => {
+  it('ai.sql (the Neon schema) is generated from the current schema.sql', () => {
+    expect(() => execFileSync(process.execPath, [new URL('../../supabase/shards/build-ai.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' })).not.toThrow();
+  });
+  it('splitList honours quotes and escapes', () => {
+    expect(splitList('"a,b",c,"d\\"e"')).toEqual(['a,b', 'c', 'd"e']);
+    expect(splitList('name.ilike."*x,y*",id.eq.1', true)).toEqual(['name.ilike."*x,y*"', 'id.eq.1']);
+  });
+  it('eqValue finds the pinned key', () => {
+    expect(eqValue('version=eq.1&account_id=eq.a%2Cb&select=x', 'account_id')).toBe('a,b');
+    expect(eqValue('account_id=in.(a)', 'account_id')).toBeNull();
+  });
+  it('orders like Postgres: nulls last ascending, first descending', () => {
+    const rows = [{ v: 2 }, { v: null }, { v: 1 }];
+    expect([...rows].sort(comparator('v.asc')).map((r) => r.v)).toEqual([1, 2, null]);
+    expect([...rows].sort(comparator('v.desc')).map((r) => r.v)).toEqual([null, 2, 1]);
+    expect([...rows].sort(comparator('v.desc.nullslast')).map((r) => r.v)).toEqual([2, 1, null]);
+  });
+});
