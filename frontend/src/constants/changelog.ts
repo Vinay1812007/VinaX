@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.27.0': {
+    title: 'Songs picked for you, a Home that leads with your music, and a new look: Paper',
+    changes: [
+      { type: 'improved', text: 'Autoplay now chooses your next songs for you: it draws on artists, languages and kinds of song you finish and like, and it stops circling the same few songs.' },
+      { type: 'new', text: 'Home opens with your own mix and your shelves; charts and albums follow. Your mixes change on every visit, and there is a new shelf: New from artists you play.' },
+      { type: 'new', text: 'A new look, Paper: warm charcoal or cream paper, flat ruled panels, serif titles and square-cornered covers, with no glow or glass.' },
+      { type: 'improved', text: 'Three more colourways in Settings › Appearance › App style: Indigo, Moss and Rosewood. Aurora and Christmas are still there.' },
+    ],
+  },
   '1.26.3': {
     title: 'VinaX AI: the free APInex models now show in the model menu',
     changes: [
