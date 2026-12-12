@@ -11,6 +11,7 @@
 -- =============================================================================
 
 drop view if exists directory;
+drop view if exists events_all;
 
 do $$
 declare r record;
@@ -26,7 +27,7 @@ begin
            'account_set_password', 'account_check_password', 'account_has_password', 'song_reaction_counts',
            '_device_key', '_listen_spans', '_window_start', 'listen_time', 'app_time', 'account_app_time', 'profile_app_time',
            'device_breakdown', 'weekly_summary', 'profile_extras', 'owner_tags', 'ai_feedback_stats')
-           or p.proname like 'outreach\_%' or p.proname = '_outreach_people'
+           or p.proname like 'outreach\_%' or p.proname like 'events\_%' or p.proname = '_outreach_people'
            or p.proname like 'personal\_%')
   loop
     execute format('drop function if exists %s cascade', r.sig);
@@ -39,7 +40,7 @@ drop table if exists
   activity_days, activity_rolled, ai_skills,
   owner_notes, outreach, song_reactions, admins, error_status,
   job_runs, uptime_latest, uptime_days, audit_log, experiments, settings_history, settings,
-  notifications, push_devices, room_members, rooms, blocked_content, feedback, ai_calls, events,
+  notifications, push_devices, room_members, rooms, blocked_content, feedback, ai_calls, events, events_old, event_devices, event_songs, event_places,
   shared_chats, shared_playlists, follows, profiles,
   email_codes, account_passwords, sign_ins, account_backups, accounts, listeners, meta
 cascade;

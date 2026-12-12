@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 30
+-- VinaX database · schema version 31
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,11 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 31 keeps only the last days of usage events raw: older days move
+--  to events_old (section 3), about a fifth of the size, after their raw rows
+--  are copied to the archive on Cloudflare D1. The functions read both through the
+--  view events_all. No number changes, but for windows longer than the raw
+--  days, whose first hour may be counted whole or not at all;
 --  version 30 makes the console's reads follow the window they ask for: the
 --  Dashboard (activity_by_day) read every row of events to count two days,
 --  and listening time (_listen_spans, app_time) read every row for one
@@ -397,6 +402,63 @@ create table if not exists activity_rolled (
   rolled_at  timestamptz not null default now()
 );
 comment on table activity_rolled is 'India days activity_rollup() has finished (v28).';
+
+-- Version 31 — the compact history. `events` holds only the last days
+-- (settings retention.hotDays, 8 by default); each older India day is moved
+-- here by events_compact(), once its raw rows are safe in the archive
+-- (Cloudflare D1, _lib/eventArchive.ts). What repeats in every event — the
+-- device, the song, the platform and place — is kept once in a small table
+-- and named by number, so a row takes about a fifth of the room. Every event keeps its
+-- own row except the four presence kinds (heartbeat, presence, open, pause):
+-- those are one row per device, hour, kind and place, `n` saying how many
+-- (`at` and `id` are the last one's, the song is dropped). listen_ms and app_ms are the
+-- listening time and time in the app each row stands for, worked out from
+-- the raw rows before they go (the rules of _listen_spans and app_time).
+-- Read both through the view events_all.
+create table if not exists event_devices (
+  id           integer generated always as identity primary key,
+  listener_id  text not null unique
+);
+create table if not exists event_songs (
+  id           integer generated always as identity primary key,
+  hash         uuid not null unique,               -- md5 of the five columns below
+  song_id      text,
+  song_title   text,
+  song_artist  text,
+  song_image   text,
+  language     text
+);
+create table if not exists event_places (
+  id           integer generated always as identity primary key,
+  hash         uuid not null unique,
+  platform     text,
+  app_version  text,
+  country      text,
+  region       text,
+  city         text
+);
+create table if not exists events_old (
+  at          timestamptz not null,
+  id          bigint not null,
+  device      integer references event_devices (id) on delete cascade,
+  song        integer references event_songs (id),
+  place       integer references event_places (id),
+  n           integer not null default 1,
+  listen_ms   integer,                             -- play and heartbeat rows only
+  app_ms      integer,                             -- play, heartbeat, pause, open, presence
+  verified    boolean not null default false,
+  kind        text not null,
+  error_kind  text,
+  message     text,
+  meta        jsonb
+);
+create index if not exists events_old_at_idx on events_old (at);
+create index if not exists events_old_device_at_idx on events_old (device, at);
+alter table events_old set (autovacuum_vacuum_insert_scale_factor = 0.05, autovacuum_analyze_scale_factor = 0.05);
+comment on table events_old is 'Usage events older than retention.hotDays, compact (v31). Purged with events after settings.retention.eventsDays.';
+comment on table event_devices is 'The devices events_old names by number (v31). Removed with the device.';
+comment on table event_songs is 'The songs events_old names by number (v31).';
+comment on table event_places is 'The platform, app version and place events_old names by number (v31).';
 
 -- ------------------------------------------- 4. feedback, blocked content --
 
@@ -1180,6 +1242,24 @@ create or replace view directory as
   from accounts a
   where not exists (select 1 from dev d where d.acct = a.id);
 
+-- Version 31 — every usage event, recent and compact, in the shape of
+-- `events` plus `n` (how many events the row stands for: 1 but for collapsed
+-- presence rows), listen_ms and app_ms (null on recent rows: there the time
+-- is worked out from the next event). Count presence kinds with sum(n).
+create or replace view events_all as
+  select e.id, e.at, e.listener_id, e.kind, e.song_id, e.song_title, e.song_artist, e.song_image, e.language,
+         e.platform, e.app_version, e.country, e.region, e.city, e.error_kind, e.message, e.meta, e.verified,
+         1 as n, null::integer as listen_ms, null::integer as app_ms
+  from events e
+  union all
+  select o.id, o.at, d.listener_id, o.kind, s.song_id, s.song_title, s.song_artist, s.song_image, s.language,
+         p.platform, p.app_version, p.country, p.region, p.city, o.error_kind, o.message, o.meta, o.verified,
+         o.n, o.listen_ms, o.app_ms
+  from events_old o
+  left join event_devices d on d.id = o.device
+  left join event_songs s on s.id = o.song
+  left join event_places p on p.id = o.place;
+
 -- --------------------------------------------------------- 11. functions --
 
 -- Everything below is `security invoker`: the Worker's service role runs it,
@@ -1397,12 +1477,12 @@ language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
   ev as (
     select e.song_id, e.song_title, e.song_artist, e.song_image, e.language, s.account_id, e.at
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' and e.at > now() - make_interval(days => _days(p_days))
   ),
   prev as (
     select e.song_title, e.song_artist, count(*) as plays
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play'
       and e.at <= now() - make_interval(days => _days(p_days))
       and e.at >  now() - make_interval(days => _days(p_days) * 2)
@@ -1448,7 +1528,7 @@ begin
   with s as (select * from signed_devices()),
   ev as (
     select e.country, e.region, e.city, s.account_id, count(*) filter (where e.kind = 'play') as plays
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.at > now() - make_interval(days => _days(p_days))
     group by 1, 2, 3, 4
   )
@@ -1503,17 +1583,17 @@ begin
   return (
   with s as (select * from signed_devices()),
   ev as materialized (
-    select e.kind, coalesce(nullif(e.platform, ''), 'web') as platform, s.account_id,
+    select e.kind, e.n, coalesce(nullif(e.platform, ''), 'web') as platform, s.account_id,
            (e.at at time zone 'Asia/Kolkata')::date as day,
            extract(dow  from (e.at at time zone 'Asia/Kolkata'))::int as d,
            extract(hour from (e.at at time zone 'Asia/Kolkata'))::int as h
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.at > now() - make_interval(days => _days(p_days))
   ),
-  by_kind     as (select kind, account_id, count(*) as n from ev group by 1, 2),
-  by_platform as (select platform, account_id, count(*) as n from ev group by 1, 2),
+  by_kind     as (select kind, account_id, sum(n) as n from ev group by 1, 2),
+  by_platform as (select platform, account_id, sum(n) as n from ev group by 1, 2),
   by_day      as (select account_id, day, count(*) filter (where kind = 'play') as plays from ev group by 1, 2),
-  hm          as (select d, h, count(*)::int as n from ev where kind in ('play', 'heartbeat') group by 1, 2),
+  hm          as (select d, h, sum(n)::int as n from ev where kind in ('play', 'heartbeat') group by 1, 2),
   grid as (
     select gd.d, gh.h, coalesce(hm.n, 0) as n
     from generate_series(0, 6) gd(d) cross join generate_series(0, 23) gh(h)
@@ -1546,7 +1626,7 @@ begin
         'inactive30d', (select count(*) from accounts where last_seen <= now() - interval '7 days' and last_seen > now() - interval '30 days'),
         'dormant',     (select count(*) from accounts where last_seen <= now() - interval '30 days'),
         'power',       (select count(*) from (
-                          select s.account_id from events e join s on s.listener_id = e.listener_id
+                          select s.account_id from events_all e join s on s.listener_id = e.listener_id
                           where e.kind = 'play' and e.at > now() - interval '30 days' group by 1 having count(*) >= 20) p)),
     'total', (select coalesce(sum(n), 0)::bigint from by_kind)
   )
@@ -1570,7 +1650,7 @@ language sql stable set search_path = public, pg_temp as $$
   ),
   seen as (
     select distinct s.account_id, (e.at at time zone 'Asia/Kolkata')::date as day
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where s.account_id in (select account_id from cohorts) and e.at > now() - interval '220 days'
   ),
   back as (
@@ -1607,7 +1687,7 @@ language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = 
 begin
   return (
   with ev as (
-    select listener_id, kind, (at at time zone 'Asia/Kolkata')::date as day from events
+    select listener_id, kind, (at at time zone 'Asia/Kolkata')::date as day from events_all
     where at > now() - make_interval(days => _days(p_days)) and listener_id is not null
   ),
   s as (select * from signed_devices()),
@@ -1634,7 +1714,7 @@ language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
   ev as (
     select e.kind, e.song_id, e.song_title, e.song_artist, e.song_image, e.at
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind in ('play', 'skip') and e.at > now() - make_interval(days => _days(p_days))
       and e.song_id is not null and e.song_id <> ''
   ),
@@ -1675,7 +1755,7 @@ language sql stable set search_path = public, pg_temp as $$
   ev as (
     select e.at, coalesce(nullif(e.error_kind, ''), 'error') as error_kind, coalesce(e.message, '') as message,
            _error_shape(e.message) as shape, e.platform, e.app_version, s.account_id
-    from events e left join s on s.listener_id = e.listener_id
+    from events_all e left join s on s.listener_id = e.listener_id
     where e.kind = 'error' and e.at > now() - make_interval(days => _days(p_days))
   ),
   days as (
@@ -1720,7 +1800,7 @@ language sql stable set search_path = public, pg_temp as $$
   ev as (
     select e.kind, e.at, e.song_id, e.song_title, e.song_artist, e.song_image, coalesce(e.message, '') as message,
            coalesce(s.account_id, e.listener_id) as person
-    from events e left join s on s.listener_id = e.listener_id
+    from events_all e left join s on s.listener_id = e.listener_id
     where e.kind in ('error', 'lyric-miss') and e.at > now() - make_interval(days => _days(p_days))
       and e.song_id is not null and e.song_id <> ''
       and (e.kind = 'lyric-miss' or e.error_kind = 'playback')
@@ -1783,7 +1863,7 @@ language sql stable set search_path = public, pg_temp as $$
            left(e.meta -> 'exp' ->> (select key from k), 24) as arm,
            e.meta ->> 'outcome' as outcome,
            (e.meta ->> 'liked') = 'true' as liked
-    from events e left join s on s.listener_id = e.listener_id
+    from events_all e left join s on s.listener_id = e.listener_id
     where e.kind in ('rec_served', 'rec_outcome') and e.at > now() - make_interval(days => _days(p_days))
       and (select key from k) <> ''
       and jsonb_typeof(e.meta -> 'exp') = 'object'
@@ -1792,16 +1872,28 @@ language sql stable set search_path = public, pg_temp as $$
   firsts as (
     select arm, person, min(at) as first_at from ev where kind = 'rec_served' group by 1, 2
   ),
-  ret as (
+  -- v31: every exposed person's devices, then one read of their activity
+  -- (a look-up per person would join the whole history each time).
+  dev as (
+    select f.person, s2.listener_id from firsts f join s s2 on s2.account_id = f.person
+    union
+    select f.person, f.person from firsts f
+  ),
+  act as materialized (
+    select e2.listener_id, e2.at from events_all e2
+    where e2.listener_id = any (array(select listener_id from dev)) and e2.at > (select min(first_at) from firsts)
+  ),
+  back as materialized (
+    select distinct f.arm, f.person
+    from act e2 join dev d on d.listener_id = e2.listener_id join firsts f on f.person = d.person
+    where e2.at > f.first_at and e2.at <= f.first_at + interval '7 days'
+      and (e2.at at time zone 'Asia/Kolkata')::date > (f.first_at at time zone 'Asia/Kolkata')::date
+  ),
+  ret as materialized (
     select f.arm, f.person,
            f.first_at <= now() - interval '7 days' as eligible,
-           exists (
-             select 1 from events e2
-             where e2.listener_id in (select s2.listener_id from s s2 where s2.account_id = f.person union all select f.person)
-               and e2.at > f.first_at and e2.at <= f.first_at + interval '7 days'
-               and (e2.at at time zone 'Asia/Kolkata')::date > (f.first_at at time zone 'Asia/Kolkata')::date
-           ) as returned
-    from firsts f
+           b.person is not null as returned
+    from firsts f left join back b on b.arm = f.arm and b.person = f.person
   ),
   arms as (
     select a.arm,
@@ -1865,7 +1957,7 @@ language sql stable set search_path = public, pg_temp as $$
     select coalesce(nullif(e.song_id, ''), lower(e.song_title) || '|' || lower(coalesce(e.song_artist, ''))) as key,
            e.song_id, e.song_title, e.song_artist, e.song_image, e.language, s.account_id, e.at,
            e.at >= (select t0 from w) as cur
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' and e.at >= (select tp from w)
   ),
   songs as (
@@ -1964,7 +2056,7 @@ language sql stable set search_path = public, pg_temp as $$
     select e.at, s.account_id, e.at >= (select t0 from w) as cur,
            split_part(e.message, '|', 1) as n_text,
            regexp_replace(lower(btrim(substr(e.message, strpos(e.message, '|') + 1))), '\s+', ' ', 'g') as query
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'search' and e.at >= (select tp from w) and strpos(e.message, '|') > 1
   ),
   ev as (
@@ -2030,7 +2122,7 @@ language sql stable set search_path = public, pg_temp as $$
     limit 1
   ),
   ev as (
-    select * from events where listener_id = (select id from l) order by at desc limit 300
+    select * from events_all where listener_id = (select id from l) order by at desc limit 300
   )
   select jsonb_build_object(
     'listener', (select to_jsonb(l) from l),
@@ -2038,21 +2130,21 @@ language sql stable set search_path = public, pg_temp as $$
     'backup', (select jsonb_build_object('version', version, 'bytes', bytes, 'updatedAt', updated_at)
                from account_backups where account_id = (select id from a)),
     'stats', jsonb_build_object(
-      'events', (select count(*) from events where listener_id = (select id from l)),
-      'plays',  (select count(*) from events where listener_id = (select id from l) and kind = 'play'),
-      'plays30d', (select count(*) from events where listener_id = (select id from l) and kind = 'play' and at > now() - interval '30 days'),
-      'activeDays30d', (select count(distinct at::date) from events where listener_id = (select id from l) and at > now() - interval '30 days'),
-      'errors', (select count(*) from events where listener_id = (select id from l) and kind = 'error'),
-      'firstEvent', (select min(at) from events where listener_id = (select id from l)),
-      'lastEvent',  (select max(at) from events where listener_id = (select id from l))),
+      'events', (select coalesce(sum(n), 0) from events_all where listener_id = (select id from l)),
+      'plays',  (select count(*) from events_all where listener_id = (select id from l) and kind = 'play'),
+      'plays30d', (select count(*) from events_all where listener_id = (select id from l) and kind = 'play' and at > now() - interval '30 days'),
+      'activeDays30d', (select count(distinct at::date) from events_all where listener_id = (select id from l) and at > now() - interval '30 days'),
+      'errors', (select count(*) from events_all where listener_id = (select id from l) and kind = 'error'),
+      'firstEvent', (select min(at) from events_all where listener_id = (select id from l)),
+      'lastEvent',  (select max(at) from events_all where listener_id = (select id from l))),
     'topSongs', coalesce((select jsonb_agg(t) from (
         select song_title as title, song_artist as artist, max(song_image) as image, count(*) as plays
-        from events where listener_id = (select id from l) and kind = 'play' and song_title is not null
+        from events_all where listener_id = (select id from l) and kind = 'play' and song_title is not null
         group by 1, 2 order by plays desc limit 12) t), '[]'::jsonb),
     'languages', coalesce((select jsonb_agg(t) from (
         select coalesce(nullif(language, ''), 'unknown') as language, count(*) as plays
-        from events where listener_id = (select id from l) and kind = 'play' group by 1 order by plays desc limit 10) t), '[]'::jsonb),
-    'events', coalesce((select jsonb_agg(to_jsonb(ev) order by ev.at desc) from ev), '[]'::jsonb)
+        from events_all where listener_id = (select id from l) and kind = 'play' group by 1 order by plays desc limit 10) t), '[]'::jsonb),
+    'events', coalesce((select jsonb_agg(to_jsonb(ev) - 'n' - 'listen_ms' - 'app_ms' order by ev.at desc) from ev), '[]'::jsonb)
   );
 $$;
 
@@ -2068,6 +2160,9 @@ declare
 begin
   if v_listener is not null then
     delete from events where listener_id = v_listener; get diagnostics n_events = row_count;
+    with gone as (delete from events_old o using event_devices d where d.id = o.device and d.listener_id = v_listener returning o.n as w) -- v31
+      select n_events + coalesce(sum(gone.w), 0) into n_events from gone;
+    delete from event_devices where listener_id = v_listener;
     delete from activity_days where listener_id = v_listener; -- v28
     delete from room_members where member_id = v_listener; get diagnostics n_members = row_count;
     update feedback set listener_id = null where listener_id = v_listener; get diagnostics n_feedback = row_count;
@@ -2121,13 +2216,22 @@ begin
          sum(greatest(0, extract(epoch from least(coalesce(x.nxt, now()),
              x.at + case when x.kind in ('play', 'heartbeat') then interval '6 minutes' else interval '3 minutes' end) - x.at)))::bigint as seconds
   from (
-    select e.listener_id, e.kind, e.at, lead(e.at) over (partition by e.listener_id order by e.at) as nxt
+    select e.listener_id, e.kind, e.at, lead(e.at) over (partition by e.listener_id order by e.at, e.id) as nxt
     from events e
     where e.kind in ('play', 'heartbeat', 'pause', 'open', 'presence')
       and e.listener_id is not null
       and (p_listeners is null or e.listener_id = any (p_listeners))
       and (p_since is null or e.at > p_since)
   ) x
+  group by 1, 2
+  union all
+  -- v31: older days, worked out before their raw rows were collapsed. A day
+  -- is wholly in one part or the other, so no (device, day) comes twice.
+  select d.listener_id, (o.at at time zone 'Asia/Kolkata')::date, round(sum(o.app_ms) / 1000.0)::bigint
+  from events_old o join event_devices d on d.id = o.device
+  where o.app_ms is not null
+    and (p_listeners is null or d.listener_id = any (p_listeners))
+    and (p_since is null or o.at > p_since)
   group by 1, 2;
 end;
 $$;
@@ -2238,14 +2342,21 @@ begin
   select x.listener_id, x.at,
          greatest(0, extract(epoch from least(coalesce(x.nxt, now()), x.at + interval '6 minutes') - x.at))::numeric
   from (
-    select e.listener_id, e.kind, e.at, lead(e.at) over (partition by e.listener_id order by e.at) as nxt
+    select e.listener_id, e.kind, e.at, lead(e.at) over (partition by e.listener_id order by e.at, e.id) as nxt
     from events e
     where e.kind in ('play', 'heartbeat', 'pause', 'open')
       and e.listener_id is not null
       and (p_listeners is null or e.listener_id = any (p_listeners))
       and (p_since is null or e.at > p_since)
   ) x
-  where x.kind in ('play', 'heartbeat');
+  where x.kind in ('play', 'heartbeat')
+  union all
+  -- v31: older days, worked out before their raw rows were collapsed.
+  select d.listener_id, o.at, (o.listen_ms / 1000.0)::numeric
+  from events_old o join event_devices d on d.id = o.device
+  where o.listen_ms is not null
+    and (p_listeners is null or d.listener_id = any (p_listeners))
+    and (p_since is null or o.at > p_since);
 end;
 $$;
 
@@ -2282,7 +2393,7 @@ language sql stable set search_path = public, pg_temp as $$
   ),
   pl as (
     select s.account_id, e.song_artist, count(*) as n
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' and e.at > (select t from w) and s.account_id in (select account_id from per)
     group by 1, 2
   ),
@@ -2321,7 +2432,7 @@ language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
   ev as (
     select s.account_id, e.listener_id, e.kind, e.at, e.song_artist
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.at > now() - interval '120 days'
   ),
   last as (select account_id, max(at) as last_at from ev group by 1),
@@ -2436,7 +2547,7 @@ language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
   plays as (
     select s.account_id, count(*) as plays
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' group by 1
   ),
   -- Version 13: listening time over the last 30 days (seconds), per person.
@@ -2450,7 +2561,7 @@ language sql stable set search_path = public, pg_temp as $$
   lang as (
     select distinct on (account_id) account_id, language from (
       select s.account_id, coalesce(nullif(e.language, ''), 'unknown') as language, count(*) as n
-      from events e join s on s.listener_id = e.listener_id
+      from events_all e join s on s.listener_id = e.listener_id
       where e.kind = 'play' and e.at > now() - interval '90 days' group by 1, 2) x
     order by account_id, n desc, language
   ),
@@ -2528,7 +2639,7 @@ language sql stable set search_path = public, pg_temp as $$
         from d where app_version is not null group by 1, 2 order by 1, users desc) t), '[]'::jsonb),
     'languages', coalesce((select jsonb_agg(t) from (
         select coalesce(nullif(e.language, ''), 'unknown') as language, count(distinct s.account_id) as users
-        from events e join s on s.listener_id = e.listener_id
+        from events_all e join s on s.listener_id = e.listener_id
         where e.kind = 'play' and e.at > now() - interval '90 days' group by 1 order by users desc limit 40) t), '[]'::jsonb)
   );
 $$;
@@ -2544,7 +2655,7 @@ language sql stable set search_path = public, pg_temp as $$
     select l.* from listeners l
     where l.account_id = p_account or l.id = (select listener_id from a)
   ),
-  ev as (select e.* from events e where e.listener_id in (select id from d)),
+  ev as (select e.* from events_all e where e.listener_id in (select id from d)),
   -- Version 13: listening time per India-time day, all devices together.
   lt as (select t.day, sum(t.seconds)::bigint as seconds
          from listen_time(coalesce((select array_agg(id) from d), array[]::text[]), null) t group by 1)
@@ -2610,12 +2721,16 @@ declare n bigint := 0; v_cut timestamptz := now() - make_interval(days => greate
 begin
   if p_kind = 'plays' then
     delete from events where kind <> 'error' and at < v_cut; get diagnostics n = row_count;
+    with gone as (delete from events_old where kind <> 'error' and at < v_cut returning events_old.n as w) -- v31
+      select n + coalesce(sum(gone.w), 0) into n from gone;
     -- v28: the daily counts go with them; a day's error count stays.
     delete from activity_days where day < (v_cut at time zone 'Asia/Kolkata')::date and errors = 0;
     update activity_days set events = errors, plays = 0, searches = 0, heartbeats = 0
       where day < (v_cut at time zone 'Asia/Kolkata')::date and events <> errors;
   elsif p_kind = 'errors' then
     delete from events where kind = 'error' and at < v_cut; get diagnostics n = row_count;
+    with gone as (delete from events_old where kind = 'error' and at < v_cut returning events_old.n as w) -- v31
+      select n + coalesce(sum(gone.w), 0) into n from gone;
     update activity_days set events = events - errors, errors = 0 where day < (v_cut at time zone 'Asia/Kolkata')::date and errors > 0; -- v28
     delete from activity_days where day < (v_cut at time zone 'Asia/Kolkata')::date and events = 0;
   elsif p_kind = 'feedback' then
@@ -2641,7 +2756,7 @@ language sql stable set search_path = public, pg_temp as $$
     select l.id from listeners l
     where l.account_id = p_account or l.id = (select listener_id from accounts where id = p_account)
   ),
-  ev as (select e.* from events e where e.listener_id in (select id from d)),
+  ev as (select e.* from events_all e where e.listener_id in (select id from d)),
   spans as (
     select t.at, t.seconds
     from _listen_spans(coalesce((select array_agg(id) from d), array[]::text[]), now() - interval '30 days') t
@@ -2763,8 +2878,185 @@ declare n bigint;
 begin
   delete from events where at < now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650));
   get diagnostics n = row_count;
+  with gone as (delete from events_old where at < now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650)) returning events_old.n as w) -- v31
+    select n + coalesce(sum(gone.w), 0) into n from gone;
   delete from activity_days where day < ((now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650))) at time zone 'Asia/Kolkata')::date; -- v28
   return n;
+end;
+$$;
+
+-- Version 31 — moving finished days out of `events` (_lib/eventArchive.ts,
+-- hourly with housekeeping). The job asks events_next_day() which day is
+-- due, copies it to the archive with events_archive_page(), and only when
+-- the archive holds every row calls events_compact().
+
+-- The oldest India day still in `events`, when it is past the p_keep_days
+-- newest days (at least 3) and activity_rollup() has finished it; null when
+-- nothing is due. `archive` is how many rows the archive must hold (error
+-- reports are not archived: events_old keeps every one).
+create or replace function events_next_day(p_keep_days int default 8) returns jsonb
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+declare v_day date; v_from timestamptz; v_to timestamptz;
+begin
+  select (min(e.at) at time zone 'Asia/Kolkata')::date into v_day from events e;
+  if v_day is null or v_day > _ist_today() - greatest(coalesce(p_keep_days, 8), 3)
+     or not exists (select 1 from activity_rolled r where r.day = v_day) then
+    return null;
+  end if;
+  v_from := v_day::timestamp at time zone 'Asia/Kolkata';
+  v_to := (v_day + 1)::timestamp at time zone 'Asia/Kolkata';
+  return (select jsonb_build_object('day', v_day, 'events', count(*), 'archive', count(*) filter (where e.kind <> 'error'))
+          from events e where e.at >= v_from and e.at < v_to);
+end;
+$$;
+
+-- One page of a day for the archive: one row per device (p_after: the last
+-- device of the page before), its raw events as compact JSON:
+--   songs   [[song id, title, artist, image, language], …]
+--   places  [[platform, app version, country, region, city], …]
+--   rows    [[event id, ms since the India day began, kind, song #, place #, verified, error kind, message, meta], …]
+-- (song # and place # count from 0; song # is null when the event names no song).
+create or replace function events_archive_page(p_day date, p_after text default null, p_limit int default 50)
+returns table (day date, listener_id text, n int, data jsonb)
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+declare
+  v_from timestamptz := p_day::timestamp at time zone 'Asia/Kolkata';
+  v_to   timestamptz := (p_day + 1)::timestamp at time zone 'Asia/Kolkata';
+begin
+  return query
+  with who as (
+    select distinct coalesce(e.listener_id, '') as lid
+    from events e
+    where e.at >= v_from and e.at < v_to and e.kind <> 'error' and (p_after is null or coalesce(e.listener_id, '') > p_after)
+    order by 1 limit least(greatest(coalesce(p_limit, 50), 1), 200)
+  ),
+  ev as (
+    select w.lid, e.id, e.at, e.kind, e.verified, e.error_kind, e.message, e.meta,
+           case when coalesce(e.song_id, e.song_title, e.song_artist, e.song_image, e.language) is not null
+                then jsonb_build_array(e.song_id, e.song_title, e.song_artist, e.song_image, e.language) end as song,
+           jsonb_build_array(e.platform, e.app_version, e.country, e.region, e.city) as place
+    from events e join who w on w.lid = coalesce(e.listener_id, '')
+    where e.at >= v_from and e.at < v_to and e.kind <> 'error'
+  ),
+  num as (
+    select ev.*, dense_rank() over (partition by lid order by song nulls last) - 1 as s, dense_rank() over (partition by lid order by place) - 1 as p
+    from ev
+  )
+  select p_day, x.lid, count(*)::int,
+         jsonb_build_object(
+           'songs',  coalesce((select jsonb_agg(t.song order by t.s)  from (select distinct q.s, q.song  from num q where q.lid = x.lid and q.song is not null) t), '[]'::jsonb),
+           'places', (select jsonb_agg(t.place order by t.p) from (select distinct q.p, q.place from num q where q.lid = x.lid) t),
+           'rows', jsonb_agg(jsonb_build_array(x.id, round(extract(epoch from x.at - v_from) * 1000)::bigint, x.kind,
+                     case when x.song is not null then x.s end, x.p, x.verified, x.error_kind, x.message, x.meta) order by x.at, x.id))
+  from num x
+  group by x.lid
+  order by x.lid;
+end;
+$$;
+
+-- Move one whole India day from `events` to events_old, in one transaction:
+-- after it the day is in the compact table only, before it in `events` only.
+-- Only the oldest day may move (listening time looks at the next event, and
+-- the day after must still be raw), and only with the number of rows the
+-- archive confirmed (p_archived, as events_next_day's `archive`): a count
+-- that no longer matches moves nothing. Answers how many events moved.
+create or replace function events_compact(p_day date, p_archived int) returns jsonb
+language plpgsql set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+declare
+  v_from timestamptz := p_day::timestamp at time zone 'Asia/Kolkata';
+  v_to   timestamptz := (p_day + 1)::timestamp at time zone 'Asia/Kolkata';
+  n_arch bigint; n_rows bigint; n_in bigint; n_out bigint;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('vinax.activity_rollup')) then
+    return jsonb_build_object('day', p_day, 'moved', 0, 'reason', 'busy');
+  end if;
+  if p_day > _ist_today() - 3 then raise exception 'events_compact: % is too recent', p_day using errcode = '22023'; end if;
+  if not exists (select 1 from activity_rolled r where r.day = p_day) then
+    raise exception 'events_compact: % is not rolled up yet', p_day using errcode = '22023';
+  end if;
+  if exists (select 1 from events e where e.at < v_from) then
+    raise exception 'events_compact: an older day is still in events' using errcode = '22023';
+  end if;
+
+  -- The day plus the six minutes after it: the last events' listening time
+  -- runs to the next event, which may be past midnight.
+  create temporary table _day on commit drop as
+    select e.*, e.at < v_to as own,
+           case when coalesce(e.song_id, e.song_title, e.song_artist, e.song_image, e.language) is not null
+                then md5(jsonb_build_array(e.song_id, e.song_title, e.song_artist, e.song_image, e.language)::text)::uuid end as song_hash,
+           md5(jsonb_build_array(e.platform, e.app_version, e.country, e.region, e.city)::text)::uuid as place_hash
+    from events e where e.at >= v_from and e.at < v_to + interval '6 minutes';
+  select count(*) filter (where kind <> 'error'), count(*) into n_arch, n_rows from _day where own;
+  if n_arch is distinct from p_archived::bigint then
+    drop table _day;
+    return jsonb_build_object('day', p_day, 'moved', 0, 'reason', 'changed', 'archived', p_archived, 'found', n_arch);
+  end if;
+
+  insert into event_devices (listener_id) select distinct listener_id from _day where own and listener_id is not null
+    on conflict (listener_id) do nothing;
+  insert into event_songs (hash, song_id, song_title, song_artist, song_image, language)
+    select distinct on (song_hash) song_hash, song_id, song_title, song_artist, song_image, language from _day where own and song_hash is not null
+      and kind not in ('heartbeat', 'presence', 'open', 'pause')
+    on conflict (hash) do nothing;
+  insert into event_places (hash, platform, app_version, country, region, city)
+    select distinct on (place_hash) place_hash, platform, app_version, country, region, city from _day where own
+    on conflict (hash) do nothing;
+
+  with listen as ( -- as _listen_spans
+    select id, round(extract(epoch from least(coalesce(nxt, at + interval '6 minutes'), at + interval '6 minutes') - at) * 1000)::int as ms
+    from (select id, kind, at, lead(at) over (partition by listener_id order by at, id) as nxt
+          from _day where kind in ('play', 'heartbeat', 'pause', 'open') and listener_id is not null) x
+    where kind in ('play', 'heartbeat')
+  ),
+  app as ( -- as app_time
+    select id, round(extract(epoch from least(coalesce(nxt, at + cap), at + cap) - at) * 1000)::int as ms
+    from (select id, at, lead(at) over (partition by listener_id order by at, id) as nxt,
+                 case when kind in ('play', 'heartbeat') then interval '6 minutes' else interval '3 minutes' end as cap
+          from _day where kind in ('play', 'heartbeat', 'pause', 'open', 'presence') and listener_id is not null) x
+  ),
+  ev as (
+    select t.*, d.id as device_no, s.id as song_no, p.id as place_no, l.ms as listen, a.ms as app_time
+    from _day t
+    left join event_devices d on d.listener_id = t.listener_id
+    left join event_songs s on s.hash = t.song_hash
+    left join event_places p on p.hash = t.place_hash
+    left join listen l on l.id = t.id
+    left join app a on a.id = t.id
+    where t.own
+  ),
+  put as (
+    insert into events_old (at, id, device, song, place, n, listen_ms, app_ms, verified, kind, error_kind, message, meta)
+    select * from (
+      select at, id, device_no, song_no, place_no, 1, listen, app_time, verified, kind, error_kind, message, meta
+      from ev where kind not in ('heartbeat', 'presence', 'open', 'pause')
+      union all
+      select max(at), max(id), device_no, null, place_no, count(*)::int, sum(listen)::int, sum(app_time)::int, bool_and(verified), kind, null, null, null
+      from ev where kind in ('heartbeat', 'presence', 'open', 'pause')
+      group by device_no, place_no, kind, date_trunc('hour', at at time zone 'Asia/Kolkata')
+    ) r (at, id, device, song, place, n, listen_ms, app_ms, verified, kind, error_kind, message, meta)
+    order by at
+    returning n
+  )
+  select sum(n) into n_in from put;
+  delete from events e where e.at >= v_from and e.at < v_to;
+  get diagnostics n_out = row_count;
+  if n_in is distinct from n_out or n_out <> n_rows then
+    raise exception 'events_compact: % rows in, % rows out of %', n_in, n_out, n_rows;
+  end if;
+  drop table _day;
+  return jsonb_build_object('day', p_day, 'moved', n_out);
+end;
+$$;
+
+-- Clear error reports (the console's App Errors page): recent and older ones.
+create or replace function events_clear_errors() returns bigint
+language plpgsql set search_path = public, pg_temp as $$
+declare n bigint; m bigint;
+begin
+  delete from events where kind = 'error'; get diagnostics n = row_count;
+  delete from events_old where kind = 'error'; get diagnostics m = row_count;
+  return n + m;
 end;
 $$;
 
@@ -2890,7 +3182,7 @@ language sql stable set search_path = public, pg_temp as $$
   s as (select * from signed_devices()),
   ev as (
     select e.kind, e.at, e.song_title, e.song_artist, s.account_id, (e.at >= b.t_from) as cur
-    from events e join s on s.listener_id = e.listener_id, b
+    from events_all e join s on s.listener_id = e.listener_id, b
     where e.at >= b.t_prev and e.at < b.t_to
   ),
   lt as (
@@ -2920,8 +3212,8 @@ language sql stable set search_path = public, pg_temp as $$
         group by 1 order by plays desc, people desc limit 5) t), '[]'::jsonb),
     -- Version 26: At risk is read by the Worker on its own (stats_at_risk), not here.
     'atRisk', null,
-    'errors', (select count(*) from events, b where kind = 'error' and at >= b.t_from and at < b.t_to),
-    'errorsPrev', (select count(*) from events, b where kind = 'error' and at >= b.t_prev and at < b.t_from),
+    'errors', (select count(*) from events_all, b where kind = 'error' and at >= b.t_from and at < b.t_to),
+    'errorsPrev', (select count(*) from events_all, b where kind = 'error' and at >= b.t_prev and at < b.t_from),
     'feedback', (select count(*) from feedback, b where at >= b.t_from and at < b.t_to)
   );
 $$;
@@ -2956,7 +3248,7 @@ language sql stable set search_path = public, pg_temp as $$
   secs as (select account_id, sum(seconds)::bigint as seconds from sp group by 1 having sum(seconds) >= greatest(coalesce(p_min_seconds, 0), 0)),
   pl as (
     select s.account_id, e.song_id, e.song_title, e.song_artist, e.at
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' and e.at >= p_since and s.account_id in (select account_id from secs)
   ),
   art as (
@@ -2997,7 +3289,12 @@ language sql stable set search_path = public, pg_temp as $$
   with ppl as (select * from _outreach_people() where p_accounts is null or account_id = any (p_accounts)),
   s as (select sd.listener_id, sd.account_id from signed_devices() sd join ppl on ppl.account_id = sd.account_id),
   seen as (
-    select s.account_id, (select max(e.at) from events e where e.listener_id = s.listener_id and e.at > now() - interval '130 days') as at
+    -- v31: one look-up in each table's (device, time) index; asking events_all
+    -- here would join the whole history once per device.
+    select s.account_id, greatest(
+             (select max(e.at) from events e where e.listener_id = s.listener_id and e.at > now() - interval '130 days'),
+             (select max(o.at) from events_old o where o.device = (select d.id from event_devices d where d.listener_id = s.listener_id)
+                                                   and o.at > now() - interval '130 days')) as at
     from s
   ),
   last as (
@@ -3012,13 +3309,22 @@ language sql stable set search_path = public, pg_temp as $$
     order by last_at desc
     limit least(greatest(coalesce(p_limit, 300), 1), 1000)
   ),
-  art as (
+  -- v31: the quiet people's plays, read once by their list of devices.
+  -- `materialized` matters here and in `art`: Postgres expects one quiet
+  -- person, finds a hundred, and would read the history again for each (a
+  -- local copy of production: 97 seconds instead of a fifth of one).
+  heard as materialized (
+    select e.listener_id, e.song_artist, e.at from events_all e
+    where e.listener_id = any (array(select s3.listener_id from s s3 join quiet q3 on q3.account_id = s3.account_id))
+      and e.kind = 'play' and e.song_artist is not null and e.song_artist <> ''
+      and e.at > now() - interval '130 days'
+  ),
+  art as materialized (
     select distinct on (account_id) account_id, song_artist from (
       select q.account_id, e.song_artist, count(*) as n
       from quiet q join s on s.account_id = q.account_id
-      join events e on e.listener_id = s.listener_id
-      where e.kind = 'play' and e.song_artist is not null and e.song_artist <> ''
-        and e.at > now() - interval '130 days' and e.at > q.last_at - interval '90 days'
+      join heard e on e.listener_id = s.listener_id
+      where e.at > q.last_at - interval '90 days'
       group by 1, 2) x
     order by account_id, n desc, song_artist
   ),
@@ -3049,7 +3355,7 @@ language sql stable set search_path = public, pg_temp as $$
   s as (select sd.listener_id, sd.account_id from signed_devices() sd join ppl on ppl.account_id = sd.account_id),
   pl as (
     select s.account_id, e.song_artist, e.language, e.at
-    from events e join s on s.listener_id = e.listener_id
+    from events_all e join s on s.listener_id = e.listener_id
     where e.kind = 'play' and e.at > now() - interval '90 days'
   ),
   active as (
@@ -3140,7 +3446,8 @@ begin
     'admins', 'error_status',
     'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
     'ai_feedback', 'ai_connectors',
-    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled', 'ai_skills']
+    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled', 'ai_skills',
+    'events_old', 'event_devices', 'event_songs', 'event_places']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -3149,6 +3456,7 @@ begin
 end $$;
 
 revoke all on directory from anon, authenticated;
+revoke all on events_all from anon, authenticated;
 
 do $$
 declare r record;
@@ -3166,7 +3474,8 @@ begin
                         'profile_extras', 'owner_tags',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
-                        'activity_rollup', 'activity_by_day', 'activity_raw_from', 'weekly_summary')
+                        'activity_rollup', 'activity_by_day', 'activity_raw_from', 'weekly_summary',
+                        'events_next_day', 'events_archive_page', 'events_compact', 'events_clear_errors')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
@@ -3184,7 +3493,7 @@ select activity_rollup() as activity_days_rolled;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 30, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 30, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 31, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 31, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 30 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 31 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

@@ -730,7 +730,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 30, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 31, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');
@@ -865,6 +865,92 @@ begin
   assert not has_function_privilege('anon', 'public.stats_experiment(text, integer)', 'execute'), 'anon cannot call stats_experiment';
   assert has_function_privilege('service_role', 'public.stats_experiment(text, integer)', 'execute'), 'the Worker can call stats_experiment';
   raise notice 'check.sql: every function answered as expected';
+end $$;
+
+do $$
+-- version 31: recent days raw, older days compact. Nothing the console shows
+-- may change when a day moves (the rollback below undoes it all).
+declare
+  t0 timestamptz := ((_ist_today() - 12)::timestamp at time zone 'Asia/Kolkata');
+  d jsonb; r jsonb; v jsonb; pg record; moved int := 0; raw_n bigint; all_n bigint;
+  b_spans jsonb; b_app jsonb; b_eng jsonb; b_trend jsonb; b_skips jsonb; b_geo jsonb; b_prob jsonb; b_retention jsonb;
+begin
+  delete from events; delete from activity_days; delete from activity_rolled;
+  insert into accounts (id, email, name) values ('check_v31', 'v31@example.com', 'V31');
+  insert into listeners (id, account_id, platform) values ('check_v31d', 'check_v31', 'web');
+  insert into events (at, listener_id, kind, song_id, song_title, song_artist, song_image, language, platform, country, city, message, meta)
+    select t0 + x.s * interval '1 second', 'check_v31d', x.kind, x.song, x.song, case when x.song is not null then 'Artist' end, case when x.song is not null then 'img' end, case when x.song is not null then 'telugu' end, 'web', 'IN', 'Hyderabad', x.msg, x.meta::jsonb
+    from (values (3600, 'open', null, null, null), (3610, 'play', 's1', null, null), (3635, 'heartbeat', 's1', null, null), (3660, 'heartbeat', 's1', null, null),
+                 (3700, 'pause', 's1', null, null), (3800, 'presence', null, null, null), (3900, 'skip', 's1', null, null), (3950, 'search', null, '3|abc', null),
+                 (4000, 'rec_served', null, null, '{"alg": "x"}'),
+                 -- listening over midnight: this day's last heartbeat runs to the next day's
+                 (86390, 'heartbeat', 's2', null, null), (86410, 'heartbeat', 's2', null, null), (86500, 'pause', 's2', null, null),
+                 (90000, 'play', 's2', null, null), (950400, 'play', 's3', null, null)) x (s, kind, song, msg, meta);
+  insert into events (at, listener_id, kind, error_kind, message, song_id) values (t0 + interval '2 hours', 'check_v31d', 'error', 'playback', 'no sources left', 's1'), (t0 + interval '3 hours', null, 'error', 'js', 'x', null);
+
+  assert events_next_day(8) is null, 'events_next_day: not before the day is rolled up';
+  perform activity_rollup();
+  d := events_next_day(8);
+  assert (d ->> 'day')::date = _ist_today() - 12 and (d ->> 'events')::int = 12 and (d ->> 'archive')::int = 10, format('events_next_day: the oldest day, errors not archived: %s', d);
+  assert events_next_day(12) ->> 'day' is not null and events_next_day(13) is null, 'events_next_day: keeps the days it is told to';
+
+  -- the archive page holds every row, and decodes back to it
+  select * into pg from events_archive_page(_ist_today() - 12);
+  assert pg.listener_id = 'check_v31d' and pg.n = 10 and jsonb_array_length(pg.data -> 'rows') = 10, 'events_archive_page: one row per device';
+  assert pg.data -> 'rows' -> 1 ->> 2 = 'play' and (pg.data -> 'rows' -> 1 ->> 1)::bigint = 3610000
+     and pg.data -> 'songs' -> (pg.data -> 'rows' -> 1 ->> 3)::int ->> 0 = 's1'
+     and pg.data -> 'places' -> (pg.data -> 'rows' -> 1 ->> 4)::int ->> 4 = 'Hyderabad', format('events_archive_page: rows name their song and place: %s', pg.data);
+  assert pg.data -> 'rows' -> 0 -> 3 = 'null'::jsonb, 'events_archive_page: an event without a song';
+  assert not exists (select 1 from events_archive_page(_ist_today() - 12, 'check_v31d')), 'events_archive_page: nothing after the last device';
+
+  b_spans := (select jsonb_object_agg(day, seconds) from listen_time(array['check_v31d'], null));
+  b_app := (select jsonb_object_agg(day, seconds) from app_time(array['check_v31d'], null));
+  b_eng := stats_engagement(30); b_trend := stats_trending(30, 50); b_skips := stats_skips(30, 1); b_geo := stats_geo(30);
+  b_prob := stats_song_problems(30, 50); b_retention := stats_retention(8);
+  select count(*) into raw_n from events;
+
+  r := events_compact(_ist_today() - 12, 9);
+  assert (r ->> 'moved')::int = 0 and r ->> 'reason' = 'changed' and (select count(*) from events) = raw_n and not exists (select 1 from events_old), 'events_compact: moves nothing when the archive count is wrong';
+  begin
+    perform events_compact(_ist_today() - 11, 5);
+    raise exception 'events_compact moved a day out of order';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform events_compact(_ist_today() - 2, 0);
+    raise exception 'events_compact moved a recent day';
+  exception when sqlstate '22023' then null;
+  end;
+  loop
+    d := events_next_day(8);
+    exit when d is null;
+    r := events_compact((d ->> 'day')::date, (d ->> 'archive')::int);
+    assert (r ->> 'moved')::int = (d ->> 'events')::int, format('events_compact: every row of the day: %s %s', d, r);
+    moved := moved + 1;
+  end loop;
+  assert moved = 2 and (select count(*) from events) = 1, 'events_compact: two days moved, the recent one stays raw';
+  select sum(n) into all_n from events_all;
+  assert all_n = raw_n, 'events_all: no event lost or doubled';
+  assert (select n from events_old where kind = 'heartbeat' order by at limit 1) = 2, 'events_old: heartbeats of one hour are one row';
+  assert (select listen_ms from events_old where kind = 'heartbeat' and n = 1 order by at limit 1) = 20000, 'events_old: listening runs over midnight';
+
+  assert (select jsonb_object_agg(day, seconds) from listen_time(array['check_v31d'], null)) = b_spans, 'listen_time: the same after compaction';
+  assert (select jsonb_object_agg(day, seconds) from app_time(array['check_v31d'], null)) = b_app, 'app_time: the same after compaction';
+  assert stats_engagement(30) = b_eng, format('stats_engagement: the same after compaction: %s vs %s', stats_engagement(30), b_eng);
+  assert stats_trending(30, 50) = b_trend and stats_skips(30, 1) = b_skips and stats_geo(30) = b_geo and stats_song_problems(30, 50) = b_prob and stats_retention(8) = b_retention, 'stats: the same after compaction';
+  v := listener_profile('check_v31d');
+  assert (v -> 'stats' ->> 'events')::int = raw_n - 1 and not (v -> 'events' -> 0) ? 'n', 'listener_profile: counts collapsed rows in full';
+
+  assert events_clear_errors() = 2, 'events_clear_errors: counts old reports too';
+  assert not exists (select 1 from events_all where kind = 'error'), 'events_clear_errors: none left';
+  select coalesce(sum(n), 0) into all_n from events_all where at < now() - interval '11 days';
+  assert all_n >= 10 and purge_events(11) = all_n, 'purge_events: counts the old events it deletes';
+  raw_n := raw_n - 2 - all_n;
+  r := delete_listener('check_v31d');
+  assert (r ->> 'events')::int = raw_n, format('delete_listener: recent and old events: %s', r);
+  assert not exists (select 1 from event_devices where listener_id = 'check_v31d') and not exists (select 1 from events_old), 'delete_listener: nothing left';
+  assert not has_table_privilege('anon', 'public.events_all', 'select') and not has_table_privilege('anon', 'public.events_old', 'select'), 'anon cannot read the history';
+  assert not has_function_privilege('anon', 'public.events_compact(date, integer)', 'execute'), 'anon cannot call events_compact';
 end $$;
 
 rollback;
