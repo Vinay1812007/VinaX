@@ -24,8 +24,9 @@ const EMPTY_ROUNDS = 3;
 const FAILED_ROUNDS = 3;
 /** The wait before asking again after a failed round, times the failures so far. */
 const RETRY_MS = 1_500;
-/** After giving up: how long until Flow tries again by itself (and at once when the device comes back online). */
+/** After giving up: how long until Flow tries again by itself, twice as long each time up to the last value (and at once when the device comes back online). */
 const SELF_RETRY_MS = 15_000;
+const SELF_RETRY_MAX_MS = 240_000;
 /** The very first reels show as soon as this many have come in, without waiting for the slower searches. */
 const FIRST_SCREEN = 3;
 
@@ -101,7 +102,8 @@ export function useFlowReels(startId: string | null = null) {
     });
   }, [daily.data, trending.data, salt, langKey]);
 
-  const more = useCallback(async (): Promise<void> => {
+  /** `once`: a try Flow makes by itself asks one round, not three. */
+  const more = useCallback(async (once = false): Promise<void> => {
     if (busy.current || round.current >= MAX_ROUNDS) return;
     const mine = epoch.current;
     busy.current = true;
@@ -153,7 +155,7 @@ export function useFlowReels(startId: string | null = null) {
           // Offline, or the catalogue hiccuped: not "nothing more". Ask again after a pause.
           failures += 1;
           round.current -= 1;
-          if (failures >= FAILED_ROUNDS) {
+          if (once || failures >= FAILED_ROUNDS) {
             setFailed(true);
             break;
           }
@@ -240,15 +242,35 @@ export function useFlowReels(startId: string | null = null) {
   // Gave up: try again after a while, and as soon as the device is back online.
   useEffect(() => {
     if (!failed) return;
-    const again = () => void more();
-    const timer = window.setInterval(again, SELF_RETRY_MS);
+    let pause = SELF_RETRY_MS;
+    let timer = 0;
+    /** The time came while the app was hidden: ask when the listener is back. */
+    let due = false;
+    const plan = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(again, pause);
+      pause = Math.min(pause * 2, SELF_RETRY_MAX_MS);
+    };
+    const again = () => {
+      due = document.hidden;
+      if (due) return;
+      void more(true);
+      plan();
+    };
+    const back = () => {
+      if (due && !document.hidden) again();
+    };
+    plan();
     window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', back);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', back);
     };
   }, [failed, more]);
 
-  // Only an empty feed says so; with reels on screen the retry runs quietly.
-  return { reels, loading, done: done || failed, failed: failed && !reels.length, leadMissing, more, retry: start };
+  // Only an empty feed says so; with reels on screen the retry runs quietly. A
+  // try Flow makes by itself keeps "try again" on screen instead of the wait.
+  return { reels, loading: loading && !failed, done: done || failed, failed: failed && !reels.length, leadMissing, more, retry: start };
 }

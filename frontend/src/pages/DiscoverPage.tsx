@@ -28,8 +28,10 @@ import type { Song } from '@/types';
 import '@/styles/pages/browse.css';
 
 /** A shelf of song cards that plays its own list from the card tapped. */
-function SongShelf({ title, songs, seeAllTo, explanation }: { title: string; songs: Song[]; seeAllTo?: string; explanation?: string }) {
+function SongShelf({ title, songs: all, seeAllTo, explanation }: { title: string; songs: Song[]; seeAllTo?: string; explanation?: string }) {
   const playQueue = usePlayerStore((s) => s.playQueue);
+  // The catalogue's trending list can hold one song twice.
+  const songs = all.filter((s, i) => all.findIndex((x) => x.id === s.id) === i);
   return (
     <Shelf title={title} seeAllTo={seeAllTo} explanation={explanation}>
       {songs.map((song, i) => (

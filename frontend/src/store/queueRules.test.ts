@@ -134,6 +134,13 @@ describe('queueRules', () => {
       expect(new Set(on.runs)).toEqual(new Set(['context']));
     });
 
+    it('a list song dragged into Next in queue plays once, not again in the mix', () => {
+      const list = ['a', 'b', 'c', 'd'].map((id) => song(id));
+      const on = shuffleOn(snap('a | q:m q:c b d'), { list, heard: new Set(['a']) });
+      expect(on.queue.filter((x) => x.id === 'c')).toHaveLength(1);
+      expect(on.queue.map((x) => x.id).sort()).toEqual(['a', 'b', 'c', 'd', 'm']);
+    });
+
     it('songs already heard stay heard, and Back still reaches them', () => {
       const list = list10();
       const s = { ...startList({ queue: [], runs: [], index: 0 }, list, 3), index: 5 };
@@ -186,6 +193,9 @@ describe('queueRules', () => {
     };
     expect(afterSkip(s, s.queue[0], 1).queue.map((x) => x.id)).toEqual(['now', 'mine', 'a', 'b', 'c']);
     expect(afterSkip(s, s.queue[0], 2).queue.map((x) => x.id)).toEqual(['now', 'mine', 'a', 'b']);
+    // Nothing but this artist waiting: two stay, so the music never stops for a new plan.
+    const one: QueueSnapshot = { queue: ['now', 'x1', 'x2', 'x3'].map((id) => song(id, 'X')), runs: ['autoplay', 'autoplay', 'autoplay', 'autoplay'], index: 0 };
+    expect(afterSkip(one, one.queue[0], 2).queue.map((x) => x.id)).toEqual(['now', 'x1', 'x2']);
     // A skip inside the listener's own list says nothing about Autoplay.
     const inList = { ...s, runs: ['context' as const, ...s.runs.slice(1)] };
     expect(afterSkip(inList, s.queue[0], 3)).toBe(inList);

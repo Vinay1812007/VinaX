@@ -137,6 +137,20 @@ describe('/api/cat with CATALOG_UPSTREAMS', () => {
     expect(hosts()).toEqual(['www.jiosaavn.com']);
   });
 
+  it('searches that fail together count once: songs stay on the wrapper', async () => {
+    const env = { CATALOG_UPSTREAMS: 'https://burst.example/api' };
+    answer = (url) => (url.startsWith('https://burst.example/api/videos') ? new Response('slow', { status: 503 }) : jsonRes({ success: true, results: [], data: [] }));
+    await Promise.all(Array.from({ length: 7 }, (_, i) => get(`videos?query=x${i}`, env)));
+    calls.length = 0;
+    await get('songs/s1', env);
+    expect(calls.map((u) => new URL(u).host)).toEqual(['burst.example']);
+  });
+
+  it('a direct video answer without a list is a failure, never a cached "no videos"', async () => {
+    answer = () => jsonRes({ error: 'busy' });
+    expect((await get('videos?query=x')).status).toBeGreaterThanOrEqual(500);
+  });
+
   it('videos are answered directly when no wrapper can, in the wrapper’s shape', async () => {
     answer = (url) => {
       expect(url).toContain('__call=search.getVideoResults');

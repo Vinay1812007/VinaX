@@ -16,6 +16,7 @@ import { requireAccount } from '@/services/auth/gate';
 import { toast, toastNavigate } from './toastStore';
 import { tr } from '@/i18n';
 import { useHistoryStore } from './historyStore';
+import { useLibraryStore } from './libraryStore';
 import { useSettingsStore } from './settingsStore';
 import { useCastStore, castInterceptPlayPause, castInterceptSeek, castInterceptVolume, castLoadSong } from '@/services/cast';
 import { bestImage } from '@/utils/images';
@@ -296,6 +297,8 @@ export const usePlayerStore = create<PlayerState>()(
       let heard = new Set<string>();
       /** 1.28 — Autoplay's songs in the order they were planned, for turning shuffle off. */
       let autoOrder: string[] = [];
+      /** 1.28 — Autoplay songs the listener took out this sitting: not picked again. */
+      let removed: Song[] = [];
       let watchingLikes = false;
       /** 7.2.0 — the playback instance measuring the current track (heard time, verdicts). */
       let playback: PlaybackInstance | null = null;
@@ -362,7 +365,8 @@ export const usePlayerStore = create<PlayerState>()(
         const byId = new Map(queue.map((s) => [s.id, s] as const));
         const order = Array.isArray(stored?.order) ? stored.order.filter((id): id is string => typeof id === 'string') : [];
         contextList = [...new Set(order)].map((id) => byId.get(id)).filter((s): s is Song => !!s);
-        heard = new Set(Array.isArray(stored?.heard) ? stored.heard.filter((id): id is string => typeof id === 'string') : []);
+        // Saved before 1.28, there is no record of what was heard: everything up to the playing song was.
+        heard = new Set(Array.isArray(stored?.heard) ? stored.heard.filter((id): id is string => typeof id === 'string') : queue.slice(0, get().index + 1).map((s) => s.id));
         if (stored?.v === 1 && queue.length && get().runs.every((r) => r === 'context')) {
           const ids = (raw: unknown): Set<string> => new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
           const manual = ids(stored.manual);
@@ -427,7 +431,7 @@ export const usePlayerStore = create<PlayerState>()(
             if (source) {
               const songs = await within(source(STATION_BATCH, abort.signal), deadline, [] as Song[]);
               if (stale() || feed !== source) return false;
-              const fresh = pickAutoplay(songs, get().queue, STATION_BATCH);
+              const fresh = pickAutoplay(songs, get().queue, STATION_BATCH, { avoid: [...get().queue, ...removed] });
               if (fresh.length) {
                 feedMisses = 0;
                 return commitAutoplay(fresh, 'station', started) > 0;
@@ -436,13 +440,13 @@ export const usePlayerStore = create<PlayerState>()(
               if (feedMisses >= 2) feed = null;
             }
             const { queue } = get();
-            const found = await within(findAutoplaySongs(queue, get().index, abort.signal, { urgent: !!opts.urgent, chosen: contextList }), deadline, [] as Song[]);
+            const found = await within(findAutoplaySongs(queue, get().index, abort.signal, { urgent: !!opts.urgent, chosen: contextList, removed }), deadline, [] as Song[]);
             // Read the state as it is NOW, after the await: a song hidden or
             // Kid mode switched on meanwhile never gets in.
             if (stale()) return false;
             // findAutoplaySongs already chose how far to widen; here only what
             // changed meanwhile (a song queued, hidden, muted) is checked again.
-            return commitAutoplay(pickAutoplay(found, get().queue, found.length, { recent: 0, avoid: get().queue.slice(get().index) }), 'autoplay', started) > 0;
+            return commitAutoplay(pickAutoplay(found, get().queue, found.length, { recent: 0, avoid: [...get().queue.slice(get().index), ...removed] }), 'autoplay', started) > 0;
           } catch {
             return false;
           } finally {
@@ -467,6 +471,33 @@ export const usePlayerStore = create<PlayerState>()(
         invalidateQueue();
         apply(next);
         keepStocked();
+      }
+
+      /**
+       * 1.28 — a list song taken out of Next in queue (dragged there earlier,
+       * never heard) leaves the list too, unless it also still waits in it.
+       */
+      function forgetFromList(ids: ReadonlySet<string>): void {
+        const waiting = new Set(upcoming(snap()).map((e) => e.song.id));
+        const kept = contextList.filter((s) => !ids.has(s.id) || heard.has(s.id) || waiting.has(s.id));
+        if (kept.length === contextList.length) return;
+        contextList = kept;
+        saveListOrder();
+      }
+
+      /** 1.28 — Kid mode, a muted language or a hidden song or artist: what Autoplay has waiting is checked again at once. */
+      async function recheckWaiting(): Promise<void> {
+        if (get().followMode || !snap().runs.includes('autoplay', get().index + 1)) return;
+        const { pickAutoplay } = await loadAutoplay();
+        const s = snap();
+        const waiting = upcoming(s).filter((e) => e.run === 'autoplay').map((e) => e.song);
+        const allowed = new Set(pickAutoplay(waiting, [], waiting.length, { recent: 0, avoid: [] }).map((x) => x.id));
+        const gone = new Set(waiting.filter((x) => !allowed.has(x.id)).map((x) => x.id));
+        if (!gone.size || get().followMode) return;
+        invalidateQueue();
+        apply(dropFromAutoplay(s, gone));
+        preloadUpcoming();
+        if (get().isPlaying) keepStocked();
       }
 
       function preloadUpcoming(): void {
@@ -591,7 +622,8 @@ export const usePlayerStore = create<PlayerState>()(
       /** 1.28 — the waiting Autoplay songs hear about an early skip at once, not at the next top-up. */
       function adaptToSkip(): void {
         const inst = playback;
-        if (!inst || inst.endReason !== 'manual-skip' || isEpisode(inst.song)) return;
+        // A station plays what it plays: one skip there is about the song.
+        if (!inst || feed || inst.endReason !== 'manual-skip' || isEpisode(inst.song)) return;
         if (inst.run.completed || (inst.run.played && !inst.run.skipped)) return;
         const s = snap();
         const next = afterSkip(s, inst.song, getSessionIntent().skipStreak);
@@ -698,7 +730,10 @@ export const usePlayerStore = create<PlayerState>()(
         if (before.autoplay && !now.autoplay && !radio) {
           invalidateQueue();
           apply(dropAutoplay(snap()));
-        }
+        } else if (before.kidMode !== now.kidMode || before.mutedLanguages !== now.mutedLanguages) void recheckWaiting().catch(() => undefined);
+      });
+      useLibraryStore.subscribe((now, before) => {
+        if (before.hiddenSongIds !== now.hiddenSongIds || before.hiddenArtists !== now.hiddenArtists) void recheckWaiting().catch(() => undefined);
       });
 
       return {
@@ -1027,8 +1062,11 @@ export const usePlayerStore = create<PlayerState>()(
             contextList = contextList.filter((s) => s.id !== id);
             saveListOrder();
           }
+          const run = snap().runs[i];
+          if (run === 'autoplay' && i > index) removed = [...removed, queue[i]].slice(-100);
           const next = removeEntry(snap(), i);
           apply(next);
+          if (run === 'queued') forgetFromList(new Set([queue[i].id]));
           if (removingCurrent) {
             // The playing track was removed — load whatever now occupies the
             // slot (keeping play/pause state) so audio and UI stay in sync.
@@ -1044,7 +1082,9 @@ export const usePlayerStore = create<PlayerState>()(
         },
 
         clearUserQueue: () => {
+          const gone = new Set(upcoming(snap()).filter((e) => e.run === 'queued').map((e) => e.song.id));
           apply(clearQueued(snap()));
+          forgetFromList(gone);
           preloadUpcoming();
         },
 
@@ -1126,8 +1166,9 @@ export const usePlayerStore = create<PlayerState>()(
             set({ isPlaying: false, autoplayLoading: true });
             audioEngine.pause();
             void topUpAutoplay({ urgent: true }).then((added) => {
+              // The search is over even when the listener has moved on (Play, Previous) meanwhile.
+              if (version === queueVersion) set({ autoplayLoading: false });
               if (version !== queueVersion || ticket !== transition || get().queue[get().index] !== playing) return;
-              set({ autoplayLoading: false });
               if (!canAutoplay()) return;
               if (added || get().index < get().queue.length - 1) {
                 if (get().queue.length > get().index + 1) go(get().index + 1);

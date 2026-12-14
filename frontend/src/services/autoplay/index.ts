@@ -77,7 +77,7 @@ export const PLAN_URGENT_DEADLINE_MS = 2_600;
 export const TEMPERATURE = { familiar: 0.03, balanced: 0.05, discover: 0.08 } as const;
 
 /** Can this song be an Autoplay pick right now? Read at call time, so a song hidden mid-request never gets in. */
-export function allowedForAutoplay(song: Song): boolean {
+function allowedForAutoplay(song: Song): boolean {
   if (!isValidSong(song) || isEpisode(song)) return false;
   const settings = useSettingsStore.getState();
   if (settings.kidMode && song.explicit) return false;
@@ -217,7 +217,7 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   const rand = walkRng(plans * 7919 + Math.floor(Math.random() * 1_000_003));
   const anchors = drawAnchors(sitting, opts.urgent ? 2 : ANCHORS, rand, leadOf);
   const recent = useHistoryStore.getState().entries.slice(0, RECENT_PLAYS).map((e) => e.song);
-  const avoid = [...queue, ...recent];
+  const avoid = [...queue, ...recent, ...(opts.removed ?? [])];
   const excludeIds = [...new Set(avoid.map((s) => s.id))];
   const excludeKeys = [...new Set(avoid.map(songKey))];
   const made = await Promise.all(anchors.map(async (anchor, i) => {
@@ -274,6 +274,8 @@ export interface BuildOptions {
   urgent?: boolean;
   /** Songs the listener chose themselves (the list they pressed play on), to tell an artist session from a mix. */
   chosen?: readonly Song[];
+  /** Autoplay songs the listener took out of the queue this sitting: never picked again. */
+  removed?: readonly Song[];
 }
 
 /** Calls back when the listener likes a song while this is loaded; returns the unsubscribe. */
@@ -287,7 +289,7 @@ export function onLike(cb: (song: Song) => void): () => void {
 }
 
 /** The 1.20.1 ladder: catalogue lists, widened step by step until enough songs are found. */
-export async function catalogueLadder(queue: readonly Song[], seeds: readonly Song[], signal?: AbortSignal): Promise<Song[]> {
+async function catalogueLadder(queue: readonly Song[], seeds: readonly Song[], signal?: AbortSignal): Promise<Song[]> {
   const exclude = [...new Set([...queue.map((s) => s.id), ...useHistoryStore.getState().entries.slice(0, RECENT_PLAYS).map((e) => e.song.id)])];
   const ask = AUTOPLAY_BATCH * 2;
   const pool: Song[] = [];
@@ -324,17 +326,18 @@ export async function findAutoplaySongs(queue: readonly Song[], index: number, s
   // The ladder asks about the same songs, best pull first; after a run of skips, the newest song is all there is.
   const liked = [...sitting].sort((a, b) => b.pull - a.pull).filter((s) => s.pull > 0).slice(0, ANCHORS).map((s) => s.song);
   const seeds = liked.length ? liked : [sitting[0].song];
+  const avoid = [...queue.slice(-SHORT_RECENT), ...(opts.removed ?? [])];
   const planned = tastePlan(queue, sitting, signal, opts).catch(none);
   if (opts.urgent) {
     const ladder = catalogueLadder(queue, seeds, signal).catch(none);
     const tasted = await planned;
     if (tasted.length >= ENOUGH || signal?.aborted) return tasted;
-    return pickAutoplay([...tasted, ...(await ladder)], queue, AUTOPLAY_BATCH, { recent: 0, avoid: queue.slice(-SHORT_RECENT) });
+    return pickAutoplay([...tasted, ...(await ladder)], queue, AUTOPLAY_BATCH, { recent: 0, avoid });
   }
   const tasted = await planned;
   if (tasted.length >= ENOUGH || signal?.aborted) return tasted;
   // The plans came back short: the ladder fills the rest, the plans' songs first.
   const ladder = await catalogueLadder(queue, seeds, signal).catch(none);
   if (signal?.aborted) return [];
-  return pickAutoplay([...tasted, ...ladder], queue, AUTOPLAY_BATCH, { recent: 0, avoid: queue.slice(-SHORT_RECENT) });
+  return pickAutoplay([...tasted, ...ladder], queue, AUTOPLAY_BATCH, { recent: 0, avoid });
 }

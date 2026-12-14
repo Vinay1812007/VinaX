@@ -142,5 +142,10 @@ describe('Flow reels', () => {
     expect(readStock(['telugu'], readSeen()).map((v) => v.id)).toEqual(['b']);
     localStorage.setItem('vinax.flow.stock.v1', '{"broken":');
     expect(readStock(['telugu'], new Set())).toEqual([]);
+    // Broken storage is replaced, and a visit that ended before it found anything keeps what was saved.
+    writeStock([video('c', 'Song C')]);
+    writeStock([]);
+    writeStock([video('d', 'Song D')]);
+    expect(readStock(['telugu'], readSeen()).map((v) => v.id)).toEqual(['d', 'c']);
   });
 });

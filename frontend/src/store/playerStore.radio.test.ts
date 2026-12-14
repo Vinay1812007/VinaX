@@ -32,6 +32,7 @@ vi.mock('@/services/autoplay', async (importOriginal) => ({
 import { audioEngine } from '@/services/audio/engine';
 import { usePlayerStore } from './playerStore';
 import { useSettingsStore } from './settingsStore';
+import { useLibraryStore } from './libraryStore';
 
 const song = (id: string, explicit = false): Song => ({
   kind: 'song', id, title: id, subtitle: 'Artist', artists: [], album: null,
@@ -185,5 +186,49 @@ describe('startRadio — 1.3 catalogue station feed', () => {
     usePlayerStore.getState().startRadio(song('seed3'));
     await vi.advanceTimersByTimeAsync(10);
     expect(feed).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('1.28 — what the listener took out stays out', () => {
+  const ids = () => usePlayerStore.getState().queue.map((x) => x.id);
+
+  it('an Autoplay song taken out of the queue is not picked again', async () => {
+    recommendMock.mockResolvedValueOnce([song('dj1'), song('dj2')]).mockResolvedValue([song('dj1'), song('dj3')]);
+    usePlayerStore.getState().playQueue([song('one')]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one', 'dj1', 'dj2']);
+    usePlayerStore.getState().removeAt(1);
+    usePlayerStore.getState().next(true);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one', 'dj2', 'dj3']);
+  });
+
+  it('a list song dragged into Next in queue and removed there does not come back with shuffle', () => {
+    useSettingsStore.setState({ autoplay: false });
+    const p = usePlayerStore.getState();
+    p.playQueue(['a', 'b', 'c', 'd'].map((id) => song(id)));
+    p.enqueue(song('mine'), { quiet: true });
+    p.moveInQueue(3, 1);
+    expect(runOf('c')).toBe('queued');
+    p.removeAt(1);
+    p.toggleShuffle();
+    expect(ids().sort()).toEqual(['a', 'b', 'd', 'mine']);
+  });
+
+  it('Kid mode, a muted language or a hidden song clears what Autoplay has waiting', async () => {
+    recommendMock.mockResolvedValueOnce([song('bad', true), song('ok'), song('gone')]).mockResolvedValue([]);
+    usePlayerStore.getState().playQueue([song('one')]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one', 'bad', 'ok', 'gone']);
+    useSettingsStore.setState({ kidMode: true });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one', 'ok', 'gone']);
+    useLibraryStore.setState({ hiddenSongIds: ['gone'] });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one', 'ok']);
+    useSettingsStore.setState({ mutedLanguages: ['telugu'] });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ids()).toEqual(['one']);
+    useLibraryStore.setState({ hiddenSongIds: [] });
   });
 });

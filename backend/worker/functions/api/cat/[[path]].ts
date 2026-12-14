@@ -69,7 +69,8 @@ export function upstreamBases(env: CatalogEnv | undefined): string[] {
  *  - "not found" and "bad request" in JSON are ANSWERS: nobody is benched;
  *  - a failure (a timeout, 429, 5xx, a page that is not JSON) benches that
  *    wrapper for that KIND of request only;
- *  - three failures in a row, of any kind, bench the wrapper altogether.
+ *  - three failures in a row bench the wrapper altogether; requests of one
+ *    kind that fail together count as one.
  */
 const benched = new Map<string, number>();
 const failures = new Map<string, number>();
@@ -117,6 +118,9 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
       },
     });
   } catch {
+    // Flow asks seven searches at once: when they all time out together that is
+    // one failure of one kind of request, not seven of the whole wrapper.
+    if (isBenched(base) || isBenched(family)) return null;
     const n = (failures.get(base) ?? 0) + 1;
     failures.set(base, n);
     benched.set(n >= HOST_DOWN_AFTER ? base : family, Date.now() + BENCH_MS);
@@ -315,10 +319,12 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
       }
       if (!q('query')) return nf();
       const j = await upstream(`__call=search.getVideoResults&q=${encodeURIComponent(q('query'))}&n=${limit}&p=${page}`);
-      const total = Number(j?.total);
+      // Anything but a list is a broken answer: cached as "no videos" it would end everybody's Flow for ten minutes.
+      if (!Array.isArray(j?.results)) throw new Error('video search body');
+      const total = Number(j.total);
       return json({
         ...(Number.isFinite(total) && total > 0 ? { total } : {}),
-        results: (Array.isArray(j?.results) ? j.results : []).map(mapVideo).filter(Boolean),
+        results: j.results.map(mapVideo).filter(Boolean),
       });
     }
 

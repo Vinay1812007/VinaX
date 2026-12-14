@@ -98,7 +98,7 @@ export function reelTaste(liked: readonly Song[], played: readonly Song[]): Reel
  * real video over a lyric video, and some chance, so two visits never rank
  * the same pool the same way.
  */
-export function reelScore(v: Video, taste: ReelTaste, year: number, rand: () => number): number {
+function reelScore(v: Video, taste: ReelTaste, year: number, rand: () => number): number {
   const liked = Math.max(0, ...v.artists.map((a) => taste.get(a.name.trim().toLowerCase()) ?? 0));
   const age = v.year ? Math.max(0, year - Number(v.year)) : 12;
   const recent = Math.max(0, 1 - age / 12);
@@ -306,8 +306,18 @@ export function markSeen(id: string): void {
 
 /* ---------------------------------------------------- reels ready for next time */
 
-export const STOCK_KEY = 'vinax.flow.stock.v1';
+const STOCK_KEY = 'vinax.flow.stock.v1';
 const STOCK_CAP = 16;
+
+function savedStock(): Video[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(STOCK_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((v): v is Video => !!v && typeof v.id === 'string' && typeof v.title === 'string' && Array.isArray(v.songIds) && Array.isArray(v.artists));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * 1.28 — reels the last visit found and the listener never reached. The next
@@ -316,10 +326,7 @@ const STOCK_CAP = 16;
  */
 export function readStock(languages: readonly string[], seen: ReadonlySet<string>): Video[] {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(STOCK_KEY) ?? '[]') as unknown;
-    if (!Array.isArray(raw)) return [];
-    const list = raw.filter((v): v is Video => !!v && typeof v.id === 'string' && typeof v.title === 'string' && Array.isArray(v.songIds) && Array.isArray(v.artists));
-    return appendReels([], list, { languages, seen }).reels;
+    return appendReels([], savedStock(), { languages, seen }).reels;
   } catch {
     return [];
   }
@@ -328,7 +335,11 @@ export function readStock(languages: readonly string[], seen: ReadonlySet<string
 export function writeStock(reels: readonly Video[]): void {
   try {
     const seen = readSeen();
-    window.localStorage.setItem(STOCK_KEY, JSON.stringify(reels.filter((v) => !seen.has(v.id)).slice(-STOCK_CAP)));
+    const fresh = reels.filter((v) => !seen.has(v.id)).slice(-STOCK_CAP);
+    // Left before this visit found much: what was saved before stays behind it.
+    const have = new Set(fresh.map((v) => v.id));
+    const kept = savedStock().filter((v) => !seen.has(v.id) && !have.has(v.id));
+    window.localStorage.setItem(STOCK_KEY, JSON.stringify([...fresh, ...kept].slice(0, STOCK_CAP)));
   } catch {
     /* no storage: the next visit searches first */
   }

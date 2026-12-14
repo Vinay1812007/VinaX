@@ -88,7 +88,7 @@ export function normalize(s: QueueSnapshot): QueueSnapshot {
 export const REFILL_BELOW = 8;
 
 /** Fisher–Yates on a copy. `rand` is injectable for tests. */
-export function shuffleSongs<T>(items: readonly T[], rand: () => number = Math.random): T[] {
+function shuffleSongs<T>(items: readonly T[], rand: () => number = Math.random): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1));
@@ -307,7 +307,8 @@ export function shuffleOn(s: QueueSnapshot, opts: ShuffleOptions & { list?: read
   const waiting = next.filter((e) => e.run === 'context').map((e) => e.song);
   const auto = next.filter((e) => e.run === 'autoplay').map((e) => e.song);
   const { list, heard } = opts;
-  const inWaiting = new Set(waiting.map((x) => x.id));
+  // A list song dragged into Next in queue is waiting there: it does not join the mix as well.
+  const inWaiting = new Set([...queued.map((e) => e.song.id), ...waiting.map((x) => x.id)]);
   const above = list && heard ? list.filter((x) => x.id !== now?.id && !heard.has(x.id) && !inWaiting.has(x.id)) : [];
   // What is behind the player is what was played: a list song nobody heard leaves it.
   const unheard = new Set(above.map((x) => x.id));
@@ -354,18 +355,24 @@ export function shuffleOff(s: QueueSnapshot, order: readonly string[], autoOrder
  * artist go with it, and a second skip in a row says the whole stretch is off:
  * only the next few stay, so the music carries on while a new stretch is
  * planned. A skip inside the listener's own list says nothing about Autoplay.
+ * Something is always left to play: in a sitting of one artist every waiting
+ * song is theirs, and the next one must not wait for a new plan.
  */
 export function afterSkip(s: QueueSnapshot, song: Song, streak: number): QueueSnapshot {
   if (s.runs[s.index] !== 'autoplay') return s;
   const lead = leadKey(song);
   let kept = 0;
   const next = upcoming(s);
-  const rest = next.filter((e) => {
+  let rest = next.filter((e) => {
     if (e.run !== 'autoplay') return true;
     if (lead && leadKey(e.song) === lead) return false;
     kept += 1;
     return streak < 2 || kept <= KEEP_AFTER_SKIPS;
   });
+  if (rest.length < KEEP_AFTER_SKIPS) {
+    const stay = new Set([...rest, ...next.filter((e) => !rest.includes(e))].slice(0, KEEP_AFTER_SKIPS));
+    rest = next.filter((e) => stay.has(e));
+  }
   return rest.length === next.length ? s : withUpcoming(s, rest);
 }
 const KEEP_AFTER_SKIPS = 2;
