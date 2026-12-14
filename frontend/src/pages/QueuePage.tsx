@@ -158,7 +158,7 @@ function SectionHead({ run, onClear }: { run: QueueRun; onClear: () => void }) {
   const context = usePlayerStore((s) => s.context);
   if (run === 'queued') {
     return (
-      <li role="presentation" className="vx-queue-group">
+      <li className="vx-queue-group">
         <span className="vx-queue-group-title">Next in queue</span>
         <button type="button" onClick={onClear} className="vx-queue-group-action">
           Clear queue
@@ -168,7 +168,7 @@ function SectionHead({ run, onClear }: { run: QueueRun; onClear: () => void }) {
   }
   if (run === 'context') {
     return (
-      <li role="presentation" className="vx-queue-group">
+      <li className="vx-queue-group">
         <span className="vx-queue-group-title">
           Next from: {context?.path ? <Link to={context.path}>{context.label}</Link> : context?.label ?? 'your list'}
         </span>
@@ -176,7 +176,7 @@ function SectionHead({ run, onClear }: { run: QueueRun; onClear: () => void }) {
     );
   }
   return (
-    <li role="presentation" className="vx-queue-group is-auto">
+    <li className="vx-queue-group is-auto">
       <span className="vx-queue-group-title">Autoplay</span>
       <span className="vx-queue-group-note">Picked for you from what you play and like</span>
       {/* 1.27 — not in the mood for these: the waiting picks are replaced by a new plan. */}

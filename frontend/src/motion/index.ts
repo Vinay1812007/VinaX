@@ -10,7 +10,7 @@
 export { MotionProvider } from './MotionProvider';
 export { useReducedMotionPref } from './useReducedMotionPref';
 export { useMotionTokens } from './useMotionTokens';
-export { DEFAULT_MOTION, STYLE_MOTION, motionSet, tween, type MotionSet, type SpringName } from './tokens';
+export { DEFAULT_MOTION, motionSet, tween, type MotionSet, type SpringName } from './tokens';
 export { SPRING, EASE, TWEEN, PRESS_SCALE, STAGGER_STEP, STAGGER_MAX, staggerDelay, rise, lift, pop, sheet, panel, fade, route, morph } from './presets';
 export { Reveal, Stagger, StaggerItem, Pressable, IconMorph, SkeletonSwap, Presence, CountUp } from './primitives';
 export { RouteTransition } from './RouteTransition';

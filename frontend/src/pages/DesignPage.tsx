@@ -10,8 +10,8 @@ import { FlavoursSection } from '@/features/design/Flavours';
 import '@/styles/pages/design.css';
 
 /**
- * /design — the Aurora design system style guide (README.md › Design system).
- * 1.23: the approval gate of the Aurora redesign (user app, VinaX AI, console).
+ * /design — the design system style guide (README.md › Design system).
+ * 1.23: it covers all three surfaces (user app, VinaX AI, console).
  * Not linked from anywhere, not in the sitemap, noindex (here and in
  * public/_headers), kept out of the service-worker precache (vite.config.ts
  * ON_DEMAND_PAGES). The preview bar changes only what <html> looks like
@@ -47,15 +47,15 @@ export default function DesignPage() {
   usePageTitle('Design system');
   useNoIndex();
   const [p, set] = usePreview();
-  const version = `${p.theme}|${p.template}`; // re-measures contrast when the look changes
+  const version = p.theme; // re-measures contrast when the look changes
 
   return (
     <div className="vx-ds">
       <header className="vx-ds-hero">
-        <p className="vx-ds-overline">VinaX design system · Aurora</p>
+        <p className="vx-ds-overline">VinaX design system · Liquid glass</p>
         <h1>One system, <em>three flavours.</em></h1>
         <p className="vx-ds-hero-lead">
-          OLED black lit by an aurora in the song&rsquo;s colour, the logo&rsquo;s orange and pink, Outfit and DM Sans, and springy motion. One set of tokens for the music app, VinaX AI and the owner console. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
+          Deep blue light behind frosted, glossy panes, azure for what you press, Outfit and DM Sans, and springy motion. One set of tokens for the music app, VinaX AI and the owner console. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
         </p>
         <nav aria-label="Style guide sections" className="vx-ds-nav">
           {NAV.map(([id, label]) => (

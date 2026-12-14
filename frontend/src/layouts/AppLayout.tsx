@@ -183,7 +183,6 @@ export function AppLayout() {
     return () => document.removeEventListener('visibilitychange', tryResume);
   }, []);
   const navigationType = useNavigationType();
-  const template = useSettingsStore((s) => s.template);
   const glassLevel = useSettingsStore((s) => s.glassLevel);
   const glassBlur = useSettingsStore((s) => s.glassBlur);
   const density = useSettingsStore((s) => s.density);
@@ -448,7 +447,7 @@ export function AppLayout() {
     const apply = (): void => {
       const next = resolveTheme(theme, mq.matches);
       const paint = (): void => {
-        applyThemeClasses(document.documentElement, template, next);
+        applyThemeClasses(document.documentElement, next);
         setSystemBarsStyle(next);
       };
       const was = paintedTheme.current;
@@ -472,7 +471,7 @@ export function AppLayout() {
     if (theme !== 'system') return;
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [theme, template, density, glassLevel, glassBlur, uiScale, highContrast]);
+  }, [theme, density, glassLevel, glassBlur, uiScale, highContrast]);
 
   // Per-route canonical + index/noindex strategy (search & personal pages noindex).
   useEffect(() => {

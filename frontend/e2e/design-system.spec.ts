@@ -112,10 +112,10 @@ test('the mini player opens into Now Playing and back', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Open Now Playing' })).toBeVisible();
 });
 
-test('the v2 primitives take the app style\'s shape (Phase 7)', async ({ page }) => {
+test('the v2 primitives take the look\'s shape (Phase 7)', async ({ page }) => {
   await seed(page);
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  // The look's dials (styles/templates/paper.css): cards have an 8px corner (1.27 Paper; Aurora's is 16px).
-  await expect.poll(() => radius('.vx-card')).toBe('8px');
+  // The look's dials (styles/templates/liquid.css).
+  await expect.poll(() => radius('.vx-card')).toBe('20px');
 });

@@ -1,22 +1,35 @@
 /* ============================================================================
-   VinaX 10.1 — Flow: the full-screen, swipeable feed. 1.14.4 — of music
-   videos, like reels (it was song previews).
+   Flow: the full-screen, swipeable feed of music videos.
 
+   1.28 — the stage is liquid glass. One reel per screen: the clip is a framed
+   pane at its own shape, floating over its own picture, blurred and lit blue;
+   the actions are one frosted capsule; the title sits beside them on the foot.
+   The stage is dark in both themes, as a cinema is, so this file sets its own
+   ink (the light theme's would turn the scrims to fog). Text always sits on a
+   scrim or on glass, so the picture never decides whether it can be read.
    Imported only by pages/FlowPage.tsx, so it ships in Flow's lazy chunk.
-
-   One reel per screen. The clip sits in the middle, whole, over its own
-   thumbnail blurred and tinted; the title and the action rail sit on an ink
-   scrim along the foot. Marigold marks the moments that matter (a like, the
-   progress line); every other control is a quiet glass disc. Text sits on an ink scrim in both
-   themes, so the artwork never decides whether it can be read. Motion is off
-   under either reduced-motion switch (the OS setting or html.reduce-motion).
+   Motion is off under either reduced-motion switch.
    ========================================================================= */
 
 .vx-flow {
-  --vxf-scrim: rgb(var(--ink-950) / 0.5);
-  --vxf-disc: rgb(var(--ink-950) / 0.42);
-  --vxf-disc-hover: rgb(var(--ink-950) / 0.62);
-  --vxf-line: rgb(var(--ink-100) / 0.16);
+  --ink-950: 5 11 28;
+  --ink-900: 10 19 42;
+  --ink-850: 15 27 56;
+  --ink-800: 20 35 70;
+  --ink-700: 31 50 94;
+  --ink-300: 194 208 235;
+  --ink-200: 222 232 249;
+  --ink-100: 245 249 255;
+  --ember-500: 92 180 255;
+  --ember-400: 132 203 255;
+  --vxf-disc: rgb(170 205 255 / 0.12);
+  --vxf-disc-hover: rgb(170 205 255 / 0.24);
+  --vxf-line: rgb(200 225 255 / 0.2);
+  --vxf-glass: linear-gradient(168deg, rgb(214 234 255 / 0.16), rgb(190 220 255 / 0.04) 40%, transparent 70%), rgb(9 20 48 / 0.56);
+  --vxf-rim: inset 0 1px 0 rgb(225 240 255 / 0.32), inset 0 0 0 1px rgb(200 226 255 / 0.1), 0 24px 50px -24px rgb(1 6 22 / 0.9);
+  /* The room the clip may take; it fills it at its own shape (--ar). */
+  --vxf-w: calc(100vw - 24px);
+  --vxf-h: calc(100dvh - 380px);
   position: fixed;
   inset: 0;
   /* Above the player bar (40), under toasts (50) and menus/sheets (60+). */
@@ -28,10 +41,19 @@
    the mini player). Medium keeps the navigation rail: Flow starts beside it.
    Expanded and up, Flow takes the whole window (its own top bar leads out). */
 @media (max-width: 599px) {
-  .vx-flow { bottom: calc(var(--bottom-nav-height) + var(--safe-bottom)); }
+  /* The tab bar floats: 70px tall and 8px off the foot, so Flow stops 86px up
+     and the window behind the bar goes as dark as Flow, in either theme. */
+  .vx-flow { --vxf-h: calc(100dvh - 402px - var(--safe-bottom)); bottom: calc(86px + var(--safe-bottom)); }
+  html[data-template]:root:has(body > .vx-flow) .vx-shell { background: rgb(5 11 28); }
+  html[data-template]:root:has(body > .vx-flow) .vx-panels,
+  html[data-template]:root:has(body > .vx-flow) .vx-shell::before { opacity: 0; }
 }
 @media (min-width: 600px) and (max-width: 1023px) {
   .vx-flow { left: calc(var(--frame-rail) + var(--vx-panel-gap) + var(--safe-left)); }
+}
+
+@media (min-width: 600px) {
+  .vx-flow { --vxf-w: calc(100vw - 300px); --vxf-h: calc(100dvh - 264px); }
 }
 
 /* ------------------------------------------------------------- the header */
@@ -127,28 +149,35 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(48px) saturate(1.5) brightness(0.62);
-  transform: scale(1.3);
+  opacity: 0.7;
+  filter: blur(60px) saturate(1.4) brightness(0.6);
+  transform: scale(1.35);
 }
 .vx-flow-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(var(--ink-950) / 0.3) 0%, rgb(var(--ink-950) / 0.08) 38%, rgb(var(--ink-950) / 0.86) 100%);
+  background:
+    radial-gradient(70% 50% at 10% 0%, rgb(46 122 250 / 0.5), transparent 70%),
+    radial-gradient(60% 50% at 96% 92%, rgb(84 78 230 / 0.46), transparent 70%),
+    linear-gradient(180deg, rgb(var(--ink-950) / 0.4) 0%, rgb(var(--ink-950) / 0.2) 40%, rgb(var(--ink-950) / 0.88) 100%);
 }
 
 /* --------------------------------------------------------------- the reel */
 .vx-reel-stage {
   position: absolute;
-  inset: 0;
+  inset: calc(var(--safe-top) + 64px) 0 172px;
   display: grid;
   place-items: center;
 }
 .vx-reel-video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: transparent;
+  width: min(var(--vxf-w), calc(var(--vxf-h) * var(--ar, 1.7778)));
+  height: auto;
+  aspect-ratio: var(--ar, 1.7778);
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+  background: rgb(var(--ink-900));
+  box-shadow: 0 0 0 1px rgb(200 226 255 / 0.14), 0 -1px 0 1px rgb(225 240 255 / 0.16), 0 40px 90px -34px rgb(1 6 22 / 1), 0 0 120px -30px rgb(60 140 255 / 0.5);
   -webkit-user-drag: none;
 }
 .vx-reel-video.is-empty { background: rgb(var(--ink-900)); }
@@ -159,7 +188,8 @@
   width: 84px;
   height: 84px;
   border-radius: var(--radius-pill);
-  background: rgb(var(--ink-950) / 0.5);
+  background: var(--vxf-glass);
+  box-shadow: var(--vxf-rim);
   color: rgb(var(--ink-100));
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -181,7 +211,7 @@
   font-size: 14px;
   font-weight: 700;
   transform: translateX(-50%);
-  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.50);
+  box-shadow: var(--lq-gloss, 0 10px 28px -8px rgb(0 0 0 / 0.5));
 }
 
 /* ---------------------------------------------- title, controls, the rail */
@@ -208,10 +238,10 @@
   margin: 0;
   overflow: hidden;
   font-family: var(--vx-font-display);
-  font-size: clamp(1.55rem, 6vw, 2.15rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.4rem, 5.4vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   text-wrap: balance;
@@ -259,8 +289,14 @@
   flex-shrink: 0;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  margin-right: -8px;
+  gap: 8px;
+  margin-right: -6px;
+  padding: 10px 6px;
+  border-radius: 34px;
+  background: var(--vxf-glass);
+  box-shadow: var(--vxf-rim);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
 }
 .vx-flow-action {
   display: flex;
@@ -280,8 +316,6 @@
   padding: 11px;
   border-radius: var(--radius-pill);
   background: var(--vxf-disc);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
 .vx-flow-action:hover > :is(svg, .vx-morph) { background: var(--vxf-disc-hover); }
@@ -292,7 +326,7 @@
   .vx-flow-action > :is(svg, .vx-morph) { padding: 10px; }
   .vx-flow-menu > button { width: 44px; height: 44px; }
 }
-.vx-flow-action.is-liked > :is(svg, .vx-morph) { color: rgb(var(--ember-500)); }
+.vx-flow-action.is-liked > :is(svg, .vx-morph) { background: rgb(var(--ember-500) / 0.28); color: rgb(var(--ember-400)); }
 /* 1.19 — the quality disc: the height playing now ("540p", "1080p", "4K"), and
    a small menu of every rendition the clip has. */
 .vx-flow-quality { position: relative; }
@@ -304,8 +338,6 @@
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--vxf-disc);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -324,9 +356,9 @@
   gap: 2px;
   min-width: 164px;
   padding: 6px;
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  box-shadow: var(--elev-3), inset 0 0 0 1px var(--line-1);
+  border-radius: var(--radius-lg);
+  background: rgb(var(--ink-850));
+  box-shadow: var(--vxf-rim);
   animation: vx-pop-in var(--dur-base) var(--ease-spring) backwards;
 }
 .vx-flow-quality-menu > button {
@@ -337,14 +369,14 @@
   min-height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  color: var(--text-1);
+  color: rgb(var(--ink-100));
   font-size: 14px;
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
-.vx-flow-quality-menu > button:hover { background: var(--surface-3); }
-.vx-flow-quality-menu > button[aria-checked='true'] { color: var(--accent-text); }
+.vx-flow-quality-menu > button:hover { background: rgb(var(--ink-100) / 0.1); }
+.vx-flow-quality-menu > button[aria-checked='true'] { color: rgb(var(--ember-400)); }
 .vx-flow-quality-menu > button[aria-checked='true']::after { content: '✓'; font-weight: 700; }
 /* The song menu's own trigger, dressed as a rail disc (46px). */
 .vx-flow-menu > button {
@@ -360,10 +392,13 @@
 /* ----------------------------------------------------------- the progress */
 .vx-flow-progress {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 3px;
+  right: 18px;
+  bottom: 10px;
+  left: 18px;
+  z-index: 3;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
   background: var(--vxf-line);
 }
 .vx-flow-progress > span {
@@ -429,9 +464,22 @@
 .vx-flow-retry { color: rgb(var(--ember-500)); font-weight: 700; }
 .vx-flow-retry { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 
+/* ------------------------------------------------------------------ phone */
+/* The rail lies down under the title, so nothing sits on the clip. */
+@media (max-width: 599px) {
+  .vx-reel-stage { bottom: 262px; }
+  .vx-reel-bottom { flex-direction: column; align-items: stretch; gap: 14px; padding: 48px 14px 30px; }
+  .vx-flow-meta { flex: none; padding-inline: 4px; }
+  .vx-flow-controls { margin-top: 12px; }
+  .vx-flow-rail { flex-direction: row; justify-content: space-around; gap: 4px; margin: 0; padding: 8px 6px 9px; border-radius: 28px; }
+  .vx-flow-quality-menu { right: 0; bottom: calc(100% + 14px); }
+}
+
 /* ---------------------------------------------------------------- desktop */
 @media (min-width: 900px) {
+  .vx-reel-stage { bottom: 190px; }
   .vx-reel-bottom { padding: 80px 32px 36px; }
+  .vx-flow-progress { right: 32px; left: 32px; bottom: 16px; }
   .vx-reel-bottom .vx-flow-meta { max-width: 720px; }
   .vx-reel-bottom .vx-flow-rail { margin-left: auto; }
   .vx-flow-top { padding-inline: 24px; }

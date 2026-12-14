@@ -8,10 +8,10 @@ const DRAW = tween(DEFAULT_MOTION, 'page', 'enter');
 import { Section } from './Foundations';
 
 /**
- * One system, three flavours (1.23 Aurora). The same tokens, type, shapes
+ * One system, three flavours. The same tokens, type, shapes
  * and springs, tuned per surface:
- * - the listener app is expressive: the aurora is on, artwork is big;
- * - VinaX AI is calm: no aurora, neutral surfaces, the accent only on send;
+ * - the listener app is expressive: glass over blue light, artwork is big;
+ * - VinaX AI is calm: no light behind it, neutral surfaces, the accent only on send;
  * - the owner console is dense: tight spacing, no glass, numbers first.
  */
 
@@ -40,7 +40,7 @@ export function FlavoursSection() {
         <article className="vx-ds-flavour vx-ds-flavour--user" aria-label="Music app flavour">
           <header>
             <strong>Music app</strong>
-            <span>Expressive: the aurora, big artwork, springy</span>
+            <span>Expressive: glass over blue light, big artwork, springy</span>
           </header>
           <Stagger className="vx-ds-fl-cards">
             {MIXES.map((mix, i) => (

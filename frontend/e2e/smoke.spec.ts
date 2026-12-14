@@ -44,8 +44,8 @@ test('first run walks the welcome: name → languages → slides → app shell',
   await expect(page.getByRole('heading', { name: 'Choose your languages' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  // 1.15 — no look step: one dark look.
-  await expect(page.locator('html')).toHaveAttribute('data-template', 'paper');
+  // 1.15 — no look step: there is one look (README.md › The look).
+  await expect(page.locator('html')).toHaveAttribute('data-template', 'liquid');
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   // Catalogue unreachable → the songs step is left out and the slides follow.

@@ -69,7 +69,7 @@ describe('NowPlayingPage', { timeout: 20_000 }, () => {
     const repeat = screen.getByRole('button', { name: 'Repeat: one' });
     expect(repeat.getAttribute('aria-pressed')).toBe('true');
     expect(repeat.querySelector('.vx-np-repeat-one')?.textContent).toBe('1');
-    expect(screen.getByRole('button', { name: 'Play' }).className).toContain('vx-np-play');
+    expect(screen.getByRole('button', { name: 'Play' }).className).toContain('vx-dither-play');
   });
 
   it('names its two menus apart: "More options" is the song menu, "Player tools" opens playback (10.1)', () => {

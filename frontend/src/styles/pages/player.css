@@ -30,7 +30,7 @@
    and paints edge to edge; its own padding clears the status and gesture
    bars. overflow: clip (not hidden) so the wide-screen panel can still stick. */
 .vx-now-playing {
-  --np-art: min(100%, 560px, max(168px, calc(100dvh - 448px - var(--safe-top) - var(--safe-bottom))));
+  --np-art: min(100%, 560px, max(168px, calc(100dvh - 508px - var(--safe-top) - var(--safe-bottom))));
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -328,7 +328,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   font-weight: 700;
   line-height: 1;
 }
-/* The play button: the logo gradient with a black glyph (templates/vinax.css
+/* The play button: glossy azure with a navy glyph (templates/liquid.css
    paints the gradient; this is the shape and the fallback). */
 .vx-np-play {
   position: relative;
@@ -844,7 +844,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 
 /* ---------------------------------------------------------- wide stage */
 @media (min-width: 1024px) {
-  .vx-now-playing { --np-art: min(100%, 520px, max(240px, calc(100dvh - 436px))); }
+  .vx-now-playing { --np-art: min(100%, 520px, max(220px, calc(100dvh - 520px))); }
   .vx-np-grid {
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
@@ -854,6 +854,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   }
   .vx-np-main { min-height: 0; align-items: center; }
   .vx-np-main > * { width: var(--np-art); }
+  .vx-np-main > .vx-np-controls { width: min(100%, 480px); }
   .vx-np-context { align-items: flex-start; text-align: left; }
   .vx-np-art { margin: 0 auto; padding: 8px 0 28px; }
   .vx-np-panel {

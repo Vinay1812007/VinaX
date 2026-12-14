@@ -1,6 +1,6 @@
 /**
  * The small set of motion building blocks pages use. Each one is an `m.*`
- * element on the Aurora presets, so pages never hand-tune a spring.
+ * element on the presets, so pages never hand-tune a spring.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { qualityBadge, qualityLabel, type Video } from '@/services/api/videos';
 import { autoTarget, availableRenditions, pickRendition, readPreference, writePreference, type QualityPreference, type Rendition } from '@/services/canvas/quality';
@@ -93,6 +93,8 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
   };
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  /** The clip's own shape, once known: most are 16:9, a few are upright. */
+  const [shape, setShape] = useState<number | null>(null);
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
   const singleTimer = useRef<number | null>(null);
   const [bursts, setBursts] = useState<Array<{ id: number; x: number; y: number }>>([]);
@@ -179,7 +181,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
           <img src={video.thumbnail} alt="" decoding="async" />
         </div>
       )}
-      <div className="vx-reel-stage">
+      <div className="vx-reel-stage" style={shape ? ({ '--ar': shape } as CSSProperties) : undefined}>
         {mounted && src ? (
           <video
             key={src}
@@ -194,6 +196,8 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
             disablePictureInPicture
             aria-label={`${video.title} video`}
             onLoadedMetadata={(e) => {
+              const { videoWidth, videoHeight } = e.currentTarget;
+              if (videoWidth && videoHeight) setShape(videoWidth / videoHeight);
               // A quality change remounts the element: carry on where the clip was.
               if (resumeAt.current > 0) {
                 try {

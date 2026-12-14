@@ -4,7 +4,7 @@
  * the sidebar (search, star, rename, delete), the model picker, edit and the
  * version switcher, Continue, a picked model's failure with alternatives,
  * maths, the phone drawer, the entry points, and an accessibility scan in
- * every app style, light and dark.
+ * light and dark.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './support/test';
@@ -35,7 +35,7 @@ interface Server {
   chat: (body: Record<string, unknown>) => { status?: number; body: string };
 }
 
-async function setup(page: Page, opts: { theme?: 'dark' | 'light'; template?: string } = {}): Promise<Server> {
+async function setup(page: Page, opts: { theme?: 'dark' | 'light' } = {}): Promise<Server> {
   const server: Server = {
     posted: [],
     patched: [],
@@ -59,12 +59,12 @@ async function setup(page: Page, opts: { theme?: 'dark' | 'light'; template?: st
       { id: 'a1', parentId: 'u1', role: 'assistant', content: [{ type: 'text', text: 'Yaman is an evening raga whose' }], thinking: 'Recall the thaat.', thinkingMs: 4000, model: MODEL, stopReason: 'length', createdAt: '2026-10-30T10:00:01Z' },
     ],
   };
-  await page.addInitScript(({ fp, theme, template }) => {
-    localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme, ...(template ? { template } : {}), pinnedLanguages: ['telugu'] }, version: 5 }));
+  await page.addInitScript(({ fp, theme }) => {
+    localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme, pinnedLanguages: ['telugu'] }, version: 5 }));
     localStorage.setItem('vinax.onboarded.v1', 'true');
     localStorage.setItem('vinax.analytics-consent', 'false');
     localStorage.setItem('vinax.last-seen-version', JSON.stringify(fp));
-  }, { fp: latestNotesFingerprint(), theme: opts.theme ?? 'dark', template: opts.template ?? null });
+  }, { fp: latestNotesFingerprint(), theme: opts.theme ?? 'dark' });
   await page.route('**/*', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -241,26 +241,24 @@ test('VinaX AI is in the side navigation and the command palette', async ({ page
   await expect(page).toHaveURL(/\/vinaxai$/);
 });
 
-for (const template of ['vinax']) {
-  for (const theme of ['dark', 'light'] as const) {
-    test(`no WCAG A/AA violations: ${template}, ${theme}`, async ({ page }) => {
-      const server = await setup(page, { theme, template });
-      server.chat = () => ({ body: sse([
-        ['meta', { conversationId: C1, userMessageId: 'u1', assistantMessageId: 'a1', model: MODEL }],
-        ['thinking', { delta: 'Think.' }],
-        ['text', { delta: 'A **reply** with a [link](https://example.com), a table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst x = 1;\n```' }],
-        ['done', { stopReason: 'length' }],
-      ]) });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/vinaxai');
-      await composer(page).fill('scan me');
-      await composer(page).press('Enter');
-      await expect(page.getByText('GPT-OSS 120B · Groq')).toBeVisible();
-      await page.getByRole('button', { name: 'Model: Auto' }).click();
-      await expect(page.getByRole('listbox', { name: 'Choose a model' })).toBeVisible();
-      await page.waitForTimeout(300);
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
-    });
-  }
+for (const theme of ['dark', 'light'] as const) {
+  test(`no WCAG A/AA violations: ${theme}`, async ({ page }) => {
+    const server = await setup(page, { theme });
+    server.chat = () => ({ body: sse([
+      ['meta', { conversationId: C1, userMessageId: 'u1', assistantMessageId: 'a1', model: MODEL }],
+      ['thinking', { delta: 'Think.' }],
+      ['text', { delta: 'A **reply** with a [link](https://example.com), a table\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst x = 1;\n```' }],
+      ['done', { stopReason: 'length' }],
+    ]) });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/vinaxai');
+    await composer(page).fill('scan me');
+    await composer(page).press('Enter');
+    await expect(page.getByText('GPT-OSS 120B · Groq')).toBeVisible();
+    await page.getByRole('button', { name: 'Model: Auto' }).click();
+    await expect(page.getByRole('listbox', { name: 'Choose a model' })).toBeVisible();
+    await page.waitForTimeout(300);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+  });
 }

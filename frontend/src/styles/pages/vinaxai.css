@@ -2223,7 +2223,7 @@ html[data-template]:not(.hc) .vx-ai .vx-ai-settings .vx-ai-field select {
 
 @media (max-width: 599px) {
   html[data-template] .vx-ai .vx-ai-pop:is(.vx-ai-picker-list, .vx-ai-thinkpick-menu),
-  html.light[data-template='vinax']:not(.hc) .vx-ai .vx-ai-pop:is(.vx-ai-picker-list, .vx-ai-thinkpick-menu) {
+  html.light[data-template='liquid']:not(.hc) .vx-ai .vx-ai-pop:is(.vx-ai-picker-list, .vx-ai-thinkpick-menu) {
     position: fixed;
     top: auto;
     right: 8px;

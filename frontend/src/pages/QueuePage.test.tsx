@@ -51,7 +51,8 @@ afterEach(cleanup);
 
 const mount = () => render(<MemoryRouter><QueuePage /></MemoryRouter>);
 const handle = (title: string) => screen.getAllByRole('button', { name: new RegExp(`^Reorder ${title}`) });
-const songRows = () => screen.getAllByRole('listitem');
+// The section heads ("Next from…") are list items too; only the songs are counted here.
+const songRows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('vx-queue-row'));
 const order = () => songRows().map((li) => li.textContent?.replace(/Artist.*/, '') ?? '');
 const status = () => screen.getByRole('status').textContent;
 const ids = () => usePlayerStore.getState().queue.map((s) => s.id);

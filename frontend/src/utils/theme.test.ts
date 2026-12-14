@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyThemeClasses, normalizeTemplate, resolveTheme } from './theme';
+import { CANVAS, LOOK, applyThemeClasses, resolveTheme } from './theme';
 
 const css = readFileSync('src/styles/index.css', 'utf8');
 
@@ -19,18 +19,14 @@ function lastValue(varName: string): string {
   return last;
 }
 
-describe('color tokens (1.15 black; 1.21.1 the logo\'s orange and pink)', () => {
-  it('brand ramps: the logo\'s orange and pink over a black window with #0a0a0d panels (1.23 Aurora OLED)', () => {
-    // 1.21.1 — ember is the logo's orange (the playing row, switches, the
-    // chosen state; it was green); tide is the logo's pink; the window is
-    // true black.
-    expect(lastValue('--ember-400')).toBe('255 184 92');
-    expect(lastValue('--ember-500')).toBe('255 164 46');
-    expect(lastValue('--tide-500')).toBe('255 99 132');
-    expect(lastValue('--ink-950')).toBe('0 0 0');
-    expect(lastValue('--ink-900')).toBe('10 10 13');
-    expect(lastValue('--ink-300')).toBe('184 184 194');
-    expect(lastValue('--ink-100')).toBe('247 247 250');
+describe('color tokens (1.28 Liquid glass)', () => {
+  it('brand ramps: azure and periwinkle over a deep navy window', () => {
+    expect(lastValue('--ember-400')).toBe('132 203 255');
+    expect(lastValue('--ember-500')).toBe('92 180 255');
+    expect(lastValue('--tide-500')).toBe('140 142 255');
+    expect(lastValue('--ink-950')).toBe('5 11 28');
+    expect(lastValue('--ink-900')).toBe('10 19 42');
+    expect(lastValue('--ink-100')).toBe('245 249 255');
     expect(lastValue('--surface-sidebar')).toBe('rgb(var(--ink-950))');
   });
 
@@ -45,8 +41,7 @@ describe('color tokens (1.15 black; 1.21.1 the logo\'s orange and pink)', () => 
     // controls translucency, --glass-blur-boost (0..1) controls blur haze
     // independently. This lets users pick "sharp glass" OR "hazy solid" —
     // moods the single dial couldn't express. The reduced-transparency
-    // fallback still forces --surface-solid. (1.15: the one look itself is
-    // solid — templates/vinax.css.)
+    // fallback still forces --surface-solid.
     expect(css).toContain('--glass-bg: rgb(27 20 31 / var(--glass-alpha))');
     expect(css).toContain('--glass-blur-boost:');
     expect(css).toContain('--glass-blur: calc(6px + var(--glass-blur-boost) * 34px)');
@@ -76,37 +71,25 @@ describe('color tokens (1.15 black; 1.21.1 the logo\'s orange and pink)', () => 
 });
 
 describe('the one look, applied', () => {
-  it('stamps the app style and its canvas, whatever style a caller names', () => {
-    const root = document.createElement('html');
-    applyThemeClasses(root, 'vinax', 'dark');
-    expect(root.dataset.template).toBe('vinax');
-    expect(root.style.background).toBe('rgb(0, 0, 0)');
-    // No style passed (an older call site): whatever is on <html> stays.
-    applyThemeClasses(root, undefined, 'light');
-    expect(root.dataset.template).toBe('vinax');
-    expect(root.style.background).toBe('rgb(255, 255, 255)');
-    // Nonsense falls back to the default look (1.27: Paper).
-    applyThemeClasses(root, 'nonsense');
-    expect(root.dataset.template).toBe('paper');
-    expect(root.style.background).toBe('rgb(20, 19, 17)');
-  });
-
-  it('every style id an earlier release stored opens in a style of today', () => {
-    for (const old of ['lumen', 'verdant', 'monsoon', 'harbour', 'verse', 'onyx', 'aura', 'pulse', 'sangam', 'nocturne', 'vibe', 'marquee']) expect(normalizeTemplate(old)).toBe('paper');
-    const root = document.createElement('html');
-    applyThemeClasses(root, 'marquee');
-    expect(root.dataset.template).toBe('paper');
-    expect(root.style.background).toBe('rgb(20, 19, 17)');
+  it('stamps the look and the window colour of the theme, whatever was there before', () => {
+    const el = document.createElement('html');
+    el.dataset.template = 'paper-moss'; // a page an older build left open
+    applyThemeClasses(el, 'dark');
+    expect(el.dataset.template).toBe(LOOK);
+    expect(el.style.background).toBe('rgb(5, 11, 28)');
+    applyThemeClasses(el, 'light');
+    expect(el.style.background).toBe('rgb(244, 248, 255)');
+    expect(CANVAS).toEqual({ dark: '#050b1c', light: '#f4f8ff' });
   });
 
   it('1.15.1 — light or dark, and a black class an older build left behind is removed', () => {
     const root = document.createElement('html');
     root.classList.add('amoled');
-    applyThemeClasses(root, 'vinax', 'light');
+    applyThemeClasses(root, 'light');
     expect(root.classList.contains('light')).toBe(true);
     expect(root.classList.contains('dark')).toBe(false);
     expect(root.classList.contains('amoled')).toBe(false);
-    applyThemeClasses(root, 'vinax', 'dark');
+    applyThemeClasses(root, 'dark');
     expect(root.classList.contains('light')).toBe(false);
     expect(root.classList.contains('dark')).toBe(true);
   });
@@ -135,24 +118,8 @@ describe('contrast (WCAG AA on the documented pairs)', () => {
     return (l1 + 0.05) / (l2 + 0.05);
   }
 
-  it('primary text on the canvas ≥ 7:1 (1.15)', () => {
-    // --ink-900 #121212 with --ink-100 white.
-    expect(contrast('#ffffff', '#121212')).toBeGreaterThanOrEqual(7);
-  });
-
-  it('secondary text stays readable (≥ 4.5:1)', () => {
-    // --ink-300 #b3b3b3 on #121212 and on a #1f1f1f card.
-    expect(contrast('#b3b3b3', '#121212')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#b3b3b3', '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('black labels on the green fill ≥ 4.5:1 (WCAG AA)', () => {
-    // --vx-on-accent #000 on --ember-500 rgb(30 215 96) = #1ed760.
-    expect(contrast('#000000', '#1ed760')).toBeGreaterThanOrEqual(4.5);
-  });
-
   it('lyric colors meet AA on the canvas (v3.1.1)', () => {
-    expect(contrast('#ffffff', '#121212')).toBeGreaterThanOrEqual(7);
-    expect(contrast('#94a3b8', '#121212')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#0a132a')).toBeGreaterThanOrEqual(7);
+    expect(contrast('#94a3b8', '#0a132a')).toBeGreaterThanOrEqual(4.5);
   });
 });

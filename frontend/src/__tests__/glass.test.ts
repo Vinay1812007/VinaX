@@ -104,102 +104,62 @@ describe('frosted materials keep text legible over any backdrop', () => {
     expect(shell).toContain('--mat-fill: rgb(var(--ink-100));');
   });
 
-  it('1.23 — the snackbar\'s type (ink-950) clears AA on its fill (ink-100) in both themes', () => {
-    // dark: #f7f7fa fill, black type; light: #101016 fill, white type.
-    expect(ratio([0, 0, 0], [247, 247, 250])).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(WHITE, [16, 16, 22])).toBeGreaterThanOrEqual(4.5);
+  it('the snackbar is an inverted pane: its type clears AA in both themes', () => {
+    expect(ratio([5, 11, 28], [245, 249, 255])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio([244, 248, 255], [8, 18, 42])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('1.15.1 — the look is glass that follows the dial, solid at Solid, and floored where text sits', () => {
-    const look = readFileSync(resolve(__dirname, '../styles/templates/vinax.css'), 'utf8');
-    // Panels: 1 at --glass-alpha 1 (Solid), never below 50%.
-    expect(look).toContain('--vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 1.6), 1));');
-    // Bars and overlays that carry text keep the base floors (chrome 80%, thick 86%).
-    expect(look).toContain('--vx-mat-chrome: rgb(var(--ink-950) / clamp(0.8, calc(var(--glass-alpha) + 0.04), 1));');
-    expect(look).toContain('--vx-mat-thick: rgb(var(--ink-700) / clamp(0.86, calc(var(--glass-alpha) + 0.12), 1));');
-    // The colour mesh behind the glass is gone at Solid.
-    expect(look).toContain('--vx-mesh-art: calc((1 - var(--glass-alpha)) * 2.4);');
-    // No more "glass off" switch in the look.
-    expect(look).not.toMatch(/backdrop-filter:\s*none/);
+  const look = readFileSync(resolve(__dirname, '../styles/templates/liquid.css'), 'utf8');
+  const day = readFileSync(resolve(__dirname, '../styles/templates/light.css'), 'utf8');
+  const inkOf = (selector: string, name: string): number[] => {
+    const block = look.slice(look.indexOf(`${selector} {`));
+    return block.match(new RegExp(`--${name}: (\\d+) (\\d+) (\\d+);`))!.slice(1).map(Number);
+  };
+  const night = (n: string) => inkOf("html[data-template='liquid']:root", n);
+  const noon = (n: string) => inkOf("html.light[data-template='liquid']:root", n);
+  /** Every light laid on the window: [colour, strongest alpha]. */
+  const lightsOf = (css: string, shell: string, k: number): Array<[number[], number]> => {
+    const block = css.slice(css.indexOf(shell), css.indexOf('}', css.indexOf(shell)));
+    return [...block.matchAll(/radial-gradient\([^,]+, rgb\((\d+) (\d+) (\d+) \/ (?:calc\(var\(--lq-k\) \* )?([\d.]+)/g)].map((m) => [[Number(m[1]), Number(m[2]), Number(m[3])], Math.min(1, Number(m[4]) * k)]);
+  };
+
+  it('1.28 — Solid is solid: the light, the sheen and the panels follow the dial', () => {
+    expect(look).toContain('--lq-k: clamp(0, calc((1 - var(--glass-alpha)) * 4.545), 1.15);');
+    expect(look).toContain('--vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 2.2), 1));');
+    expect(look).toContain('--vx-mat-chrome: rgb(var(--ink-900) / clamp(0.82, calc(var(--glass-alpha) + 0.05), 1));');
+    expect(look).toContain('--vx-mat-thick: rgb(var(--ink-850) / clamp(0.86, calc(var(--glass-alpha) + 0.1), 1));');
   });
 
-  it('1.15.1 — panel text clears AA at the deepest glass, over the brightest mesh', () => {
-    // Dark: white text on #0a0a0d at 50% over a fully saturated mid-tone mesh (worst case ~ #808080).
-    const mid = [128, 128, 128];
-    expect(ratio(WHITE, over([10, 10, 13], 0.5, mid))).toBeGreaterThanOrEqual(4.5);
-    // Light: #121212 text on #f8f8f8 at 50% over the same mesh.
-    expect(ratio([18, 18, 18], over([248, 248, 248], 0.5, mid))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('1.23 — light "aurora by day": panel text clears AA on the clearest liquid glass over the strongest wash', () => {
-    const light = readFileSync(resolve(__dirname, '../styles/templates/light.css'), 'utf8');
-    const look = readFileSync(resolve(__dirname, '../styles/templates/vinax.css'), 'utf8');
-    // The glass is floored at 26% white and solid at Solid.
-    expect(light).toContain('--vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));');
-    // Every rule is light-only, so dark mode cannot change with it.
-    const selectors = light.replace(/\/\*[\s\S]*?\*\//g, '').match(/^[^@{}\n][^{}]*\{/gm) ?? [];
-    for (const sel of selectors.filter((s) => !/^\s*(from|to)\b/.test(s))) expect(sel).toContain('html.light');
-    const inks = (name: string): number[] => {
-      const block = look.slice(look.indexOf("html.light[data-template='vinax']:root {"));
-      return block.match(new RegExp(`--${name}: (\\d+) (\\d+) (\\d+);`))!.slice(1).map(Number);
-    };
-    // No photo backdrop any more: the window is the light canvas plus washes.
-    expect(light).not.toContain('meadow.svg');
-    expect(light).toContain('html.light[data-template]:root .vx-shell { background: rgb(var(--ink-900)); }');
-    // The washes: the logo's orange and pink when nothing plays, the song's
-    // colour (--art) while one does, never stronger than 38%.
-    expect(light).toContain('--vx-song-a: rgb(255 164 46 / 0.38);');
-    expect(light).toContain('--vx-song-b: rgb(255 99 132 / 0.34);');
-    // A song's colour is lifted 45% of the way to white before it is laid on.
-    expect(light).toContain('--vx-song-lift: color-mix(in srgb, rgb(var(--art)) 55%, rgb(255 255 255));');
-    expect(light).toContain('--vx-song-a: color-mix(in srgb, var(--vx-song-lift) 38%, transparent);');
-    expect(light).toContain('--vx-song-b: color-mix(in srgb, var(--vx-song-lift) 30%, transparent);');
-    const alphas = [...light.matchAll(/--vx-song-[ab]: (?:rgb\([^/]+\/ (0\.\d+)\)|color-mix\([^,]+, var\(--vx-song-lift\) (\d+)%)/g)].map((m) => (m[1] ? Number(m[1]) : Number(m[2]) / 100));
-    expect(alphas.length).toBe(4);
-    const strongest = Math.max(...alphas);
-    expect(strongest).toBeLessThanOrEqual(0.38);
-    const lift = (c: number[]): number[] => c.map((v) => v * 0.55 + 255 * 0.45);
-    // Where two washes overlap they add: test twice the strongest alpha.
-    const canvas = inks('ink-900');
-    const hsl = (h: number, s: number, l: number): number[] => {
-      const k = (n: number) => (n + h / 30) % 12;
-      const a = s * Math.min(l, 1 - l);
-      return [0, 8, 4].map((n) => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
-    };
-    for (let h = 0; h < 360; h += 10) {
-      for (const s of [1, 0.6, 0.3]) {
-        for (const l of [0.15, 0.35, 0.5]) {
-          // The logo's own colours are mid-tones already; a song's is lifted.
-          const wash = lift(hsl(h, s, l));
-          const once = over(wash, strongest, canvas);
-          const twice = over(wash, strongest, once);
-          for (const ink of ['ink-100', 'ink-300', 'ink-400']) {
-            expect(ratio(inks(ink), over(WHITE, 0.26, twice)), `${ink} on hue ${h} sat ${s} light ${l}`).toBeGreaterThanOrEqual(4.5);
-          }
-        }
+  it('1.28 — by night, panel text clears AA on the clearest panel over every light, at the default and at the deepest glass', () => {
+    for (const k of [1, 1.15]) {
+      const lights = lightsOf(look, "html[data-template='liquid']:root .vx-shell", k);
+      expect(lights.length).toBeGreaterThanOrEqual(4);
+      for (const [c, a] of lights) {
+        const panel = over(night('ink-900'), 0.5, over(c, a, [8, 18, 46]));
+        // The sheen lies on top, at its brightest along the top edge.
+        const lit = over([214, 234, 255], 0.13 * k, panel);
+        for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), lit), `${ink} over ${c} at ${k}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    // The bars, the mini player and sheets float over the page, where a black
-    // cover can scroll under them: their floors hold AA on black.
-    expect(light).toContain('--vx-mat-chrome: rgb(var(--ink-950) / clamp(0.66,');
-    expect(light).toContain('--vx-mat-thick: rgb(var(--ink-950) / clamp(0.74,');
-    for (const ink of ['ink-100', 'ink-300', 'ink-400']) {
-      expect(ratio(inks(ink), over(WHITE, 0.66, [0, 0, 0])), `${ink} on the chrome over black`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('1.28 — by day, panel text clears AA on the clearest glass over every light, two of them deep', () => {
+    expect(day).toContain('--vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));');
+    const lights = lightsOf(day, 'html.light[data-template]:root .vx-shell', 1);
+    expect(lights.length).toBeGreaterThanOrEqual(4);
+    for (const [c, a] of lights) for (const [c2, a2] of lights) {
+      const sky = over(c2, a2, over(c, a, noon('ink-900')));
+      for (const ink of ['ink-100', 'ink-300', 'ink-400']) expect(ratio(noon(ink), over(WHITE, 0.26, sky)), `${ink} over ${c} + ${c2}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('dark: muted text on the chrome, body text on menus and snackbars clear AA over a white cover', () => {
-    // 1.23 — the Aurora OLED inks (index.css :root).
-    const ink950 = [0, 0, 0];
-    const ink850 = [16, 16, 20];
-    const ink800 = [22, 22, 27];
-    const ink400 = [161, 161, 172];
-    const ink100 = [247, 247, 250];
-    const ember400 = [255, 184, 92];
-    expect(ratio(ink400, over(ink950, 0.8, WHITE))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(ink400, over(ink850, 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(ink100, over(ink800, 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(ember400, over(ink800, 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
+  it('1.28 — what floats over the page holds AA over a white cover by night and a black one by day', () => {
+    for (const ink of ['ink-100', 'ink-200', 'ink-300']) expect(ratio(night(ink), over(night('ink-900'), 0.82, WHITE)), ink).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(night('ink-400'), over(night('ink-850'), 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(night('ember-400'), over(night('ink-850'), 0.86, WHITE))).toBeGreaterThanOrEqual(4.5);
+    expect(day).toContain('--vx-mat-chrome: rgb(var(--ink-950) / clamp(0.66,');
+    expect(day).toContain('--vx-mat-thick: rgb(var(--ink-950) / clamp(0.74,');
+    for (const ink of ['ink-100', 'ink-300']) expect(ratio(noon(ink), over(noon('ink-950'), 0.66, [0, 0, 0])), ink).toBeGreaterThanOrEqual(4.5);
   });
 
   it('both translucency fallbacks cover the materials', () => {

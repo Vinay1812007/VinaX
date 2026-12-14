@@ -99,7 +99,7 @@ function useMeasured(version: string) {
 export function ColorSection({ version }: { version: string }) {
   const { ref, ratios } = useMeasured(version);
   return (
-    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. OLED black (or a near-white window) lit by the aurora, the logo's orange as the one accent, its pink as the partner.">
+    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. A deep blue window (near-white by day) with soft light in it, azure as the one accent and periwinkle as its partner.">
       <Sub title="Surfaces">
         <div className="vx-ds-swatches">
           {SURFACES.map(([t, name]) => (

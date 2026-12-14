@@ -36,6 +36,10 @@
     linear-gradient(180deg, rgb(var(--hero) / 0.85) 0%, rgb(var(--hero) / 0.55) calc(100% - 232px), rgb(var(--hero) / 0.22) calc(100% - 140px), rgb(var(--hero) / 0) 100%);
   pointer-events: none;
 }
+/* Below 1024px a detail page starts under its Back chip: the wash still reaches the top of the window. */
+@media (max-width: 1023px) {
+  .vx-ehead-wash { top: calc(-1 * (var(--vx-topbar-h) + 68px)); height: calc(100% + var(--vx-topbar-h) + 220px); }
+}
 .vx-ehead-main {
   display: flex;
   align-items: flex-end;
@@ -562,6 +566,12 @@
 .vx-lp-bar { display: flex; align-items: center; gap: 8px; }
 .vx-lp-bar .vx-lfield { flex: 1 1 auto; max-width: none; }
 .vx-lp-bar .vx-lselect { flex-shrink: 0; }
+/* A phone: search takes its own line, so its words are never cut off. */
+@container page (max-width: 480px) {
+  .vx-lp-bar { flex-wrap: wrap; }
+  .vx-lp-bar .vx-lfield { flex-basis: 100%; }
+  .vx-lp-bar .vx-lp-view { margin-left: auto; }
+}
 .vx-lp-view {
   display: inline-flex;
   flex-shrink: 0;

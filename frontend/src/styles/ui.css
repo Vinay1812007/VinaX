@@ -1,9 +1,9 @@
 /* ============================================================================
    Design system v2 — primitives (src/components/ui/*). Every value is a token
-   from styles/tokens.css, so themes, accents and app styles all
+   from styles/tokens.css, so both themes
    reach these without overrides. Imported by the primitives themselves: the
    rules ship with the first chunk that uses one.
-   1.23 Aurora: the main action wears the logo gradient with a black label,
+   The main action wears --vx-logo-fill with an --vx-on-accent label,
    raised things carry a 1px lit rim (--rim) on their shadow, and hover lifts
    by a pixel instead of growing. Motion that CSS cannot do (enter and exit,
    layout, drag) lives in src/motion; these stay CSS so they cost no script.
@@ -73,7 +73,7 @@
 .vx-btn--tonal:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); transform: translateY(-1px); }
 .vx-btn--ghost { background: transparent; color: var(--text-2); }
 .vx-btn--ghost:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.06); color: var(--text-1); }
-/* Danger is tinted, never solid: with a red app style a solid red would read as
+/* Danger is tinted, never solid: a solid red would compete with
    the main action. The red text and tint still say "destructive" on any accent. */
 .vx-btn--danger { background: color-mix(in srgb, var(--danger-solid) 16%, transparent); color: var(--danger); }
 .vx-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-solid) 26%, transparent); }

@@ -12,7 +12,7 @@ interface Props {
 /**
  * A filter chip (ui.css `.vx-chip`): 36px to look at, a pad that keeps the
  * hit box at 44px, the accent fill when on. `vx-chip-idle` / `vx-chip-on`
- * stay so the app style's colour rules reach it.
+ * stay so the look's colour rules reach it.
  */
 export function Chip({ active, tone = 'default', onClick, children }: Props) {
   return (

@@ -7,78 +7,28 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 }
 
 // ---------------------------------------------------------------------------
-// App style ("template"): html[data-template] names the look the stylesheets
-// in styles/templates/ are written for. 1.27: six — the Paper family (Paper,
-// the default, with Indigo, Moss and Rosewood), Aurora (`vinax`) and
-// Christmas, each in light or dark (README.md › App styles).
+// The look. 1.28: one, "Liquid glass" (styles/templates/liquid.css and
+// light.css), in light and dark. The choice of app styles (1.25–1.27) and
+// everything that went with it is gone; html[data-template] stays as the hook
+// the look's stylesheets are written against (README.md › The look).
 // ---------------------------------------------------------------------------
 
-export type TemplateId = 'paper' | 'paper-indigo' | 'paper-moss' | 'paper-rosewood' | 'vinax' | 'christmas';
-/**
- * 1.27 — Paper is the look the app opens in. Its family (Paper, Indigo, Moss,
- * Rosewood) shares one structure, styles/templates/paper.css, written for
- * `html[data-template|='paper']`: an id in the family is `paper` or starts
- * with `paper-`. Aurora (`vinax`, the default of 1.23–1.26) and Christmas stay.
- */
-export const DEFAULT_TEMPLATE: TemplateId = 'paper';
+export const LOOK = 'liquid';
 
-/** The page canvas (= the style's --ink-950, the window behind the panels)
- *  per theme. The pre-paint script in index.html carries the same table —
- *  keep in sync (asserted in templates.test.ts). */
-export const TEMPLATE_CANVAS: Record<TemplateId, { dark: string; light: string }> = {
-  paper: { dark: '#141311', light: '#faf7f0' },
-  'paper-indigo': { dark: '#0e101a', light: '#f8f9fd' },
-  'paper-moss': { dark: '#0e1210', light: '#f7faf6' },
-  'paper-rosewood': { dark: '#160e0f', light: '#fcf7f4' },
-  vinax: { dark: '#000000', light: '#ffffff' },
-  christmas: { dark: '#06100c', light: '#fafcfc' },
-};
+/** The page canvas (= the look's --ink-950, the window behind the panels) per
+ *  theme. The pre-paint script in index.html carries the same two colours:
+ *  keep in sync (asserted in theme.test.ts). */
+export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#050b1c', light: '#f4f8ff' };
 
-/** Every style id an earlier release stored opens in a style of today: the
- *  twelve of 11.0–1.13 in the default, the five of 1.25 in the nearest of the
- *  Paper family. Settings and backups that carry one of these are rewritten
- *  by the settings sanitiser. */
-export const LEGACY_TEMPLATES: Readonly<Record<string, TemplateId>> = {
-  lumen: 'paper',
-  verdant: 'paper',
-  monsoon: 'paper',
-  harbour: 'paper',
-  verse: 'paper',
-  onyx: 'paper',
-  aura: 'paper',
-  pulse: 'paper',
-  sangam: 'paper',
-  nocturne: 'paper',
-  vibe: 'paper',
-  marquee: 'paper',
-  // 1.27 — the five styles of 1.25 are retired; each opens in the nearest of the Paper family.
-  studio: 'paper',
-  analog: 'paper-rosewood',
-  neon: 'paper-indigo',
-  bloom: 'paper',
-  utsav: 'paper-rosewood',
-};
-
-/** Anything not in the table (an older build's id, damaged storage) → default. */
-export function normalizeTemplate(id: unknown): TemplateId {
-  if (typeof id !== 'string') return DEFAULT_TEMPLATE;
-  if (Object.prototype.hasOwnProperty.call(TEMPLATE_CANVAS, id)) return id as TemplateId;
-  if (Object.prototype.hasOwnProperty.call(LEGACY_TEMPLATES, id)) return LEGACY_TEMPLATES[id];
-  return DEFAULT_TEMPLATE;
-}
-
-/** Apply the theme class, the app style and the browser chrome colour. Idempotent.
+/** Apply the theme class, the look and the browser chrome colour. Idempotent.
  * Mirrored by the inline pre-paint script in index.html — keep in sync. */
-export function applyThemeClasses(root: HTMLElement = document.documentElement, template?: unknown, theme: ResolvedTheme = 'dark'): void {
+export function applyThemeClasses(root: HTMLElement = document.documentElement, theme: ResolvedTheme = 'dark'): void {
   root.classList.remove('amoled');
   root.classList.toggle('light', theme === 'light');
   root.classList.toggle('dark', theme === 'dark');
-  // A caller that passes no style keeps whatever is already on <html>.
-  const tpl = normalizeTemplate(template ?? root.dataset.template);
-  root.dataset.template = tpl;
-  const bg = TEMPLATE_CANVAS[tpl][theme];
-  root.style.background = bg;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  root.dataset.template = LOOK;
+  root.style.background = CANVAS[theme];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', CANVAS[theme]);
 }
 
 // ---------------------------------------------------------------------------

@@ -56,9 +56,8 @@ test('Now Playing: the cover eases in on a new song (not on open), panels cross-
   // How many rows Up next holds depends on the queue refill timing; the first one always carries its index.
   await expect.poll(() => rows.first().evaluate((el) => (el as HTMLElement).style.getPropertyValue('--i').trim())).toBe('0');
 
-  // Play ⇄ pause: the glyph morphs with Motion (motion/IconMorph.tsx). Polled:
-  // while the (blocked) audio buffers, the button shows a spinner instead.
-  await expect.poll(() => page.locator('.vx-np-play .vx-morph > .vx-morph-icon').count()).toBeGreaterThan(0);
+  // Play ⇄ pause: the dots fly between the two glyphs on a canvas (components/ui/dither-music-player.tsx).
+  await expect(page.locator('.vx-dither-play canvas')).toBeVisible();
 });
 
 test('Queue: rows arrive in a stagger', async ({ page, baseURL }) => {
@@ -78,7 +77,6 @@ test('reduced motion: none of it moves', async ({ page, baseURL }) => {
   for (const sel of ['.vx-np-art-img', '.vx-np-tabpanel', '.vx-upnext > li']) {
     await expect.poll(() => anim(page, sel), { message: sel }).toBe('none');
   }
-  // The play glyph swaps without a move: no CSS animation, no Motion transform.
-  const glyph = page.locator('.vx-np-play .vx-morph-icon').first();
-  await expect.poll(() => glyph.evaluate((el) => `${getComputedStyle(el).animationName}|${getComputedStyle(el).transform}`).catch(() => 'none|none')).toBe('none|none');
+  // The elapsed time changes without a slide.
+  expect(await page.locator('.vx-dither-digit').count()).toBe(0);
 });

@@ -4,10 +4,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { DURATION } from '@/utils/motion';
-import { MotionProvider, TWEEN, staggerDelay, STAGGER_MAX, CountUp, rise, DEFAULT_MOTION, STYLE_MOTION, motionSet, route } from "@/motion";
+import { MotionProvider, TWEEN, staggerDelay, STAGGER_MAX, CountUp, rise, DEFAULT_MOTION, motionSet, route } from "@/motion";
 import { BREAKPOINTS, layoutClassFor } from '@/constants/layout';
 
-describe('Aurora motion presets', () => {
+describe('motion presets', () => {
   it('tweens follow the duration tokens, and exits are quicker than entrances', () => {
     expect(TWEEN.base.duration).toBe(DURATION.base / 1000);
     expect(TWEEN.enter.duration).toBe(DURATION.slow / 1000);
@@ -58,14 +58,6 @@ describe('motion tokens', () => {
     expect(staggerDelay(5, r)).toBe(0);
     expect(r.parallax).toBe(0);
     expect(r.press).toBe(1);
-  });
-
-  it('an app style can bring its own springs over the default', () => {
-    const before = STYLE_MOTION.vinax;
-    STYLE_MOTION.vinax = { spring: { ...DEFAULT_MOTION.spring, bouncy: { type: 'spring', visualDuration: 0.4, bounce: 0.2 } } };
-    expect(motionSet({ template: 'vinax' }).spring.bouncy.bounce).toBe(0.2);
-    expect(motionSet({ template: 'vinax' }).spring.snappy).toEqual(DEFAULT_MOTION.spring.snappy);
-    STYLE_MOTION.vinax = before;
   });
 
   it('route slides in the direction of travel and by the given distance', () => {
@@ -125,7 +117,7 @@ describe('only the slim m component', () => {
 
   it('outside src/motion, animation numbers come from the tokens, never inline', () => {
     // A spring, duration or ease written into a component drifts from the
-    // rest of the app and ignores the app style and reduced motion.
+    // rest of the app and ignores the layout class and reduced motion.
     const inline = /(stiffness|damping|mass|visualDuration|bounce)\s*:\s*[0-9.]+|transition=\{\{[^}]*\b(duration|delay)\s*:\s*[0-9.]+|ease\s*:\s*\[\s*[0-9.]/;
     for (const f of files) {
       if (f.includes('/motion/') || f.endsWith('.test.tsx') || f.endsWith('.test.ts')) continue;

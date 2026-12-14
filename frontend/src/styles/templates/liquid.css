@@ -1,0 +1,338 @@
+/* ============================================================================
+   VinaX — 1.28 "Liquid glass".
+
+   A deep blue window with soft light in it: azure high on the left, cyan on
+   the right, indigo through the middle, and a little of the playing song's
+   colour. Everything on it is a pane of glass. A pane is four things, always
+   the same four (the --lq-* tokens below):
+     1. a tint, clear enough for the light behind it to show;
+     2. a sheen, brighter along the top where the light falls;
+     3. a rim, one lit pixel along the top edge and fainter ones round it;
+     4. a long, soft, blue-black shadow, so it floats.
+   What you press is glossy: azure, lit from above, with a deep navy label.
+   Corners are large and continuous (28px panes, 22px cards, 18px covers).
+
+   Only what floats over the page blurs what is behind it (the player, the
+   phone's tab bar, menus, sheets). The panels do not need to: the light
+   behind them is already soft, and a blurred layer per panel costs every
+   frame. Nothing in the window moves on its own, for the same reason.
+
+   Settings › Glass effect (--glass-alpha) runs from solid to the clearest
+   glass; --lq-k turns the light, the sheen and the rim down with it, so
+   Solid is solid. Fills that carry text are floored (__tests__/glass.test.ts).
+   By day: light.css. Design contract: README.md › The look.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='liquid']:root {
+  --ink-950: 5 11 28;
+  --ink-900: 10 19 42;
+  --ink-850: 15 27 56;
+  --ink-800: 20 35 70;
+  --ink-700: 31 50 94;
+  --ink-600: 92 112 158;
+  --ink-500: 150 168 206;
+  --ink-400: 170 187 220;
+  --ink-300: 194 208 235;
+  --ink-200: 222 232 249;
+  --ink-100: 245 249 255;
+  /* Azure for fills, rings and the chosen state; lighter azures for accent
+     text and hover; periwinkle as the second colour. */
+  --ember-600: 43 120 245;
+  --ember-500: 92 180 255;
+  --ember-400: 132 203 255;
+  --ember-300: 176 222 255;
+  --tide-500: 140 142 255;
+  --tide-400: 174 176 255;
+  --vx-on-accent: rgb(4 18 43);
+  --art: 60 110 190;
+}
+html.light[data-template='liquid']:root {
+  --ink-950: 244 248 255;
+  --ink-900: 234 241 253;
+  --ink-850: 224 234 251;
+  --ink-800: 212 225 247;
+  --ink-700: 194 211 240;
+  --ink-600: 112 132 172;
+  --ink-500: 70 89 128;
+  --ink-400: 46 62 98;
+  --ink-300: 36 51 84;
+  --ink-200: 22 36 66;
+  --ink-100: 8 18 42;
+  --ember-600: 18 96 214;
+  --ember-500: 38 124 240;
+  --ember-400: 10 80 180;
+  --ember-300: 16 92 200;
+  --tide-500: 104 104 240;
+  --tide-400: 66 62 190;
+  --art: 150 190 245;
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='liquid'] {
+  --tpl-r-art: 18px;
+  --tpl-r-art-sm: 12px;
+  --tpl-r-control: 9999px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 16px;
+  --tpl-r-tile: 20px;
+  --tpl-r-input: 18px;
+  --tpl-r-deck: 30px;
+  --tpl-r-mini: 26px;
+  --tpl-r-np-art: 30px;
+  --tpl-r-dock: 32px;
+  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tpl-title-weight: 600;
+  --tpl-title-tracking: -0.028em;
+  --tpl-section-weight: 600;
+  --tpl-section-tracking: -0.018em;
+  --tpl-card-title-weight: 550;
+  --tpl-enter-dur: var(--dur-base);
+  --tpl-enter: tplRise;
+  --tpl-press: 0.96;
+  --vx-radius-panel: 28px;
+  --vx-radius-card: 22px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 34px;
+}
+
+/* ------------------------------------------------------------------ glass */
+html[data-template='liquid'] {
+  /* How much glass: 0 at Solid, 1 at the default, a little more at most. */
+  --lq-k: clamp(0, calc((1 - var(--glass-alpha)) * 4.545), 1.15);
+  --lq-sheen: linear-gradient(168deg, rgb(214 234 255 / calc(var(--lq-k) * 0.13)) 0%, rgb(190 220 255 / calc(var(--lq-k) * 0.04)) 24%, transparent 48%, rgb(110 160 255 / calc(var(--lq-k) * 0.05)) 100%);
+  --lq-rim:
+    inset 0 1px 0 rgb(225 240 255 / calc(0.06 + var(--lq-k) * 0.24)),
+    inset 1px 0 0 rgb(200 226 255 / calc(var(--lq-k) * 0.07)),
+    inset -1px 0 0 rgb(200 226 255 / calc(var(--lq-k) * 0.05)),
+    inset 0 -1px 0 rgb(120 170 255 / calc(0.03 + var(--lq-k) * 0.07));
+  --lq-lift: 0 34px 64px -34px rgb(1 6 22 / 0.85), 0 10px 26px -18px rgb(1 6 22 / 0.7);
+  /* A small pane: a chip, a round button, a field. */
+  --lq-pill: rgb(190 216 255 / calc(0.06 + var(--lq-k) * 0.03));
+  --lq-pill-hover: rgb(190 216 255 / calc(0.12 + var(--lq-k) * 0.04));
+  --lq-pill-rim: inset 0 1px 0 rgb(225 240 255 / calc(0.08 + var(--lq-k) * 0.14)), inset 0 0 0 1px rgb(190 216 255 / 0.08);
+  /* Glossy azure: a highlight that falls from above onto a blue that deepens. */
+  --vx-logo-fill: radial-gradient(110% 80% at 50% -14%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 62%), linear-gradient(180deg, rgb(128 206 255) 0%, rgb(74 160 255) 52%, rgb(52 130 250) 100%);
+  --vx-logo-fill-hover: radial-gradient(110% 80% at 50% -14%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 66%), linear-gradient(180deg, rgb(150 217 255) 0%, rgb(98 176 255) 52%, rgb(72 146 255) 100%);
+  --lq-gloss: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -8px 14px -8px rgb(6 40 130 / 0.45), 0 10px 26px -10px rgb(52 130 250 / 0.75);
+  --vx-glow: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500)));
+
+  /* The app's material tokens, said in the same terms. */
+  --vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 2.2), 1));
+  --vx-mat-thin: var(--vx-panel-fill);
+  --vx-mat-regular: rgb(var(--ink-850) / clamp(0.62, calc(var(--glass-alpha) - 0.05), 1));
+  --vx-mat-chrome: rgb(var(--ink-900) / clamp(0.82, calc(var(--glass-alpha) + 0.05), 1));
+  --vx-mat-thick: rgb(var(--ink-850) / clamp(0.86, calc(var(--glass-alpha) + 0.1), 1));
+  --vx-mat-sat: 170%;
+  --vx-mat-specular: rgb(225 240 255 / calc(0.06 + var(--lq-k) * 0.2));
+  --vx-mat-hairline: rgb(190 216 255 / calc(0.05 + var(--lq-k) * 0.06));
+  --vx-mat-art: calc((1 - var(--glass-alpha)) * 0.5);
+  --rim: var(--lq-pill-rim);
+  --vx-hover: rgb(190 216 255 / 0.09);
+  --vx-pressed: rgb(190 216 255 / 0.15);
+  --vx-accent-wash: rgb(190 216 255 / 0.12);
+  --vx-art-shadow: 0 18px 38px -16px rgb(1 6 22 / 0.9), 0 4px 12px -6px rgb(1 6 22 / 0.5);
+}
+
+/* ------------------------------------------------------------------ window */
+html[data-template='liquid']:root .vx-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(58% 56% at 6% -10%, rgb(40 112 240 / calc(var(--lq-k) * 0.5)), transparent 72%),
+    radial-gradient(44% 46% at 98% 2%, rgb(38 150 226 / calc(var(--lq-k) * 0.38)), transparent 70%),
+    radial-gradient(52% 52% at 74% 62%, rgb(76 72 220 / calc(var(--lq-k) * 0.36)), transparent 72%),
+    radial-gradient(60% 52% at 16% 108%, rgb(22 92 214 / calc(var(--lq-k) * 0.5)), transparent 72%),
+    radial-gradient(46% 40% at 44% 18%, rgb(var(--art) / calc(var(--lq-k) * 0.16)), transparent 72%),
+    linear-gradient(180deg, rgb(8 18 46), rgb(var(--ink-950)) 70%);
+  transition: background-color var(--dur-slow) var(--ease-standard);
+}
+/* A band of light across the window, from the upper left: what the panes catch. */
+html[data-template='liquid'] .vx-shell::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 18%, rgb(150 200 255 / calc(var(--lq-k) * 0.07)) 34%, transparent 46%, transparent 62%, rgb(150 180 255 / calc(var(--lq-k) * 0.05)) 76%, transparent 88%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ panes */
+html[data-template='liquid']:root :is(.vx-shell, .vx-panels) { --vx-panel-gap: 12px; }
+html[data-template='liquid']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--lq-sheen), var(--vx-panel-fill); }
+@media (min-width: 600px) {
+  html[data-template='liquid'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { box-shadow: var(--lq-rim), var(--lq-lift); }
+}
+@media (max-width: 599px) {
+  /* A phone is one pane: the page is the window, and the light shows all the way to its edges. */
+  html[data-template='liquid']:root .vx-workspace { background: transparent; }
+}
+
+/* ------------------------------------------------------------- window bar */
+html[data-template='liquid'] .vx-winbar { --vx-winbar-h: 72px; height: 72px; padding: 12px 14px 12px 22px; background: transparent; }
+html[data-template='liquid'] :is(.vx-winbar-search, .vx-winbar-home) { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] :is(.vx-winbar-search, .vx-winbar-home):hover { background: var(--lq-sheen), var(--lq-pill-hover); }
+html[data-template='liquid'] :is(.vx-winbar-search.is-active, .vx-winbar-search:focus-within) { background: var(--lq-pill-hover); box-shadow: var(--lq-pill-rim), 0 0 0 2px rgb(var(--ember-500) / 0.9), 0 0 34px -6px rgb(var(--ember-500) / 0.55); }
+html[data-template='liquid'] .vx-wordmark { font-weight: 600; }
+
+/* ---------------------------------------------------------- what you press */
+html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play, .np-mini .np-mini-play, .vx-home .vxh-disc) {
+  border-color: transparent;
+  background: var(--vx-logo-fill);
+  color: var(--vx-on-accent);
+  box-shadow: var(--lq-gloss);
+}
+html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play):hover { background: var(--vx-logo-fill-hover); transform: scale(1.05); }
+html[data-template='liquid'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-home .vxh-cta:not(.is-quiet)) {
+  border-color: transparent;
+  background: var(--vx-logo-fill);
+  color: var(--vx-on-accent);
+  box-shadow: var(--lq-gloss);
+  font-weight: 650;
+}
+html[data-template='liquid'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
+html[data-template='liquid'] .vx-home .vxh-welcome-badge { border-color: transparent; background: rgb(var(--ember-500) / 0.18); color: rgb(var(--ember-300)); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] :is(.btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback, .vx-home .vxh-cta.is-quiet) {
+  border-color: transparent;
+  background: var(--lq-sheen), var(--lq-pill);
+  box-shadow: var(--lq-pill-rim);
+  color: rgb(var(--ink-100));
+}
+html[data-template='liquid'] :is(.btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback, .vx-home .vxh-cta.is-quiet):hover:not(:disabled) { background: var(--lq-sheen), var(--lq-pill-hover); }
+/* Chosen: the azure, lit. */
+html[data-template='liquid'] :is(.vx-chip-on, .vx-lib-chip.is-on, .vx-lib-chip[aria-pressed='true']) {
+  border-color: transparent;
+  background: var(--vx-logo-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 8px 18px -10px rgb(52 130 250 / 0.8);
+  color: var(--vx-on-accent);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------- cards and rows */
+html[data-template='liquid'] .vx-media-card { border-radius: var(--vx-radius-card); }
+html[data-template='liquid'] .vx-media-art { box-shadow: var(--vx-art-shadow); }
+/* The cover is under glass too: a lit edge over the picture. */
+html[data-template='liquid'] .vx-media-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  html[data-template='liquid'] .vx-media-card:hover { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-rim); }
+}
+html[data-template='liquid'] .vx-track-row.is-current { background: linear-gradient(90deg, rgb(var(--ember-500) / 0.2), rgb(var(--ember-500) / 0.06)); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-home .vxh-tile { border-radius: var(--tpl-r-tile); background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-home .vxh-tile:hover { background: var(--lq-sheen), var(--lq-pill-hover); }
+html[data-template='liquid'] .vx-home :is(.vxh-welcome, .vx-hero.vxh-hero) {
+  border: 0;
+  border-radius: var(--vx-radius-panel);
+  background:
+    radial-gradient(70% 120% at 100% 0%, rgb(var(--tide-500) / calc(var(--lq-k) * 0.28)), transparent 62%),
+    radial-gradient(60% 120% at 0% 100%, rgb(var(--ember-600) / calc(var(--lq-k) * 0.34)), transparent 64%),
+    var(--lq-sheen),
+    rgb(var(--ink-850) / 0.55);
+  box-shadow: var(--lq-rim), var(--lq-lift);
+}
+html[data-template='liquid'] .vx-workspace :is(.glass-card, .glass-panel, .vxh-feature, .vxh-shortcut, .vxh-free, .vxh-guide, .vxh-guest-card, .vx-lp-tile, .vx-set-rows, .vx-account, .vx-rail-card),
+html[data-template='liquid'] .vx-playing-rail .vx-rail-card {
+  border-color: transparent;
+  border-radius: var(--vx-radius-card);
+  background-color: var(--lq-pill);
+  background-image: var(--lq-sheen);
+  box-shadow: var(--lq-rim);
+}
+html[data-template='liquid'] .vx-playing-rail .vx-rail-card.is-lyrics { background: linear-gradient(170deg, color-mix(in srgb, rgb(var(--art)) 34%, rgb(46 112 224)), rgb(var(--ink-850)) 84%); box-shadow: var(--lq-rim); }
+html[data-template='liquid'] .vx-workspace :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) { border-color: transparent; background-color: var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-nav-item.is-active { background: var(--lq-sheen), var(--lq-pill-hover); box-shadow: var(--lq-pill-rim); }
+
+/* Titles: the display face is wide and round, so it needs air, not squeezing. */
+html[data-template='liquid'] .vx-home :is(h1, h2, h3, .vxh-hero-title, .vxh-feature-title, .vxh-free-title) { letter-spacing: -0.018em; word-spacing: 0.04em; }
+html[data-template='liquid'] .vx-np-title { letter-spacing: -0.018em; font-weight: 600; }
+/* Light is blue first; a song only tints it. */
+html[data-template='liquid'] .vx-home::before { background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--art)) 22%, rgb(52 124 246)), transparent); opacity: calc(var(--lq-k) * 0.26); }
+html[data-template='liquid'] .vx-home .vxh-hero-wash { opacity: 0.2; }
+html[data-template='liquid'] .vx-home .vxh-hero::before { background: radial-gradient(90% 110% at 100% 0%, rgb(var(--tide-500) / 0.2), transparent 62%), linear-gradient(120deg, rgb(var(--ember-600) / 0.22), rgb(var(--ink-950) / 0.3) 70%); }
+html[data-template='liquid'] .vx-topbar-nav { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-topbar-nav:hover { background: var(--lq-sheen), var(--lq-pill-hover); }
+
+/* ---------------------------------------------------------- the player bar */
+/* From 1024px it floats: a capsule of glass over the window's foot, clear of
+   the panes by the same gap they keep from each other. */
+html[data-template='liquid'] .vx-deck-wrap { background: transparent; box-shadow: none; }
+html[data-template='liquid'] .vx-deck { border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (min-width: 1024px) {
+  html[data-template='liquid'] .vx-deck-wrap { padding: 0 12px 12px; }
+  html[data-template='liquid'] .vx-deck {
+    border-radius: var(--tpl-r-deck);
+    background: linear-gradient(90deg, color-mix(in srgb, rgb(var(--art)) 34%, rgb(46 112 224) 22%), transparent 40%), var(--lq-sheen), rgb(var(--ink-850) / clamp(0.6, calc(var(--glass-alpha) - 0.08), 1));
+    box-shadow: var(--lq-rim), var(--lq-lift);
+  }
+  html[data-template='liquid'] .vx-pb-row { --vx-player-h: 84px; min-height: 84px; padding: 0 20px 0 10px; }
+  html[data-template='liquid'] .np-play-desktop { width: 44px; height: 44px; }
+  html[data-template='liquid'] .np-play-desktop svg { width: 19px; height: 19px; }
+  html[data-template='liquid']:root { --vx-player-h: 96px; }
+}
+
+/* --------------------------------------------------- phone: dock and mini */
+html[data-template='liquid'] .vx-dock {
+  background: var(--lq-sheen), rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.04), 1));
+  box-shadow: var(--lq-rim), 0 24px 44px -18px rgb(1 6 22 / 0.95);
+}
+html[data-template='liquid'] .vx-dock-slider > i { border-radius: 26px; background: var(--lq-sheen), rgb(var(--ember-500) / 0.2); box-shadow: var(--lq-pill-rim), 0 8px 20px -10px rgb(var(--ember-500) / 0.7); }
+html[data-template='liquid'] .np-mini {
+  border-radius: var(--tpl-r-mini);
+  background: var(--lq-sheen), linear-gradient(90deg, color-mix(in srgb, rgb(var(--art)) 30%, rgb(46 112 224) 24%), transparent 80%), rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.04), 1));
+  box-shadow: var(--lq-rim), 0 22px 40px -20px rgb(1 6 22 / 0.95);
+}
+
+/* -------------------------------------------------------- the full player */
+html[data-template='liquid'] .vx-np-bg-art { opacity: 0.34; }
+html[data-template='liquid'] .vx-np-bg-art.is-echo { opacity: 0.22; }
+html[data-template='liquid'] .vx-np-deck .vx-np-artist { color: rgb(var(--ink-200)); }
+html[data-template='liquid'] .vx-playing-rail .vx-rail-bar { background: transparent; }
+html[data-template='liquid'] .vx-playing-rail .vx-rail.is-scrolled .vx-rail-bar { background: var(--vx-mat-chrome); }
+html[data-template='liquid']:root .vx-np-bg-wash {
+  background:
+    radial-gradient(80% 62% at 8% -6%, rgb(46 122 250 / 0.62), transparent 72%),
+    radial-gradient(70% 60% at 100% 84%, rgb(84 78 230 / 0.46), transparent 72%),
+    radial-gradient(50% 44% at 96% 4%, rgb(38 150 226 / 0.34), transparent 70%),
+    linear-gradient(180deg, rgb(10 26 66 / 0.6), rgb(var(--ink-950) / 0.84) 82%);
+}
+html[data-template='liquid'] :is(.vx-np-tools, .vx-np-tabs, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) { border-color: transparent; background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-np-tabs [role='tab'][aria-selected='true'] { background: var(--lq-sheen), rgb(var(--ember-500) / 0.24); box-shadow: var(--lq-pill-rim); color: rgb(var(--ink-100)); }
+html[data-template='liquid'] .vx-np-play { width: 68px; height: 68px; }
+@media (min-width: 1024px) {
+  html[data-template='liquid'] .vx-np-panel { border-radius: var(--vx-radius-panel); background: var(--lq-sheen), var(--vx-panel-fill); box-shadow: var(--lq-rim), var(--lq-lift); }
+}
+
+/* ------------------------------------------------- page by page, the rest */
+/* A cover's colour lights its page; it does not paint it. */
+html[data-template='liquid'] .vx-ehead-wash { opacity: 0.62; }
+html[data-template='liquid'] .vx-backpill { background: var(--lq-sheen), rgb(var(--ink-900) / 0.6); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-queue-tab { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+html[data-template='liquid'] .vx-queue-tab.is-on { background: var(--vx-logo-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7); color: var(--vx-on-accent); }
+html[data-template='liquid'] :is(.vx-nowcard, .vx-queue-now) { border-radius: var(--vx-radius-card); background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-rim); }
+html[data-template='liquid'] .vx-browse .search-field input { border-color: transparent; border-radius: var(--radius-pill); background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); color: rgb(var(--ink-100)); font-weight: 500; }
+html[data-template='liquid'] .vx-browse .search-field input::placeholder { color: rgb(var(--ink-400)); font-weight: 500; }
+html[data-template='liquid'] .vx-browse .search-field input:focus { box-shadow: var(--lq-pill-rim), 0 0 0 2px rgb(var(--ember-500) / 0.9); }
+html[data-template='liquid'] .vx-browse .search-field > svg:first-child,
+html[data-template='liquid'] .vx-browse .search-field .search-field-btn { z-index: 2; color: rgb(var(--ink-200)); }
+
+/* ---------------------------------------------------------------- overlays */
+html[data-template='liquid'] .vx-sheet { background-image: var(--lq-sheen); box-shadow: var(--lq-rim), 0 -20px 70px -24px rgb(1 6 22 / 0.95); }
+html[data-template='liquid'] .bg-black\/60:has(> .vx-sheet) { background: rgb(3 8 24 / 0.55); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+html[data-template='liquid'] :is(.vx-pmenu, .vx-popover) { background-image: var(--lq-sheen); }
+
+/* No translucency: where backdrop blur is missing, or the listener asked for
+   less transparency, what floats thickens so text never depends on what is
+   behind it. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-template='liquid'] { --vx-panel-fill: rgb(var(--ink-900) / 0.92); --vx-mat-chrome: rgb(var(--ink-900) / 0.97); --vx-mat-thick: rgb(var(--ink-850) / 0.98); }
+}

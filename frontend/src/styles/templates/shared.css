@@ -1,10 +1,10 @@
 /* ============================================================================
-   App styles — the shared look (adaptive redesign, batch 9). The dials,
+   The look — the shared layer (adaptive redesign, batch 9). The dials,
    the shapes, the page and card rules and the layout identity every style
    starts from; a style file (vinax.css, studio.css, …) loads after this
    and overrides only what makes it itself. Selectors are html[data-template]
    — exactly as strong as html[data-template='<id>'] — so moving a rule here
-   changed nothing it wins or loses against (README.md › App styles).
+   changed nothing it wins or loses against (README.md › The look).
    ========================================================================= */
 
 /* ------------------------------------------------------------------ dials */

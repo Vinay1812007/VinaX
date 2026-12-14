@@ -338,6 +338,13 @@ class AudioEngine {
     return Number.isFinite(el.currentTime) ? el.currentTime : null;
   }
 
+  /** How much of the song has loaded, 0…1 (the player's dotted line shows it). */
+  bufferedRatio(): number {
+    const el = this.el;
+    if (!el || !Number.isFinite(el.duration) || el.duration <= 0 || !el.buffered.length) return 0;
+    return Math.min(1, el.buffered.end(el.buffered.length - 1) / el.duration);
+  }
+
   /** True while sound is actually coming out: not paused, not seeking, not waiting for data. */
   isAdvancing(): boolean {
     const el = this.el;

@@ -1,7 +1,7 @@
 /**
  * Motion presets: ready-made transitions and variants on the motion tokens
  * (tokens.ts). Components use these, or useMotionTokens() when the feel must
- * follow the layout class or the app style; never an inline number.
+ * follow the layout class; never an inline number.
  *
  * Variants share three states: `hidden` → `shown` → `gone`.
  */

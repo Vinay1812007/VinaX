@@ -72,6 +72,10 @@ import { SPRING, TWEEN } from '@/motion/presets';
 import { IconMorph } from '@/motion/IconMorph';
 import { takeArtOrigin } from '@/utils/artOrigin';
 import { useT } from '@/i18n';
+import { DitherMusicPlayer } from '@/components/ui/dither-music-player';
+import { useDitherEngine } from '@/features/player/ditherEngine';
+import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
+import { useIsLight } from '@/hooks/useIsLight';
 import '@/styles/pages/player.css';
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -141,12 +145,12 @@ function StageBackdrop({ artUrl, children }: { artUrl: string | null; children?:
   );
 }
 
-/** The squircle play button — the deck's and the compact player's shape, at stage size. */
-function PlayButton({ isPlaying, isBuffering, onClick, size = 'stage' }: { isPlaying: boolean; isBuffering?: boolean; onClick: () => void; size?: 'stage' | 'compact' }) {
+/** The play button of the full-screen lyrics (the deck has its own, in the dither player). */
+function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () => void }) {
   const t = useT();
   return (
-    <button type="button" onClick={onClick} aria-label={t(isPlaying ? 'Pause' : 'Play')} className={cn('vx-np-play', size === 'compact' && 'is-compact')}>
-      {isBuffering ? <span className="vx-np-spinner" aria-hidden /> : <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon /> : <PlayIcon className="vx-np-play-glyph" />}</IconMorph>}
+    <button type="button" onClick={onClick} aria-label={t(isPlaying ? 'Pause' : 'Play')} className="vx-np-play is-compact">
+      <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon /> : <PlayIcon className="vx-np-play-glyph" />}</IconMorph>
     </button>
   );
 }
@@ -171,8 +175,10 @@ export default function NowPlayingPage() {
   const artRef = useRef<HTMLDivElement>(null);
   // The finger's last two samples give the release velocity (px/s).
   const drag = useRef<{ y: number; dy: number; t: number; v: number } | null>(null);
+  const engine = useDitherEngine();
+  const light = useIsLight();
+  const stillness = useReducedMotionPref();
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const isBuffering = usePlayerStore((s) => s.isBuffering);
   const repeat = usePlayerStore((s) => s.repeat);
   const shuffle = usePlayerStore((s) => s.shuffle);
   const rate = usePlayerStore((s) => s.rate);
@@ -667,66 +673,68 @@ export default function NowPlayingPage() {
 
             {/* Everything under the clip fades out together in immersive mode. */}
             <div className={cn('vx-np-controls', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
-              <div className="vx-np-title-row">
-                <div className="vx-np-title-block">
-                  <h1 className="vx-np-title">
-                    <Marquee text={song.title} />
-                  </h1>
-                  {leadArtist?.id ? (
-                    <Link to={artistPath(leadArtist)} className="vx-np-artist">
-                      {song.subtitle}
-                    </Link>
-                  ) : (
-                    <p className="vx-np-artist">{song.subtitle}</p>
-                  )}
-                  {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
-                </div>
-                <span className="vx-np-like">
-                  <FavButton song={song} />
-                </span>
-              </div>
-
-              <div className="vx-np-seek">
-                <Seekbar timesBelow remaining />
-              </div>
-
-              {/* Main transport */}
-              <div className="vx-np-transport">
-                <IconButton
-                  label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
-                  onClick={toggleShuffle}
-                  active={shuffle}
-                  aria-pressed={shuffle}
-                  size="lg"
-                  className="vx-np-mode"
-                >
-                  <ShuffleIcon className="w-6 h-6" />
-                  {shuffle && <span className="vx-np-dot" aria-hidden />}
-                </IconButton>
-                <IconButton label={tx('Previous')} onClick={prev} size="lg" className="vx-np-skip">
-                  <PrevIcon className="w-8 h-8" />
-                </IconButton>
-                <PlayButton isPlaying={isPlaying} isBuffering={isBuffering} onClick={togglePlay} />
-                <IconButton label={tx('Next')} onClick={() => next(true)} size="lg" className="vx-np-skip">
-                  <NextIcon className="w-8 h-8" />
-                </IconButton>
-                <IconButton
-                  label={tx(`Repeat: ${repeat}`)}
-                  onClick={cycleRepeat}
-                  active={repeat !== 'off'}
-                  aria-pressed={repeat !== 'off'}
-                  size="lg"
-                  className="vx-np-mode"
-                >
-                  <RepeatIcon className="w-6 h-6" />
-                  {repeat === 'one' && (
-                    <span className="vx-np-repeat-one" aria-hidden>
-                      1
+              {/* 1.28 — the deck: the cover in dots behind the title, the line and the transport. */}
+              <DitherMusicPlayer
+                className="vx-np-deck"
+                track={{ id: song.id, title: song.title, artist: song.subtitle, artwork: artUrl }}
+                engine={engine}
+                color={light ? '#14305f' : '#eaf4ff'}
+                playColor="#04122b"
+                cover={!dataSaver}
+                reducedMotion={stillness}
+                labels={{ play: tx('Play'), pause: tx('Pause'), prev: tx('Previous'), next: tx('Next') }}
+                header={
+                  <div className="vx-np-title-row">
+                    <div className="vx-np-title-block">
+                      <h1 className="vx-np-title">
+                        <Marquee text={song.title} />
+                      </h1>
+                      {leadArtist?.id ? (
+                        <Link to={artistPath(leadArtist)} className="vx-np-artist">
+                          {song.subtitle}
+                        </Link>
+                      ) : (
+                        <p className="vx-np-artist">{song.subtitle}</p>
+                      )}
+                      {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
+                    </div>
+                    <span className="vx-np-like">
+                      <FavButton song={song} />
                     </span>
-                  )}
-                  {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
-                </IconButton>
-              </div>
+                  </div>
+                }
+                start={
+                  <IconButton
+                    label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
+                    onClick={toggleShuffle}
+                    active={shuffle}
+                    aria-pressed={shuffle}
+                    size="lg"
+                    className="vx-np-mode"
+                  >
+                    <ShuffleIcon className="w-6 h-6" />
+                    {shuffle && <span className="vx-np-dot" aria-hidden />}
+                  </IconButton>
+                }
+                end={
+                  <IconButton
+                    label={tx(`Repeat: ${repeat}`)}
+                    onClick={cycleRepeat}
+                    active={repeat !== 'off'}
+                    aria-pressed={repeat !== 'off'}
+                    size="lg"
+                    className="vx-np-mode"
+                  >
+                    <RepeatIcon className="w-6 h-6" />
+                    {repeat === 'one' && (
+                      <span className="vx-np-repeat-one" aria-hidden>
+                        1
+                      </span>
+                    )}
+                    {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
+                  </IconButton>
+                }
+              />
 
               {/* Lyrics · output · sleep · share · queue · playback options */}
               <div className="vx-np-tools">
@@ -1167,7 +1175,7 @@ export default function NowPlayingPage() {
                 <IconButton label={tx('Previous')} onClick={prev} size="lg" className="vx-np-skip">
                   <PrevIcon className="w-8 h-8" />
                 </IconButton>
-                <PlayButton isPlaying={isPlaying} onClick={togglePlay} size="compact" />
+                <PlayButton isPlaying={isPlaying} onClick={togglePlay} />
                 <IconButton label={tx('Next')} onClick={() => next(true)} size="lg" className="vx-np-skip">
                   <NextIcon className="w-8 h-8" />
                 </IconButton>

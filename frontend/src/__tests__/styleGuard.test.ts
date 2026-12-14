@@ -42,7 +42,6 @@ const BASELINE: Record<string, [number, number]> = {
   'shell.css': [2, 3],
   'signin.css': [3, 0],
   'templates/base.css': [0, 1],
-  'templates/vinax.css': [1, 1],
   'tokens.css': [6, 6],
   'ui.css': [4, 0]
 };

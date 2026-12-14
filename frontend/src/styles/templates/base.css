@@ -1,10 +1,8 @@
 /* ============================================================================
-   VinaX 11 — app styles ("templates"): the shared layer.
+   The look — the layer it is written against (README.md › The look).
 
-   A template is `html[data-template='<id>']` (set before first paint by the
-   script in index.html, kept live by utils/theme.ts). 2.0 — one ships:
-   `vinax` (vinax.css beside this file; README.md › App style is its design
-   contract). This file is the layer any look is written against:
+   `html[data-template='liquid']` is set before first paint by the script in
+   index.html and kept live by utils/theme.ts. This file holds:
 
    1. the shape, type and motion DIALS (--tpl-*) and the rules that make the
       shell and the shared primitives read them, so a template is mostly a
@@ -13,20 +11,19 @@
       surfaces), re-derived so a template only has to state its inks;
    3. the switch that must keep winning over any template: high contrast.
 
-   The contract (asserted in src/constants/templates.test.ts):
+   The contract (asserted in src/__tests__/look.test.ts):
    - a template's COLOUR blocks (tokens and canvas paint) carry `:root` on
      the html selector. It always matches; it is there for its weight, so
      these blocks keep their place in the cascade against the page rules.
      Take it off one block and that block loses to rules it beats today;
-   - 1.15: the look is dark only (no light or black theme, no accent
-     picker); text and accent tiers clear WCAG AA on its canvas and raised
-     surface;
+   - text and accent tiers clear WCAG AA on its canvas and raised surface,
+     by night and by day;
    - page stylesheets load after this file (they ship with their lazy page),
      so every rule here wins by specificity, never by order.
    ========================================================================= */
 
 /* ------------------------------------------------------------ display face */
-/* 1.23 Aurora — two faces, declared in styles/index.css and self-hosted in
+/* Two faces, declared in styles/index.css and self-hosted in
    /fonts (SIL OFL 1.1): DM Sans for body copy, Outfit for titles (the look's
    --vx-font-display). Figtree, Bricolage Grotesque and Manrope are retired
    from the app (the owner console keeps its own copies). */
@@ -125,13 +122,4 @@ html[data-template] :is(.vx-play-fab, .np-play-desktop, .vx-np-play, .card-play)
 @keyframes tplFade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html[data-template] .animate-fade-up { animation: none !important; }
-}
-
-/* Christmas (christmas.css): the fairy lights light alternate bulbs in turn.
-   The first two glow layers belong to bulbs 1 and 3, the next two to bulbs
-   2 and 4; a glow is put out by moving it above its tile. Kept here because
-   a style sheet holds only its own html[data-template] rules. */
-@keyframes vx-xmas-twinkle {
-  0%, 100% { background-position: 0 0, 0 0, 0 -40px, 0 -40px, 0 0, 0 0, 0 0, 0 0, 0 0; }
-  50% { background-position: 0 -40px, 0 -40px, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
 }

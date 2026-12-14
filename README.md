@@ -24,7 +24,7 @@ This README is the only document in the repository. Version source of truth: `fr
 - [Recommendations on the device](#recommendations-on-the-device)
 - [Offline evaluation of next-song selection](#offline-evaluation-of-next-song-selection)
 - [Design system](#design-system)
-- [App styles](#app-styles)
+- [The look](#the-look)
 - [Charts, trends and canvas clips](#charts-trends-and-canvas-clips)
 - [Data and privacy](#data-and-privacy)
 - [SEO and indexing](#seo-and-indexing)
@@ -37,16 +37,16 @@ This README is the only document in the repository. Version source of truth: `fr
 ## What a listener gets
 
 - **Account.** Google or email and password sign-in. Library, history, taste and settings live on the device and sync to the account. Discover, Charts, Search and entity pages work signed out.
-- **Spotify-style queue.** Now playing, then Next in queue (songs you added, each plays once and stays through a new album), then Next from: <the list you played>, then Autoplay (off with repeat on or the Autoplay switch off). Rules in `store/queueRules.ts`. Shuffle reorders only the list and keeps one artist's songs apart; Repeat all plays the list again.
-- **Autoplay chosen for the listener (1.27).** When the list ends, the next songs come from the on-device engine: a wide pool gathered a different way each time, ranked against the listener's taste, at most two songs by one artist in a batch, never a song from the last 50 plays ([Recommendations on the device](#recommendations-on-the-device)). **New picks** on the queue's Autoplay section replaces the waiting picks with a fresh plan (`refreshAutoplay` in `store/playerStore.ts`). Album and playlist pages end with **You might also like**, picked the same way.
+- **Spotify-style queue.** Now playing, then Next in queue (songs you added, each plays once and stays through a new album), then Next from: <the list you played>, then Autoplay (off with repeat on or the Autoplay switch off). Rules in `store/queueRules.ts`. Shuffle (1.28) mixes what has not been heard yet, keeps one artist's songs apart, brings songs played lately later, and switching it off restores the list's own order; Repeat all plays the list again.
+- **Autoplay chosen for the listener (1.28).** When the list ends, the next songs come from the on-device engine, read from the whole sitting: liked and finished songs pull hardest, skipped ones not at all, and one artist has at most two turns in any twenty songs ([Recommendations on the device](#recommendations-on-the-device)). **New picks** on the queue's Autoplay section replaces the waiting picks with a fresh plan (`refreshAutoplay` in `store/playerStore.ts`). Album and playlist pages end with **You might also like**.
 - **Player.** Synced lyrics, sleep timer, crossfade (off by default since 1.19: on, it handed every song over five seconds early), loudness normalisation, casting, drive mode, disco lights, karaoke, video clips, and **Flow** (music videos one per screen, in the listener's languages, with a quality picker: Auto or any rendition the clip CDN has, 4K down to 360p).
 - **Library.** Favourites, playlists, Listen Later, smart collections, Your VinaX stats, and one-file backup with merge, replace and Undo.
 - **VinaX Recap** at `/recap/<year>` (`/recap` opens the year in season): a full-screen story of the year's listening (top songs, artists, languages, busiest month and day, streak, time of day, a rule-based listener type) with a share picture and Play my top songs. It opens on the year's covers (`components/ui/scroll-morph-hero.tsx`): they fly in, close into a ring round the year, then open into an arc and turn from the most played on; a wheel or a drag takes that over, Pause holds it, and reduced motion shows the finished ring. Every later screen has its own entrance and picture (`slides.tsx`, `visuals.tsx`: a drifting wall of covers, the first song as a record, a countdown of top songs, sound rings, a 24-hour clock, covers bursting round the listener type), on the beats in `motion/story.ts`. Two layouts in `recap.css`: stacked edge to edge on phones (one tall card on tablets), and from 1024px a wide two-column stage with arrows; a phone on its side gets two compact columns. Computed on the device from History merged with the play log (`features/recap/`), no AI and no server call. Home shows its card from 1 December to 15 January once the year has 20 plays.
 - **VinaX AI** at `/vinaxai`: an opt-in chat assistant, and the only place with AI ([VinaX AI](#vinax-ai)). Autoplay, Radio, Home, playlists and lyrics run on the device or through plain catalogue lookups; no listening data goes to an AI service.
 - **Friends.** Public profiles `/u/<handle>`, follows, Blend, shared playlists, and **Listen Together** jam rooms (a shared queue; mutual followers can **Join**).
 - **Discovery.** Discover 5, Your Week, the weekly VinaX chart, podcasts, release alerts, focus sounds, playlist import.
-- **Removed.** Badges, streaks, quiz, the old recap and song reactions. Old routes redirect, and old API calls answer empty or 410.
-- **Look and comfort.** The Paper look (1.27): a record sleeve rather than a screen, warm charcoal or cream paper, flat ruled panels, serif titles, one vermilion accent; three more colourways (Indigo, Moss, Rosewood), plus Aurora and Christmas; System / Light / Dark theme; springy motion (Motion). Ideas & bugs (lands in the console Feedback inbox), shortcuts, accessibility options, Kid mode, tours. App language: English, Telugu, Hindi, Tamil, Kannada, Malayalam.
+- **Removed.** Badges, streaks, quiz, the old recap, song reactions, the app styles (Paper, Indigo, Moss, Rosewood, Aurora, Christmas) and Snowfall. Old routes redirect, and old API calls answer empty or 410.
+- **Look and comfort.** One look, **Liquid glass** (1.28): frosted, glossy panes over soft blue light, in System, Light or Dark ([The look](#the-look)); springy motion (Motion). Ideas & bugs (lands in the console Feedback inbox), shortcuts, accessibility options, Kid mode, tours. App language: English, Telugu, Hindi, Tamil, Kannada, Malayalam.
 - **Android app.** Background playback, widgets, downloads, push, in-app updates. iPhone users install from Safari with Add to Home Screen.
 - **Privacy.** Works offline through the service worker. Anonymous usage statistics are on by default and can be switched off.
 
@@ -180,7 +180,7 @@ npx wrangler deploy --config worker/wrangler.toml --dry-run --outdir /tmp/wrangl
 - `cspHashes.test.ts`: inline scripts match their CSP hashes. After editing one, build and run `node scripts/csp-hashes.mjs`.
 - `routerCoverage.test.ts`: every handler is routed.
 - `schemaUsage.test.ts`: Worker code matches `schema.sql`.
-- `templates.test.ts`, `contrast.test.ts`: app style and contrast rules hold.
+- `look.test.ts`, `glass.test.ts`, `contrast.test.ts`: one look, legible on its clearest glass.
 - `i18n.test.ts`, `helpI18n.test.ts`: translations stay complete.
 - `tutorials.test.ts`: every tour target exists.
 
@@ -230,7 +230,7 @@ Static project `vinax` (`vinax.pages.dev`), Git-connected: branch `main`, root `
 
 - `npm run build` runs `tsc`, `vite build`, then `scripts/seo/build.mjs` (every static SEO page, the sitemaps, llms.txt, robots.txt; see [SEO and indexing](#seo-and-indexing)), `changelog-json.mjs`, `admin-stamp.mjs`.
 - Entity pages (`dist/song/<slug>-<id>.html`) are built only on the host (`CF_PAGES=1`; locally `PRERENDER_ENTITIES=1`) from VinaX's catalogue API and mirrors, never this site's `/api`. Limits are `ENTITY_*` vars; `ENTITY_MIN_PAGES` (300) fails a thin build so Pages keeps the last good one.
-- CSP hashes: after changing an inline script in `index.html` or an app style, build, then `node scripts/csp-hashes.mjs` (updates `public/_headers`); `cspHashes.test.ts` fails on drift. `_headers` also sets console files `no-cache`, `noindex` on `status.` and `vinax.pages.dev`, and serves `/.well-known/assetlinks.json` as JSON; `_routes.json` and `_redirects` must never touch `/.well-known/*`.
+- CSP hashes: after changing an inline script in `index.html`, build, then `node scripts/csp-hashes.mjs` (updates `public/_headers`); `cspHashes.test.ts` fails on drift. `_headers` also sets console files `no-cache`, `noindex` on `status.` and `vinax.pages.dev`, and serves `/.well-known/assetlinks.json` as JSON; `_routes.json` and `_redirects` must never touch `/.well-known/*`.
 
 ### Backend - the Worker
 
@@ -296,7 +296,7 @@ The frontend has none. Set each Worker secret with `cd backend && npx wrangler s
 | `CRON_SECRET` (optional) | `/api/cron/run` accepts only the owner token |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No web push |
 | `FCM_SERVICE_ACCOUNT` | No Android push ([setup](#android-push-setup)) |
-| `CATALOG_UPSTREAMS`, `CATALOG_DIRECT_URL` (optional) | Catalogue wrapper list (6 s each, benched a minute on failure); changes without a release |
+| `CATALOG_UPSTREAMS`, `CATALOG_DIRECT_URL` (optional) | Catalogue wrapper list (6 s each; a failing route family is benched for a minute, the whole wrapper after three failures in a row, requests of one family that fail together counting once; a 400/404/410/422 in JSON is an answer and benches nobody); changes without a release |
 | `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `APINEX_API_KEY`, `ANTHROPIC_API_KEY`, `SEARCH_API_KEY` | None: `/api/ai/*` `503 ai_not_configured` |
 | `TURNSTILE_SECRET_KEY` | No sign-in check |
 | `RESEND_API_KEY` | No emails; email sign-in `503` |
@@ -507,7 +507,7 @@ At https://admin.vinaxmusic.online/admin/; plain scripts in `frontend/public/adm
 
 - **55 pages** in eight sections (`GROUPS` in `app.js`), one job per page, no tabs, unique `group` + `order`; profile `#/user?id=<account id>`.
 - **Old addresses:** `REDIRECTS` in `app.js`. **Server-side links (Smart Alerts, Dashboard) must use today's page ids.**
-- **Look:** Aurora's dense flavour: the app's cool OLED inks, the logo's orange as the one accent (black text on its fills), DM Sans with tabular numbers and Outfit for titles and big numbers. **Colours** only in `css/theme.css` (`adminStyle.test.ts` enforces it); `innerHTML` is banned by a test.
+- **Look:** dense and data-first, with its own colours (1.28's blue glass did not touch it): cool OLED inks, the logo's orange as the one accent (black text on its fills), DM Sans with tabular numbers and Outfit for titles and big numbers. **Colours** only in `css/theme.css` (`adminStyle.test.ts` enforces it); `innerHTML` is banned by a test.
 - **Motion:** `VX.motion` (`core.js`) on the vendored Motion UMD build, `vendor/motion.js` (loaded `async`; refresh it with `npm run gen:admin-motion` after upgrading `motion`, `adminMotion.test.ts` checks it byte for byte): a page rises in on navigation (not on refresh), modals pop, the drawer springs in, chart lines draw, whole-number KPIs count up. Every helper is a no-op until Motion has loaded and under reduced motion; closing is instant.
 - **Every page handles three answers:** `{ configured: false }` = setup card; `502 db_...` = "Could not load", never a zero; data.
 
@@ -756,7 +756,7 @@ Everything runs on the device, so listening history never goes to a server. Path
 
 ### The pipeline
 
-`planNextSongs(seed, ctx)` in `services/recommendation/engine.ts` (lazy chunk) plans what follows a song; `buildRecommendations(ctx)` runs the same pipeline without a seed for Home. The queue keeps Spotify's rules (`store/queueRules.ts`); since 1.27 its Autoplay (`services/autoplay/`) is a plan from this engine, with the 1.20 catalogue ladder (`/api/recommendations?seeds=`, the catalogue's suggestions, the artist's songs, popular in the language) only as the safety net when a plan comes back short or late. Nothing queued, played in the last 50 plays, hidden, in a muted language, or explicit under Kid mode is ever picked. Hard rules never relax.
+`planNextSongs(seed, ctx)` in `services/recommendation/engine.ts` (lazy chunk) plans what follows a song; `buildRecommendations(ctx)` runs the same pipeline without a seed for Home. The queue keeps Spotify's rules (`store/queueRules.ts`); its Autoplay (`services/autoplay/`) is several plans from this engine mixed into one order, with the 1.20 catalogue ladder (`/api/recommendations?seeds=`, the catalogue's suggestions, the artist's songs, popular in the language) only as the safety net when a plan comes back short or late. Nothing queued, played in the last 50 plays, hidden, in a muted language, or explicit under Kid mode is ever picked. Hard rules never relax.
 
 **Why 1.27 changed it.** The catalogue answers "songs like this one" with the same sixteen songs on every call, and an artist's radio with the same seventeen (checked on the live catalogue, 2026-12-11). Autoplay read only that list and knew nothing about the listener, so it circled one small neighbourhood: in a three-day simulation (`eval/live/`) every one of day three's 39 songs had already played on an earlier day. With the taste plan the same three days repeat nothing.
 
@@ -765,7 +765,11 @@ Everything runs on the device, so listening history never goes to a server. Path
 - **Which sources this listener follows** (`arms.ts`, `vinax.recs.arms.v1`): per source, how often its automatic picks were heard through or liked (success) or skipped early (miss), faded with a 30-day half-life. Each plan draws a lift per source from that record (Thompson sampling, at most ±0.08 of score), so a source with little evidence still gets tried. Autoplay records the outcome when a pick ends.
 - **Sampled ranking** (`sampleScores` in `scoring.ts`, when `ctx.temperature` is set): each score gets a Gumbel draw (Autoplay 0.03 / 0.05 / 0.08 for Familiar / Balanced / Discover, Home 0.04), clamped to three temperatures, before the diversity pass. Close scores trade places from plan to plan; a clearly better song still leads.
 - **A new salt per plan.** Autoplay's is the session salt plus a plan counter and a random part; Home's is the session salt plus the Home generation (`homeContext` in `features/recommendations/useRecommendations.ts`), so a refresh or a visit half an hour later walks another way while nothing moves under a listener who is on Home.
-- **Autoplay's own last step** (`services/autoplay/index.ts`): the plan is asked for 16 and 10 are taken, at most two by one lead artist while others can fill the batch (`BATCH_ARTIST_CAP`); a song skipped this sitting is never the seed; when the listener is already at the end of the queue the plan (2.6 s) and the ladder run side by side.
+- **The queue builder (1.28, `services/autoplay/`).** It replaced "seed from the last five songs, take ten".
+  - **The whole sitting** (`sitting.ts`): every song of the sitting has a pull by how it went (liked 1.8, finished or playing 1, chosen by hand 0.5, left half-way 0.45, skipped 0), fading by a tenth per song further back. Three starting points (`ANCHORS`) are drawn by pull, never two by one artist when there is a choice.
+  - **The mixer** (`mixer.ts`): each starting point gets its own taste plan, and the mixer picks 12 songs (`AUTOPLAY_BATCH`) one at a time: high on a list or on more than one, following on from the song before it in energy and language, and by an artist who has had a rest (`ARTIST_GAP` 6 songs, `ARTIST_TURNS` 2 in any 20, counted over everything heard and waiting). How an artist's songs have gone over with the listener counts too; two early skips and that artist is out for the sitting.
+  - **It adapts.** A skip drops the waiting picks by that artist, a second in a row keeps two songs and plans again; at least two songs always stay, and a station is left alone. A like plans the picks after the next two again. A pick the listener takes out is not picked again this sitting, and Kid mode, a muted language or a hidden song or artist clears what is already waiting (`recheckWaiting` in `store/playerStore.ts`). The player tops up when fewer than 8 songs wait (`REFILL_BELOW`, `store/queueRules.ts`).
+  - **Measured** on the live catalogue with `eval/live/autoplay-live.sim.ts` (351 songs, two runs, against 1.27): the same artist within four songs fell from about 100 times to 0, songs by an artist already skipped twice from 10 to 1, lead artists rose from 143 to 190. Skips by the simulated listener stayed the same (about 62), so this is variety and manners, not proof of better taste.
 
 | # | Stage | Module | What |
 | --- | --- | --- | --- |
@@ -797,7 +801,7 @@ Candidate gathering keeps at most six catalogue requests in flight, reuses answe
 | Familiar / Balanced / Discover: lean -1/0/+1, `DISCOVERY_SHARE` 5/20/45% | `discoveryMode` setting |
 | Mix languages `'mix'` (seed + listener's languages, spacing rules) or `'one'` (lock); no longer in Settings since 1.20 | `queueLanguages` setting |
 | Tunes and styles (`dj`, `folk`, devotional; `STYLE_MIN_SHARE` 0.8) | `tune.ts`, `style.ts` |
-| `NEXT_BATCH` 5 (asked at <= 2 left), adaptive re-plan after two auto skips (`REPLAN_COOLDOWN_MS` 90 s), radio <= 5 seeds | `store/playerStore.ts`, `adaptive.ts`, `features/radio/radioSeeds.ts` |
+| `AUTOPLAY_BATCH` 12, `REFILL_BELOW` 8, `ANCHORS` 3, `ARTIST_GAP` 6, `ARTIST_TURNS` 2 per 20 | `services/autoplay/`, `store/queueRules.ts` |
 
 ### What is stored where
 
@@ -840,14 +844,14 @@ node scripts/eval-recs.mjs --baseline <commit>  # side by side; the commit must 
 
 ## Design system
 
-One design system in three flavours. Since 1.27 the music app opens in **Paper** (see [App styles](#app-styles)): flat, ruled and warm, with serif titles; the rules below about tokens, layout classes, motion and primitives hold for every style, and where a line describes glass, glow or pills it describes Aurora (1.23, 2026-12-04), which is still a style a listener can choose. The music app is expressive (the aurora, big artwork, springy), VinaX AI is calm and text-first (solid surfaces, the accent only on send and the chosen state), and the owner console is dense and data-first (no glass, numbers first). `/design` is the living style guide and shows all three.
+One design system in three flavours. The music app is expressive ([Liquid glass](#the-look): blue light, big artwork, springy), VinaX AI is calm and text-first (solid surfaces, the accent only on send and the chosen state), and the owner console is dense and data-first (no glass, numbers first). `/design` is the living style guide and shows all three.
 
-- **Tokens** (`frontend/src/styles/tokens.css`) are semantic: `--surface-*`, `--text-*`, `--accent*`, `--line-*`, `--radius-*`, `--space-*`, `--elev-*`, `--rim` (the 1px lit edge on raised things), `--z-*`, `--dur-*`, `--ease-*`. They are built on the palette channels (`--ink-*`, `--ember-*`, `--tide-*`), which the app style sets. Colours hold RGB channels (`rgb(var(--ink-900))`). Older names (`--vx-*`, `.btn-*`) still work.
-- **Colour:** OLED inks with a faint cool cast (dark `ink-950` `0 0 0`, `ink-900` `10 10 13`); the logo's orange (`ember`, `255 164 46`) is the one accent, its pink (`tide`, `255 99 132`) the partner; the main actions wear `--vx-logo-fill` (the logo gradient) with black labels. `index.css` `:root` and `templates/vinax.css` carry the same ramps (`contrast.test.ts`, `theme.test.ts`).
+- **Tokens** (`frontend/src/styles/tokens.css`) are semantic: `--surface-*`, `--text-*`, `--accent*`, `--line-*`, `--radius-*`, `--space-*`, `--elev-*`, `--rim` (the 1px lit edge on raised things), `--z-*`, `--dur-*`, `--ease-*`. They are built on the palette channels (`--ink-*`, `--ember-*`, `--tide-*`), which the look sets. Colours hold RGB channels (`rgb(var(--ink-900))`). Older names (`--vx-*`, `.btn-*`) still work.
+- **Colour:** navy inks (the window, `ink-950`, is `5 11 28` by night and `244 248 255` by day), azure (`ember`) the one accent and periwinkle (`tide`) its partner; the channel names are older than the colours. The main actions wear `--vx-logo-fill` (glossy azure) with a deep navy label (`--vx-on-accent`). `index.css` `:root` and `templates/liquid.css` carry the same ramps (`look.test.ts`, `theme.test.ts`). The app icon keeps its orange and pink.
 - **Type:** DM Sans for what you read (`--font-body`, preloaded) and Outfit for titles and display (`--font-display`), both self-hosted variable woff2 (SIL OFL) with metric-matched fallbacks. Tabular figures for numbers. Never set a font on `#root` (`typography.test.ts`).
-- **Shape:** artwork 12px (8px small), rows 10px, cards 16px, panels and sheets 20px (28px phone sheet tops), pills for controls.
+- **Shape:** panels 28px, cards 22px, covers 18px, pills for controls (the `--tpl-r-*` dials in `liquid.css`).
 - **Motion:** [Motion](https://motion.dev) (formerly Framer Motion) through `LazyMotion` (`src/motion/`): `MotionProvider` wraps the app, the feature bundle (`domMax`, for layout and drag) is a lazy chunk, and pages use `m.*` from `motion/react-m`.
-  - **Tokens** (`tokens.ts`) hold every animation number: springs as visualDuration + bounce (`snappy` 0.18 s, `gentle` 0.32 s / 0.08, `bouncy` 0.35 s / 0.3, `sheet` 0.38 s / 0.05, `layout` 0.4 s / 0.1, `scroll` 0.5 s), durations that mirror `--dur-*`, eases, travel distances, press scale, stagger and parallax. `motionSet({ template, layout, reduced })` sizes them per layout class (compact: shorter staggers, less travel, no parallax) and an app style may add its own set in `STYLE_MOTION`. `useMotionTokens()` gives the live set. `motion.test.tsx` fails on an inline spring, duration or ease outside `src/motion`.
+  - **Tokens** (`tokens.ts`) hold every animation number: springs as visualDuration + bounce (`snappy` 0.18 s, `gentle` 0.32 s / 0.08, `bouncy` 0.35 s / 0.3, `sheet` 0.38 s / 0.05, `layout` 0.4 s / 0.1, `scroll` 0.5 s), durations that mirror `--dur-*`, eases, travel distances, press scale, stagger and parallax. `motionSet({ layout, reduced })` sizes them per layout class (compact: shorter staggers, less travel, no parallax). `useMotionTokens()` gives the live set. `motion.test.tsx` fails on an inline spring, duration or ease outside `src/motion`.
   - **Presets** (`presets.ts`): `SPRING`, `TWEEN`, and the variants `rise`, `lift`, `pop`, `sheet`, `panel`, `fade`, `route`, `morph` (states `hidden` → `shown` → `gone`).
   - **Primitives:** `Reveal`, `Stagger`/`StaggerItem` (first screenful only), `Pressable`, `IconMorph` (play/pause, like), `SkeletonSwap` (cross-fade in one grid cell, no layout shift), `Presence`, `CountUp`, `RouteTransition` (direction from the navigation type), `useCollapsingHeader` (scroll-linked header and artwork parallax on `#main-content`), `useOverlayMotion` (a sheet on compact, a popover from medium up).
   - Import `MotionProvider` from its own file, never the `@/motion` barrel (the barrel's primitives pull the `m` elements into first load, +11 KB). `motion.test.tsx` bans the full `motion.*` component and `framer-motion`.
@@ -863,7 +867,7 @@ One design system in three flavours. Since 1.27 the music app opens in **Paper**
   - **Expanded** (1024–1439px): the window bar (mark, search pill, Ideas & bugs, language, ⌘K, avatar), the sidebar as two panels (the destinations `PRIMARY_NAV` minus Library, each with its label; then Your Library), the page, the player bar. The right panel (Now playing / the queue, `--frame-panel`) opens on demand for the session (`hooks/useRightPanel.ts`).
   - **Large** (1440px and up): wider sidebar and panel; the panel is open by default and closing it is remembered (`nowPlayingView`); the page is capped at `--content-max` (1680px).
   - The page panel (`m.main`) and the sidebar glide (Motion layout, position only) when the class changes or the sidebar collapses; the right panel slides in and out. Notices (`Toasts`) are an inverted pill above the player. Only floating chrome blurs. On touch screens every field is at least 16px.
-- **Player:** opened from the mini player, the artwork grows out of the mini player's thumbnail (`utils/artOrigin.ts` + Motion `animate()` in `NowPlayingPage.tsx`: a measured shared-element move, because the full player is a lazy route and a `layoutId` would lose its snapshot across the load); drag down to close carries the finger's speed. The blurred backdrop holds still. Phones on their side and short windows put the artwork beside the controls; tablets centre a 600px column; from expanded the panel (Up next, Lyrics, Credits, Together) sits beside the artwork. Play/pause and like icons morph (`motion/IconMorph.tsx`). Notices drop to the window's foot on the full player.
+- **Player:** opened from the mini player, the artwork grows out of the mini player's thumbnail (`utils/artOrigin.ts` + Motion `animate()` in `NowPlayingPage.tsx`: a measured shared-element move, because the full player is a lazy route and a `layoutId` would lose its snapshot across the load); drag down to close carries the finger's speed. The blurred backdrop holds still. The deck (seek line, times, play, skip) is the **dither player**, `components/ui/dither-music-player.tsx`: pixel-dot equaliser, scrubber and play glyph on canvases. It owns no audio; `features/player/ditherEngine.ts` (`useDitherEngine`) hands it the app's player and the analyser's spectrum, or a steady made-up pattern where the sound cannot be read (iPhone, native playback). It stops drawing when paused or hidden, and the slider works from the keyboard. Phones on their side and short windows put the artwork beside the controls; tablets centre a 600px column; from expanded the panel (Up next, Lyrics, Credits, Together) sits beside the artwork. Play/pause and like icons morph (`motion/IconMorph.tsx`). Notices drop to the window's foot on the full player.
   - **Queue:** moved rows glide to their new place on `SPRING.layout` (`m.li` with `layout="position"`, measured only when the row's position changes), after a drag, an arrow key on the handle or the menu. It keeps its own drag rather than Motion's `Reorder`: the list is chunked (`VirtualChunks`) and carries section heads and run rules.
   - **Lyrics** (`SyncedLyrics`): every line keeps one font size and the active one grows by scale on the spring curve (`.vx-lyric-line`), so a new line never reflows the list; the follow scroll is a `SPRING.scroll` spring that a wheel or finger on the lyrics stops at once, and a jump under reduced motion.
 - **VinaX AI** (`vinaxai.css`, the calm flavour at the end of the file): the app's inks (no palette of its own), solid surfaces in both themes, replies in DM Sans, Outfit for the greeting and headings, a round logo-gradient send, an orange focus ring on the composer; the Thinking fold opens by height and the model/Thinking menus pop in and out (Motion). Its sidebar and composer are filled by a `::before` layer that the look hides only under `html:not(.hc)` (`vinaxaiHighContrast.test.ts`). The composer's menus always fit: downward on the new-chat screen, a bottom sheet on compact (under 600px), a 34px Thinking icon up to 480px (`vinaxai-layout.spec.ts`). A turn sent or received in this session rises into place (Motion `lift` on `.vx-ai-turn-slot` in `ChatView`, slide only); an opened chat's history just shows. The chat list sits beside the chat from expanded (`LAYOUT_QUERY.expanded`). Hover-only tools (row ⋯, copy, CSV, inline tools) are always visible on any touch input. Its phone header tightens up to 430px; the welcome screen never squeezes the greeting. VinaX AI settings is its own page, `/vinaxai/settings/<general|account|privacy|capabilities|connectors|voice>` (`settingsPages.ts`).
@@ -889,19 +893,12 @@ One design system in three flavours. Since 1.27 the music app opens in **Paper**
   | Layer | Switch on `<html>` | Lives in |
   | --- | --- | --- |
   | Base | - | `index.css`, `shell.css`, `features.css`, `pages/*.css` |
-  | App style | `data-template` | `styles/templates/` |
+  | The look | `data-template="liquid"` | `styles/templates/` |
   | Accessibility | `.hc`, `.reduce-motion`, `.light`/`.dark` | `index.css`, `tokens.css` |
 
-- **Style contract** (`templates.test.ts`):
-  - A style file styles only `html[data-template='<id>']`.
-  - Colour blocks put `:root` on that selector.
-  - Rules win by specificity, not load order.
-  - High contrast outranks every style.
-  - Text and accent clear WCAG AA in both light and dark.
-  - The canvas equals `--ink-900`.
-  - A style may change looks, but not behaviour, settings, hit areas or focus visibility.
-- **Paint path:** an inline script in `index.html` reads `vinax.settings.v1` before first paint and sets the theme class, `data-template` and the canvas. `applyThemeClasses` in `utils/theme.ts` keeps them current. A change of look cross-fades inside a View Transition (`.vx-theme-vt` in `shell.css`). Page changes on a computer run inside a View Transition (`utils/pageTransitions.ts`); phones and tablets (`(pointer: coarse), (max-width: 1023px)`) skip it and keep the CSS page entrance, because the new page was only usable once the transition ended.
-- **Glass:** panels are translucent over the aurora but do not blur; bars, sheets and menus use `.vx-mat-*` materials. Text fills keep their opacity floors (`glass.test.ts`). **Never put a material on a row in a scrolling list.**
+- **Contract of the look** (`look.test.ts`): its rules are written for `html[data-template]` or `html[data-template='liquid']`; high contrast outranks it; text and accent clear WCAG AA in both themes; the canvas equals `--ink-950`; it changes looks, never behaviour, hit areas or focus visibility.
+- **Paint path:** an inline script in `index.html` reads `vinax.settings.v1` before first paint and sets the theme class and the canvas (`CANVAS` in `utils/theme.ts`). `applyThemeClasses` in `utils/theme.ts` keeps them current. A change of look cross-fades inside a View Transition (`.vx-theme-vt` in `shell.css`). Page changes on a computer run inside a View Transition (`utils/pageTransitions.ts`); phones and tablets (`(pointer: coarse), (max-width: 1023px)`) skip it and keep the CSS page entrance, because the new page was only usable once the transition ended.
+- **Glass:** panels are translucent over the light behind them but do not blur; bars, sheets and menus use `.vx-mat-*` materials. Text fills keep their opacity floors (`glass.test.ts`). **Never put a material on a row in a scrolling list.**
 - **Overlays:** use `<Sheet>` (Motion enter and exit: on compact, under 600px, a bottom sheet that drags down to close from its handle; from medium up a pop). Anything else portalled to `<body>` needs a dialog/menu role or `data-vx-overlay`.
 - **Hard rules:**
   - No raw hex in components. Chart and canvas palettes are the exception.
@@ -914,43 +911,18 @@ One design system in three flavours. Since 1.27 the music app opens in **Paper**
   - Every animation obeys both reduced-motion switches (OS and in-app).
   - The owner console gets its tokens from `npm run gen:admin-tokens` and its Motion from `npm run gen:admin-motion`.
 
-## App styles
+## The look
 
-Six looks, each in System, Light or Dark, chosen in Settings › Appearance › App style (`StylePicker`). Paper (`paper`) is the default since 1.27; a device that was still on Aurora moved to it once (settings v9), and older stored ids open in the nearest style of today (`LEGACY_TEMPLATES` in `utils/theme.ts`: the twelve of 11.0–1.13 in Paper, Studio and Bloom in Paper, Analog and Utsav in Rosewood, Neon in Indigo).
+One look, **Liquid glass** (1.28), in System, Light or Dark (Settings › Appearance › Theme). There is no style picker: the six app styles and Snowfall are gone, and settings v10 drops what a device had stored for them.
 
-| Style | Id | Character | Motion (`STYLE_MOTION`) |
-| --- | --- | --- | --- |
-| Paper | `paper` | A record sleeve: warm charcoal by night, cream paper by day; flat panels divided by hairline rules (no glass, glow, blur or gradient); serif titles; covers with small square corners; rectangular buttons and ruled chips; a play button that is ink on paper; one flat vermilion accent | settled and exact, almost no overshoot |
-| Indigo | `paper-indigo` | The Paper look in indigo dye (cool cotton white by day) with turmeric | as Paper |
-| Moss | `paper-moss` | The Paper look in forest charcoal (mist white by day) with leaf green and straw | as Paper |
-| Rosewood | `paper-rosewood` | The Paper look in deep rosewood (blush paper by day) with brass and rose | as Paper |
-| Aurora | `vinax` | Black lit by an aurora in the song's colour, glass panels, the logo's orange and pink, pills (the default of 1.23–1.26) | the default springs |
-| Christmas | `christmas` | Pine-green night (snowy white by day), cranberry red with candle gold, fairy lights along the top that twinkle in turn, frosted panel edges, snowfall | soft, like snow settling |
-
-- **The Paper family** (`paper.css`, then `paper-indigo.css`, `paper-moss.css`, `paper-rosewood.css`). `paper.css` holds Paper's colours and the structure all four share, written for `html[data-template|='paper']` (an id that is `paper` or starts with `paper-`), which is exactly as strong as `html[data-template='<id>']`. The three colourways are two colour blocks each and nothing else. Structure rules carry `:root`, so they hold against the shared light layer (`html.light[data-template]`) by loading later; the light layer's own `:root`-weighted and media-wrapped rules are answered in the "light theme, flat" block at the end of the file, and its glass tokens (`--vx-sheen`, `--vx-rim`, `--vx-panel-fill`, `--vx-glass-pill`, `--vx-pill-rim`, `--vx-lift`) are restated as solid fills and hairlines.
-  - **What makes it Paper:** `--vx-panel-gap` 0 and `--vx-radius-panel` 0 (panels sit edge to edge, a `--paper-rule` hairline between them); `--glass-alpha` 1 and every material blur 0; artwork 6px, rows 6px, controls and inputs 8px; play is `--ink-100` on `--ink-950` in both themes (cream on charcoal by night, ink on paper by day); the flat accent (`--ember-500`, black label) is kept for the chosen state, what is playing and the main call to action; Home's mix is a ruled block, not a card; album, playlist and artist headers have no colour wash and the kind ("Album") is an accent overline; the phone tab bar is a full-width bar with a short accent line over the current tab and the mini player is the strip above it; the full player shows the cover on the page with no blurred copy behind.
-  - **Titles** use the device's own serif (`--vx-font-display: ui-serif, …, 'Noto Serif', Georgia, …, serif`): New York on Apple devices, Noto Serif on Android, Georgia elsewhere. No font file. The stack is serif from its first name to its last so a phone's theme font (which replaces the default sans) can never take the titles (`typography.test.ts`). A bundled serif would make titles identical on every device; it is one woff2 and a `@font-face`.
-  - **In light the window (`--ink-950`) is the lightest tier** and the page (`--ink-900`) a touch darker, as the contract's ramp order requires; the light accent fill sits between 3:1 against the page and 4.5:1 under a black label, and accent text uses `--ember-400`.
-- **Layers** (`styles/templates/index.css`, in this order): `base.css` (the dials and the high-contrast override), `shared.css` (the shared look: dials' values, shapes, page and card rules, Home's layout identity), `vinax.css` (Aurora's colours, glass, aurora and logo-gradient actions), `light.css` (the light layer: liquid glass, song washes), then Christmas and the Paper family. Shared rules use `html[data-template]`, exactly as strong as `html[data-template='<id>']`, so a style overrides by loading later.
-- **A style is** its colour blocks (dark and `html.light`, both `:root`-weighted), its main-action fill (`--vx-logo-fill`, and `--vx-cta` by day), its dials (`--tpl-r-*` including `--tpl-r-dock` and `--tpl-r-mini`, so the tab bar and mini player take its shape; the radius scale; title weight; press depth), its atmosphere, and a few rules of its own. Its springs live in `motion/tokens.ts` `STYLE_MOTION`; `MotionProvider` re-tunes the live springs when the style changes (`applyStyleSprings`).
-- **Contrast:** every style's text and accent tiers clear AA on its panels in both themes and its accent carries a black label at 4.5:1 or more (`templates.test.ts`); `e2e/app-styles.spec.ts` runs the WCAG scan on Home and Settings for all seven in both themes.
-- **Aurora's light theme** (`light.css`): the same aurora by day over a near-white window, cool neutral inks. A song's colour is lifted 45% of the way to white (`--vx-song-lift`) and laid on at 38% / 30% through the registered `--vx-song-a`/`--vx-song-b`, so a change fades and a dark cover still makes a light wash; `glass.test.ts` checks text AA on the clearest glass over every hue. Other styles set their own no-song washes.
-- **Shell, Player, VinaX AI, Settings:** described in the Design system section; they read the same tokens in every style.
-- Reduced transparency thickens all of it. User-facing copy never names another product.
-- **Christmas extras.** The fairy lights are one `.vx-shell::after` of gradients (wire, four bulbs, two glows) in `christmas.css`; `@keyframes vx-xmas-twinkle` in `base.css` moves alternate glows out of their tile, in steps, so the lights repaint twice in 2.4 s and stand still with reduced motion. Under the desktop window bar (z 36); on phones over the sticky top bar, at 80%.
-- **Snowfall** (`utils/snowfall.ts`, setting `snowfall`: `christmas` (default) / `always` / `off`, Settings › Appearance › Snowfall). One fixed canvas over the window and player, under menus, sheets and dialogs, `pointer-events: none`. `main.tsx` imports it only after load, the first tap or key and an idle moment, and only once snow could fall; never with Reduce motion (app or device) or Data saver. Flakes are one pre-drawn sprite (white by night, blue-grey by day), 30 fps on touch devices, asleep while the tab is hidden; a device whose frames average over 4 ms gets 40% fewer flakes, then none for the session. Tests: `snowfall.test.ts`, `e2e/snowfall.spec.ts`.
-
-### Adding an app style
-
-1. In `utils/theme.ts`, add the id to `TemplateId` and to `TEMPLATE_CANVAS`; add it to `SETTINGS_ENUMS.template` in `store/settingsStore.ts`.
-2. Add the same canvas to the pre-paint table in `frontend/index.html`.
-3. Add a `TemplateOption` to `constants/templates.ts` (it appears in the picker), and update the counts in `templates.test.ts` and `typography.test.ts`. A new Paper colourway is named `paper-<name>`: it needs only the two colour blocks (copy `paper-moss.css`) and takes the family's structure and motion.
-4. Create `styles/templates/<id>.css`: the colour blocks (dark and light), the main-action fill, then the dials, then its own rules. No raw hex or ms (`styleGuard.test.ts`): use `rgb()` and tokens.
-5. Import it from `styles/templates/index.css`, after `light.css`.
-6. Give it a feel in `motion/tokens.ts` `STYLE_MOTION` (optional).
-7. Run `npx vitest run src/constants/templates.test.ts src/utils/theme.test.ts src/constants/typography.test.ts src/__tests__/contrast.test.ts`.
-8. Build, then run `node scripts/csp-hashes.mjs`.
-9. Check every page at phone and desktop widths, with high contrast and reduced motion.
+- **What it is.** A deep blue window (by day a near-white one) with soft light in it: azure high on the left, cyan on the right, indigo through the middle, and a little of the playing song's colour. Everything on it is a pane of glass: a tint, a sheen along the top, a lit rim, and a long soft shadow (the `--lq-*` tokens). What you press is glossy azure with a navy label.
+- **Files** (`styles/templates/`, in this order): `base.css` (the dials and the high-contrast override), `shared.css` (shapes, page and card rules, Home's layout identity), `liquid.css` (colours, light and glass by night), `light.css` (what changes by day).
+- **What blurs.** Only what floats over the page: the player, the phone's tab bar, menus and sheets. Panels do not, and nothing in the window moves on its own: both would cost every frame.
+- **Glass effect** (Settings, `--glass-alpha`) runs from solid to the clearest glass. `--lq-k` turns the light, sheen and rim with it and stops at 1.15, because past that the grey text on a panel falls under AA. `glass.test.ts` works this out over each light from the real tokens: change a light, a floor or the cap and it tells you.
+- **Always dark:** Flow, Drive mode and Karaoke.
+- **Not restyled:** the owner console keeps its own colours (`public/admin/css/`).
+- **Checks:** `look.test.ts`, `glass.test.ts`, `theme.test.ts`, and `e2e/look.spec.ts` (the WCAG scan on nine pages in both themes).
+- User-facing copy never names another product.
 
 ## Charts, trends and canvas clips
 
@@ -1147,7 +1119,7 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
   - It also has Lyrics, Karaoke, Disco lights and the Sleep timer.
 - **Discovery:** Settings > Recommendations offers Familiar, Balanced or Discover, plus pinned and muted languages. Song menus have More/Less like this, Snooze and Never play.
 - **Search** by name, lyric line or voice.
-- **Flow:** swipe through music videos. Double-tap to like, and use **Play the song** or **Share**.
+- **Flow:** swipe through music videos. Double-tap to like, and use **Play the song** or **Share**. It opens on reels saved from last time, ranks by what you like and play, leaves out jukeboxes, trailers and audio-only clips, and, when the video search fails, keeps **try again** on screen while it retries by itself (after 15 s, then twice as long each time up to 4 minutes, at once when the connection returns, never while hidden).
 - **Listen Together:**
   - Library > Listen Together > Start a session, then share the code or link.
   - Rooms have chat, reactions and **Fine-tune this phone** for Bluetooth delay.

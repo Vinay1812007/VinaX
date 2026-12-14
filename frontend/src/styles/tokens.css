@@ -3,10 +3,10 @@
 
    Two layers:
      1. Palette channels ("r g b" triplets) in styles/index.css: --ink-*,
-        --ember-*, --tide-*, --art. The app style (html[data-template])
-        sets THESE — nothing else. 1.15: one dark look, no theme or accent.
+        --ember-*, --tide-*, --art. The look (html[data-template])
+        sets THESE, by night and by day.
      2. This file: what a colour, size or curve is FOR. Components read only
-        these names, so every theme, accent and style reaches every
+        these names, so both themes reach every
         component without a per-component override.
 
    Rule for new code: never a raw hex, a raw radius or a raw duration in a
@@ -32,7 +32,7 @@
   --numeric: tabular-nums; /* font-variant-numeric for counts, times, stats */
   --text-on-accent: var(--vx-on-accent);
 
-  /* ---- Accent — the logo's orange: play, the playing row, switches, the chosen state. */
+  /* ---- Accent — azure: play, the playing row, switches, the chosen state. */
   --accent: rgb(var(--ember-500));
   --accent-hover: rgb(var(--ember-400));
   --accent-strong: rgb(var(--ember-600));
@@ -97,7 +97,7 @@
   --radius-xs: 6px;
   --radius-2xl: 28px;
   --radius-art: var(--radius-md); /* artwork thumbnails */
-  /* What each app style may reshape (templates/base.css feeds its dials in). */
+  /* What the look may reshape (templates/base.css feeds its dials in). */
   --radius-control: var(--radius-pill); /* buttons, chips, tabs, selects */
   --radius-tile: var(--radius-lg); /* cards and tiles */
   --radius-input: var(--radius-md); /* text fields */
@@ -107,7 +107,7 @@
   --elev-2: 0 2px 6px -1px rgb(0 0 0 / 0.36), 0 10px 24px -12px rgb(0 0 0 / 0.55);
   --elev-3: 0 8px 18px -6px rgb(0 0 0 / 0.5), 0 24px 48px -18px rgb(0 0 0 / 0.65);
   --elev-4: 0 28px 72px -12px rgb(0 0 0 / 0.7);
-  /* Aurora: raised surfaces carry a 1px lit rim on top of their shadow. */
+  /* Raised surfaces carry a 1px lit rim on top of their shadow. */
   --rim: inset 0 1px 0 rgb(var(--ink-100) / 0.08), inset 0 0 0 1px rgb(var(--ink-100) / 0.06);
 
   /* ---- Motion. Durations by job, curves by direction. ------------------ */

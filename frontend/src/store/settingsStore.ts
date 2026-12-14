@@ -4,7 +4,6 @@ import type { RegionInfo } from '@/types';
 import { KEYS } from '@/constants/storage-keys';
 import { QUALITY_IDS, STREAM_QUALITY_IDS, type AudioQualityPref, type StreamQualityPref } from '@/services/audio/quality';
 import { guardedLocalStorage } from '@/services/storage/local';
-import { DEFAULT_TEMPLATE, LEGACY_TEMPLATES, normalizeTemplate, type TemplateId } from '@/utils/theme';
 
 export type DiscoveryMode = 'familiar' | 'balanced' | 'discover';
 
@@ -22,18 +21,8 @@ export function resolveDiscoveryMode(s: { discoveryMode?: unknown; exploreMode?:
 /** 1.15.1 — the theme: follow the device, or always light, or always dark. */
 export type ThemePref = 'system' | 'light' | 'dark';
 
-/** 2026-12 — when snow falls over the app. */
-export type SnowfallPref = 'christmas' | 'always' | 'off';
-
 export interface SettingsState {
   theme: ThemePref;
-  /**
-   * 11.0 — the app style: palette, type, shapes, navigation and mini-player
-   * layout, card treatment and motion (styles/templates/<id>.css). 1.15 — one
-   * black-and-green look (no accent or dynamic theme); 1.15.1 — in light or
-   * dark, or following the device (`theme`).
-   */
-  template: TemplateId;
   /** v5.12.0 — daily listening goal in minutes (0 = off). */
   dailyGoalMinutes: number;
   /** v5.17.0 — display size: text and controls scale. */
@@ -46,8 +35,6 @@ export interface SettingsState {
   highContrast: boolean;
   /** Desktop mouse: the pointer is the see-through VinaX logo (utils/logoCursor.ts). */
   logoCursor: boolean;
-  /** 2026-12 — snow over the app (utils/snowfall.ts): with the Christmas style, in every style, or never. */
-  snowfall: SnowfallPref;
   /** 0-100 — iOS-style adjustable glass translucency (utils/theme.ts). */
   glassLevel: number;
   /** 0-100 — background blur intensity, independent from glassLevel. */
@@ -138,8 +125,6 @@ export interface SettingsState {
   setStartPage(v: 'home' | 'search' | 'library' | 'last'): void;
   setHighContrast(v: boolean): void;
   setLogoCursor(v: boolean): void;
-  setSnowfall(v: SnowfallPref): void;
-  setTemplate(template: string): void;
   setGlassLevel(v: number): void;
   setGlassBlur(v: number): void;
   setAutoplay(v: boolean): void;
@@ -199,14 +184,12 @@ function clampEq(gains: readonly number[] | undefined): number[] {
 
 const defaults = {
   theme: 'system' as ThemePref,
-  template: DEFAULT_TEMPLATE as TemplateId,
   dailyGoalMinutes: 0,
   uiScale: 'md' as const,
   dataSaver: false,
   startPage: 'home' as const,
   highContrast: false,
   logoCursor: true,
-  snowfall: 'christmas' as SnowfallPref,
   glassLevel: 40,
   glassBlur: 40,
   autoplay: true,
@@ -258,8 +241,6 @@ export type SettingsData = typeof defaults;
 
 const SETTINGS_ENUMS: Partial<Record<keyof SettingsData, readonly string[]>> = {
   theme: ['system', 'light', 'dark'],
-  snowfall: ['christmas', 'always', 'off'],
-  template: ['paper', 'paper-indigo', 'paper-moss', 'paper-rosewood', 'vinax', 'christmas'],
   uiScale: ['sm', 'md', 'lg'],
   startPage: ['home', 'search', 'library', 'last'],
   density: ['comfortable', 'compact'],
@@ -299,12 +280,7 @@ function pickRegion(v: unknown): RegionInfo | null {
 export function pickSettings(incoming: unknown): Partial<SettingsData> {
   const out: Record<string, unknown> = {};
   if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return out as Partial<SettingsData>;
-  const rec: Record<string, unknown> = { ...(incoming as Record<string, unknown>) };
-  // 15.0 — a style id from 11.0–14.x (stored settings, an old backup) maps
-  // to its replacement before the enum check, so it is kept, not dropped.
-  if (typeof rec.template === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_TEMPLATES, rec.template)) {
-    rec.template = LEGACY_TEMPLATES[rec.template];
-  }
+  const rec = incoming as Record<string, unknown>;
   for (const key of Object.keys(defaults) as Array<keyof SettingsData>) {
     const want: unknown = defaults[key];
     const got = rec[key];
@@ -343,8 +319,6 @@ export const useSettingsStore = create<SettingsState>()(
       setStartPage: (startPage) => set({ startPage }),
       setHighContrast: (highContrast) => set({ highContrast }),
       setLogoCursor: (logoCursor) => set({ logoCursor }),
-      setSnowfall: (snowfall) => set({ snowfall: snowfall === 'always' || snowfall === 'off' ? snowfall : 'christmas' }),
-      setTemplate: (template) => set({ template: normalizeTemplate(template) }),
       setGlassLevel: (v) => set({ glassLevel: Math.min(100, Math.max(0, Math.round(v))) }),
       setGlassBlur: (v) => set({ glassBlur: Math.min(100, Math.max(0, Math.round(v))) }),
       setAutoplay: (autoplay) => set({ autoplay }),
@@ -410,7 +384,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: KEYS.settings,
-      version: 9,
+      version: 10,
       // One-time migrations: turn off artwork-tinting (v1) and reset to the
       // single brand accent (v2) when the old picker was removed. The picker
       // RETURNED in 4.7.0 with per-accent light ramps — v2 stays as-is so
@@ -423,11 +397,6 @@ export const useSettingsStore = create<SettingsState>()(
       // had it removed and start on System.
       migrate: (persisted: unknown, version: number) => {
         const state = (persisted ?? {}) as Partial<SettingsState>;
-        // v9 (1.27) — the app opens in Paper. A device still on Aurora, the
-        // default until now, moves to it once (Aurora stays in Settings ›
-        // Appearance); the five retired styles open in the nearest of the
-        // Paper family (LEGACY_TEMPLATES, applied by the sanitiser below).
-        if (version < 9 && ((state as { template?: unknown }).template === 'vinax' || (state as { template?: unknown }).template === undefined)) (state as { template?: unknown }).template = DEFAULT_TEMPLATE;
         // v4 (7.0.0) — the explore switch became the three-way discovery mode.
         if (version < 4 || !isDiscoveryMode(state.discoveryMode)) state.discoveryMode = state.exploreMode ? 'discover' : 'balanced';
         const legacy = state as Partial<SettingsState> & Record<string, unknown>;
@@ -450,6 +419,9 @@ export const useSettingsStore = create<SettingsState>()(
         delete legacy.accent;
         delete legacy.accentCustom;
         delete legacy.dynamicTheme;
+        // v10 (1.28) — one look again: no app styles, no snow.
+        delete legacy.template;
+        delete legacy.snowfall;
         // v8 (1.19) — crossfade is off unless the listener chose a length of
         // their own: the old default (on, 5 s) cut every song's ending short.
         if (version < 8 && state.crossfade !== false && (state.crossfadeSeconds === undefined || state.crossfadeSeconds === 5)) state.crossfade = false;

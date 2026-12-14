@@ -319,14 +319,14 @@ export default function RadioPage() {
           {seeds.length > 0 && (
             <div className="vx-radio-seeds">
               {seeds.map((song, i) => (
-                <button key={song.id} type="button" className="vx-radio-seed" onClick={() => fromSong(song)} aria-label={`Start radio from ${song.title}`}>
+                <button key={song.id} type="button" className="vx-radio-seed" onClick={() => fromSong(song)}>
                   <span className="vx-radio-seed-art">
                     <img src={bestImage(song.images, 300)} alt="" width={152} height={152} loading="lazy" decoding="async" onError={onArtError} />
                     <span className="vx-radio-seed-badge" aria-hidden>
                       <RadioGlyph />
                     </span>
                   </span>
-                  <span className="vx-radio-seed-title">{song.title}</span>
+                  <span className="vx-radio-seed-title"><span className="sr-only">Start radio from </span>{song.title}</span>{' '}
                   {i === 0 && current ? (
                     <span className="vx-radio-seed-sub is-now">Playing now</span>
                   ) : (

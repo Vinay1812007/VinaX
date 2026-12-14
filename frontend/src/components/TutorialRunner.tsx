@@ -14,8 +14,7 @@ import { scrollBehavior } from '@/utils/motion';
  * Keyboard: → / Enter next, ← back, Esc leave; Tab stays inside the card.
  *
  * 11.0 rewrite — the target is kept clear of the bottom chrome (the phone tab
- * bar, a flat bar or a floating island depending on the app style, and the
- * mini player), the card is placed from its measured height, a step whose
+ * bar and the mini player), the card is placed from its measured height, a step whose
  * anchor is missing is skipped instead of pointing at nothing, each step is
  * announced through a live region, and focus returns to the opener on close.
  *

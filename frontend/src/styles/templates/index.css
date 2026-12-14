@@ -1,15 +1,7 @@
-/* App styles (README.md › App styles). Imported by main.tsx after shell.css.
-   The order is the cascade: the shared layer and the shared look first,
-   then Aurora (`vinax`, the default) and the light layer exactly as they
-   always ordered, then the other styles, each overriding at equal strength. */
+/* The look (README.md › The look). Imported by main.tsx after shell.css.
+   The order is the cascade: the shared layer and the layout identity, then
+   Liquid glass by night, then what changes by day. */
 @import './base.css';
 @import './shared.css';
-@import './vinax.css';
+@import './liquid.css';
 @import './light.css';
-@import './christmas.css';
-/* 1.27 — the Paper family: the structure and Paper's own colours, then the
-   three colourways (colour blocks only). */
-@import './paper.css';
-@import './paper-indigo.css';
-@import './paper-moss.css';
-@import './paper-rosewood.css';

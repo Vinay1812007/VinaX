@@ -1,22 +1,20 @@
 /**
- * 13.2 — pins two fixes that no screenshot test would catch on a desktop:
+ * 13.2 — pins a fix that no screenshot test would catch on a desktop:
  *
  * 1. The app's text is in the style's face, never the device's. index.html
  *    once gave #root a system-font stack (for the boot splash); the whole app
  *    mounts in #root, so everything without its own font-family inherited
  *    the DEVICE font — on Android phones with a theme font, VinaX rendered in
  *    the listener's novelty font. The face belongs on <body>.
- * 2. (1.15: there is no light theme any more; the one look is solid.)
  *
- * Plus the type contract: each style names its own display face, every
- * self-hosted face has its file and its licence, and no style lets a system
- * stack lead (the device font would win on Android).
+ * Plus the type contract: every self-hosted face has its file and its
+ * licence, and the look never lets a system stack lead (the device font would win on Android).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
-const STYLES = ['paper', 'paper-indigo', 'paper-moss', 'paper-rosewood', 'vinax', 'christmas'] as const;
+const STYLES = ['liquid', 'shared', 'base'] as const;
 
 describe('the app text is in the style face, never the device font', () => {
   it('#root sets no font-family; body carries the boot face', () => {
@@ -55,22 +53,8 @@ describe('display faces', () => {
     }
   });
 
-  it('titles: Outfit in Aurora and Christmas, the device\'s serif in the Paper family; everything reads in DM Sans', () => {
-    for (const id of ['vinax', 'christmas']) {
-      expect(/--vx-font-display:\s*'([^']+)'/.exec(read(`src/styles/templates/${id}.css`))?.[1], id).toBe('Outfit');
-    }
-    // 1.27 — Paper sets its titles in a serif that is already on the device
-    // (New York on Apple devices, Noto Serif on Android, Georgia elsewhere):
-    // no font file. The stack must be serif from its first name to its last,
-    // so a phone's theme font (which replaces the default SANS) can never
-    // take the titles; the colourways state no face of their own.
-    const stack = /--vx-font-display:\s*([^;]+);/.exec(read('src/styles/templates/paper.css'))?.[1] ?? '';
-    const names = stack.split(',').map((n) => n.trim().replace(/'/g, ''));
-    expect(names[0]).toBe('ui-serif');
-    expect(names[names.length - 1]).toBe('serif');
-    expect(names).toEqual(expect.arrayContaining(['Georgia', 'Noto Serif']));
-    for (const n of names) expect(n).not.toMatch(/sans|system-ui|-apple-system|Roboto|Segoe/i);
-    for (const id of ['paper-indigo', 'paper-moss', 'paper-rosewood']) expect(read(`src/styles/templates/${id}.css`)).not.toMatch(/font/);
+  it('titles are in Outfit; everything else reads in DM Sans', () => {
+    expect(/--vx-font-display:\s*'([^']+)'/.exec(read('src/styles/templates/liquid.css'))?.[1]).toBe('Outfit');
     expect(read('src/styles/templates/base.css')).toMatch(/--tpl-font-body:\s*'DM Sans'/);
     expect(read('src/styles/tokens.css')).toMatch(/--font-body:\s*'DM Sans'/);
   });

@@ -14,7 +14,7 @@
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#050b1c" />
     <meta name="description" content="VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription." />
     <meta name="application-name" content="VinaX Music" />
     <meta property="og:type" content="website" />
@@ -61,19 +61,14 @@
           var dark = pref === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark';
           document.documentElement.classList.toggle('light', !dark);
           document.documentElement.classList.toggle('dark', dark);
-          // 11.0 — the app style before first paint (mirrors TEMPLATE_CANVAS in
-          // src/utils/theme.ts: the window canvas per style and theme).
-          var TC = { paper: { dark: '#141311', light: '#faf7f0' }, 'paper-indigo': { dark: '#0e101a', light: '#f8f9fd' }, 'paper-moss': { dark: '#0e1210', light: '#f7faf6' }, 'paper-rosewood': { dark: '#160e0f', light: '#fcf7f4' }, vinax: { dark: '#000000', light: '#ffffff' }, christmas: { dark: '#06100c', light: '#fafcfc' } };
-          // 2.0 — one look: every style id an earlier release stored opens in it.
-          var tpl = TC.hasOwnProperty(st.template) ? st.template : 'paper';
-          document.documentElement.setAttribute('data-template', tpl);
-          var bg = TC[tpl][dark ? 'dark' : 'light'];
+          // 1.28 — one look; its window colour per theme mirrors CANVAS in src/utils/theme.ts.
+          var bg = dark ? '#050b1c' : '#f4f8ff';
           document.documentElement.style.background = bg;
           document.documentElement.style.setProperty('--boot-bg', bg);
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', bg);
         } catch (e) { /* keep the static dark default */ }
-        if (!document.documentElement.getAttribute('data-template')) document.documentElement.setAttribute('data-template', 'paper');
+        document.documentElement.setAttribute('data-template', 'liquid');
       })();
     </script>
     <script>
@@ -166,8 +161,8 @@
          full unique content of every page; human eyes get a loading animation
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
-      /* 11.0 — the canvas is the app style's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #141311); margin: 0; }
+      /* 11.0 — the canvas is the look's (--boot-bg, stamped by the pre-paint script above). */
+      html, body { background: var(--boot-bg, #050b1c); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -189,7 +184,7 @@
          #boot id at mount (the recovery script below reads a missing #boot as
          "mounted"), waits for the reveal to finish, then fades it out. Styles
          key on .vxb, never #boot, so dropping the id keeps every animation. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #141311); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #050b1c); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
       .vxb.out { animation: vxb-out .35s ease-in forwards; pointer-events: none; }
       .vxb-sign { position: relative; width: 112px; height: 112px; }
       .vxb-sign svg { position: relative; display: block; width: 100%; height: 100%; }
@@ -212,7 +207,7 @@
       #seo-content { padding: 14px 20px 32px; max-width: 720px; }
       #seo-content h1 { font-size: clamp(28px, 7vw, 40px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin: 14px 0 10px; }
       #seo-content p { font-size: 16px; line-height: 1.55; color: #cbc2cb; max-width: 60ch; margin: 0 0 10px; }
-      #seo-content p strong { color: #1ed760; }
+      #seo-content p strong { color: #84cbff; }
       #seo-content img { width: 148px; height: 148px; border-radius: 14px; object-fit: cover; margin: 8px 0; }
       #seo-content ol { padding-left: 20px; color: #cbc2cb; font-size: 14px; line-height: 1.7; }
       #seo-content h2 { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 26px 0 8px; }
@@ -224,11 +219,11 @@
       #seo-content a { color: #eae3e2; }
       #seo-content nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
       #seo-content nav a { font-size: 12px; font-weight: 700; color: #eae3e2; background: rgba(255,245,236,0.06); border: 1px solid rgba(255,245,236,0.1); padding: 8px 14px; border-radius: 999px; text-decoration: none; }
-      /* 1.15.1 — the light theme: the neon boot sign stays on black; the content block reads dark on white. */
-      html.light .vxb { background: #000; }
+      /* 1.15.1 — the light theme: the neon boot sign stays on navy; the content block reads dark on white. */
+      html.light .vxb { background: #050b1c; }
       html.light #root { color: #121212; }
       html.light #seo-content p, html.light #seo-content ol, html.light #seo-content ul, html.light #seo-content dl { color: #535353; }
-      html.light #seo-content p strong { color: #117a35; }
+      html.light #seo-content p strong { color: #0a50b4; }
       html.light #seo-content a, html.light #seo-content dt { color: #121212; }
       html.light #seo-content nav a { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1); }
     </style>

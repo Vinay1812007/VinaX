@@ -87,7 +87,7 @@ describe('Radio page', () => {
     const recent = makeSong('r1', { title: 'Recent one' });
     useHistoryStore.setState({ entries: [{ song: recent, ts: Date.now() } as never] });
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Start radio from Recent one' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Start radio from Recent one/ }));
     expect(startRadio).toHaveBeenCalledWith(recent);
     expect(screen.getByText(/Playing Radio: Recent one/)).toBeTruthy();
   });

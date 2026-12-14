@@ -22,7 +22,7 @@ import { toast } from '@/store/toastStore';
  * it would sit off-screen), and a target further down a long page needs
  * `reveal` (below).
  *
- * 11.0 rewrite — every tour re-walked against the six app styles; a title is
+ * 11.0 rewrite — every tour re-walked; a title is
  * at most 5 words and a body one or two sentences. New tour: the app's look.
  * A step whose anchor
  * is missing is skipped by the runner, and tutorials.test.ts fails when a

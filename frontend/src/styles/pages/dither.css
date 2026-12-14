@@ -1,0 +1,30 @@
+/* The dither player (components/ui/dither-music-player.tsx): a pane of glass
+   with the cover drawn in dots behind the controls. Tokens only. */
+.vx-dither {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  overflow: hidden;
+  padding: clamp(16px, 5cqi, 24px);
+  border-radius: var(--vx-radius-panel, 28px);
+  background: var(--lq-sheen), rgb(var(--ink-850) / 0.5);
+  box-shadow: var(--lq-rim), var(--lq-lift);
+  color: rgb(var(--ink-100));
+  user-select: none;
+}
+html.light .vx-dither { background: var(--lq-sheen), rgb(255 255 255 / 0.42); }
+.vx-dither-cover { position: absolute; inset: 0; pointer-events: none; }
+/* The picture steps back where the words are, so they read over any cover. */
+.vx-dither-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, rgb(var(--ink-900) / 0.88) 0%, rgb(var(--ink-900) / 0.78) 52%, rgb(var(--ink-900) / 0.16) 94%); }
+.vx-dither-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.vx-dither-line { margin-top: 12px; }
+.vx-dither .vx-seek-times { margin-top: 4px; color: rgb(var(--ink-200)); font-size: 12px; font-weight: 600; }
+.vx-dither-digit { display: inline-block; animation: vx-dither-digit var(--dur-base) var(--ease-enter); }
+@keyframes vx-dither-digit { from { opacity: 0; transform: translateY(5px); } }
+.vx-dither-transport { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+/* Play: glossy azure like every other play button, with the dots in navy. */
+.vx-dither-play { background: var(--vx-logo-fill); transition: transform var(--dur-quick) var(--ease-spring), filter var(--dur-quick) var(--ease-standard); }
+.vx-dither-play:hover { background: var(--vx-logo-fill-hover); }
+.vx-dither-play:active { transform: scale(var(--press-scale, 0.96)); }
+@media (prefers-reduced-motion: reduce) { .vx-dither-digit { animation: none; } }
+html.reduce-motion .vx-dither-digit { animation: none; }

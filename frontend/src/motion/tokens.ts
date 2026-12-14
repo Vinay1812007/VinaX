@@ -6,15 +6,13 @@
  *
  * Springs are written as visualDuration + bounce: the time the move LOOKS
  * done, and how much it overshoots. That keeps them comparable with the CSS
- * duration tokens (tokens.css --dur-*, utils/motion.ts DURATION) and lets an
- * app style re-tune the feel without touching a component.
+ * duration tokens (tokens.css --dur-*, utils/motion.ts DURATION).
  *
  * Rules (README.md › Design system › Motion): transform and opacity only,
  * plus layout animations; exits about 65% of the entrance; nothing loops on
  * its own; everything is interruptible (springs pick up the current velocity).
  */
 import type { LayoutClass } from '@/constants/layout';
-import type { TemplateId } from '@/utils/theme';
 import { DURATION } from '@/utils/motion';
 
 type Spring = { type: 'spring'; visualDuration: number; bounce: number };
@@ -85,45 +83,6 @@ const BY_CLASS: Record<LayoutClass, (set: MotionSet) => Partial<MotionSet>> = {
   large: () => ({}),
 };
 
-/** A style's own feel: any part of a MotionSet, springs by name. */
-export type StyleMotion = Partial<Omit<MotionSet, 'spring'>> & { spring?: Partial<MotionSet['spring']> };
-
-/**
- * An app style may bring its own feel, merged over the default. Add an
- * entry here with the style (README.md › App styles).
- */
-const PAPER_MOTION: StyleMotion = { spring: { snappy: spring(0.17, 0), gentle: spring(0.3, 0.02), bouncy: spring(0.32, 0.12), sheet: spring(0.36, 0.02) }, press: 0.98 };
-
-export const STYLE_MOTION: Partial<Record<TemplateId, StyleMotion>> = {
-  // Paper and its family: settled and exact. Things arrive and stop; very little overshoot.
-  paper: PAPER_MOTION,
-  'paper-indigo': PAPER_MOTION,
-  'paper-moss': PAPER_MOTION,
-  'paper-rosewood': PAPER_MOTION,
-  vinax: {},
-  // Christmas: soft, like snow settling.
-  christmas: { spring: { gentle: spring(0.38, 0.08), sheet: spring(0.42, 0.05), bouncy: spring(0.38, 0.22) } },
-};
-
-/** The default springs as they were defined, before any style re-tuned the live ones. */
-const PRISTINE_SPRINGS: Readonly<Record<SpringName, Spring>> = Object.fromEntries(
-  Object.entries(DEFAULT_MOTION.spring).map(([k, v]) => [k, { ...v }]),
-) as Record<SpringName, Spring>;
-
-/**
- * Re-tune the live springs for an app style. presets.ts SPRING is
- * DEFAULT_MOTION.spring, and every variant holds those very objects, so
- * updating them in place gives every preset, primitive and component the
- * style's feel without re-rendering anything. MotionProvider calls this
- * when html[data-template] changes.
- */
-export function applyStyleSprings(template: TemplateId | undefined): void {
-  const own = (template && STYLE_MOTION[template]?.spring) || {};
-  for (const name of Object.keys(PRISTINE_SPRINGS) as SpringName[]) {
-    Object.assign(DEFAULT_MOTION.spring[name], PRISTINE_SPRINGS[name], own[name]);
-  }
-}
-
 /** Reduced motion: no travel, no stagger, no parallax; springs settle at once. */
 const REDUCED: Partial<MotionSet> = {
   distance: { route: 0, rise: 0, pop: 0 },
@@ -132,10 +91,8 @@ const REDUCED: Partial<MotionSet> = {
   press: 1,
 };
 
-export function motionSet(opts: { template?: TemplateId; layout?: LayoutClass; reduced?: boolean } = {}): MotionSet {
-  const style = (opts.template && STYLE_MOTION[opts.template]) || {};
-  const base: MotionSet = { ...DEFAULT_MOTION, ...style, spring: { ...PRISTINE_SPRINGS, ...style.spring } };
-  const sized = { ...base, ...BY_CLASS[opts.layout ?? 'expanded'](base) };
+export function motionSet(opts: { layout?: LayoutClass; reduced?: boolean } = {}): MotionSet {
+  const sized = { ...DEFAULT_MOTION, ...BY_CLASS[opts.layout ?? 'expanded'](DEFAULT_MOTION) };
   return opts.reduced ? { ...sized, ...REDUCED } : sized;
 }
 
