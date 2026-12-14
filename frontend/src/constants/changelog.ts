@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.28.0': {
+    title: 'A new look in blue glass, Flow plays videos again, and a smarter queue and shuffle',
+    changes: [
+      { type: 'new', text: 'A new look for the whole app: frosted, glossy glass over soft blue light, on phones, tablets and computers, in light and dark.' },
+      { type: 'new', text: 'Now Playing has a new player: a dotted equaliser moves with the song, and the seek line and play button are drawn in dots.' },
+      { type: 'fixed', text: 'What plays next follows your whole sitting: songs you like and finish lead the way, skips are listened to at once, and the same artist no longer keeps coming round.' },
+      { type: 'improved', text: 'Shuffle mixes your whole list, keeps one artist\'s songs apart and plays songs you heard lately later; switching it off puts your list back in order.' },
+    ],
+  },
   '1.27.2': {
     title: 'Every screen of your VinaX Recap now moves, with its own look on phones and computers',
     changes: [
