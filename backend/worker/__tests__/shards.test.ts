@@ -17,7 +17,7 @@ import { fnv1a, shardMap, slotFor, type Group } from '../functions/_lib/shards/c
 import { comparator, eqValue } from '../functions/_lib/shards/route';
 import * as database from '../functions/api/admin/database';
 import { splitList } from '../functions/_lib/shards/sqlite';
-import { copyPage, copyRefusal, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
+import { copyPage, copyRefusal, moveGroup, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
 
 const SCHEMA = ['blobs', 'archive'].map((f) => readFileSync(new URL(`../../supabase/shards/${f}.sqlite.sql`, import.meta.url), 'utf8')).join('\n');
 
@@ -410,6 +410,43 @@ describe('copying a group from Supabase', () => {
     expect(checks[0].differ).toEqual(['acc_2']);
     expect(await repairKeys(MOVING, 'account_backups', ['acc_2'])).toEqual({ ok: true, copied: 1 });
     expect((await verifyGroup(MOVING, 'blobs'))[0].differ).toEqual([]);
+  });
+
+  describe('the whole move, up to the switch', () => {
+    it('copies everything and says both sides match', async () => {
+      const lines: string[] = [];
+      const r = await moveGroup(MOVING, 'blobs', (l) => lines.push(l));
+      expect(r.match).toBe(true);
+      expect(r.tables.map((t) => [t.table, t.old, t.new])).toEqual([['account_backups', 5, 5], ['shared_playlists', 0, 0]]);
+      expect(lines).toEqual(['account_backups: 5 rows copied', 'shared_playlists: 0 rows copied']);
+    });
+
+    it('copies again what changed while it was copying', async () => {
+      const answer = pgAnswer;
+      let reads = 0;
+      // The first full page shows acc_3 as it was; every later read shows version 2.
+      pgAnswer = (c) => {
+        const r = answer(c);
+        if (!r || !c.path.endsWith('/account_backups')) return r;
+        reads += 1;
+        if (reads === 1) return r;
+        const page = old.map((o) => (o.account_id === 'acc_3' ? { ...o, version: 2 } : o)).filter((o) => !c.query.includes('in.') || decodeURIComponent(c.query).includes(`"${o.account_id}"`));
+        return new Response(JSON.stringify(Number(new URLSearchParams(c.query).get('offset') ?? 0) ? [] : page), { status: 200, headers: { 'content-range': '0-0/5' } });
+      };
+      const r = await moveGroup(MOVING, 'blobs');
+      expect(r.match).toBe(true);
+      expect(where('acc_3').prepare('SELECT version FROM account_backups WHERE account_id = ?').get('acc_3')).toEqual({ version: 2 });
+    });
+
+    it('never says match when a side cannot be read, a row is extra, or the group already switched', async () => {
+      const answer = pgAnswer;
+      pgAnswer = (c) => (c.query.includes('version') && c.path.endsWith('/account_backups') ? new Response('{"message":"x"}', { status: 500 }) : answer(c));
+      expect((await moveGroup(MOVING, 'blobs')).match).toBe(false);
+      pgAnswer = answer;
+      where('acc_99').prepare("INSERT INTO account_backups (account_id, payload) VALUES ('acc_99', '{}')").run();
+      expect((await moveGroup(MOVING, 'blobs')).match).toBe(false);
+      expect(await moveGroup(BLOBS, 'blobs')).toMatchObject({ match: false, error: expect.stringMatching(/already reads/) });
+    });
   });
 });
 

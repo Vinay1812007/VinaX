@@ -88,21 +88,29 @@ export async function verifyGroup(env: DbEnv, group: MovableGroup): Promise<Tabl
     const [o, n] = await Promise.all([shardSide.countOld(env, table), shardSide.count(env, table)]);
     const check: TableCheck = { table, old: o.ok ? o.value : null, new: n.ok ? n.value : null };
     const key = HASH_KEY[table];
-    if (group === 'blobs' && key) check.differ = await versionDiff(env, table, key);
+    if (group === 'blobs' && key) {
+      const differ = await versionDiff(env, table, key);
+      // A comparison that could not finish is not a match: the count says "unknown".
+      if (differ) check.differ = differ;
+      else check.old = null;
+    }
     out.push(check);
   }
   return out;
 }
 
-async function versionDiff(env: DbEnv, table: string, key: string): Promise<string[]> {
+/** Keys whose version is not the same on both sides; null when a side could not be read to the end. */
+async function versionDiff(env: DbEnv, table: string, key: string): Promise<string[] | null> {
   const differ: string[] = [];
   const PAGE = 90; // D1 binds at most 100 values a statement, and the keys are bound
   for (let offset = 0; differ.length < 100; offset += PAGE) {
     const old = await shardSide.selectOld<Record<string, unknown>>(env, table, q().select(`${key},version`).raw(`order=${key}.asc`).limit(PAGE).offset(offset));
-    if (!old.ok || !old.rows.length) break;
+    if (!old.ok) return null;
+    if (!old.rows.length) break;
     const keys = old.rows.map((r) => String(r[key]));
     const mine = await shardSide.select<Record<string, unknown>>(env, table, q().select(`${key},version`).in(key, keys));
-    const have = new Map(mine.ok ? mine.rows.map((r) => [String(r[key]), Number(r.version)]) : []);
+    if (!mine.ok) return null;
+    const have = new Map(mine.rows.map((r) => [String(r[key]), Number(r.version)]));
     for (const r of old.rows) if (have.get(String(r[key])) !== Number(r.version)) differ.push(String(r[key]));
     if (old.rows.length < PAGE) break;
   }
@@ -121,4 +129,40 @@ export async function repairKeys(env: DbEnv, table: string, keys: string[]): Pro
     if (!put.ok) return { ok: false, error: `write ${table}: ${put.error}${put.detail ? ` (${put.detail})` : ''}` };
   }
   return { ok: true, copied: rows.rows.length };
+}
+
+/** Both sides hold the same rows (and, for blobs, the same versions). */
+export const sameOnBothSides = (t: TableCheck): boolean => t.old !== null && t.old === t.new && !t.differ?.length;
+
+/**
+ * The whole move of a group up to the switch: copy every page, compare, copy
+ * again what changed meanwhile, compare again. `match` is true only when every
+ * table is the same on both sides; nothing may read "new" before that.
+ * Used by backend/scripts/shard-cli.ts on the API server.
+ */
+export async function moveGroup(env: DbEnv, group: MovableGroup, log: (line: string) => void = () => undefined): Promise<{ match: boolean; tables: TableCheck[]; error?: string }> {
+  const refusal = copyRefusal(env, group);
+  if (refusal) return { match: false, tables: [], error: refusal };
+  const limit = group === 'blobs' ? 20 : 200;
+  let at: CopyStep['next'] = { table: COPY_PLAN[group][0].table, offset: 0 };
+  const copied = new Map<string, number>();
+  while (at) {
+    const r = await copyPage(env, group, at.table, at.offset, limit);
+    if (!r.ok) return { match: false, tables: [], error: r.error };
+    copied.set(r.step.table, (copied.get(r.step.table) ?? 0) + r.step.copied);
+    if (r.step.next?.table !== r.step.table) log(`${r.step.table}: ${copied.get(r.step.table)} rows copied`);
+    at = r.step.next;
+  }
+  let tables = await verifyGroup(env, group);
+  // People keep using the app: a backup saved during the copy is copied once more.
+  for (let round = 0; round < 3 && !tables.every(sameOnBothSides); round += 1) {
+    for (const t of tables) {
+      for (let i = 0; i < (t.differ?.length ?? 0); i += 90) {
+        const r = await repairKeys(env, t.table, t.differ!.slice(i, i + 90));
+        if (!r.ok) return { match: false, tables, error: r.error };
+      }
+    }
+    tables = await verifyGroup(env, group);
+  }
+  return { match: tables.every(sameOnBothSides), tables };
 }

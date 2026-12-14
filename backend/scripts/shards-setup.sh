@@ -4,9 +4,10 @@
 #
 #   backend/scripts/shards-setup.sh setup              D1 and Turso: two keys, tables, test, install
 #   backend/scripts/shards-setup.sh neon               Neon: one connection string, tables, the bridge on the server, test, install
+#   backend/scripts/shards-setup.sh move <blobs|ai>    copies the group, compares both sides, and switches only when they match
 #   backend/scripts/shards-setup.sh map <blobs|ai> old    Supabase answers, both sides are written (setup and neon start here)
-#   backend/scripts/shards-setup.sh map <blobs|ai> new    the new database answers, both sides are still written
-#   backend/scripts/shards-setup.sh map <blobs|ai> done   the new database only
+#   backend/scripts/shards-setup.sh map <blobs|ai> new    the new database answers, both sides are still written (refused unless both match)
+#   backend/scripts/shards-setup.sh map <blobs|ai> done   the new database only (refused unless it already answers)
 #   backend/scripts/shards-setup.sh show               the map the server uses now (it holds no key)
 #
 # What it asks for (typing is hidden, nothing is printed or saved on this Mac):
@@ -28,6 +29,7 @@
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
+self="$PWD/scripts/$(basename "$0")"
 
 : "${VINAX_VM:=ubuntu@129.225.84.151}"
 : "${VINAX_VM_KEY:=$HOME/.ssh/vinax_oracle}"
@@ -95,6 +97,12 @@ check_turso() {
   r=$(grep -v '^--' supabase/shards/blobs.sqlite.sql | jq -Rsc '{requests: [{type: "sequence", sql: .}, {type: "execute", stmt: {sql: "SELECT count(*) FROM account_backups"}}, {type: "close"}]}' | turso)
   jq -e '.results[0].type == "ok" and .results[1].type == "ok"' >/dev/null <<<"$r" || die "Turso said: $(jq -c '[.results[]?.error.message // empty]' <<<"$r" 2>/dev/null || head -c 300 <<<"$r")"
   echo "ok"
+}
+
+# The server's own code and keys do the copying; only counts come back.
+shard_cli() {
+  [ -x node_modules/.bin/esbuild ] || npm ci --no-audit --no-fund >/dev/null
+  node_modules/.bin/esbuild scripts/shard-cli.ts --bundle --platform=node --format=cjs --log-level=error | on_server "sudo node - $1 $2 /etc/vinax-api/env"
 }
 
 # Reads NAME='value' lines on stdin, puts them in the server's env file, restarts, checks.
@@ -264,11 +272,27 @@ case "${1:-}" in
     m=$(jq -c --arg u "$NEON_LOCAL" '.shards.neon = {kind: "postgrest", url: $u, key: "$NEON_REST_KEY"} | .groups.ai = {shards: ["neon"], read: "old", dualWrite: true}' <<<"$m")
     printf "NEON_REST_KEY='%s'\nSHARD_MAP='%s'\n" "$NEON_REST_KEY" "$m" | install_server
     NEON_REST_KEY="$NEON_REST_KEY" SHARD_MAP="$(for_worker "$m")" jq -nc '{NEON_REST_KEY: env.NEON_REST_KEY, SHARD_MAP: env.SHARD_MAP}' | install_worker
-    say "done: new AI chats are saved on both sides. Next: Copy now for VinaX AI chats in the console (Database Maintenance)"
+    say "done: new AI chats are saved on both sides. Next:  shards-setup.sh move ai"
+    ;;
+  move)
+    [[ "${2:-}" == blobs || "${2:-}" == ai ]] || die "say which group: move blobs, or move ai"
+    current_map >/dev/null
+    say "Copying $2 and comparing both sides (on the API server)"
+    shard_cli copy "$2" || die "both sides are not the same, so nothing was switched: the app still uses Supabase"
+    "$self" map "$2" new
     ;;
   map)
     [[ "${2:-}" == blobs || "${2:-}" == ai ]] || die "say which group: map blobs new, or map ai new"
     m=$(current_map)
+    was=$(jq -r --arg g "$2" '.groups[$g] | if . == null then "" elif .read == "old" then "old" elif .dualWrite then "new" else "done" end' <<<"$m")
+    case "$was:${3:-}" in
+      old:new)
+        say "Comparing both sides first"
+        shard_cli check "$2" || die "both sides are not the same, so nothing was switched: run  move $2" ;;
+      old:done) die "$2 is still read from Supabase: run  move $2  first" ;;
+      done:old) die "Supabase's copy of $2 is out of date since the extra copies stopped: switching back would show old data" ;;
+      done:new) die "$2 already uses only the new database" ;;
+    esac
     m=$(set_group "$m" "$2" "${3:-}")
     # The Worker first, so no write misses the new side while the server changes over.
     SHARD_MAP="$(for_worker "$m")" jq -nc '{SHARD_MAP: env.SHARD_MAP}' | install_worker
@@ -276,5 +300,5 @@ case "${1:-}" in
     say "done: $2 is $3"
     ;;
   show) m=$(current_map); jq . <<<"$m" ;;
-  *) sed -n '5,10p' "$0" | sed 's/^# *//'; exit 2 ;;
+  *) sed -n '5,11p' "$0" | sed 's/^# *//'; exit 2 ;;
 esac
