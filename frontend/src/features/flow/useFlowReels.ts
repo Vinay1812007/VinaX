@@ -6,7 +6,11 @@ import { useTrendingNow } from '@/features/home/useHomeShelves';
 import { seededShuffle } from '@/features/home/freshRotation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLibraryStore } from '@/store/libraryStore';
-import { appendReels, notePageAsked, notePageCount, playableReel, readSeen, reelQueries, searchableTitle, withLead, type PageBook } from './reels';
+import { useHistoryStore } from '@/store/historyStore';
+import {
+  appendReels, notePageAsked, notePageCount, playableReel, rankReels, readSeen, readStock, reelQueries, reelTaste, searchableTitle, withLead, writeStock,
+  type PageBook, type ReelTaste,
+} from './reels';
 
 /** Reels asked for per search. */
 const PER_QUERY = 10;
@@ -20,6 +24,10 @@ const EMPTY_ROUNDS = 3;
 const FAILED_ROUNDS = 3;
 /** The wait before asking again after a failed round, times the failures so far. */
 const RETRY_MS = 1_500;
+/** After giving up: how long until Flow tries again by itself (and at once when the device comes back online). */
+const SELF_RETRY_MS = 15_000;
+/** The very first reels show as soon as this many have come in, without waiting for the slower searches. */
+const FIRST_SCREEN = 3;
 
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
@@ -34,6 +42,11 @@ const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
  * before wait until nothing new is left; a round where every search failed
  * is asked again after a pause instead of ending the feed, and after a few
  * the page offers Try again.
+ *
+ * 1.28 — rebuilt around the wait: the feed opens on reels the last visit
+ * found and never showed; with none, the first searches to answer fill the
+ * screen while the slower ones are still out; every round is ranked for the
+ * listener (rankReels); and a feed that gave up tries again by itself.
  *
  * 1.17.2 — `startId` (/flow?v=<id>, a shared link or a Videos card) opens
  * the feed on that video, whatever its language; the normal feed follows.
@@ -61,6 +74,8 @@ export function useFlowReels(startId: string | null = null) {
   const [seen] = useState(readSeen);
   const [salt] = useState(() => Math.floor(Math.random() * 1_000_000));
   const titles = useRef<string[]>([]);
+  /** Whose videos come first: read once per visit. */
+  const [taste] = useState<ReelTaste>(() => reelTaste(useLibraryStore.getState().favorites, useHistoryStore.getState().entries.map((e) => e.song)));
   /** The asked-for video while it loads (rounds wait for it so it stays first). */
   const lead = useRef<Promise<void> | null>(null);
   const [leadMissing, setLeadMissing] = useState(false);
@@ -110,7 +125,28 @@ export function useFlowReels(startId: string | null = null) {
           asked.current.add(q.query.toLowerCase());
           notePageAsked(book.current, q);
         }
-        const answers = await Promise.all(plan.map((q) => searchVideosPage(q.query, q.page, PER_QUERY)));
+        const before = reelsRef.current.length;
+        const opts = { languages: langsRef.current, seen };
+        const year = new Date().getFullYear();
+        let pool: Video[] = [];
+        /** Rank what has come in so far and put it at the end of the feed. */
+        const join = (): void => {
+          const batch = appendReels(reelsRef.current, rankReels(pool, taste, year, Math.random), opts);
+          pool = [];
+          held.current.push(...batch.held);
+          if (batch.reels === reelsRef.current) return;
+          reelsRef.current = batch.reels;
+          setReels(batch.reels);
+        };
+        const answers = await Promise.all(plan.map(async (q) => {
+          const a = await searchVideosPage(q.query, q.page, PER_QUERY);
+          if (a && mine === epoch.current) {
+            pool.push(...a.results);
+            // An empty screen does not wait for the slowest search (an asked-for video still goes first).
+            if (!lead.current && !reelsRef.current.length && appendReels([], pool, opts).reels.length >= FIRST_SCREEN) join();
+          }
+          return a;
+        }));
         if (lead.current) await lead.current;
         if (mine !== epoch.current) return;
         if (answers.every((a) => a === null)) {
@@ -118,32 +154,25 @@ export function useFlowReels(startId: string | null = null) {
           failures += 1;
           round.current -= 1;
           if (failures >= FAILED_ROUNDS) {
-            if (!reelsRef.current.length) setFailed(true);
+            setFailed(true);
             break;
           }
           await wait(RETRY_MS * failures);
           continue;
         }
         failures = 0;
+        setFailed(false);
         answers.forEach((a, k) => a && notePageCount(book.current, plan[k].query, a.total, PER_QUERY));
-        // Round-robin across the answers, so one search never fills a whole stretch.
-        const lists = answers.map((a) => a?.results ?? []);
-        const mixed: Video[] = [];
-        for (let i = 0; i < PER_QUERY; i += 1) for (const l of lists) if (l[i]) mixed.push(l[i]);
-        const prev = reelsRef.current;
-        const opts = { languages: langsRef.current, seen };
-        const first = appendReels(prev, mixed, opts);
-        let next = first.reels;
-        held.current.push(...first.held);
-        if (next.length === prev.length && held.current.length) {
+        join();
+        if (reelsRef.current.length === before && held.current.length) {
           // Nothing new this round: the reels watched before may join now.
-          next = appendReels(prev, held.current, { ...opts, includeSeen: true }).reels;
+          const again = appendReels(reelsRef.current, held.current, { ...opts, includeSeen: true }).reels;
           held.current = [];
+          reelsRef.current = again;
+          setReels(again);
         }
-        const gained = next.length - prev.length;
+        const gained = reelsRef.current.length - before;
         added += gained;
-        reelsRef.current = next;
-        setReels(next);
         empty = gained ? 0 : empty + 1;
         if (round.current >= MAX_ROUNDS || empty >= EMPTY_ROUNDS) {
           setDone(true);
@@ -156,7 +185,7 @@ export function useFlowReels(startId: string | null = null) {
         setLoading(false);
       }
     }
-  }, [seen]);
+  }, [seen, taste]);
 
   const start = useCallback(() => {
     epoch.current += 1;
@@ -165,8 +194,9 @@ export function useFlowReels(startId: string | null = null) {
     asked.current = new Set();
     book.current = new Map();
     held.current = [];
-    reelsRef.current = [];
-    setReels([]);
+    // Reels found last time and never reached play now; the search runs behind them.
+    reelsRef.current = startId ? [] : readStock(langsRef.current, seen);
+    setReels(reelsRef.current);
     setDone(false);
     setFailed(false);
     setLeadMissing(false);
@@ -190,12 +220,35 @@ export function useFlowReels(startId: string | null = null) {
       );
     }
     void more();
-  }, [more, startId]);
+  }, [more, seen, startId]);
 
   // First screen; a language change starts over.
   useEffect(() => {
     start();
   }, [langKey, start]);
 
-  return { reels, loading, done: done || failed, failed, leadMissing, more, retry: start };
+  // Leaving (or hiding) Flow: what was found and not watched opens the next visit.
+  useEffect(() => {
+    const keep = () => writeStock(reelsRef.current);
+    document.addEventListener('visibilitychange', keep);
+    return () => {
+      document.removeEventListener('visibilitychange', keep);
+      keep();
+    };
+  }, []);
+
+  // Gave up: try again after a while, and as soon as the device is back online.
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => void more();
+    const timer = window.setInterval(again, SELF_RETRY_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [failed, more]);
+
+  // Only an empty feed says so; with reels on screen the retry runs quietly.
+  return { reels, loading, done: done || failed, failed: failed && !reels.length, leadMissing, more, retry: start };
 }

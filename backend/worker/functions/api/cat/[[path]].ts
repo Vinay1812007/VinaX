@@ -58,16 +58,37 @@ export function upstreamBases(env: CatalogEnv | undefined): string[] {
     .filter((u) => /^https:\/\/[^\s/]+/.test(u));
 }
 
-/** Wrappers that failed recently sit out for a minute (per isolate). */
+/**
+ * 1.28 — who sits out, and for what. One wrapper serves about a dozen kinds
+ * of request (songs, search, videos, lyrics…). Until now ANY answer that was
+ * not a 200 benched the whole wrapper for a minute, and the catalogue says
+ * 404 for every song without lyrics: on the API server (one process for
+ * everybody) that kept it benched most of the day, and since only a wrapper
+ * knew the video routes, Flow had no videos. Now:
+ *
+ *  - "not found" and "bad request" in JSON are ANSWERS: nobody is benched;
+ *  - a failure (a timeout, 429, 5xx, a page that is not JSON) benches that
+ *    wrapper for that KIND of request only;
+ *  - three failures in a row, of any kind, bench the wrapper altogether.
+ */
 const benched = new Map<string, number>();
+const failures = new Map<string, number>();
+const HOST_DOWN_AFTER = 3;
+
+const isBenched = (key: string): boolean => (benched.get(key) ?? 0) > Date.now();
+
+/** A wrapper's 4xx that is about the request, not about the wrapper's health. */
+const isAnswer = (status: number): boolean => status === 400 || status === 404 || status === 410 || status === 422;
 
 /**
  * Forward one catalogue request to a wrapper. Answers the wrapper's JSON as
  * it is (it speaks the dialect the app reads), or null when it is benched,
- * slow, errors, or answers something that is not JSON.
+ * slow, errors, has nothing for this request, or answers something that is
+ * not JSON. Null always means "try the next source".
  */
 async function viaWrapper(base: string, seg: string[], search: string): Promise<Response | null> {
-  if ((benched.get(base) ?? 0) > Date.now()) return null;
+  const family = `${base} ${seg[0] ?? ''}`;
+  if (isBenched(base) || isBenched(family)) return null;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), WRAPPER_TIMEOUT_MS);
   try {
@@ -75,9 +96,15 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
       headers: { accept: 'application/json', 'user-agent': UA },
       signal: ctrl.signal,
     });
-    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) throw new Error(`wrapper ${r.status}`);
+    const isJson = (r.headers.get('content-type') ?? '').includes('json');
+    if (isJson && isAnswer(r.status)) {
+      failures.delete(base);
+      return null;
+    }
+    if (!r.ok || !isJson) throw new Error(`wrapper ${r.status}`);
     const text = await r.text();
     if (!text.trim().startsWith('{') && !text.trim().startsWith('[')) throw new Error('wrapper body');
+    failures.delete(base);
     // 1.3 — radio answers are per-station and the wrapper marks them no-store;
     // caching them would replay the same "next songs" to every listener.
     const noStore = /no-store|private/i.test(r.headers.get('cache-control') ?? '');
@@ -90,7 +117,10 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
       },
     });
   } catch {
-    benched.set(base, Date.now() + BENCH_MS);
+    const n = (failures.get(base) ?? 0) + 1;
+    failures.set(base, n);
+    benched.set(n >= HOST_DOWN_AFTER ? base : family, Date.now() + BENCH_MS);
+    if (n >= HOST_DOWN_AFTER) failures.delete(base);
     return null;
   } finally {
     clearTimeout(timer);
@@ -144,6 +174,35 @@ export function mapSong(raw: any, origin: string): any {
 
 function mapList(list: unknown, origin: string): any[] {
   return Array.isArray(list) ? list.map((s) => mapSong(s, origin)) : [];
+}
+
+const httpsUrl = (v: unknown): string | null => (typeof v === 'string' && /^https?:\/\//.test(v) ? v.replace(/^http:/, 'https:') : null);
+
+/**
+ * 1.28 — a raw v4 video in the wrapper's video shape (what
+ * frontend/src/services/api/videos.ts reads), so Flow and the video canvas
+ * keep working while no wrapper answers.
+ */
+export function mapVideo(raw: any): any {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  const m = raw.more_info ?? {};
+  const artists = (list: unknown) => (Array.isArray(list) ? list.map((a: any) => ({ id: String(a?.id ?? ''), name: String(a?.name ?? ''), role: a?.role })).filter((a) => a.id && a.name) : []);
+  const duration = Number(m.duration);
+  const songs = Array.isArray(m.song_mappings) ? m.song_mappings : typeof m.song_mappings === 'string' ? m.song_mappings.split(',') : [];
+  return {
+    id: String(raw.id),
+    name: String(raw.title ?? raw.name ?? ''),
+    type: 'video',
+    language: raw.language ?? null,
+    year: raw.year ?? null,
+    duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+    label: m.label ?? null,
+    thumbnail: httpsUrl(m.thumbnail_url) ?? httpsUrl(raw.image),
+    previewUrl: httpsUrl(m.preview_url),
+    streamUrl: httpsUrl(m.encrypted_media_url),
+    songIds: songs.map((x: unknown) => String(x).trim()).filter(Boolean),
+    artists: { primary: artists(m.artistMap?.primary_artists), all: artists(m.artistMap?.artists) },
+  };
 }
 
 function json(data: unknown, sMaxAge = 600): Response {
@@ -244,6 +303,22 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
         albums: { data: j?.albums?.data ?? [] },
         artists: { data: j?.artists?.data ?? [] },
         playlists: { data: j?.playlists?.data ?? [] },
+      });
+    }
+
+    // /videos?query=&page=&limit= | /videos/:id
+    if (seg[0] === 'videos') {
+      if (seg[1]) {
+        const j = await upstream(`__call=video.getDetails&video_pid=${encodeURIComponent(seg[1])}`);
+        const video = mapVideo(j?.data ?? j?.[seg[1]] ?? j);
+        return video ? json(video, 3600) : nf();
+      }
+      if (!q('query')) return nf();
+      const j = await upstream(`__call=search.getVideoResults&q=${encodeURIComponent(q('query'))}&n=${limit}&p=${page}`);
+      const total = Number(j?.total);
+      return json({
+        ...(Number.isFinite(total) && total > 0 ? { total } : {}),
+        results: (Array.isArray(j?.results) ? j.results : []).map(mapVideo).filter(Boolean),
       });
     }
 

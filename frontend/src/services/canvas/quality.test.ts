@@ -32,6 +32,9 @@ describe('rendition urls', () => {
   it('reads and rewrites the height marker', () => {
     expect(renditionHeight(CLIP)).toBe(540);
     expect(renditionHeight('https://x/clip.mp4')).toBeNull();
+    // The older naming: 720pL, with plain 540p and 360p files beside it.
+    expect(renditionHeight('https://x/2021_v_720pL_p.mp4')).toBe(720);
+    expect(renditionUrl('https://x/2021_v_720pL_p.mp4', 540)).toBe('https://x/2021_v_540p_p.mp4');
     expect(renditionUrl(CLIP, 1080)).toBe('https://videos.example/preview/867/abc/20221208184237_v_1080p_p.mp4');
     expect(renditionUrl(`${CLIP}?t=1`, 360)).toBe('https://videos.example/preview/867/abc/20221208184237_v_360p_p.mp4?t=1');
     expect(renditionUrl('https://x/clip.mp4', 1080)).toBeNull();

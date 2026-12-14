@@ -1,4 +1,5 @@
 import type { Video } from '@/services/api/videos';
+import type { Song } from '@/types';
 
 /**
  * 1.14.4 — Flow plays music videos, one per screen, like reels. These are
@@ -14,6 +15,9 @@ import type { Video } from '@/services/api/videos';
  *    (English, Tamil, German, "Unknown"), so moods ask "<language> <mood>".
  *  - Otherwise the search matches TITLES, so a song's title finds its video.
  *    Only titles of songs in the listener's languages are asked.
+ *
+ * 1.28 — the answers of a round are pooled and ranked for this listener
+ * (rankReels) before they join, and jukeboxes and teasers are left out.
  *
  * The feed is APPEND-ONLY: the reel on screen never moves. Reels watched on
  * an earlier visit are held back and join only when nothing new is left.
@@ -59,6 +63,60 @@ export function reelKey(v: Pick<Video, 'title' | 'songIds'>): string {
 /** A reel Flow can play: it has a clip. */
 export function playableReel(v: Video | null | undefined): v is Video {
   return !!v && !!(v.previewUrl || v.streamUrl);
+}
+
+/** A "video" that is a still picture over an hour of songs, or an advert for one: never a reel. */
+const FILLER = /\b(juke\s?box|full audio|audio song|audio only|teaser|promo|trailer|making of|behind the scenes|full movie|full album|nonstop|back to back)\b/i;
+/** Longer than this it is a compilation, not a song. */
+const LONGEST_REEL_SEC = 12 * 60;
+
+/** 1.28 — leave out the jukeboxes, teasers and "full audio" pictures the video lists are full of. */
+export function isFiller(v: Pick<Video, 'title' | 'duration'>): boolean {
+  return FILLER.test(v.title.replace(/_/g, ' ')) || (v.duration ?? 0) > LONGEST_REEL_SEC;
+}
+
+/** What the listener likes, as Flow needs it: how much they play each artist (0–1), by lower-case name. */
+export type ReelTaste = ReadonlyMap<string, number>;
+
+/** Artists of the songs the listener liked and played lately, the most heard at 1. */
+export function reelTaste(liked: readonly Song[], played: readonly Song[]): ReelTaste {
+  const n = new Map<string, number>();
+  const add = (songs: readonly Song[], weight: number) => {
+    for (const s of songs) for (const a of s.artists.slice(0, 3)) {
+      const k = a.name.trim().toLowerCase();
+      if (k) n.set(k, (n.get(k) ?? 0) + weight);
+    }
+  };
+  add(liked.slice(0, 200), 2);
+  add(played.slice(0, 200), 1);
+  const top = Math.max(1, ...n.values());
+  return new Map([...n].map(([k, v]) => [k, Math.sqrt(v / top)]));
+}
+
+/**
+ * 1.28 — how well a reel fits: an artist the listener plays, a newer film, a
+ * real video over a lyric video, and some chance, so two visits never rank
+ * the same pool the same way.
+ */
+export function reelScore(v: Video, taste: ReelTaste, year: number, rand: () => number): number {
+  const liked = Math.max(0, ...v.artists.map((a) => taste.get(a.name.trim().toLowerCase()) ?? 0));
+  const age = v.year ? Math.max(0, year - Number(v.year)) : 12;
+  const recent = Math.max(0, 1 - age / 12);
+  const real = /lyric/i.test(v.title) ? 0 : 0.4;
+  return liked * 1.6 + recent * 0.9 + real + rand() * 1.1;
+}
+
+/** Best first, and the same lead artist never twice in a row while someone else is waiting. */
+export function rankReels(pool: readonly Video[], taste: ReelTaste, year: number, rand: () => number): Video[] {
+  const left = pool.map((v) => ({ v, s: reelScore(v, taste, year, rand) })).sort((a, b) => b.s - a.s).map((x) => x.v);
+  const out: Video[] = [];
+  const lead = (v: Video | undefined) => v?.artists[0]?.name.trim().toLowerCase() ?? '';
+  while (left.length) {
+    const last = lead(out[out.length - 1]);
+    const i = last ? left.findIndex((v) => lead(v) !== last) : 0;
+    out.push(...left.splice(Math.max(0, i), 1));
+  }
+  return out;
 }
 
 /** The clip a reel plays, best first: the preview (always served), then the full stream. */
@@ -187,7 +245,7 @@ export function appendReels(current: readonly Video[], incoming: readonly Video[
   const fresh: Video[] = [];
   const held: Video[] = [];
   for (const v of incoming) {
-    if (!playableReel(v) || ids.has(v.id)) continue;
+    if (!playableReel(v) || isFiller(v) || ids.has(v.id)) continue;
     const lang = v.language?.toLowerCase() ?? null;
     if (langs.size && (!lang || !langs.has(lang))) continue;
     const key = reelKey(v);
@@ -243,5 +301,35 @@ export function markSeen(id: string): void {
     window.localStorage.setItem(SEEN_KEY, JSON.stringify(list.slice(-SEEN_CAP)));
   } catch {
     /* no storage: every visit is a first visit */
+  }
+}
+
+/* ---------------------------------------------------- reels ready for next time */
+
+export const STOCK_KEY = 'vinax.flow.stock.v1';
+const STOCK_CAP = 16;
+
+/**
+ * 1.28 — reels the last visit found and the listener never reached. The next
+ * visit opens on them at once, with no wait for a search, and still has
+ * something to play while the video search is down.
+ */
+export function readStock(languages: readonly string[], seen: ReadonlySet<string>): Video[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(STOCK_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    const list = raw.filter((v): v is Video => !!v && typeof v.id === 'string' && typeof v.title === 'string' && Array.isArray(v.songIds) && Array.isArray(v.artists));
+    return appendReels([], list, { languages, seen }).reels;
+  } catch {
+    return [];
+  }
+}
+
+export function writeStock(reels: readonly Video[]): void {
+  try {
+    const seen = readSeen();
+    window.localStorage.setItem(STOCK_KEY, JSON.stringify(reels.filter((v) => !seen.has(v.id)).slice(-STOCK_CAP)));
+  } catch {
+    /* no storage: the next visit searches first */
   }
 }

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Video } from '@/services/api/videos';
 import {
-  SEEN_CAP, appendReels, flowVideoPath, markSeen, notePageAsked, notePageCount, pageCount, pickPage, readSeen, reelKey, reelQueries, reelSources, searchableTitle, withLead,
+  SEEN_CAP, appendReels, isFiller, rankReels, readStock, reelTaste, writeStock, flowVideoPath, markSeen, notePageAsked, notePageCount, pageCount, pickPage, readSeen, reelKey, reelQueries, reelSources, searchableTitle, withLead,
   type PageBook,
 } from './reels';
 
@@ -113,5 +113,34 @@ describe('Flow reels', () => {
     expect(seen.size).toBe(SEEN_CAP);
     expect(seen.has('v0')).toBe(false);
     expect(seen.has(`v${SEEN_CAP + 4}`)).toBe(true);
+  });
+
+  it('leaves out jukeboxes, teasers and still-picture audio, and keeps real videos', () => {
+    for (const title of ['Hits of Akshay Kumar - Audio Jukebox (Part 1)', 'Tenu Na Bol Pawaan (Full Audio) - Behen Hogi Teri', 'Jaanu_Full Audio_Behen Hogi Teri', 'Prapanchame Alaa - Song Teaser - Jersey', 'Jatt Ludhiyane Da (Promo)']) {
+      expect(isFiller(video('f', title))).toBe(true);
+    }
+    expect(isFiller(video('long', 'Some Album', { duration: 1674 }))).toBe(true);
+    for (const title of ['Maate Vinadhuga', 'Yeda Poyinado (Full Video) - Aravindha Sametha', 'Hoyna Hoyna (Lyric Video)']) expect(isFiller(video('ok', title))).toBe(false);
+    expect(appendReels([], [video('1', 'X Audio Jukebox'), video('2', 'Real')], { languages: ['telugu'], seen: new Set() }).reels.map((v) => v.id)).toEqual(['2']);
+  });
+
+  it('ranks the listener’s artists first and never the same singer twice in a row while others wait', () => {
+    const by = (id: string, name: string, over: Partial<Video> = {}) => video(id, `Song ${id}`, { artists: [{ id: name, name }], ...over });
+    const song = (name: string) => ({ artists: [{ id: name, name }] }) as never;
+    const taste = reelTaste([song('Sid Sriram'), song('Sid Sriram')], [song('Anirudh')]);
+    expect(taste.get('sid sriram')).toBe(1);
+    const pool = [by('x', 'Stranger'), by('s1', 'Sid Sriram'), by('s2', 'Sid Sriram'), by('old', 'Other', { year: '2004' })];
+    const out = rankReels(pool, taste, 2026, () => 0.5).map((v) => v.id);
+    expect(out[0]).toBe('s1');
+    expect(out[1]).not.toBe('s2');
+    expect(out).toHaveLength(4);
+  });
+
+  it('keeps the reels nobody reached for the next visit', () => {
+    writeStock([video('a', 'Song A'), video('b', 'Song B'), video('h', 'Song H', { language: 'Hindi' })]);
+    markSeen('a');
+    expect(readStock(['telugu'], readSeen()).map((v) => v.id)).toEqual(['b']);
+    localStorage.setItem('vinax.flow.stock.v1', '{"broken":');
+    expect(readStock(['telugu'], new Set())).toEqual([]);
   });
 });

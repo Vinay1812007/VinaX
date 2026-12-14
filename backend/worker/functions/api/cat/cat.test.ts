@@ -109,6 +109,54 @@ describe('/api/cat with CATALOG_UPSTREAMS', () => {
     expect(calls.map((u) => new URL(u).host)).toEqual(['www.jiosaavn.com']);
   });
 
+  it('a song without lyrics (a JSON 404) benches nobody: videos still come from the wrapper', async () => {
+    const env = { CATALOG_UPSTREAMS: 'https://healthy.example/api' };
+    answer = (url) => {
+      if (url.includes('/lyrics')) return jsonRes({ success: false, message: 'lyrics not found for this song' }, 404);
+      if (url.startsWith('https://healthy.example/')) return jsonRes({ success: true, data: { total: 9, results: [{ id: 'v1' }] } });
+      return jsonRes({ status: 'failure' });
+    };
+    for (let i = 0; i < 5; i += 1) await get(`songs/s${i}/lyrics`, env);
+    const res = await get('videos?query=telugu%20video%20songs&page=1&limit=10', env);
+    expect(res.headers.get('x-vinax-source')).toBe('upstream');
+    expect((await res.json()).data.results[0].id).toBe('v1');
+  });
+
+  it('one failing kind of request leaves the others on the wrapper; three failures in a row bench it', async () => {
+    const env = { CATALOG_UPSTREAMS: 'https://flaky.example/api' };
+    const hosts = () => calls.map((u) => new URL(u).host);
+    answer = (url) => (url.startsWith('https://flaky.example/api/search') ? new Response('slow', { status: 503 }) : jsonRes({ success: true, data: { results: [] } }));
+    await get('search/songs?query=x', env);
+    calls.length = 0;
+    await get('videos?query=x', env);
+    expect(hosts()).toEqual(['flaky.example']);
+    answer = (url) => (url.startsWith('https://flaky.example/') ? new Response('down', { status: 503 }) : jsonRes({ results: [] }));
+    for (const kind of ['videos?query=x', 'albums/a', 'playlists/p']) await get(kind, env);
+    calls.length = 0;
+    await get('artists/z', env);
+    expect(hosts()).toEqual(['www.jiosaavn.com']);
+  });
+
+  it('videos are answered directly when no wrapper can, in the wrapper’s shape', async () => {
+    answer = (url) => {
+      expect(url).toContain('__call=search.getVideoResults');
+      return jsonRes({
+        total: 1327,
+        results: [{
+          id: 'KmN', title: 'Hoyna Hoyna (Lyric Video)', language: 'Telugu', year: '2021', image: 'http://c.example/x-150x150.jpg',
+          more_info: { duration: '220', preview_url: 'https://v.example/a_v_540p_p.mp4', encrypted_media_url: 'https://v.example/a_master', thumbnail_url: 'https://c.example/x-1920x1080.jpg', song_mappings: ['o5z'], artistMap: { primary_artists: [{ id: '455663', name: 'Anirudh Ravichander' }], artists: [] } },
+        }],
+      });
+    };
+    const body = await (await get('videos?query=telugu%20video%20songs&page=3&limit=10')).json();
+    expect(body.data.total).toBe(1327);
+    expect(body.data.results[0]).toMatchObject({
+      id: 'KmN', name: 'Hoyna Hoyna (Lyric Video)', language: 'Telugu', duration: 220, songIds: ['o5z'],
+      previewUrl: 'https://v.example/a_v_540p_p.mp4', thumbnail: 'https://c.example/x-1920x1080.jpg',
+      artists: { primary: [{ id: '455663', name: 'Anirudh Ravichander' }] },
+    });
+  });
+
   it('keeps the wrapper’s no-store (radio) and caches everything else', async () => {
     const env = { CATALOG_UPSTREAMS: 'https://cachehdr.example/api' };
     answer = (url) =>

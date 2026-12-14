@@ -253,7 +253,8 @@ export async function findVideoForSong(song: Song): Promise<Video | null> {
  */
 export const RENDITION_HEIGHTS = [2160, 1440, 1080, 720, 540, 360] as const;
 
-const RENDITION_RE = /_v_(\d{3,4})p_p\.mp4(?=$|[?#])/;
+/** 1.28 — older clips are named `…_v_720pL_p.mp4`; a 540p and a 360p file sit beside those too (checked live 2026-12-14). */
+const RENDITION_RE = /_v_(\d{3,4})pL?_p\.mp4(?=$|[?#])/;
 
 /** The height a rendition URL names, or null for a URL without the marker. */
 export function renditionHeight(url: string | null | undefined): number | null {
