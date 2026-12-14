@@ -13,7 +13,7 @@ function start(songs: Song[], title: string): void {
     toast('No playable songs found');
     return;
   }
-  usePlayerStore.getState().playQueue(songs, 0);
+  usePlayerStore.getState().playQueue(songs, 0, { all: true });
   toast(`Playing ${title}`);
 }
 

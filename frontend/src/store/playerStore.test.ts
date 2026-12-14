@@ -17,8 +17,10 @@ vi.mock('@/services/cast', () => ({
   useCastStore: { getState: () => ({ connected: false }) },
   castInterceptPlayPause: () => false, castInterceptSeek: () => false, castInterceptVolume: () => false, castMime: vi.fn(),
 }));
+const likeHook = vi.hoisted(() => ({ fire: null as ((s: unknown) => void) | null }));
 const autoplayMock = vi.fn(async (_queue: readonly Song[], _index: number): Promise<Song[]> => []);
 vi.mock('@/services/autoplay', () => ({
+  onLike: (cb: (s: Song) => void) => { likeHook.fire = cb as (s: unknown) => void; return () => undefined; },
   findAutoplaySongs: (queue: readonly Song[], index: number) => autoplayMock(queue, index),
   pickAutoplay: (songs: readonly Song[], queue: readonly Song[]) => songs.filter((s) => !queue.some((q) => q.id === s.id)),
 }));
@@ -174,12 +176,12 @@ describe('Autoplay', () => {
     useSettingsStore.setState({ autoplay: true });
     autoplayMock.mockResolvedValue([song('sim1'), song('sim2')]);
     st().playQueue([song('a'), song('b'), song('c')], 0);
-    // Nothing is asked for while plenty of the list is left…
-    expect(autoplayMock).not.toHaveBeenCalled();
-    st().next();
-    // …and the songs are fetched ahead once two or fewer are left.
+    // 1.28 — a short list has its continuation chosen straight away, behind the list.
     await vi.advanceTimersByTimeAsync(0);
     expect(autoplayMock).toHaveBeenCalledOnce();
+    expect(next()).toEqual(['context:b', 'context:c', 'autoplay:sim1', 'autoplay:sim2']);
+    autoplayMock.mockResolvedValue([]);
+    st().next();
     expect(next()).toEqual(['context:c', 'autoplay:sim1', 'autoplay:sim2']);
     st().next();
     st().next();
@@ -261,10 +263,52 @@ describe('Autoplay', () => {
     let resolve!: (s: Song[]) => void;
     autoplayMock.mockReturnValueOnce(new Promise<Song[]>((r) => (resolve = r)));
     st().playSong(song('solo'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autoplayMock).toHaveBeenCalledOnce();
     st().playQueue([song('x'), song('y'), song('z'), song('w')], 0);
     resolve([song('late')]);
     await vi.advanceTimersByTimeAsync(0);
     expect(ids()).not.toContain('late');
+  });
+});
+
+describe('1.28 — the queue keeps listening', () => {
+  const by = (id: string, artist: string): Song => ({ ...song(id), subtitle: artist, artists: [{ id: artist, name: artist }] });
+
+  it('a long list is left alone until its end is near; then a whole stretch is kept waiting', async () => {
+    useSettingsStore.setState({ autoplay: true });
+    const list = Array.from({ length: 12 }, (_, i) => song(`l${i}`));
+    st().playQueue(list, 0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autoplayMock).not.toHaveBeenCalled();
+    st().playQueue(list, 5);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(autoplayMock).toHaveBeenCalledOnce();
+  });
+
+  it('leaving an Autoplay song at once takes that artist out of what waits', async () => {
+    useSettingsStore.setState({ autoplay: true });
+    autoplayMock.mockResolvedValueOnce([by('x1', 'X'), by('x2', 'X'), by('a', 'A'), by('x3', 'X'), by('b', 'B')]);
+    st().playQueue([song('seed')], 0);
+    await vi.advanceTimersByTimeAsync(0);
+    st().next();
+    expect(now()).toBe('x1');
+    st().next(true);
+    expect(now()).toBe('a');
+    expect(next()).toEqual(['autoplay:b']);
+  });
+
+  it('liking the song playing plans what waits again, keeping the next two', async () => {
+    useSettingsStore.setState({ autoplay: true });
+    autoplayMock.mockResolvedValueOnce(['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((id) => by(id, id)));
+    st().playQueue([song('seed')], 0);
+    await vi.advanceTimersByTimeAsync(0);
+    autoplayMock.mockResolvedValueOnce([by('n1', 'N'), by('n2', 'M')]);
+    likeHook.fire?.(song('something else'));
+    expect(next()).toHaveLength(9);
+    likeHook.fire?.(song('seed'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(next()).toEqual(['autoplay:1', 'autoplay:2', 'autoplay:n1', 'autoplay:n2']);
   });
 });
 
@@ -303,11 +347,12 @@ describe('1.15 — Spotify-style shuffle, queue order and Playing from', () => {
     usePlayerStore.getState().enqueue(song('mine'));
     usePlayerStore.getState().toggleShuffle();
     const q = ids();
-    expect(q.slice(0, 3)).toEqual(['a', 'b', 'mine']); // history, the song playing, then your adds
-    expect([...q.slice(3)].sort()).toEqual(['c', 'd', 'e', 'f']);
+    expect(q.slice(0, 2)).toEqual(['b', 'mine']); // the song playing, then your adds
+    // 1.28 — the whole album is in the mix, the song above the one tapped included.
+    expect([...q.slice(2)].sort()).toEqual(['a', 'c', 'd', 'e', 'f']);
     usePlayerStore.getState().next();
     usePlayerStore.getState().next();
-    expect(usePlayerStore.getState().queue[usePlayerStore.getState().index].id).toBe(q[3]);
+    expect(usePlayerStore.getState().queue[usePlayerStore.getState().index].id).toBe(q[2]);
     // Back is the song before, not a random one.
     usePlayerStore.getState().prev();
     expect(usePlayerStore.getState().queue[usePlayerStore.getState().index].id).toBe('mine');
@@ -341,6 +386,29 @@ describe('1.15 — Spotify-style shuffle, queue order and Playing from', () => {
     const order = ['a', 'b', 'c', 'd', 'e', 'f'];
     const first = ids()[0];
     expect(ids().slice(1)).toEqual([...order.slice(order.indexOf(first) + 1), ...order.slice(0, order.indexOf(first))]);
+  });
+
+  it('1.28 — a Play button starts anywhere while shuffle is on, and at the top while it is off; a tapped row always plays', () => {
+    usePlayerStore.getState().playQueue(album(), 0, { all: true });
+    expect(ids()).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    usePlayerStore.setState({ shuffle: true });
+    const first = new Set<string>();
+    for (let i = 0; i < 60; i += 1) {
+      usePlayerStore.getState().playQueue(album(), 0, { all: true });
+      first.add(ids()[0]);
+      expect(ids()).toHaveLength(6);
+    }
+    expect(first.size).toBeGreaterThan(3);
+    usePlayerStore.getState().playQueue(album(), 0);
+    expect(ids()[0]).toBe('a');
+  });
+
+  it('1.28 — a song taken out of the list does not come back with a shuffle', () => {
+    usePlayerStore.getState().playQueue(album(), 2);
+    usePlayerStore.getState().removeAt(4);
+    usePlayerStore.getState().toggleShuffle();
+    expect(ids()).not.toContain('e');
+    expect(ids()).toHaveLength(5);
   });
 
   it('remembers what it is playing from: the caller, else the page', () => {

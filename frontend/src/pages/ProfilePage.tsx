@@ -70,7 +70,7 @@ export default function ProfilePage() {
         meta={<EntityMeta items={[`@${profile.handle}`, typeof profile.followers === 'number' ? `${profile.followers} follower${profile.followers === 1 ? '' : 's'}` : null, profile.topLanguages[0] ? languageLabel(profile.topLanguages[0].id) : null]} />}
         actions={
           <>
-            {songs.length > 0 && <PlayFab label="Play their recent likes" onClick={() => usePlayerStore.getState().playQueue(songs, 0)} />}
+            {songs.length > 0 && <PlayFab label="Play their recent likes" onClick={() => usePlayerStore.getState().playQueue(songs, 0, { all: true })} />}
             {!mine && (
               <button type="button" onClick={() => void toggleFollow()} disabled={toggling} aria-pressed={!!isFollowing} className={cn('vx-tap px-5 min-h-[44px] rounded-full font-semibold', isFollowing ? 'btn-secondary' : 'btn-primary')}>
                 {isFollowing ? 'Following' : 'Follow'}

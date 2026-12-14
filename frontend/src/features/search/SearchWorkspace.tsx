@@ -4,7 +4,7 @@ import { useLibraryStore } from '@/store/libraryStore';
 import { usePlayerStore } from '@/store/playerStore';
 import { useSearchStore } from '@/store/searchStore';
 import { useSearchWorkspaceStore, type SearchPreset } from '@/store/searchWorkspaceStore';
-import { activeFilterCount, resultsCsv, shuffledSongs } from './workspace';
+import { activeFilterCount, resultsCsv } from './workspace';
 import { toast } from '@/store/toastStore';
 import { SectionHeader } from '@/components/SectionHeader';
 
@@ -226,7 +226,7 @@ export function SearchWorkspace({
         <button
           type="button"
           disabled={!songs.length}
-          onClick={() => usePlayerStore.getState().playQueue(shuffledSongs(songs), 0)}
+          onClick={() => usePlayerStore.getState().playQueue(songs, 0, { shuffle: true })}
         >
           ⇄ Shuffle results
         </button>

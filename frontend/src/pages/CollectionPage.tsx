@@ -114,8 +114,7 @@ export default function CollectionPage() {
   const playAll = () => {
     if (!visible.length) return;
     const p = usePlayerStore.getState();
-    if (p.shuffle) p.toggleShuffle();
-    p.playQueue(visible, 0);
+    p.playQueue(visible, 0, { all: true });
   };
   const shufflePlay = () => {
     if (!visible.length) return;

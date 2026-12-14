@@ -70,7 +70,7 @@ export default function ArtistPage() {
   const albums = artist.albums.filter((a) => !singles.includes(a));
   // 1.3 — the catalogue's similar artists first (they carry pictures); the payload's, then co-credits, as before.
   const related = pickRelatedArtists(artist.id, [similar.data, artist.similarArtists, relatedArtists(artist.id, songs)]);
-  const aiRadio = () => startRadio(songs[0], { seeds: songs.slice(1, 5) });
+  const aiRadio = () => startRadio(songs[0], { seeds: songs.slice(1, 12) });
   /** 1.3 — the catalogue's artist station; Radio from their songs when it cannot open one. */
   const artistRadio = async () => {
     if (radioBusy) return;
@@ -124,7 +124,7 @@ export default function ArtistPage() {
         }
         actions={
           <>
-            {songs.length > 0 && <PlayFab size="lg" label="Play top songs" onClick={() => playQueue(songs, 0)} />}
+            {songs.length > 0 && <PlayFab size="lg" label="Play top songs" onClick={() => playQueue(songs, 0, { all: true })} />}
             {songs.length > 0 && <EntityAction label="Shuffle play" onClick={shufflePlay}><ShuffleIcon /></EntityAction>}
             <EntityAction label="Artist radio" onClick={() => void artistRadio()} disabled={radioBusy}><RadioGlyph /></EntityAction>
             <SaveButton className="vx-ehead-pill vx-follow" entity={{ id: artist.id, kind: 'artist', title: artist.name, subtitle: 'Artist', image: bestImage(artist.images, 300) }} />

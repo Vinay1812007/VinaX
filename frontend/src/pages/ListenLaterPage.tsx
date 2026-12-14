@@ -57,7 +57,7 @@ export default function ListenLaterPage() {
         actions={
           later.length > 0 ? (
             <>
-              <PlayFab size="lg" label="Play all" onClick={() => playQueue(later, 0)} />
+              <PlayFab size="lg" label="Play all" onClick={() => playQueue(later, 0, { all: true })} />
               <EntityAction
                 label="Add to queue"
                 onClick={() => {

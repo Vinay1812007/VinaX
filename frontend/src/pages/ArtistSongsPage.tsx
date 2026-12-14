@@ -49,7 +49,7 @@ export default function ArtistSongsPage() {
         <Link to={artistPath(artist)} className="vx-artist-songs-back">{artist.name}</Link>
         <h1>All songs</h1>
         <div className="vx-artist-songs-actions">
-          {songs.length > 0 && <PlayFab size="lg" label="Play all" onClick={() => playQueue(songs, 0, { from })} />}
+          {songs.length > 0 && <PlayFab size="lg" label="Play all" onClick={() => playQueue(songs, 0, { all: true, from })} />}
           {songs.length > 0 && (
             <EntityAction label="Shuffle play" onClick={() => playQueue(songs, 0, { shuffle: true, from })}>
               <ShuffleIcon />

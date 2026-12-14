@@ -50,8 +50,7 @@ export default function SmartCollectionPage() {
   const play = () => {
     if (!songs.length) return;
     const p = usePlayerStore.getState();
-    if (p.shuffle) p.toggleShuffle();
-    p.playQueue(songs, 0);
+    p.playQueue(songs, 0, { all: true });
   };
   const shufflePlay = () => {
     if (!songs.length) return;

@@ -16,7 +16,6 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { ChevronRightIcon, ShuffleIcon, WaveformIcon } from '@/components/Icons';
 import { EntityAction, EntityHeader, EntityMeta, PlayFab, songsLabel } from '@/components/EntityHeader';
 import { HubCover } from '@/features/discover/HubCover';
-import { shuffledSongs } from '@/features/search/workspace';
 import { useMostSearchedFeedSongs, useTrendingFeedSongs } from '@/features/home/useCatalogFeeds';
 import { useShelfSafety } from '@/features/home/useShelfSafety';
 import '@/styles/pages/browse.css';
@@ -163,8 +162,8 @@ export default function ChartLandingPage({ variant }: { variant: ChartVariant })
           actions={
             songs.length > 0 && (
               <>
-                <PlayFab label="Play all" onClick={() => playQueue(songs, 0)} />
-                <EntityAction label="Shuffle" onClick={() => playQueue(shuffledSongs(songs), 0)}>
+                <PlayFab label="Play all" onClick={() => playQueue(songs, 0, { all: true })} />
+                <EntityAction label="Shuffle" onClick={() => playQueue(songs, 0, { shuffle: true })}>
                   <ShuffleIcon />
                 </EntityAction>
               </>

@@ -14,7 +14,6 @@ import { PlayIcon, DownloadIcon, ShuffleIcon, XIcon } from '@/components/Icons';
 import { EmptyState } from '@/components/States';
 import { toast } from '@/store/toastStore';
 import { VirtualChunks } from '@/components/VirtualChunks';
-import { shuffled } from '@/features/library/sort';
 import { cn } from '@/utils/cn';
 import type { Song } from '@/types';
 import '@/styles/pages/tracklist.css';
@@ -151,9 +150,7 @@ export default function OfflinePage() {
   const playFrom = useCallback((i: number): void => usePlayerStore.getState().playQueue(songs, i), [songs]);
   const shufflePlay = (): void => {
     if (!songs.length) return;
-    const p = usePlayerStore.getState();
-    if (!p.shuffle) p.toggleShuffle();
-    p.playQueue(shuffled(songs), 0);
+    usePlayerStore.getState().playQueue(songs, 0, { shuffle: true });
   };
   const renderRow = useCallback(
     (song: Song, i: number) => (

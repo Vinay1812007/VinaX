@@ -212,7 +212,7 @@ export default function LibraryPage() {
     ];
   };
   const playFor = (it: LibraryItem): (() => void) | undefined => {
-    if (it.type === 'collection') return it.songs.length ? () => usePlayerStore.getState().playQueue(it.songs, 0) : undefined;
+    if (it.type === 'collection') return it.songs.length ? () => usePlayerStore.getState().playQueue(it.songs, 0, { all: true }) : undefined;
     const e = it.entity;
     if (e.kind === 'album') return () => void playAlbum(e.id, e.title);
     if (e.kind === 'playlist') return () => void playPlaylist(e.id, e.title);

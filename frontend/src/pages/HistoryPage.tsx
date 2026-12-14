@@ -127,7 +127,7 @@ export default function HistoryPage() {
             <PlayFab
               size="lg"
               label={filtering ? `Play these ${shownSongs.length}` : 'Play all'}
-              onClick={() => shownSongs.length && playQueue(shownSongs, 0)}
+              onClick={() => shownSongs.length && playQueue(shownSongs, 0, { all: true })}
               disabled={shownSongs.length === 0}
             />
             {/* v5.17.0 scoped clears live with the whole-history clear (9.0: in the ⋯ menu, away from the filters). */}

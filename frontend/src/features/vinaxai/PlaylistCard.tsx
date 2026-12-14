@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import type { Song } from '@/types';
 import { PlayIcon, PlusIcon, QueueIcon } from '@/components/Icons';
 import { toast } from '@/store/toastStore';
-import { shuffleSongs } from '@/store/queueRules';
 import { parsePlaylistBlock } from './playlistBlock';
 import type { Lookup, SongResolver } from './suggest';
 
@@ -93,20 +92,15 @@ export function PlaylistCard({ text }: { text: string }) {
     if (known.every((s) => s !== undefined)) {
       const songs = uniqueSongs(known);
       if (!songs.length) return nothingFound(known);
-      player().playQueue(songs, 0, { from });
+      player().playQueue(songs, 0, { from, all: true });
       missingToast(known);
       return;
     }
     const { orderedFeed } = await import('./suggest');
     let firstId: string | null = null;
     let stopped = false;
-    // With shuffle on, the rest waits for every answer and goes in shuffled, as a full list would.
-    const shuffled = player().shuffle;
-    const held: Song[] = [];
-    const add = (songs: Song[]): void => {
-      if (shuffled) held.push(...songs);
-      else player().extendList(songs);
-    };
+    // With shuffle on, extendList mixes each arrival into what is still to come.
+    const add = (songs: Song[]): void => player().extendList(songs);
     const stillOurs = (): boolean => run === playRun && firstId !== null && player().queue.some((s) => s.id === firstId);
     let started!: () => void;
     const playing = new Promise<void>((r) => (started = r));
@@ -142,7 +136,6 @@ export function PlaylistCard({ text }: { text: string }) {
         if (run !== playRun) return;
         if (firstId === null && !stopped) nothingFound(found);
         else if (firstId !== null) {
-          if (held.length && !stopped && stillOurs()) player().extendList(shuffleSongs(held));
           missingToast(found);
         }
       })

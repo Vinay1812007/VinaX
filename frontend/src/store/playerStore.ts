@@ -23,10 +23,12 @@ import { crossfadePlan, isValidSong, noteUnavailable, resetSkipGuard } from './p
 import { useTogether } from '@/services/together/session';
 import { kidModeOn, stripExplicit } from '@/services/kidMode';
 import { NEXT_DEADLINE_MS, NEXT_URGENT_DEADLINE_MS } from '@/services/recommendation/deadlines';
-import { noteSessionEvent } from '@/services/personalization/sessionIntent';
+import { getSessionIntent, noteSessionEvent } from '@/services/personalization/sessionIntent';
 import { EPISODE_PROGRESS_KEY, isEpisode, resumeEvictee } from '@/features/podcasts/episode';
 import {
+  REFILL_BELOW,
   addToQueue,
+  afterSkip,
   alignRuns,
   appendAutoplay,
   clearQueued,
@@ -36,6 +38,7 @@ import {
   isQueueContext,
   isQueued,
   jumpTo,
+  mixSongs,
   moveEntry,
   normalize,
   removeEntry,
@@ -43,6 +46,7 @@ import {
   shuffleOff,
   shuffleOn,
   startList,
+  trimAutoplay,
   trimPlayed,
   upcoming,
   type QueueContext,
@@ -114,9 +118,11 @@ export interface PlayerState {
    * once the list ends. `asSeed` (a search hit) plays only that song.
    * `from` names what is playing ("Playing from"); left out, it is read from
    * the page the listener is on. `shuffle: true` turns shuffle on and starts
-   * on a random song (the "Shuffle play" buttons).
+   * on a random song (the "Shuffle play" buttons). 1.28 — `all: true` is a
+   * Play button for the whole list, not a tap on its first song: with shuffle
+   * already on it starts anywhere too.
    */
-  playQueue(songs: Song[], startIndex?: number, opts?: { asSeed?: boolean; startAt?: number; room?: boolean; from?: QueueContext | null; shuffle?: boolean }): void;
+  playQueue(songs: Song[], startIndex?: number, opts?: { asSeed?: boolean; startAt?: number; room?: boolean; from?: QueueContext | null; shuffle?: boolean; all?: boolean }): void;
   /** `startAt` (seconds): start part-way in. Listen Together starts a guest where the host is. */
   playSong(song: Song, opts?: { startAt?: number; room?: boolean }): void;
   /** Tap a queue row: see `jumpTo` in store/queueRules.ts. */
@@ -136,9 +142,8 @@ export interface PlayerState {
   togglePlay(): void;
   next(manual?: boolean): void;
   /**
-   * Radio from a song (default: the one playing): it and `seeds` (up to
-   * RADIO_SEED_MAX in all) play first, then the station's `feed` (a catalogue
-   * station) or Autoplay keeps it going.
+   * Radio from a song (default: the one playing): it and `seeds` play first,
+   * then the station's `feed` (a catalogue station) or Autoplay keeps it going.
    */
   startRadio(song?: Song, opts?: { seeds?: Song[]; feed?: RadioFeed | null; from?: QueueContext | null }): void;
   /** 7.2.0 — the playback instance measuring the current track (see services/playback/session.ts). */
@@ -201,12 +206,12 @@ function loadAutoplay(): Promise<typeof import('@/services/autoplay')> {
   return autoplayModule;
 }
 
-/** 8.2.0 — Radio: the most songs a radio starts with before the continuation takes over. */
-export const RADIO_SEED_MAX = 5;
 /** How many songs one station top-up asks for. */
-const STATION_BATCH = 5;
-/** Autoplay is asked for more songs once this few are left. */
-const AUTOPLAY_WHEN_LEFT = 2;
+const STATION_BATCH = 12;
+/** A song liked mid-play: this many waiting songs stay, the rest are planned again around it. */
+const KEEP_AFTER_LIKE = 2;
+/** Songs played within this long count as "played lately" for a shuffle. */
+const RECENT_PLAY_MS = 12 * 60 * 60_000;
 /** At most this many played entries stay behind the playing song. */
 const PLAYED_KEEP = 200;
 let autoplayNoticeShown = false;
@@ -287,6 +292,11 @@ export const usePlayerStore = create<PlayerState>()(
        * saved next to the queue; after a reload the songs are found in the queue.
        */
       let contextList: Song[] = [];
+      /** 1.28 — the list's songs heard since the listener pressed play on it: shuffle mixes all the others. */
+      let heard = new Set<string>();
+      /** 1.28 — Autoplay's songs in the order they were planned, for turning shuffle off. */
+      let autoOrder: string[] = [];
+      let watchingLikes = false;
       /** 7.2.0 — the playback instance measuring the current track (heard time, verdicts). */
       let playback: PlaybackInstance | null = null;
       /** Whether the current instance already has its history entry. */
@@ -338,7 +348,7 @@ export const usePlayerStore = create<PlayerState>()(
 
       /** The list's order, saved next to the queue (not inside the de-duplicated player record). */
       function saveListOrder(): void {
-        setLocal(KEYS.queueOwnership, { v: 2, order: contextList.map((s) => s.id) });
+        setLocal(KEYS.queueOwnership, { v: 2, order: contextList.map((s) => s.id), heard: [...heard] });
       }
 
       /**
@@ -347,11 +357,12 @@ export const usePlayerStore = create<PlayerState>()(
        * into them here, once.
        */
       function loadListOrder(): void {
-        const stored = getLocal<{ v?: number; auto?: unknown; manual?: unknown; order?: unknown }>(KEYS.queueOwnership, { v: 2 });
+        const stored = getLocal<{ v?: number; auto?: unknown; manual?: unknown; order?: unknown; heard?: unknown }>(KEYS.queueOwnership, { v: 2 });
         const { queue } = get();
         const byId = new Map(queue.map((s) => [s.id, s] as const));
         const order = Array.isArray(stored?.order) ? stored.order.filter((id): id is string => typeof id === 'string') : [];
         contextList = [...new Set(order)].map((id) => byId.get(id)).filter((s): s is Song => !!s);
+        heard = new Set(Array.isArray(stored?.heard) ? stored.heard.filter((id): id is string => typeof id === 'string') : []);
         if (stored?.v === 1 && queue.length && get().runs.every((r) => r === 'context')) {
           const ids = (raw: unknown): Set<string> => new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
           const manual = ids(stored.manual);
@@ -373,7 +384,9 @@ export const usePlayerStore = create<PlayerState>()(
         if (!songs.length || !get().queue.length) return 0;
         const batch = (batchSeq += 1);
         songs.forEach((song, pos) => autoMetaById.set(song.id, { alg, picker: 'local', batch, pos }));
-        apply(appendAutoplay(snap(), songs));
+        autoOrder = [...autoOrder, ...songs.map((s) => s.id)].slice(-100);
+        // With shuffle on a station's or an album's run joins mixed; a planned stretch is already spread out.
+        apply(appendAutoplay(snap(), alg === 'station' && get().shuffle ? mixSongs(songs) : songs));
         preloadUpcoming();
         emitPlaybackEvent({ kind: 'served', batch, alg, picker: 'local', fallback: null, latencyMs: Date.now() - started, n: songs.length, discovery: 0, languageViolations: 0, distinctArtists: distinctLeads(songs), relaxed: [] });
         return songs.length;
@@ -388,7 +401,7 @@ export const usePlayerStore = create<PlayerState>()(
       }
 
       /**
-       * 1.20 — Autoplay: songs like the ones just played go on the end of the
+       * 1.20 — Autoplay: songs chosen for the listener go on the end of the
        * queue (a station's own next songs first, for a catalogue radio). One
        * request per queue version; true when songs went in.
        */
@@ -403,7 +416,11 @@ export const usePlayerStore = create<PlayerState>()(
         const promise = (async () => {
           const started = Date.now();
           try {
-            const { findAutoplaySongs, pickAutoplay } = await loadAutoplay();
+            const { findAutoplaySongs, pickAutoplay, onLike } = await loadAutoplay();
+            if (!watchingLikes) {
+              watchingLikes = true;
+              onLike?.(replanAfterLike);
+            }
             if (stale()) return false;
             // 1.3 — a catalogue station plays its own next songs; Autoplay covers a miss.
             const source = feed;
@@ -419,7 +436,7 @@ export const usePlayerStore = create<PlayerState>()(
               if (feedMisses >= 2) feed = null;
             }
             const { queue } = get();
-            const found = await within(findAutoplaySongs(queue, queue.length - 1, abort.signal, { urgent: !!opts.urgent }), deadline, [] as Song[]);
+            const found = await within(findAutoplaySongs(queue, get().index, abort.signal, { urgent: !!opts.urgent, chosen: contextList }), deadline, [] as Song[]);
             // Read the state as it is NOW, after the await: a song hidden or
             // Kid mode switched on meanwhile never gets in.
             if (stale()) return false;
@@ -434,6 +451,22 @@ export const usePlayerStore = create<PlayerState>()(
         })();
         autoplayJob = { version, promise };
         return promise;
+      }
+
+      /** 1.28 — keep a good stretch waiting: ask for more as soon as it runs low. */
+      function keepStocked(): void {
+        if (get().queue.length && canAutoplay() && songsLeft() < REFILL_BELOW && !isEpisode(get().queue[get().index])) void topUpAutoplay();
+      }
+
+      /** 1.28 — the playing song was liked: what waits behind the next couple is planned again, starting from it. */
+      function replanAfterLike(song: Song): void {
+        const s = snap();
+        if (s.queue[s.index]?.id !== song.id || !canAutoplay() || feed) return;
+        const next = trimAutoplay(s, KEEP_AFTER_LIKE);
+        if (next === s) return;
+        invalidateQueue();
+        apply(next);
+        keepStocked();
       }
 
       function preloadUpcoming(): void {
@@ -505,9 +538,23 @@ export const usePlayerStore = create<PlayerState>()(
           }, 1200);
         }
         preloadUpcoming();
-        // 1.20 — Autoplay gets its songs ready while the list's last ones
-        // play; the request never blocks starting the current song.
-        if (autoplay && canAutoplay() && songsLeft() <= AUTOPLAY_WHEN_LEFT) void topUpAutoplay();
+        if (autoplay && !heard.has(song.id)) {
+          heard.add(song.id);
+          saveListOrder();
+        }
+        // The next songs are chosen while this one plays; the request never blocks it.
+        if (autoplay) keepStocked();
+      }
+
+      /** Songs played in the last half day: a shuffle puts them later. */
+      function playedLately(): Set<string> {
+        const since = Date.now() - RECENT_PLAY_MS;
+        const out = new Set<string>();
+        for (const e of useHistoryStore.getState().entries) {
+          if (e.ts < since) break;
+          out.add(e.song.id);
+        }
+        return out;
       }
 
       /** Songs still to come in this queue (1.15: under shuffle too, the queue order is the play order). */
@@ -539,6 +586,18 @@ export const usePlayerStore = create<PlayerState>()(
           useHistoryStore.getState().markSkipped(song.id);
           void import('@/services/analytics/telemetry').then((m) => m.trackSkip(song)).catch(() => undefined);
         }
+      }
+
+      /** 1.28 — the waiting Autoplay songs hear about an early skip at once, not at the next top-up. */
+      function adaptToSkip(): void {
+        const inst = playback;
+        if (!inst || inst.endReason !== 'manual-skip' || isEpisode(inst.song)) return;
+        if (inst.run.completed || (inst.run.played && !inst.run.skipped)) return;
+        const s = snap();
+        const next = afterSkip(s, inst.song, getSessionIntent().skipStreak);
+        if (next === s) return;
+        invalidateQueue();
+        apply(next);
       }
 
       function skipUnavailable(): void {
@@ -826,9 +885,10 @@ export const usePlayerStore = create<PlayerState>()(
           // 13.9 — a visitor browsing signed out is asked to sign in; the tap plays after.
           if (!requireAccount('listen', () => get().playQueue(songs, startIndex, opts))) return;
           // 1.15 — "Shuffle play": shuffle goes on and the list starts on a random song.
-          const randomStart = opts.shuffle === true;
+          const randomStart = opts.shuffle === true || (opts.all === true && get().shuffle && !get().followMode);
+          const recent = randomStart || get().shuffle ? playedLately() : undefined;
           const selectedIndex = randomStart
-            ? Math.floor(Math.random() * songs.length)
+            ? songs.indexOf(mixSongs(stripExplicit(songs), { recent })[0] ?? songs[0])
             : Number.isFinite(startIndex) ? Math.min(Math.max(0, Math.floor(startIndex)), songs.length - 1) : 0;
           const seed = songs[selectedIndex];
           // C2 — kid mode: an explicit-flagged song never starts playback.
@@ -849,12 +909,14 @@ export const usePlayerStore = create<PlayerState>()(
           const context = opts.from !== undefined ? opts.from : contextFromPage();
           if (randomStart && !get().shuffle) set({ shuffle: true });
           contextList = list;
+          heard = new Set();
+          autoOrder = [];
           saveListOrder();
           const startAt = opts.startAt && Number.isFinite(opts.startAt) && opts.startAt > 0 ? opts.startAt : 0;
           // Spotify: the listener's Next in queue stays through a new list (a
           // Listen Together room's plays are the host's, not this listener's).
           const keepQueued = !opts.room && !get().followMode;
-          const next = startList(snap(), list, list.indexOf(seed), { shuffle: get().shuffle, keepQueued });
+          const next = startList(snap(), list, list.indexOf(seed), { shuffle: get().shuffle, keepQueued, recent });
           apply(trimPlayed(next, PLAYED_KEEP), { currentTime: startAt, duration: 0, loopA: null, loopB: null, context });
           startTrack(seed, true, { startAt });
         },
@@ -939,11 +1001,13 @@ export const usePlayerStore = create<PlayerState>()(
           saveListOrder();
           const s = snap();
           const next = upcoming(s);
-          const lastList = [s.index, ...next.filter((e) => e.run !== 'autoplay').map((e) => e.at)].pop() ?? s.index;
-          const at = lastList + 1;
+          // With shuffle on, the newcomers are mixed into the list still to come, not tacked on behind it.
+          const waiting = next.filter((e) => e.run === 'context').map((e) => e.song);
+          const list = get().shuffle ? mixSongs([...waiting, ...fresh], { after: s.queue[s.index] }) : [...waiting, ...fresh];
+          const all = [...next.filter((e) => e.run === 'queued'), ...list.map((song) => ({ song, run: 'context' as const })), ...next.filter((e) => e.run === 'autoplay')];
           apply({
-            queue: [...s.queue.slice(0, at), ...fresh, ...s.queue.slice(at)],
-            runs: [...s.runs.slice(0, at), ...fresh.map((): QueueRun => 'context'), ...s.runs.slice(at)],
+            queue: [...s.queue.slice(0, s.index + 1), ...all.map((e) => e.song)],
+            runs: [...s.runs.slice(0, s.index + 1), ...all.map((e) => e.run)],
             index: s.index,
           });
           preloadUpcoming();
@@ -956,6 +1020,12 @@ export const usePlayerStore = create<PlayerState>()(
           if (queue.length === 1) {
             get().clearQueue();
             return;
+          }
+          // A song taken out of the list stays out: not back with a shuffle, not with Repeat all.
+          if (snap().runs[i] === 'context') {
+            const { id } = queue[i];
+            contextList = contextList.filter((s) => s.id !== id);
+            saveListOrder();
           }
           const next = removeEntry(snap(), i);
           apply(next);
@@ -989,6 +1059,8 @@ export const usePlayerStore = create<PlayerState>()(
           clearSleepTimeout();
           autoMetaById.clear();
           contextList = [];
+          heard = new Set();
+          autoOrder = [];
           saveListOrder();
           audioEngine.pause();
           set({ queue: [], runs: [], index: 0, isPlaying: false, currentTime: 0, duration: 0, context: null, autoplayLoading: false });
@@ -1022,10 +1094,13 @@ export const usePlayerStore = create<PlayerState>()(
 
         next: (manual = false) => {
           if (manual && toRoom('next')) return;
+          if (!get().queue.length) return;
+          if (manual) {
+            haptic('light');
+            maybeRecordSkip(true);
+            adaptToSkip();
+          }
           const { queue, index, shuffle, repeat } = get();
-          if (!queue.length) return;
-          if (manual) haptic('light');
-          maybeRecordSkip(manual);
           const playing = queue[index];
           const go = (at: number): void => {
             const from = get().queue[at - 1] ?? null;
@@ -1040,6 +1115,7 @@ export const usePlayerStore = create<PlayerState>()(
           const list = contextList.length ? contextList : queue.filter((_, i) => get().runs[i] === 'context');
           if (repeat === 'all' && list.length) {
             apply(repeatList(snap(), list, { shuffle }));
+            heard = new Set();
             if (get().queue.length > index + 1) go(index + 1);
             return;
           }
@@ -1073,11 +1149,10 @@ export const usePlayerStore = create<PlayerState>()(
           const seed = song ?? get().queue[get().index];
           if (!seed) return;
           if (!requireAccount('listen', () => get().startRadio(song, opts))) return;
-          // 8.2.0 — Radio seeds: distinct, valid, Kid-mode safe, at most RADIO_SEED_MAX.
+          // Radio seeds: distinct, valid, Kid-mode safe.
           const seen = new Set<string>();
           const list = stripExplicit([seed, ...(opts.seeds ?? []).filter(isValidSong)])
-            .filter((s) => !seen.has(s.id) && !!seen.add(s.id))
-            .slice(0, RADIO_SEED_MAX);
+            .filter((s) => !seen.has(s.id) && !!seen.add(s.id));
           if (!list.length) return;
           if (roomAsk) return roomAsk(list[0]);
           finalizePlayback('replaced');
@@ -1087,13 +1162,15 @@ export const usePlayerStore = create<PlayerState>()(
           feedMisses = 0;
           autoMetaById.clear();
           contextList = list;
+          heard = new Set();
+          autoOrder = [];
           saveListOrder();
           const context: QueueContext | null = opts.from !== undefined ? opts.from : { kind: 'radio', label: `${list[0].title} radio`, path: '/radio' };
           const next = startList(snap(), list, 0, { keepQueued: !get().followMode });
           apply(trimPlayed(next, PLAYED_KEEP), { currentTime: 0, duration: 0, isPlaying: true, loopA: null, loopB: null, context });
+          // Starting the song asks for the first continuation, so the queue shows where the radio goes.
           startTrack(list[0], true);
-          // Ask for the first continuation at once, so the queue shows where the radio goes.
-          void topUpAutoplay();
+          if (list.length >= REFILL_BELOW) void topUpAutoplay();
         },
 
         prev: () => {
@@ -1162,7 +1239,7 @@ export const usePlayerStore = create<PlayerState>()(
           if (next !== 'off') {
             invalidateQueue();
             apply(dropAutoplay(snap()));
-          } else if (get().isPlaying && canAutoplay() && songsLeft() <= AUTOPLAY_WHEN_LEFT) void topUpAutoplay();
+          } else if (get().isPlaying) keepStocked();
         },
 
         refreshAutoplay: () => {
@@ -1181,7 +1258,8 @@ export const usePlayerStore = create<PlayerState>()(
           }
           // 1.15 — the queue itself is reordered, so it shows what will really
           // play and Back returns to the song before; off puts the list back.
-          const next = on ? shuffleOn(snap()) : shuffleOff(snap(), contextList.map((s) => s.id));
+          // 1.28 — the whole list is mixed, songs above the starting one included.
+          const next = on ? shuffleOn(snap(), { list: contextList, heard, recent: playedLately() }) : shuffleOff(snap(), contextList.map((s) => s.id), autoOrder);
           apply(next, { shuffle: on });
           preloadUpcoming();
         },

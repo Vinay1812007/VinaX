@@ -30,7 +30,7 @@ vi.mock('@/services/autoplay', async (importOriginal) => ({
 }));
 
 import { audioEngine } from '@/services/audio/engine';
-import { RADIO_SEED_MAX, usePlayerStore } from './playerStore';
+import { usePlayerStore } from './playerStore';
 import { useSettingsStore } from './settingsStore';
 
 const song = (id: string, explicit = false): Song => ({
@@ -69,19 +69,20 @@ describe('startRadio — Radio', () => {
     expect(runOf('dj1')).toBe('autoplay');
   });
 
-  it('seeds play first (distinct, capped) as the radio’s list, then Autoplay continues after the last seed', async () => {
+  it('seeds play first (each once, every one of them) as the radio’s list, then Autoplay continues after the last seed', async () => {
     recommendMock.mockResolvedValue([song('dj1')]);
     const seeds = [song('a'), song('b'), song('a'), song('c'), song('d'), song('e'), song('f')];
     usePlayerStore.getState().startRadio(song('seed'), { seeds });
     const s = usePlayerStore.getState();
-    expect(s.queue.map((x) => x.id)).toEqual(['seed', 'a', 'b', 'c', 'd'].slice(0, RADIO_SEED_MAX));
+    expect(s.queue.map((x) => x.id)).toEqual(['seed', 'a', 'b', 'c', 'd', 'e', 'f']);
     expect(s.index).toBe(0);
     expect(runOf('a')).toBe('context');
     await vi.advanceTimersByTimeAsync(10);
     expect(recommendMock).toHaveBeenCalledOnce();
+    // The plan starts from the song playing; the seeds still to come are passed as what the listener chose.
     const [queue, index] = recommendMock.mock.calls[0];
-    expect(queue[index].id).toBe('d');
-    expect(usePlayerStore.getState().queue.map((x) => x.id)).toEqual(['seed', 'a', 'b', 'c', 'd', 'dj1']);
+    expect(queue[index].id).toBe('seed');
+    expect(usePlayerStore.getState().queue.map((x) => x.id)).toEqual(['seed', 'a', 'b', 'c', 'd', 'e', 'f', 'dj1']);
   });
 
   it('is endless even with autoplay off', async () => {
@@ -121,7 +122,7 @@ describe('startRadio — 1.3 catalogue station feed', () => {
     usePlayerStore.getState().startRadio(song('seed'), { seeds: [song('a')], feed });
     await vi.advanceTimersByTimeAsync(10);
     expect(feed).toHaveBeenCalledOnce();
-    expect(feed.mock.calls[0][0]).toBe(5);
+    expect(feed.mock.calls[0][0]).toBe(12);
     expect(recommendMock).not.toHaveBeenCalled();
     const s = usePlayerStore.getState();
     expect(s.queue.map((x) => x.id)).toEqual(['seed', 'a', 'st1', 'st2']);

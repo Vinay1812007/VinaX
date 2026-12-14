@@ -26,7 +26,9 @@ vi.mock('@/services/recommendation/engine', () => ({
   planNextSongs: (seed: Song, ctx: unknown, opts?: unknown) => planNextSongs(seed, ctx, opts),
 }));
 
-import { AUTOPLAY_BATCH, BATCH_ARTIST_CAP, autoplaySeeds, findAutoplaySongs, pickAutoplay, resetAutoplay } from './index';
+import { AUTOPLAY_BATCH, findAutoplaySongs, pickAutoplay, resetAutoplay, sittingSoFar } from './index';
+import { PULL, drawAnchors } from './sitting';
+import { ARTIST_GAP, artistRecord, leadOf, mix } from './mixer';
 import { noteSessionEvent, resetSessionIntent } from '@/services/personalization/sessionIntent';
 import { emitPlaybackEvent } from '@/services/playback/session';
 import { armStats, resetArms } from '@/services/recommendation/arms';
@@ -55,9 +57,28 @@ beforeEach(() => {
 });
 
 describe('Autoplay', () => {
-  it('seeds from the playing song and the ones before it, newest first, no repeats', () => {
-    const q = [song('a'), song('b'), song('a'), song('c')];
-    expect(ids(autoplaySeeds(q, 3))).toEqual(['c', 'a', 'b']);
+  it('1.28 — the whole sitting has a say, newest first, weighted by how each song went', () => {
+    useHistoryStore.setState({ entries: [{ song: song('c'), ts: 9, completed: false }, { song: song('skip'), ts: 8, completed: false, skipped: true }, { song: song('half'), ts: 7, completed: false }, { song: song('done'), ts: 6, completed: true }] });
+    useLibraryStore.getState().restoreFavorites([song('loved')]);
+    const q = ['loved', 'done', 'half', 'skip', 'done', 'c'].map((id) => song(id));
+    const sitting = sittingSoFar(q, 5, [song('later')]);
+    expect(sitting.map((s) => s.song.id)).toEqual(['c', 'done', 'skip', 'half', 'loved', 'later']);
+    const pull = Object.fromEntries(sitting.map((s) => [s.song.id, s.pull]));
+    expect(pull.skip).toBe(0);
+    expect(pull.loved).toBeGreaterThan(pull.done);
+    expect(pull.half).toBeLessThan(pull.done);
+    expect(pull.later).toBe(PULL.chosen);
+    useLibraryStore.getState().clearFavorites();
+  });
+
+  it('1.28 — the newest song not skipped leads, and anchors by different artists are drawn beside it', () => {
+    const by = (id: string, name: string, pull: number) => ({ song: song(id, { artists: [{ id: name, name }] } as Partial<Song>), pull });
+    const sitting = [by('skipped', 'Z', 0), by('now', 'X', 1), by('same', 'X', 1.8), by('other', 'Y', 0.5)];
+    for (const r of [0, 0.5, 0.99]) {
+      const out = drawAnchors(sitting, 2, () => r, leadOf).map((s) => s.song.id);
+      expect(out).toEqual(['now', 'other']);
+    }
+    expect(drawAnchors([by('only', 'X', 0)], 3, () => 0, leadOf).map((s) => s.song.id)).toEqual(['only']);
   });
 
   it('keeps only songs that may play: not queued, not recently played, not hidden, muted or explicit under Kid mode', () => {
@@ -125,7 +146,9 @@ describe('Autoplay', () => {
     it('plays the engine\'s order and never asks the catalogue ladder when the plan has enough', async () => {
       planNextSongs.mockResolvedValue(plan(many('t', 12)));
       const out = await findAutoplaySongs([song('a'), song('b')], 1);
-      expect(ids(out)).toEqual(ids(many('t', AUTOPLAY_BATCH)));
+      // The mixer may trade neighbours of equal worth, never the shape of the order.
+      expect(ids(out).sort()).toEqual(ids(many('t', AUTOPLAY_BATCH)).sort());
+      expect(ids(out).slice(0, 3)).toContain('t0');
       expect(planNextSongs.mock.calls[0][0].id).toBe('b');
       expect(recommendFromSeeds).not.toHaveBeenCalled();
       expect(suggestions).not.toHaveBeenCalled();
@@ -155,15 +178,28 @@ describe('Autoplay', () => {
       expect(planNextSongs.mock.calls[0][0].id).toBe('liked');
     });
 
-    it(`keeps one artist to ${BATCH_ARTIST_CAP} songs in a batch while others can fill it`, async () => {
+    it('spaces one artist’s songs out while others can fill the stretch', async () => {
       const same = Array.from({ length: 6 }, (_, i) => song(`same${i}`, { artists: [{ id: 'ar-one', name: 'One Artist' }] } as Partial<Song>));
-      planNextSongs.mockResolvedValue(plan([...same, ...many('o', 10)]));
+      planNextSongs.mockResolvedValue(plan([...same, ...many('o', 11)]));
       const out = await findAutoplaySongs([song('a')], 0);
       expect(out).toHaveLength(AUTOPLAY_BATCH);
-      expect(out.filter((s) => s.artists[0].name === 'One Artist')).toHaveLength(BATCH_ARTIST_CAP);
+      const at = out.flatMap((s, i) => (s.artists[0].name === 'One Artist' ? [i] : []));
+      expect(at.length).toBeLessThanOrEqual(2);
+      if (at.length === 2) expect(at[1] - at[0]).toBeGreaterThan(ARTIST_GAP);
       // With nobody else to play, the same artist still fills the batch.
       planNextSongs.mockResolvedValue(plan(same));
       expect(await findAutoplaySongs([song('a')], 0)).toHaveLength(same.length);
+    });
+
+    it('grows from several songs of the sitting, not only the last one', async () => {
+      played(song('c'), song('b'), song('a'));
+      planNextSongs.mockImplementation(async (seed: Song) => plan(many(`${seed.id}-`, 12)));
+      const out = await findAutoplaySongs([song('a'), song('b'), song('c')], 2);
+      expect(planNextSongs.mock.calls.map((c) => c[0].id).sort()).toEqual(['a', 'b', 'c']);
+      expect(new Set(out.map((s) => s.id.split('-')[0])).size).toBeGreaterThan(1);
+      // Every plan is told only about its own songs, and no song twice.
+      const told = commit.mock.calls.flatMap((c) => ids(c[0]));
+      expect([...told].sort()).toEqual(ids(out).sort());
     });
 
     it('a short plan is topped up from the catalogue, the plan\'s songs first', async () => {
@@ -196,5 +232,50 @@ describe('Autoplay', () => {
       });
       expect(armStats().every((a) => a.rate > 0.5)).toBe(true);
     });
+  });
+});
+
+describe('1.28 — the mixer', () => {
+  const by = (id: string, name: string, over: Partial<Song> = {}) => song(id, { artists: [{ id: name, name }], subtitle: name, ...over } as Partial<Song>);
+  const rand = () => 0;
+
+  it('counts an artist’s turns across what was heard, not only this batch', () => {
+    const before = [by('p1', 'X'), by('p2', 'A'), by('p3', 'B')];
+    const out = mix([{ weight: 1, songs: [by('x', 'X'), by('c', 'C'), by('d', 'D'), by('e', 'E'), by('f', 'F')] }], { limit: 5, before, rand });
+    // X played three songs ago: everyone else goes first.
+    expect(out.map((s) => s.id).indexOf('x')).toBe(4);
+  });
+
+  it('lets an artist the listener is playing on purpose keep coming, never back to back while others wait', () => {
+    const songs = [...Array.from({ length: 6 }, (_, i) => by(`x${i}`, 'X')), ...Array.from({ length: 6 }, (_, i) => by(`o${i}`, `O${i}`))];
+    const out = mix([{ weight: 1, songs }], { limit: 8, before: [], focus: 'x', rand });
+    expect(out.filter((s) => leadOf(s) === 'x').length).toBeGreaterThanOrEqual(4);
+    expect(out.some((s, i) => i > 0 && leadOf(s) === leadOf(out[i - 1]))).toBe(false);
+  });
+
+  it('a pushed-away artist comes last, or not at all; a song two lists agree on comes first', () => {
+    const a = [by('bad', 'Bad'), by('a1', 'A'), by('both', 'C')];
+    const b = [by('b1', 'B'), by('both', 'C')];
+    const out = mix([{ weight: 1, songs: a }, { weight: 1, songs: b }], { limit: 3, before: [], skipped: new Map([['bad', 2]]), rand });
+    expect(out[0].id).toBe('both');
+    expect(out.map((s) => s.id)).not.toContain('bad');
+  });
+
+  it('keeps to one language rather than hopping between two', () => {
+    const songs = [by('h1', 'A', { language: 'hindi' }), by('t1', 'B'), by('h2', 'C', { language: 'hindi' }), by('t2', 'D'), by('t3', 'E')];
+    const out = mix([{ weight: 1, songs }], { limit: 5, before: [by('now', 'N')], rand });
+    expect(out.slice(0, 3).map((s) => s.language)).toEqual(['telugu', 'telugu', 'telugu']);
+  });
+
+  it('remembers how an artist has gone over', () => {
+    const record = artistRecord([
+      ...Array.from({ length: 4 }, () => ({ song: by('y', 'Yes'), completed: true })),
+      ...Array.from({ length: 4 }, () => ({ song: by('n', 'No'), skipped: true })),
+      { song: by('o', 'Once'), skipped: true },
+    ], []);
+    expect(record('yes')).toBeGreaterThan(0.7);
+    expect(record('no')).toBeLessThan(-0.7);
+    expect(record('once')).toBeCloseTo(-0.5);
+    expect(record('nobody')).toBe(0);
   });
 });

@@ -32,7 +32,7 @@ vi.mock('@/services/native', () => ({ checkNotificationOnFirstPlay: vi.fn(), hap
 vi.mock('@/services/cast', () => ({ useCastStore: { getState: () => ({ connected: false }) }, castInterceptPlayPause: () => false, castInterceptSeek: () => false, castInterceptVolume: () => false, castMime: vi.fn() }));
 vi.mock('@/services/recommendation/transitions', () => ({ recordTransition: vi.fn(), transitionScore: () => 0 }));
 const planner = vi.hoisted(() => ({ next: null as null | (() => Promise<unknown[]>) }));
-vi.mock('@/services/autoplay', () => ({
+vi.mock('@/services/autoplay', () => ({ onLike: () => () => undefined,
   findAutoplaySongs: async () => {
     const next = planner.next;
     planner.next = null; // one batch per test; later requests get nothing

@@ -1,7 +1,6 @@
 /**
  * v5.17.0 — view-only sort for a collection page. The stored order is never
- * touched; the page just presents a sorted copy. Also the Fisher–Yates shuffle
- * behind "Shuffle play".
+ * touched; the page just presents a sorted copy.
  */
 import type { Song } from '@/types';
 import { primaryArtist } from './duplicates';
@@ -38,14 +37,4 @@ export function sortSongs(songs: Song[], sort: CollectionSort): Song[] {
     default:
       return list;
   }
-}
-
-/** Unbiased shuffle of a copy; the input is left alone. */
-export function shuffled<T>(items: T[], random: () => number = Math.random): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
 }

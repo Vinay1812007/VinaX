@@ -99,7 +99,7 @@ describe('PlaylistCard', () => {
     expect(player.extendList).not.toHaveBeenCalled();
   });
 
-  it('with shuffle on, adds the rest once, after every answer is in', async () => {
+  it('with shuffle on, each song still joins as it arrives: the player mixes it into what is to come', async () => {
     player.shuffle = true;
     const one = makeSong('s1', { title: 'Juliet', artist: 'Jo' });
     const two = makeSong('s2', { title: 'Kilo', artist: 'Kay' });
@@ -111,11 +111,8 @@ describe('PlaylistCard', () => {
     await act(async () => waiting.get('Juliet')!([one]));
     await act(async () => waiting.get('Kilo')!([two]));
     expect(player.playQueue).toHaveBeenCalledWith([one], 0, expect.objectContaining({ from: expect.anything() }));
-    expect(player.extendList).not.toHaveBeenCalled();
     await act(async () => waiting.get('Lima')!([three]));
-    await waitFor(() => expect(player.extendList).toHaveBeenCalledTimes(1));
-    const [added] = player.extendList.mock.calls[0] as unknown as [Song[]];
-    expect(added.map((s) => s.id).sort()).toEqual(['s2', 's3']);
+    await waitFor(() => expect((player.extendList.mock.calls as unknown as [Song[]][]).flatMap(([added]) => added.map((s) => s.id))).toEqual(['s2', 's3']));
   });
 
   it('Add to queue adds every song found, in order', async () => {
@@ -128,7 +125,7 @@ describe('PlaylistCard', () => {
     expect(screen.getByText('Not in the catalogue')).toBeTruthy();
     // Play now needs no search and plays the whole list at once.
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    await waitFor(() => expect(player.playQueue).toHaveBeenCalledWith([one, two], 0, { from: { kind: 'playlist', label: 'Playlist from VinaX AI' } }));
+    await waitFor(() => expect(player.playQueue).toHaveBeenCalledWith([one, two], 0, { from: { kind: 'playlist', label: 'Playlist from VinaX AI' }, all: true }));
     expect(searchSongs).toHaveBeenCalledTimes(3);
   });
 });

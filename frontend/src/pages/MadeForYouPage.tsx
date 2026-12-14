@@ -64,7 +64,7 @@ export default function MadeForYouPage() {
           title={mix.title}
           explanation={mix.explanation}
           action={
-            <button onClick={() => playQueue(mix.songs, 0)} className="vx-mix-play">
+            <button onClick={() => playQueue(mix.songs, 0, { all: true })} className="vx-mix-play">
               <PlayIcon className="w-4 h-4" /> Play all
             </button>
           }

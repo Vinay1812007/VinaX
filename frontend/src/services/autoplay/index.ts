@@ -8,61 +8,64 @@ import { isSongBlocked, useLibraryStore } from '@/store/libraryStore';
 import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isEpisode } from '@/features/podcasts/episode';
+import { getSessionIntent } from '@/services/personalization/sessionIntent';
+import { drawAnchors, readSitting, type SittingSong } from './sitting';
+import { artistRecord, leadOf, mix } from './mixer';
 import type { CandidateSource } from '@/services/recommendation/types';
 
 /**
  * Autoplay: when the album, playlist or song the listener played runs out,
  * the music goes on with songs chosen for THEM.
  *
- * 1.27 — the taste plan. Until now Autoplay read the catalogue's "songs like
- * this" list and played it top to bottom. That list is the same sixteen songs
- * on every call, and it knows nothing about the listener, so the songs after
- * a favourite were the same every day and a listener who skips every remix
- * still got remixes. Now the next songs come from the on-device engine
- * (services/recommendation/engine.ts `planNextSongs`):
+ * 1.28 — the queue builder. Before this, songs were added ten at a time once
+ * two were left, grown from the last five songs whatever the listener had
+ * done with them, and every batch forgot the one before it. Measured on the
+ * live catalogue with a simulated listener (eval/live/), three songs in ten
+ * were by an artist heard within the last four. Now:
  *
- *  1. a wide pool, gathered by a different road each time (the taste walk,
- *     services/recommendation/walk.ts) plus everything earlier plans of this
- *     session found and did not use;
- *  2. the rules (hidden songs and artists, muted languages, Kid mode, the
- *     listener's languages, nothing just played or queued);
- *  3. a score against the listener's taste: the artists, languages and kinds
- *     of song they finish and like, what this sitting is asking for, what was
- *     played or shown lately, and which sources' picks they usually hear
- *     through (services/recommendation/arms.ts);
- *  4. a sampled order, so close scores trade places from plan to plan;
- *  5. a sequence: energy that flows, one artist never twice in a row.
+ *  1. the sitting (./sitting.ts): every song played in this sitting has a
+ *     say, weighted by how it went; up to three of them become the anchors
+ *     the next stretch grows from, the newest one always among them;
+ *  2. a taste plan per anchor (services/recommendation/engine.ts
+ *     `planNextSongs`): a wide pool gathered by a different road each time
+ *     (walk.ts), the rules (hidden songs and artists, muted languages, Kid
+ *     mode, nothing just played or queued) and a score against the
+ *     listener's taste;
+ *  3. the mixer (./mixer.ts): one running order out of the plans, with each
+ *     artist's turns counted across everything heard and waiting;
+ *  4. the queue keeps listening: a song left early takes the waiting songs by
+ *     that artist with it, and two in a row throw the rest of the stretch
+ *     away (store/queueRules.ts `afterSkip`); a like re-plans what is
+ *     waiting around the liked song (store/playerStore.ts).
  *
- * Seeds are the last few songs played; a song the listener skipped this
- * sitting is never the seed. Podcast episodes are not seeds and never get
- * Autoplay.
+ * There is always a good stretch waiting (REFILL_BELOW, AUTOPLAY_BATCH), so
+ * the Queue page shows where the music is going and a plan never has to
+ * hurry.
  *
- * It never stops for want of songs. If the plan comes back short (offline
- * catalogue, a very thin pool), the 1.20.1 ladder below fills in: the
- * Worker's "songs like these" route, the catalogue's own suggestions for each
- * of the first seeds, the lead artist's songs, popular songs in the seed's
- * language, filtered in steps, taking the first step that finds enough.
- * Hidden songs, muted languages and explicit songs under Kid mode are never
- * picked, at any step. Each song once, by identity.
+ * It never stops for want of songs. If the plans come back short (offline
+ * catalogue, a very thin pool), the ladder below fills in: the Worker's
+ * "songs like these" route, the catalogue's own suggestions, the lead
+ * artist's songs, popular songs in the seed's language, filtered in steps,
+ * taking the first step that finds enough. Hidden songs, muted languages and
+ * explicit songs under Kid mode are never picked, at any step. Each song
+ * once, by identity. Podcast episodes are not seeds and never get Autoplay.
  *
  * Loaded on demand by the player store: it is not part of the first load.
  */
 
-/** How many songs one Autoplay top-up adds. */
-export const AUTOPLAY_BATCH = 10;
-/** How many seed songs are sent. */
-export const AUTOPLAY_SEEDS = 5;
+/** How many songs one top-up adds. */
+export const AUTOPLAY_BATCH = 12;
+/** Starting points per stretch. */
+export const ANCHORS = 3;
 /** First choice: nothing from this many recent plays. */
 export const RECENT_PLAYS = 50;
 /** Second choice: nothing from this many. */
 export const SHORT_RECENT = 10;
 /** Enough songs to stop widening. */
 const ENOUGH = 3;
-/** The taste plan is asked for this many, so the artist cap has songs to choose from. */
-const PLAN_ASK = 16;
-/** At most this many songs by one lead artist in a batch, while others can fill it. */
-export const BATCH_ARTIST_CAP = 2;
-/** The taste plan's own budget inside the player's deadline: the rest is kept for the ladder. */
+/** Each taste plan is asked for this many, so the mixer has songs to choose from. */
+const PLAN_ASK = 24;
+/** The taste plans' own budget inside the player's deadline: the rest is kept for the ladder. */
 export const PLAN_DEADLINE_MS = 5_000;
 /** When the listener is already waiting at the end of the queue. */
 export const PLAN_URGENT_DEADLINE_MS = 2_600;
@@ -82,17 +85,16 @@ export function allowedForAutoplay(song: Song): boolean {
   return !isSongBlocked(song, useLibraryStore.getState());
 }
 
-/** The seeds: the playing song and the songs played just before it, newest first, no episodes. */
-export function autoplaySeeds(queue: readonly Song[], index: number): Song[] {
-  const out: Song[] = [];
-  const seen = new Set<string>();
-  for (let i = Math.min(index, queue.length - 1); i >= 0 && out.length < AUTOPLAY_SEEDS; i -= 1) {
-    const s = queue[i];
-    if (!s || isEpisode(s) || seen.has(s.id)) continue;
-    seen.add(s.id);
-    out.push(s);
+/** The sitting so far, newest first: the songs up to `index`, with how each one went. */
+export function sittingSoFar(queue: readonly Song[], index: number, chosen: readonly Song[] = []): SittingSong[] {
+  const outcome = new Map<string, 'finished' | 'skipped' | 'partial' | null>();
+  for (const e of useHistoryStore.getState().entries.slice(0, 80)) {
+    if (!outcome.has(e.song.id)) outcome.set(e.song.id, e.skipped ? 'skipped' : e.completed ? 'finished' : 'partial');
   }
-  return out;
+  // A song left in its first seconds is not in the history's verdicts yet; the sitting knows.
+  for (const id of getSessionIntent().skippedSongIds) outcome.set(id, 'skipped');
+  const library = useLibraryStore.getState();
+  return readSitting({ played: queue.slice(0, index + 1), chosen, isLiked: (id) => library.isFavorite(id), outcomeOf: (id) => outcome.get(id) ?? null });
 }
 
 /**
@@ -104,7 +106,7 @@ export function pickAutoplay(
   candidates: readonly Song[],
   queue: readonly Song[],
   limit = AUTOPLAY_BATCH,
-  opts: { recent?: number; avoid?: readonly Song[]; perArtist?: number } = {},
+  opts: { recent?: number; avoid?: readonly Song[] } = {},
 ): Song[] {
   const avoid = opts.avoid ?? queue;
   const ids = new Set(avoid.map((s) => s.id));
@@ -117,10 +119,6 @@ export function pickAutoplay(
     if (t) titles.add(t);
   }
   const out: Song[] = [];
-  // 1.27 — `perArtist`: at most this many songs by one lead artist, while the
-  // list can be filled without them; the held-back songs fill what is left.
-  const held: Song[] = [];
-  const byArtist = new Map<string, number>();
   for (const s of candidates) {
     if (out.length >= limit) break;
     if (!allowedForAutoplay(s) || ids.has(s.id)) continue;
@@ -130,18 +128,9 @@ export function pickAutoplay(
     ids.add(s.id);
     keys.add(key);
     if (title) titles.add(title);
-    const artist = (s.artists?.[0]?.name ?? '').trim().toLowerCase();
-    if (opts.perArtist && artist) {
-      const n = byArtist.get(artist) ?? 0;
-      if (n >= opts.perArtist) {
-        held.push(s);
-        continue;
-      }
-      byArtist.set(artist, n + 1);
-    }
     out.push(s);
   }
-  return out.length < limit ? [...out, ...held.slice(0, limit - out.length)] : out;
+  return out;
 }
 
 /**
@@ -198,11 +187,25 @@ function learnFromOutcomes(): void {
   });
 }
 
+/** Lead artists pushed away this sitting: 1 for a skip, 2 (never) from two skips or a "Not interested". */
+function pushedAway(pull: Readonly<Record<string, number>> | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [artist, v] of Object.entries(pull ?? {})) if (v <= -0.2) out.set(artist, v <= -0.55 ? 2 : 1);
+  return out;
+}
+
+/** The artist the listener is playing on purpose: most of the songs they chose themselves are theirs. */
+function focusArtist(sitting: readonly SittingSong[], chosen: readonly Song[]): string | null {
+  if (chosen.length < 3) return null;
+  const lead = sitting[0] ? leadOf(sitting[0].song) : '';
+  return lead && chosen.filter((s) => leadOf(s) === lead).length >= chosen.length * 0.7 ? lead : null;
+}
+
 /**
- * The taste plan: the engine's order for what follows `queue[index]`, through
- * Autoplay's own last check. Empty when the engine could not plan in time.
+ * A taste plan per anchor, mixed into one running order, through Autoplay's
+ * own last check. Empty when the engine could not plan in time.
  */
-async function tastePlan(queue: readonly Song[], seeds: readonly Song[], signal: AbortSignal | undefined, urgent: boolean): Promise<Song[]> {
+async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[], signal: AbortSignal | undefined, opts: BuildOptions): Promise<Song[]> {
   const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }] = await Promise.all([
     import('@/services/recommendation/engine'),
     import('@/services/recommendation/context'),
@@ -210,36 +213,77 @@ async function tastePlan(queue: readonly Song[], seeds: readonly Song[], signal:
     import('@/services/recommendation/walk'),
   ]);
   if (signal?.aborted) return [];
-  // A song the listener skipped this sitting says what they do NOT want next.
-  const first = getRecommendationContext(seeds[0], 'next');
-  const skipped = first.sessionIntent?.skippedSongIds;
-  const seed = seeds.find((s) => !skipped?.has(s.id)) ?? seeds[0];
-  const base = seed === seeds[0] ? first : getRecommendationContext(seed, 'next');
   plans += 1;
-  const salt = base.salt + plans * 7919 + Math.floor(Math.random() * 7919);
-  const ctx = { ...base, salt, walk: true, armLift: armLifts(walkRng(salt)), temperature: TEMPERATURE[base.discoveryMode ?? 'balanced'] };
+  const rand = walkRng(plans * 7919 + Math.floor(Math.random() * 1_000_003));
+  const anchors = drawAnchors(sitting, opts.urgent ? 2 : ANCHORS, rand, leadOf);
   const recent = useHistoryStore.getState().entries.slice(0, RECENT_PLAYS).map((e) => e.song);
   const avoid = [...queue, ...recent];
-  const plan = await planNextSongs(seed, ctx, {
-    limit: PLAN_ASK,
-    excludeIds: [...new Set(avoid.map((s) => s.id))],
-    excludeKeys: [...new Set(avoid.map(songKey))],
-    signal,
-    previous: queue[queue.length - 1] ?? null,
-    deadlineMs: urgent ? PLAN_URGENT_DEADLINE_MS : PLAN_DEADLINE_MS,
-  });
+  const excludeIds = [...new Set(avoid.map((s) => s.id))];
+  const excludeKeys = [...new Set(avoid.map(songKey))];
+  const made = await Promise.all(anchors.map(async (anchor, i) => {
+    const base = getRecommendationContext(anchor.song, 'next');
+    const salt = base.salt + Math.floor(rand() * 1_000_003);
+    const ctx = { ...base, salt, walk: true, armLift: armLifts(walkRng(salt)), temperature: TEMPERATURE[base.discoveryMode ?? 'balanced'] };
+    const plan = await planNextSongs(anchor.song, ctx, {
+      limit: PLAN_ASK,
+      excludeIds,
+      excludeKeys,
+      signal,
+      // Only the leading plan has to follow the song at the end of the queue; the mixer joins the others on.
+      previous: i === 0 ? queue[queue.length - 1] ?? null : null,
+      deadlineMs: opts.urgent ? PLAN_URGENT_DEADLINE_MS : PLAN_DEADLINE_MS,
+    }).catch(() => null);
+    return { plan, ctx, weight: anchor.pull };
+  }));
   if (signal?.aborted) return [];
-  const songs = pickAutoplay(plan.songs, queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS, perArtist: BATCH_ARTIST_CAP });
+  const ready = made.filter((m): m is typeof m & { plan: NonNullable<typeof m.plan> } => !!m.plan?.songs.length);
+  if (!ready.length) return [];
+  const mixed = mix(
+    ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs, queue, PLAN_ASK, { recent: RECENT_PLAYS }) })),
+    {
+      limit: AUTOPLAY_BATCH * 2,
+      before: queue,
+      skipped: pushedAway(ready[0].ctx.sessionIntent?.artistPull),
+      record: artistRecord(useHistoryStore.getState().entries, useLibraryStore.getState().favorites),
+      focus: focusArtist(sitting, opts.chosen ?? []),
+      rand,
+    },
+  );
+  // Two plans can hold two versions of one song: the last check keeps the first.
+  const songs = pickAutoplay(mixed, queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS });
   if (!songs.length) return [];
   // Reasons ("Why this song?"), the seed memory and the exposure ledger learn only what actually went in.
-  plan.commit(songs);
-  for (const s of songs) {
-    const sources = plan.sources?.get(s.id);
-    if (sources?.length) sourcesById.set(s.id, sources);
+  const owned = new Set<string>();
+  for (const { plan } of ready) {
+    const inPlan = new Set(plan.songs.map((s) => s.id));
+    const mine = songs.filter((s) => inPlan.has(s.id) && !owned.has(s.id));
+    mine.forEach((s) => owned.add(s.id));
+    if (mine.length) plan.commit(mine);
+    for (const s of mine) {
+      const sources = plan.sources?.get(s.id);
+      if (sources?.length) sourcesById.set(s.id, sources);
+    }
   }
   while (sourcesById.size > 400) sourcesById.delete(sourcesById.keys().next().value!);
   learnFromOutcomes();
   return songs;
+}
+
+export interface BuildOptions {
+  /** The listener is already at the end of the queue: plan fast, with the ladder running beside it. */
+  urgent?: boolean;
+  /** Songs the listener chose themselves (the list they pressed play on), to tell an artist session from a mix. */
+  chosen?: readonly Song[];
+}
+
+/** Calls back when the listener likes a song while this is loaded; returns the unsubscribe. */
+export function onLike(cb: (song: Song) => void): () => void {
+  return useLibraryStore.subscribe((now, before) => {
+    if (now.favorites === before.favorites || now.favorites.length !== before.favorites.length + 1) return;
+    const had = new Set(before.favorites.map((s) => s.id));
+    const added = now.favorites.find((s) => !had.has(s.id));
+    if (added) cb(added);
+  });
 }
 
 /** The 1.20.1 ladder: catalogue lists, widened step by step until enough songs are found. */
@@ -274,10 +318,13 @@ export async function catalogueLadder(queue: readonly Song[], seeds: readonly So
  * `urgent`: the listener is already at the end of the queue, so the plan and
  * the ladder run side by side and whichever has enough first is used.
  */
-export async function findAutoplaySongs(queue: readonly Song[], index: number, signal?: AbortSignal, opts: { urgent?: boolean } = {}): Promise<Song[]> {
-  const seeds = autoplaySeeds(queue, index);
-  if (!seeds.length) return [];
-  const planned = tastePlan(queue, seeds, signal, !!opts.urgent).catch(none);
+export async function findAutoplaySongs(queue: readonly Song[], index: number, signal?: AbortSignal, opts: BuildOptions = {}): Promise<Song[]> {
+  const sitting = sittingSoFar(queue, index, opts.chosen);
+  if (!sitting.length) return [];
+  // The ladder asks about the same songs, best pull first; after a run of skips, the newest song is all there is.
+  const liked = [...sitting].sort((a, b) => b.pull - a.pull).filter((s) => s.pull > 0).slice(0, ANCHORS).map((s) => s.song);
+  const seeds = liked.length ? liked : [sitting[0].song];
+  const planned = tastePlan(queue, sitting, signal, opts).catch(none);
   if (opts.urgent) {
     const ladder = catalogueLadder(queue, seeds, signal).catch(none);
     const tasted = await planned;
@@ -286,7 +333,7 @@ export async function findAutoplaySongs(queue: readonly Song[], index: number, s
   }
   const tasted = await planned;
   if (tasted.length >= ENOUGH || signal?.aborted) return tasted;
-  // The plan came back short: the ladder fills the rest, the plan's songs first.
+  // The plans came back short: the ladder fills the rest, the plans' songs first.
   const ladder = await catalogueLadder(queue, seeds, signal).catch(none);
   if (signal?.aborted) return [];
   return pickAutoplay([...tasted, ...ladder], queue, AUTOPLAY_BATCH, { recent: 0, avoid: queue.slice(-SHORT_RECENT) });

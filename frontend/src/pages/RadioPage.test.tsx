@@ -116,7 +116,7 @@ describe('Radio page', () => {
     expect(getRadioStations.mock.calls[0][0]).toEqual(['telugu']);
     expect(startFeaturedStation.mock.calls[0].slice(0, 2)).toEqual(['Retro Spin', 'telugu']);
     const [seed, opts] = startRadio.mock.calls[0] as [Song, { seeds: Song[]; feed: unknown }];
-    expect([seed, ...opts.seeds].map((s) => s.id)).toEqual(['st1', 'st2', 'st3', 'st4', 'st5']);
+    expect([seed, ...opts.seeds].map((s) => s.id)).toEqual(songs.map((s) => s.id));
     expect(typeof opts.feed).toBe('function');
     expect(await screen.findByText(/Playing Retro Spin\./)).toBeTruthy();
   });

@@ -23,7 +23,7 @@ vi.mock('@/services/downloads', () => ({ canSaveOffline: () => false, downloadSo
 vi.mock('@/services/personalization/updater', () => ({
   recordComplete: vi.fn(), recordPlay: vi.fn(), recordQueueAdd: vi.fn(), recordSkip: vi.fn(), recordFavorite: vi.fn(), softMuteArtist: vi.fn(), recordPlaylistAdd: vi.fn(), recordDislike: vi.fn(),
 }));
-vi.mock('@/services/autoplay', () => ({ findAutoplaySongs: async () => [], pickAutoplay: (s: unknown[]) => s }));
+vi.mock('@/services/autoplay', () => ({ onLike: () => () => undefined, findAutoplaySongs: async () => [], pickAutoplay: (s: unknown[]) => s }));
 
 import { usePlayerStore, type QueueRun } from '@/store/playerStore';
 import { useSettingsStore } from '@/store/settingsStore';

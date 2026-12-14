@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Song } from '@/types';
 import {
   addToQueue,
+  afterSkip,
   alignRuns,
   clearQueued,
   dropAutoplay,
@@ -9,14 +10,15 @@ import {
   inferContext,
   isQueueContext,
   jumpTo,
+  mixSongs,
   moveEntry,
   normalize,
   removeEntry,
   repeatList,
   shuffleOff,
   shuffleOn,
-  spreadArtists,
   startList,
+  trimAutoplay,
   trimPlayed,
   type QueueRun,
   type QueueSnapshot,
@@ -102,7 +104,7 @@ describe('queueRules', () => {
   });
 
   it('shuffleOn reorders only the list; shuffleOff puts it back from the last list song played', () => {
-    const on = shuffleOn(snap('a | q:m b c d a:s'), seq([0]));
+    const on = shuffleOn(snap('a | q:m b c d a:s'), { rand: seq([0]) });
     expect(on.runs.slice(1)).toEqual(['queued', 'context', 'context', 'context', 'autoplay']);
     expect(on.queue.slice(2, 5).map((s) => s.id).sort()).toEqual(['b', 'c', 'd']);
     expect(show(shuffleOff(snap('a c | q:m d b a:s'), ['a', 'b', 'c', 'd']))).toBe('a c | q:m d b a:s');
@@ -119,9 +121,76 @@ describe('queueRules', () => {
     expect(show(trimPlayed(snap('a b c d | e'), 1))).toBe('c d | e');
   });
 
-  it('spreadArtists keeps one artist’s songs apart when it can', () => {
-    const s = [song('1', 'x'), song('2', 'x'), song('3', 'y')];
-    expect(spreadArtists(s, (v) => v.subtitle).map((v) => v.id)).toEqual(['1', '3', '2']);
+  describe('1.28 — shuffle', () => {
+    const list10 = () => Array.from({ length: 10 }, (_, i) => song(`s${i + 1}`));
+    const played = (s: QueueSnapshot) => s.queue.slice(0, s.index + 1).map((x) => x.id);
+
+    it('covers the whole list: started at song 8, the seven songs above it join the mix', () => {
+      const list = list10();
+      const started = startList({ queue: [], runs: [], index: 0 }, list, 7);
+      const on = shuffleOn(started, { list, heard: new Set(['s8']) });
+      expect(played(on)).toEqual(['s8']);
+      expect(on.queue.slice(1).map((s) => s.id).sort()).toEqual(list.map((s) => s.id).filter((id) => id !== 's8').sort());
+      expect(new Set(on.runs)).toEqual(new Set(['context']));
+    });
+
+    it('songs already heard stay heard, and Back still reaches them', () => {
+      const list = list10();
+      const s = { ...startList({ queue: [], runs: [], index: 0 }, list, 3), index: 5 };
+      const on = shuffleOn(s, { list, heard: new Set(['s4', 's5', 's6']) });
+      expect(played(on)).toEqual(['s4', 's5', 's6']);
+      expect(on.queue).toHaveLength(10);
+      expect(new Set(on.queue.map((x) => x.id)).size).toBe(10);
+    });
+
+    it('mixes Autoplay’s songs too (a radio has nothing else to shuffle), and off puts them back as planned', () => {
+      const on = shuffleOn(snap('a | a:1 a:2 a:3 a:4 a:5 a:6'), { rand: seq([0.9, 0.1, 0.5, 0.3, 0.7]) });
+      expect(on.runs.slice(1).every((r) => r === 'autoplay')).toBe(true);
+      expect(on.queue.slice(1).map((s) => s.id)).not.toEqual(['1', '2', '3', '4', '5', '6']);
+      expect(show(shuffleOff(on, [], ['1', '2', '3', '4', '5', '6']))).toBe('a | a:1 a:2 a:3 a:4 a:5 a:6');
+    });
+
+    it('never plays one artist twice in a row while another can stand between', () => {
+      const songs = [...Array.from({ length: 8 }, (_, i) => song(`x${i}`, 'X')), ...Array.from({ length: 8 }, (_, i) => song(`y${i}`, 'Y')), song('z', 'Z')];
+      for (let run = 0; run < 300; run += 1) {
+        const out = mixSongs(songs);
+        expect(new Set(out).size).toBe(songs.length);
+        expect(out.some((s, i) => i > 0 && s.subtitle === out[i - 1].subtitle)).toBe(false);
+      }
+      // Too many by one artist to keep apart: every song still plays.
+      expect(mixSongs([song('1', 'X'), song('2', 'X'), song('3', 'X'), song('4', 'Y')])).toHaveLength(4);
+    });
+
+    it('is fair: every song turns up everywhere, and songs played lately come later', () => {
+      const songs = list10();
+      const at = new Map(songs.map((s) => [s.id, 0]));
+      const opens = new Map<string, number>();
+      for (let run = 0; run < 4000; run += 1) {
+        const out = mixSongs(songs);
+        out.forEach((s, i) => at.set(s.id, at.get(s.id)! + i / 4000));
+        opens.set(out[0].id, (opens.get(out[0].id) ?? 0) + 1);
+      }
+      for (const mean of at.values()) expect(Math.abs(mean - 4.5)).toBeLessThan(0.35);
+      for (const s of songs) expect(opens.get(s.id) ?? 0).toBeGreaterThan(250);
+      const recent = new Set(['s1', 's2', 's3']);
+      let sum = 0;
+      for (let run = 0; run < 500; run += 1) mixSongs(songs, { recent }).forEach((s, i) => { if (recent.has(s.id)) sum += i / 1500; });
+      expect(sum).toBeGreaterThan(5.5);
+    });
+  });
+
+  it('1.28 — leaving an Autoplay song early takes its artist’s waiting songs; a second skip in a row clears the stretch', () => {
+    const s: QueueSnapshot = {
+      queue: [song('now', 'X'), song('mine', 'X'), song('a', 'A'), song('x2', 'X'), song('b', 'B'), song('c', 'C')],
+      runs: ['autoplay', 'queued', 'autoplay', 'autoplay', 'autoplay', 'autoplay'], index: 0,
+    };
+    expect(afterSkip(s, s.queue[0], 1).queue.map((x) => x.id)).toEqual(['now', 'mine', 'a', 'b', 'c']);
+    expect(afterSkip(s, s.queue[0], 2).queue.map((x) => x.id)).toEqual(['now', 'mine', 'a', 'b']);
+    // A skip inside the listener's own list says nothing about Autoplay.
+    const inList = { ...s, runs: ['context' as const, ...s.runs.slice(1)] };
+    expect(afterSkip(inList, s.queue[0], 3)).toBe(inList);
+    expect(trimAutoplay(s, 1).queue.map((x) => x.id)).toEqual(['now', 'mine', 'a']);
+    expect(trimAutoplay(s, 9)).toBe(s);
   });
 
   it('inferContext reads what the listener played from the page', () => {

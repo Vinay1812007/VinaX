@@ -13,10 +13,15 @@ import type { Song } from '@/types';
  *     and they stay when the listener starts a different album or playlist.
  *     Each plays once.
  *  2. Next from <what you played> ('context') — the album, playlist, artist or
- *     page the listener pressed play on. Shuffle reorders this run only.
- *     Repeat all plays it again from the top.
- *  3. Autoplay ('autoplay') — songs like the ones just played, added once the
- *     list has run out (only with Autoplay on and repeat off).
+ *     page the listener pressed play on. Repeat all plays it again from the top.
+ *  3. Autoplay ('autoplay') — songs chosen for the listener, kept ready behind
+ *     the list so there is always a stretch waiting (only with Autoplay on and
+ *     repeat off).
+ *
+ * 1.28 — shuffle covers the WHOLE list, not only what was left of it: songs
+ * above the one the listener started from join the mix, songs already heard
+ * stay heard, and Autoplay's songs are mixed among themselves. No artist is
+ * bunched up, and songs played lately come later.
  *
  * Every function here is pure: it takes a snapshot and returns a new one.
  * Because runs are kept per entry (not per song id), the same song can be in
@@ -79,6 +84,9 @@ export function normalize(s: QueueSnapshot): QueueSnapshot {
   return sorted.every((e, i) => e === next[i]) ? base : withUpcoming(base, sorted);
 }
 
+/** Autoplay is asked for more songs as soon as fewer than this many are waiting, whatever run they are in. */
+export const REFILL_BELOW = 8;
+
 /** Fisher–Yates on a copy. `rand` is injectable for tests. */
 export function shuffleSongs<T>(items: readonly T[], rand: () => number = Math.random): T[] {
   const out = [...items];
@@ -94,32 +102,76 @@ export function leadKey(song: Song): string {
   return (song.artists?.[0]?.name ?? song.subtitle?.split(',')[0] ?? '').trim().toLowerCase();
 }
 
+export interface ShuffleOptions {
+  rand?: () => number;
+  /** Songs played lately: they go in the later part of the mix. */
+  recent?: ReadonlySet<string>;
+  /** The song the mix follows: its artist does not open the mix while another can. */
+  after?: Song;
+}
+
+/** Songs played lately start this far into the mix. */
+const RECENT_FROM = 0.45;
+
 /**
- * A shuffle that keeps one artist's songs apart: a song that would follow
- * another by the same artist swaps with the next song by someone else (when
- * there is one). Nothing else moves.
+ * 1.28 — the one shuffle of the app.
+ *
+ * A plain shuffle is fair and sounds broken: three songs by one singer in a
+ * row is exactly what chance produces, and what a listener reports as "not
+ * shuffling". So each artist's songs are spread over the whole mix, evenly
+ * but from a random start and with some play in the spacing, and any two
+ * that still touch are pulled apart when someone else can stand between
+ * them. Every order of the songs of one artist stays equally likely.
  */
-export function spreadArtists<T>(items: readonly T[], keyOf: (item: T) => string): T[] {
-  const out = [...items];
-  for (let i = 1; i < out.length; i += 1) {
-    const key = keyOf(out[i]);
-    if (!key || key !== keyOf(out[i - 1])) continue;
-    const j = out.findIndex((x, n) => n > i && keyOf(x) !== key);
-    if (j < 0) break;
-    [out[i], out[j]] = [out[j], out[i]];
+export function mixSongs(songs: readonly Song[], opts: ShuffleOptions = {}): Song[] {
+  const rand = opts.rand ?? Math.random;
+  const groups = new Map<string, Song[]>();
+  for (const s of shuffleSongs(songs, rand)) {
+    const key = leadKey(s) || s.id;
+    const g = groups.get(key);
+    if (g) g.push(s);
+    else groups.set(key, [s]);
+  }
+  const placed: Array<{ song: Song; at: number }> = [];
+  for (const g of groups.values()) {
+    const start = rand();
+    g.forEach((song, i) => {
+      let at = (i + start * 0.75 + rand() * 0.25) / g.length;
+      if (opts.recent?.has(song.id)) at = RECENT_FROM + at * (1 - RECENT_FROM);
+      placed.push({ song, at });
+    });
+  }
+  placed.sort((a, b) => a.at - b.at);
+  return pullApart(placed.map((p) => p.song), opts.after);
+}
+
+/** Two songs by one artist that touch are separated: by a later song first, else by moving the second one up to an earlier gap. */
+function pullApart(songs: readonly Song[], after?: Song): Song[] {
+  const out = [...songs];
+  const keyAt = (i: number): string => (i < 0 ? (after ? leadKey(after) : '') : leadKey(out[i]));
+  for (let i = after ? 0 : 1; i < out.length; i += 1) {
+    const key = keyAt(i);
+    if (!key || key !== keyAt(i - 1)) continue;
+    const j = out.findIndex((_, n) => n > i && keyAt(n) !== key);
+    if (j > 0) {
+      out.splice(i, 0, out.splice(j, 1)[0]);
+      continue;
+    }
+    // Only this artist is left: find a place further up with someone else on both sides.
+    const gap = out.findIndex((_, n) => n < i && keyAt(n) !== key && keyAt(n - 1) !== key);
+    if (gap < 0) break;
+    out.splice(gap, 0, out.splice(i, 1)[0]);
   }
   return out;
 }
-
-const shuffled = (songs: readonly Song[], rand: () => number): Song[] => spreadArtists(shuffleSongs(songs, rand), leadKey);
 
 /**
  * Play a list (an album, a playlist, a page of songs) from `start`.
  *
  * - In order: the songs before `start` sit behind the playing song, so Back
  *   steps through the list the way it is printed; the rest follow it.
- * - Shuffled: the chosen song plays first and every other song follows in a
- *   random order.
+ * - Shuffled: the chosen song plays first and every other song of the list
+ *   follows, mixed (mixSongs).
  * - `keepQueued`: the listener's Next in queue survives the new list and
  *   plays right after the chosen song.
  */
@@ -127,14 +179,14 @@ export function startList(
   s: QueueSnapshot,
   list: readonly Song[],
   start: number,
-  opts: { shuffle?: boolean; keepQueued?: boolean; rand?: () => number } = {},
+  opts: { shuffle?: boolean; keepQueued?: boolean } & ShuffleOptions = {},
 ): QueueSnapshot {
   if (!list.length) return s;
   const at = Math.min(Math.max(0, Math.floor(start)), list.length - 1);
   const seed = list[at];
   const kept = opts.keepQueued ? upcoming(s).filter((e) => e.run === 'queued').map((e) => e.song) : [];
   const before = opts.shuffle ? [] : list.slice(0, at);
-  const after = opts.shuffle ? shuffled(list.filter((_, i) => i !== at), opts.rand ?? Math.random) : list.slice(at + 1);
+  const after = opts.shuffle ? mixSongs(list.filter((_, i) => i !== at), { ...opts, after: seed }) : list.slice(at + 1);
   return {
     queue: [...before, seed, ...kept, ...after],
     runs: [...before.map((): QueueRun => 'context'), 'context', ...kept.map((): QueueRun => 'queued'), ...after.map((): QueueRun => 'context')],
@@ -238,25 +290,42 @@ export function appendAutoplay(s: QueueSnapshot, songs: readonly Song[]): QueueS
   return { queue: [...s.queue, ...songs], runs: [...s.runs, ...songs.map((): QueueRun => 'autoplay')], index: s.index };
 }
 
-/** Shuffle switched on: the list still to come is shuffled; Next in queue stays first, Autoplay last. */
-export function shuffleOn(s: QueueSnapshot, rand: () => number = Math.random): QueueSnapshot {
+/**
+ * Shuffle switched on. Next in queue stays first; then the whole list, mixed,
+ * less the songs heard since it was started; then Autoplay's songs, mixed
+ * among themselves.
+ *
+ * `list` is the list as printed and `heard` the ids played since the listener
+ * pressed play on it: started at song 8 of 10, the seven songs above it were
+ * never played, so they join the mix instead of sitting behind the player as
+ * if they had been. Without them only what is still to come is mixed.
+ */
+export function shuffleOn(s: QueueSnapshot, opts: ShuffleOptions & { list?: readonly Song[]; heard?: ReadonlySet<string> } = {}): QueueSnapshot {
   const next = upcoming(s);
-  const list = next.filter((e) => e.run === 'context').map((e) => e.song);
-  if (list.length < 2) return s;
-  return withUpcoming(s, [
-    ...next.filter((e) => e.run === 'queued'),
-    ...shuffled(list, rand).map((song) => ({ song, run: 'context' as const })),
-    ...next.filter((e) => e.run === 'autoplay'),
-  ]);
+  const now = s.queue[s.index];
+  const queued = next.filter((e) => e.run === 'queued');
+  const waiting = next.filter((e) => e.run === 'context').map((e) => e.song);
+  const auto = next.filter((e) => e.run === 'autoplay').map((e) => e.song);
+  const { list, heard } = opts;
+  const inWaiting = new Set(waiting.map((x) => x.id));
+  const above = list && heard ? list.filter((x) => x.id !== now?.id && !heard.has(x.id) && !inWaiting.has(x.id)) : [];
+  // What is behind the player is what was played: a list song nobody heard leaves it.
+  const unheard = new Set(above.map((x) => x.id));
+  const behind = s.queue.map((song, i) => ({ song, run: s.runs[i] ?? ('context' as const) })).slice(0, s.index).filter((e) => !unheard.has(e.song.id));
+  const mixed = mixSongs([...waiting, ...above], { ...opts, after: queued.length ? undefined : now });
+  const tail = mixSongs(auto, { rand: opts.rand, after: mixed[mixed.length - 1] ?? now });
+  const all = [...behind, ...(now ? [{ song: now, run: s.runs[s.index] ?? ('context' as const) }] : []), ...queued, ...mixed.map((song) => ({ song, run: 'context' as const })), ...tail.map((song) => ({ song, run: 'autoplay' as const }))];
+  return { queue: all.map((e) => e.song), runs: all.map((e) => e.run), index: behind.length };
 }
 
 /**
  * Shuffle switched off: the list's songs still to come go back to the order
  * the list has, carrying on from the last list song played (the songs after
  * it first, then any earlier ones not played yet). Songs the list never had
- * keep their place at the end of the run.
+ * keep their place at the end of the run. Autoplay's songs go back to the
+ * order they were planned in (`autoOrder`).
  */
-export function shuffleOff(s: QueueSnapshot, order: readonly string[]): QueueSnapshot {
+export function shuffleOff(s: QueueSnapshot, order: readonly string[], autoOrder: readonly string[] = []): QueueSnapshot {
   const rank = new Map<string, number>();
   order.forEach((id, i) => {
     if (!rank.has(id)) rank.set(id, i);
@@ -275,17 +344,50 @@ export function shuffleOff(s: QueueSnapshot, order: readonly string[]): QueueSna
   const after = known.filter((e) => rank.get(e.song.id)! > from);
   const before = known.filter((e) => rank.get(e.song.id)! <= from);
   const unknown = list.filter((e) => !rank.has(e.song.id));
-  return withUpcoming(s, [...next.filter((e) => e.run === 'queued'), ...after, ...before, ...unknown, ...next.filter((e) => e.run === 'autoplay')]);
+  const planned = new Map(autoOrder.map((id, i) => [id, i]));
+  const auto = next.filter((e) => e.run === 'autoplay').sort((a, b) => (planned.get(a.song.id) ?? autoOrder.length) - (planned.get(b.song.id) ?? autoOrder.length) || a.at - b.at);
+  return withUpcoming(s, [...next.filter((e) => e.run === 'queued'), ...after, ...before, ...unknown, ...auto]);
+}
+
+/**
+ * 1.28 — a song Autoplay chose was left early. The waiting songs by the same
+ * artist go with it, and a second skip in a row says the whole stretch is off:
+ * only the next few stay, so the music carries on while a new stretch is
+ * planned. A skip inside the listener's own list says nothing about Autoplay.
+ */
+export function afterSkip(s: QueueSnapshot, song: Song, streak: number): QueueSnapshot {
+  if (s.runs[s.index] !== 'autoplay') return s;
+  const lead = leadKey(song);
+  let kept = 0;
+  const next = upcoming(s);
+  const rest = next.filter((e) => {
+    if (e.run !== 'autoplay') return true;
+    if (lead && leadKey(e.song) === lead) return false;
+    kept += 1;
+    return streak < 2 || kept <= KEEP_AFTER_SKIPS;
+  });
+  return rest.length === next.length ? s : withUpcoming(s, rest);
+}
+const KEEP_AFTER_SKIPS = 2;
+
+/** 1.28 — keep only the first `keep` waiting Autoplay songs: the rest are about to be planned afresh. */
+export function trimAutoplay(s: QueueSnapshot, keep: number): QueueSnapshot {
+  let n = 0;
+  const next = upcoming(s);
+  const rest = next.filter((e) => e.run !== 'autoplay' || (n += 1) <= keep);
+  return rest.length === next.length ? s : withUpcoming(s, rest);
 }
 
 /**
  * Repeat all, at the end of the list: the list goes on again from its top (in
  * a fresh order when shuffled, never starting with the song that just ended).
  */
-export function repeatList(s: QueueSnapshot, list: readonly Song[], opts: { shuffle?: boolean; rand?: () => number } = {}): QueueSnapshot {
+export function repeatList(s: QueueSnapshot, list: readonly Song[], opts: { shuffle?: boolean } & ShuffleOptions = {}): QueueSnapshot {
   if (!list.length) return s;
-  let round = opts.shuffle ? shuffled(list, opts.rand ?? Math.random) : [...list];
   const ended = s.queue[s.index];
+  // The songs the last round ended on do not open the next one.
+  const tail = new Set(s.queue.slice(Math.max(0, s.index + 1 - Math.floor(list.length / 3)), s.index + 1).map((x) => x.id));
+  let round = opts.shuffle ? mixSongs(list, { recent: tail, after: ended, ...opts }) : [...list];
   if (opts.shuffle && round.length > 1 && ended && round[0].id === ended.id) round = [...round.slice(1), round[0]];
   const base = dropAutoplay(s);
   return { queue: [...base.queue, ...round], runs: [...base.runs, ...round.map((): QueueRun => 'context')], index: base.index };

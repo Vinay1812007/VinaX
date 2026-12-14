@@ -87,7 +87,7 @@ describe('BrowseCategoryPage', () => {
     getBrowseCategory.mockResolvedValue(detail());
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Play all' }));
-    expect(playQueue).toHaveBeenCalledWith(songs, 0);
+    expect(playQueue).toHaveBeenCalledWith(songs, 0, { all: true });
   });
 
   it('switches language from the chips, and honours ?language=', async () => {

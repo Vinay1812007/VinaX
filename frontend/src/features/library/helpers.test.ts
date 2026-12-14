@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Song } from '@/types';
 import { pruneTrash, trashDaysLeft, TRASH_MAX, TRASH_TTL_MS } from './trash';
-import { shuffled, sortSongs } from './sort';
+import { sortSongs } from './sort';
 import { collectionToText, songLine } from './collectionText';
 import { collageArt } from './CollageCover';
 import { FALLBACK_ART } from '@/utils/images';
@@ -68,12 +68,6 @@ describe('sort', () => {
     expect(sortSongs(list, 'artist').map((s) => s.id)).toEqual(['2', '3', '1']);
     expect(sortSongs(list, 'duration').map((s) => s.id)).toEqual(['2', '1', '3']);
     expect(sortSongs(list, 'newest').map((s) => s.id)).toEqual(['2', '1', '3']);
-  });
-  it('shuffles a copy with every element kept', () => {
-    const out = shuffled(list, () => 0);
-    expect(out).toHaveLength(3);
-    expect(new Set(out.map((s) => s.id))).toEqual(new Set(['1', '2', '3']));
-    expect(list.map((s) => s.id)).toEqual(['1', '2', '3']);
   });
 });
 

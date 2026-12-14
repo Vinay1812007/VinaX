@@ -140,7 +140,7 @@ export default function MoodsPage() {
           <SectionHeader
             title={`${picked?.label} picks`}
             action={songs.length > 0 && (
-              <button type="button" onClick={() => playQueue(songs, 0)} className="bx-pill">
+              <button type="button" onClick={() => playQueue(songs, 0, { all: true })} className="bx-pill">
                 <PlayIcon /> Play all
               </button>
             )}

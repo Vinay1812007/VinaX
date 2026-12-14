@@ -89,7 +89,7 @@ describe('ArtistPage — 1.3', () => {
     await waitFor(() => expect(startRadio).toHaveBeenCalledOnce());
     const [seed, opts] = startRadio.mock.calls[0] as [Song, { seeds: Song[]; feed?: unknown }];
     expect(seed.id).toBe('t1');
-    expect(opts.seeds.map((s) => s.id)).toEqual(['t2', 't3', 't4', 't5']);
+    expect(opts.seeds.map((s) => s.id)).toEqual(['t2', 't3', 't4', 't5', 't6']);
     expect(opts.feed).toBeUndefined();
   });
 

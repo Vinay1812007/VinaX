@@ -117,7 +117,7 @@ function ArtistsYouFollow() {
         meta={<EntityMeta items={[`${artists.length} artist${artists.length === 1 ? '' : 's'}`, feed.length ? `${feed.length} new song${feed.length === 1 ? '' : 's'}` : null, checkedAt ? `checked ${relativeTime(checkedAt)}` : null, artists.length > MAX_ARTISTS ? `new songs are checked for the first ${MAX_ARTISTS}` : null]} />}
         actions={
           <>
-            {feedSongs.length > 0 && <PlayFab size="lg" label="Play new songs" onClick={() => playQueue(feedSongs, 0)} />}
+            {feedSongs.length > 0 && <PlayFab size="lg" label="Play new songs" onClick={() => playQueue(feedSongs, 0, { all: true })} />}
             <button type="button" onClick={() => void checkNow()} disabled={checking} className="vx-tap px-5 min-h-[44px] rounded-full btn-secondary font-semibold disabled:opacity-60">
               {checking ? 'Checking…' : 'Check for new songs'}
             </button>

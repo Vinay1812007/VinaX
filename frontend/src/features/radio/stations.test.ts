@@ -64,15 +64,16 @@ describe('stationFeed', () => {
 });
 
 describe('playStation', () => {
-  it('plays the first songs as radio seeds and hands the rest to the feed', async () => {
-    const next = vi.fn(async () => [] as Song[]);
+  it('plays the whole opening batch, and the feed asks the station for more', async () => {
+    const next = vi.fn(async () => songs(2, 'n'));
     const head = await playStation(async () => ({ stationId: 'st-9', songs: songs(12) }), next);
-    expect(head.map((s) => s.id)).toEqual(['s0', 's1', 's2', 's3', 's4']);
+    expect(head).toHaveLength(12);
     expect(startRadio).toHaveBeenCalledOnce();
     const [seed, opts] = startRadio.mock.calls[0] as [Song, { seeds: Song[]; feed: RadioFeed }];
     expect(seed.id).toBe('s0');
-    expect(opts.seeds.map((s) => s.id)).toEqual(['s1', 's2', 's3', 's4']);
-    expect((await opts.feed(10, signal)).map((s) => s.id)).toEqual(['s5', 's6', 's7', 's8', 's9', 's10', 's11']);
+    expect(opts.seeds.map((s) => s.id)).toEqual(songs(12).slice(1).map((s) => s.id));
+    expect((await opts.feed(10, signal)).map((s) => s.id)).toEqual(['n0', 'n1']);
+    expect(next).toHaveBeenCalledWith('st-9', 10, expect.anything());
   });
 
   it('leaves out songs the listener has hidden', async () => {

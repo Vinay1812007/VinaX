@@ -27,8 +27,7 @@ export default function WeeklyMixPage() {
   const play = (shuffle: boolean) => {
     if (!songs.length) return;
     const p = usePlayerStore.getState();
-    if (!shuffle && p.shuffle) p.toggleShuffle();
-    p.playQueue(songs, 0, { shuffle });
+    p.playQueue(songs, 0, shuffle ? { shuffle: true } : { all: true });
   };
 
   const save = () => {

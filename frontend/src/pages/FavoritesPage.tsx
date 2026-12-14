@@ -78,7 +78,7 @@ export default function FavoritesPage() {
         meta={<EntityMeta items={[songsLabel(favorites.length), totalDuration(favorites), 'Stored on this device']} />}
         actions={favorites.length > 0 ? (
           <>
-            <PlayFab size="lg" label={filtering ? `Play these ${sorted.length}` : 'Play all'} onClick={() => sorted.length && playQueue(sorted, 0)} disabled={!sorted.length} />
+            <PlayFab size="lg" label={filtering ? `Play these ${sorted.length}` : 'Play all'} onClick={() => sorted.length && playQueue(sorted, 0, { all: true })} disabled={!sorted.length} />
             <EntityAction label="Shuffle" onClick={shufflePlay} disabled={!sorted.length}><ShuffleIcon /></EntityAction>
             {isNativePlatform() && (
               <>

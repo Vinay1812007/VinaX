@@ -9,7 +9,7 @@ import {
   type RadioSession,
   type RadioStation,
 } from '@/services/api';
-import { RADIO_SEED_MAX, usePlayerStore, type RadioFeed } from '@/store/playerStore';
+import { usePlayerStore, type RadioFeed } from '@/store/playerStore';
 import { isSongBlocked, useLibraryStore } from '@/store/libraryStore';
 import { isValidSong } from '@/store/playerGuards';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -17,8 +17,8 @@ import { useSettingsStore } from '@/store/settingsStore';
 /**
  * 1.3 — catalogue stations (featured ones like "Retro Spin", and an artist's
  * radio). A station starts like Radio — playerStore.startRadio with its
- * first songs as seeds — and hands the player a `feed`: the rest of the
- * opening batch, then the station's next songs. The player asks the feed
+ * whole opening batch as the list — and hands the player a `feed`: the
+ * station's next songs. The player asks the feed
  * whenever its queue is about to run out (the same top-up as the on-device
  * plan's), and the plan carries on if the station stops answering.
  */
@@ -47,9 +47,8 @@ export async function playStation(open: () => Promise<RadioSession>, next: NextF
   const library = useLibraryStore.getState();
   const songs = session.songs.filter((s) => isValidSong(s) && !isSongBlocked(s, library));
   if (!songs.length) throw new Error('station_empty');
-  const head = songs.slice(0, RADIO_SEED_MAX);
-  usePlayerStore.getState().startRadio(head[0], { seeds: head.slice(1), feed: stationFeed(session.stationId, songs.slice(RADIO_SEED_MAX), next) });
-  return head;
+  usePlayerStore.getState().startRadio(songs[0], { seeds: songs.slice(1), feed: stationFeed(session.stationId, [], next) });
+  return songs;
 }
 
 export function playFeaturedStation(station: Pick<RadioStation, 'name' | 'language'>, opts?: FeedOpts): Promise<Song[]> {

@@ -27,7 +27,6 @@ import { HubMoodTiles } from '@/features/discover/HubMoodTiles';
 import { LanguageGuide } from '@/features/discover/LanguageGuide';
 import { NATIVE_NAMES } from '@/features/discover/scripts';
 import { languageTone } from '@/features/discover/tones';
-import { shuffledSongs } from '@/features/search/workspace';
 import '@/styles/pages/browse.css';
 
 
@@ -134,8 +133,8 @@ export default function LanguageHubPage({ language }: { language: string }) {
           actions={
             headline.length > 0 && (
               <>
-                <PlayFab label={`Play ${label} songs`} onClick={() => playQueue(headline, 0)} />
-                <EntityAction label={`Shuffle ${label} songs`} onClick={() => playQueue(shuffledSongs(headline), 0)}>
+                <PlayFab label={`Play ${label} songs`} onClick={() => playQueue(headline, 0, { all: true })} />
+                <EntityAction label={`Shuffle ${label} songs`} onClick={() => playQueue(headline, 0, { shuffle: true })}>
                   <ShuffleIcon />
                 </EntityAction>
               </>

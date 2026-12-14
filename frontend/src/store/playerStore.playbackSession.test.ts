@@ -33,7 +33,7 @@ vi.mock('@/services/cast', () => ({ useCastStore: { getState: () => ({ connected
 vi.mock('@/services/analytics/telemetry', () => ({ trackSkip: vi.fn(), trackComplete: vi.fn() }));
 vi.mock('@/services/recommendation/transitions', () => ({ recordTransition: vi.fn(), transitionScore: () => 0 }));
 const recommendMock = vi.fn(async (): Promise<Song[]> => []);
-vi.mock('@/services/autoplay', () => ({
+vi.mock('@/services/autoplay', () => ({ onLike: () => () => undefined,
   findAutoplaySongs: () => recommendMock(),
   pickAutoplay: (songs: unknown[]) => songs,
 }));

@@ -65,7 +65,7 @@ export function YourPlaylistsShelf() {
           images={c.images}
           title={c.title}
           subtitle={c.subtitle}
-          onPlay={c.songs ? () => playQueue(c.songs!, 0) : undefined}
+          onPlay={c.songs ? () => playQueue(c.songs!, 0, { all: true }) : undefined}
         />
       ))}
     </Shelf>

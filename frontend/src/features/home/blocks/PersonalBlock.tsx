@@ -43,7 +43,7 @@ function MixCards({ mixes }: { mixes: Array<{ id: string; title: string; subtitl
           images={mix.songs[0].images}
           title={mix.title}
           subtitle={mix.subtitle}
-          onPlay={() => playQueue(mix.songs, 0)}
+          onPlay={() => playQueue(mix.songs, 0, { all: true })}
         />
       ))}
     </Shelf>

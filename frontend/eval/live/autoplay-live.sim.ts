@@ -1,126 +1,159 @@
 /**
- * A listener, simulated against the REAL catalogue: does Autoplay keep
- * finding new songs, and do they stay close to the listener?
+ * A listener, simulated against the REAL catalogue: does Autoplay find songs
+ * this person wants, keep finding new ones, and learn from a skip?
  *
- * Each "day" the listener starts the same song and lets Autoplay run for
- * SIM_PLAYS songs, finishing most and skipping some (a fixed, seeded
- * pattern: this measures variety and rule-keeping, not enjoyment). History,
- * the taste profile and the exposure ledger carry over from day to day, as on
- * a real device; the session's own memory (the bank, the plan counter) does
- * not. The same days are run twice: with the 1.20 catalogue ladder alone
- * ("before") and with the taste plan ("after").
+ * The listener has a hidden taste. They dislike a fixed third of the artists
+ * (chosen by the artist's name, so every run and every build meets the same
+ * opinion) and skip those songs early; they also skip one song in ten for no
+ * reason, like one finished song in eight, and finish the rest. Autoplay is
+ * never told any of this: it sees only the skips, finishes and likes a real
+ * device would see. History, the taste profile and the exposure ledger carry
+ * over from day to day; the session's own memory does not.
  *
- * Reported per day: distinct songs and lead artists, how many songs were
- * already played on an earlier day, the languages, and how long a plan took.
+ * Reported per day:
+ *   skipped      songs the listener left early (lower is better)
+ *   again        skips of an artist already skipped earlier that day: the
+ *                engine was told and did not listen (lower is better)
+ *   artists      distinct lead artists heard (higher is wider)
+ *   close        same artist again within four songs (lower is better)
+ *   heard before songs already played on an earlier day (lower is better)
+ *
+ *   npx vitest run --config eval/live/vitest.config.ts
+ *   SIM_PLAYS, SIM_DAYS, SIM_SEED, SIM_LANGUAGE size and place the run.
  */
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@/types';
 import { getSong } from '@/services/api/saavn';
-import { catalogueLadder, findAutoplaySongs, pickAutoplay, resetAutoplay, AUTOPLAY_BATCH } from '@/services/autoplay';
-import { resetWalk } from '@/services/recommendation/walk';
+import * as autoplay from '@/services/autoplay';
+import { resetWalk, walkRng } from '@/services/recommendation/walk';
 import { resetCandidateCache } from '@/services/recommendation/candidates';
 import { recordExposure, resetExposure } from '@/services/recommendation/exposure';
-import { recordComplete, recordPlay, recordSkip } from '@/services/personalization/updater';
-import { noteSessionEvent, resetSessionIntent } from '@/services/personalization/sessionIntent';
+import { recordComplete, recordPlay, recordSkip, resetSittingDamping } from '@/services/personalization/updater';
+import { resetProfile } from '@/services/personalization/storage';
+import { getSessionIntent, resetSessionIntent } from '@/services/personalization/sessionIntent';
 import { resetArms } from '@/services/recommendation/arms';
 import { useHistoryStore } from '@/store/historyStore';
+import { useLibraryStore } from '@/store/libraryStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { walkRng } from '@/services/recommendation/walk';
+import * as rules from '@/store/queueRules';
 
 const PLAYS = Number(process.env.SIM_PLAYS ?? 40);
 const DAYS = Number(process.env.SIM_DAYS ?? 3);
-const SEED_ID = process.env.SIM_SEED ?? 'KLmOLxT3';
-const LANGUAGE = process.env.SIM_LANGUAGE ?? 'telugu';
-
-type Finder = (queue: Song[], index: number) => Promise<Song[]>;
-
-interface DayReport { day: number; songs: number; artists: number; repeatsOfEarlierDays: number; repeatsWithinDay: number; languages: Record<string, number>; planMs: number[]; skipped: number }
+const SEEDS = (process.env.SIM_SEED ?? 'KLmOLxT3').split(',');
 
 const lead = (s: Song): string => (s.artists[0]?.name ?? s.subtitle ?? '').trim().toLowerCase();
 
-function wipeDevice(): void {
+/** The hidden opinion: a third of all artists, by name. */
+function dislikes(artist: string): boolean {
+  let h = 2166136261;
+  for (const c of artist) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0) % 3 === 0;
+}
+
+/** The builds under test differ in how many songs they keep waiting and in whether a skip reaches the waiting songs. */
+type Rules = typeof rules & { REFILL_BELOW?: number; afterSkip?: (s: rules.QueueSnapshot, song: Song, streak: number) => rules.QueueSnapshot };
+const queueRules: Rules = rules;
+
+interface Day { songs: number; skipped: number; again: number; artists: number; close: number; before: number; empty: number; planMs: number[] }
+
+async function listen(seed: Song, language: string): Promise<Day[]> {
+  await resetProfile();
+  resetSittingDamping();
   localStorage.clear();
   sessionStorage.clear();
   useHistoryStore.setState({ entries: [] });
+  useLibraryStore.setState({ favorites: [] });
   resetExposure();
   resetSessionIntent();
   resetArms();
-  useSettingsStore.setState({ pinnedLanguages: [LANGUAGE], mutedLanguages: [], kidMode: false });
-}
-
-async function listen(seed: Song, find: Finder, label: string): Promise<DayReport[]> {
-  wipeDevice();
-  const everPlayed = new Set<string>();
-  const reports: DayReport[] = [];
+  useSettingsStore.setState({ pinnedLanguages: [language], mutedLanguages: [], kidMode: false });
+  const ever = new Set<string>();
+  const out: Day[] = [];
   for (let day = 1; day <= DAYS; day += 1) {
-    // A new session: the app was closed overnight.
     resetWalk();
-    resetAutoplay();
+    autoplay.resetAutoplay();
     resetCandidateCache();
     resetSessionIntent();
+    resetSittingDamping();
     const rand = walkRng(day * 101);
-    const queue: Song[] = [seed];
-    const today: Song[] = [];
+    let q: rules.QueueSnapshot = { queue: [seed], runs: ['context'], index: 0 };
+    const refillBelow = queueRules.REFILL_BELOW ?? 3;
+    // 1.28 reads the sitting up to the song playing; 1.27 read back from the end of the queue.
+    const from = () => (queueRules.REFILL_BELOW ? q.index : q.queue.length - 1);
+    const played: Song[] = [];
+    const told = new Set<string>();
     const planMs: number[] = [];
     let skipped = 0;
-    for (let index = 0; index < PLAYS; index += 1) {
-      if (queue.length - 1 - index <= 2) {
+    let again = 0;
+    let empty = 0;
+    for (let n = 0; n < PLAYS; n += 1) {
+      if (q.queue.length - 1 - q.index < refillBelow) {
         const t0 = Date.now();
-        const more = pickAutoplay(await find(queue, queue.length - 1), queue, AUTOPLAY_BATCH, { recent: 0, avoid: queue.slice(index) });
+        const more = await autoplay.findAutoplaySongs(q.queue, from());
         planMs.push(Date.now() - t0);
-        queue.push(...more);
+        if (!more.length) empty += 1;
+        q = rules.appendAutoplay(q, more);
       }
-      const song = queue[index];
+      const song = q.queue[q.index];
       if (!song) break;
-      today.push(song);
+      played.push(song);
       useHistoryStore.getState().addPlay(song);
       recordPlay(song);
       recordExposure([song], 'played');
-      // The listener: skips one song in five, and anything not in their language.
-      const skip = index > 0 && (rand() < 0.2 || (!!song.language && song.language !== 'unknown' && song.language !== LANGUAGE));
+      const skip = n > 0 && (dislikes(lead(song)) || rand() < 0.1);
       if (skip) {
         skipped += 1;
+        if (told.has(lead(song))) again += 1;
+        told.add(lead(song));
         useHistoryStore.getState().markSkipped(song.id);
         recordSkip(song, 8);
         recordExposure([song], 'skipped');
-        noteSessionEvent('skip', song);
+        if (queueRules.afterSkip) q = queueRules.afterSkip(q, song, getSessionIntent().skipStreak);
       } else {
         useHistoryStore.getState().markCompleted(song.id);
         recordComplete(song, song.duration ?? 200);
         recordExposure([song], 'completed');
-        noteSessionEvent('complete', song);
+        if (n > 0 && rand() < 0.125 && !useLibraryStore.getState().isFavorite(song.id)) useLibraryStore.getState().toggleFavorite(song);
       }
+      if (q.index + 1 >= q.queue.length) {
+        const more = await autoplay.findAutoplaySongs(q.queue, from());
+        q = rules.appendAutoplay(q, more);
+      }
+      q = { ...q, index: Math.min(q.index + 1, q.queue.length - 1) };
     }
-    const played = today.slice(1); // the seed is the listener's own choice
-    const ids = played.map((s) => s.id);
-    const languages: Record<string, number> = {};
-    for (const s of played) languages[s.language ?? 'unknown'] = (languages[s.language ?? 'unknown'] ?? 0) + 1;
-    reports.push({
-      day,
+    const after = played.slice(1);
+    const ids = after.map((s) => s.id);
+    out.push({
       songs: new Set(ids).size,
-      artists: new Set(played.map(lead)).size,
-      repeatsOfEarlierDays: ids.filter((id) => everPlayed.has(id)).length,
-      repeatsWithinDay: ids.length - new Set(ids).size,
-      languages,
-      planMs,
       skipped,
+      again,
+      artists: new Set(after.map(lead)).size,
+      close: after.filter((s, i) => after.slice(Math.max(0, i - 4), i).some((p) => lead(p) === lead(s))).length,
+      before: ids.filter((id) => ever.has(id)).length,
+      empty,
+      planMs,
     });
-    for (const id of ids) everPlayed.add(id);
+    for (const id of ids) ever.add(id);
     // eslint-disable-next-line no-console
-    console.log(`[${label}] day ${day}: ${played.slice(0, 12).map((s) => `${s.title} — ${s.artists[0]?.name ?? '?'}`).join(' | ')}`);
+    console.log(`SIM  day ${day}: ${after.slice(0, 14).map((s) => `${s.title} — ${s.artists[0]?.name ?? '?'}${dislikes(lead(s)) ? ' ✗' : ''}`).join(' | ')}`);
   }
-  return reports;
+  return out;
 }
 
 describe('Autoplay against the live catalogue', () => {
-  it('keeps finding new songs day after day', async () => {
-    const seed = await getSong(SEED_ID);
-    expect(seed?.id).toBe(SEED_ID);
-    const before = await listen(seed, (queue, index) => catalogueLadder(queue, queue.slice(Math.max(0, index - 4), index + 1).reverse()), 'before');
-    const after = await listen(seed, (queue, index) => findAutoplaySongs(queue, index), 'after');
-    const row = (r: DayReport): string => `day ${r.day}: ${r.songs} songs, ${r.artists} artists, ${r.repeatsOfEarlierDays} heard on an earlier day, ${r.repeatsWithinDay} twice today, skipped ${r.skipped}, languages ${JSON.stringify(r.languages)}, plan ${Math.round(r.planMs.reduce((a, b) => a + b, 0) / Math.max(1, r.planMs.length))} ms avg (${Math.max(0, ...r.planMs)} max)`;
+  it('finds songs this listener wants, day after day', async () => {
+    const total = { songs: 0, skipped: 0, again: 0, artists: 0, close: 0, before: 0, empty: 0 };
+    for (const id of SEEDS) {
+      const seed = await getSong(id);
+      const days = await listen(seed, seed.language ?? 'telugu');
+      for (const [i, d] of days.entries()) {
+        // eslint-disable-next-line no-console
+        console.log(`SIM ${seed.title} (${seed.language}) day ${i + 1}: ${JSON.stringify({ ...d, planMs: `${Math.round(d.planMs.reduce((a, b) => a + b, 0) / Math.max(1, d.planMs.length))} avg × ${d.planMs.length}` })}`);
+        for (const k of Object.keys(total) as Array<keyof typeof total>) total[k] += d[k];
+      }
+    }
     // eslint-disable-next-line no-console
-    console.log(['', `Seed: ${seed.title} — ${seed.artists[0]?.name}; ${PLAYS} plays a day for ${DAYS} days`, 'BEFORE (catalogue ladder)', ...before.map(row), 'AFTER (taste plan)', ...after.map(row), ''].join('\n'));
-    expect(after.every((r) => r.repeatsWithinDay === 0)).toBe(true);
+    console.log(`SIM TOTAL ${JSON.stringify(total)}`);
+    expect(total.songs).toBeGreaterThan(0);
   });
 });

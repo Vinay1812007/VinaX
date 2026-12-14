@@ -25,7 +25,7 @@ vi.mock('@/services/native', () => ({ checkNotificationOnFirstPlay: vi.fn(), hap
 const cast = vi.hoisted(() => ({ connected: false }));
 vi.mock('@/services/cast', () => ({ useCastStore: { getState: () => cast }, castInterceptPlayPause: () => false, castInterceptSeek: () => false, castInterceptVolume: () => false, castMime: vi.fn(), castLoadSong: vi.fn() }));
 vi.mock('@/services/analytics/telemetry', () => ({ trackSkip: vi.fn(), trackComplete: vi.fn() }));
-vi.mock('@/services/autoplay', () => ({
+vi.mock('@/services/autoplay', () => ({ onLike: () => () => undefined,
   findAutoplaySongs: async () => [],
   pickAutoplay: (songs: unknown[]) => songs,
 }));

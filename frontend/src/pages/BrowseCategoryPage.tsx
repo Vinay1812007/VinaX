@@ -6,7 +6,6 @@ import { languageLabel } from '@/constants/languages';
 import { useSettingsStore } from '@/store/settingsStore';
 import { usePlayerStore } from '@/store/playerStore';
 import { playPlaylist } from '@/features/player/playEntity';
-import { shuffledSongs } from '@/features/search/workspace';
 import { browseLanguage, browseLanguageChoices, categoryKind, categoryTone, useBrowseCategory } from '@/features/discover/useBrowse';
 import { EntityAction, EntityHeader, EntityMeta, PlayFab, songsLabel } from '@/components/EntityHeader';
 import { Chip } from '@/components/Chip';
@@ -86,8 +85,8 @@ export default function BrowseCategoryPage() {
             actions={
               songs.length > 0 && (
                 <>
-                  <PlayFab size="lg" label="Play all" onClick={() => playQueue(songs, 0)} />
-                  <EntityAction label="Shuffle" onClick={() => playQueue(shuffledSongs(songs), 0)}>
+                  <PlayFab size="lg" label="Play all" onClick={() => playQueue(songs, 0, { all: true })} />
+                  <EntityAction label="Shuffle" onClick={() => playQueue(songs, 0, { shuffle: true })}>
                     <ShuffleIcon />
                   </EntityAction>
                 </>
