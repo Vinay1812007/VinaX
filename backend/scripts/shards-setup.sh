@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
 # =============================================================================
-# VinaX database · connect Cloudflare D1 and Turso  (run by the owner, on the Mac)
+# VinaX database · connect Turso, Cloudflare D1 and Neon  (run by the owner, on the Mac)
 #
-#   backend/scripts/shards-setup.sh setup      ask for the two keys, make the tables, test, install
-#   backend/scripts/shards-setup.sh map old    Supabase answers library reads, both sides are written (setup starts here)
-#   backend/scripts/shards-setup.sh map new    Turso answers, both sides are still written
-#   backend/scripts/shards-setup.sh map done   Turso only
+#   backend/scripts/shards-setup.sh setup              D1 and Turso: two keys, tables, test, install
+#   backend/scripts/shards-setup.sh neon               Neon: one connection string, tables, the bridge on the server, test, install
+#   backend/scripts/shards-setup.sh map <blobs|ai> old    Supabase answers, both sides are written (setup and neon start here)
+#   backend/scripts/shards-setup.sh map <blobs|ai> new    the new database answers, both sides are still written
+#   backend/scripts/shards-setup.sh map <blobs|ai> done   the new database only
+#   backend/scripts/shards-setup.sh show               the map the server uses now (it holds no key)
 #
-# setup asks for (typing is hidden, nothing is printed or saved on this Mac):
-#   D1 token     Cloudflare → My Profile → API Tokens → Create Token → Custom token:
-#                Permissions  Account · D1 · Edit, for the account VinaX runs in
-#   Turso token  app.turso.tech → vinax-blobs → Create Token (read and write, never expires)
+# What it asks for (typing is hidden, nothing is printed or saved on this Mac):
+#   D1 token      Cloudflare → My Profile → API Tokens → Create Token → Custom token:
+#                 Permissions  Account · D1 · Edit, for the account VinaX runs in
+#   Turso token   app.turso.tech → vinax-blobs → Create Token (read and write, never expires)
+#   Neon          console.neon.tech → vinax-ai → Connect → copy the connection string (postgresql://…)
 #
-# Each database is tested before anything is installed. Then this checkout's
-# server code is deployed (an older one would refuse the new map), and D1_TOKEN,
-# TURSO_TOKEN and SHARD_MAP go to the API server's env file (the old file is
-# kept beside it, and put back when the server does not come up) and to the
-# fallback Worker's secrets (wrangler opens the browser to sign in).
-# Neon is connected separately (README.md, "Four databases").
+# Each database is tested before anything is installed. The keys and SHARD_MAP
+# go to the API server's env file (the old file is kept beside it, and put back
+# when the server does not come up) and to the fallback Worker's secrets
+# (wrangler opens the browser to sign in). setup also deploys this checkout's
+# server code first, because an older one would refuse the map.
+#
+# The app speaks PostgREST, so Neon gets one in front of it: the postgrest
+# service already on the API server, reached by the Worker as $NEON_PUBLIC.
+# Its password and signing secret are made here and live only on the server.
 # Needs curl, jq, ssh and the server's key.
 # =============================================================================
 set -euo pipefail
@@ -26,24 +32,43 @@ cd "$(dirname "$0")/.."
 : "${VINAX_VM:=ubuntu@129.225.84.151}"
 : "${VINAX_VM_KEY:=$HOME/.ssh/vinax_oracle}"
 : "${D1_URL:=https://api.cloudflare.com/client/v4/accounts/96ed1ed25a45fc3c1046a71083e6192d/d1/database/946ffbcf-9462-4392-88b6-ebfc357d04d0}"
+# The server talks to its own PostgREST; the Worker comes in through the tunnel.
+: "${NEON_LOCAL:=http://127.0.0.1:3000}"
+: "${NEON_PUBLIC:=https://db.vinaxmusic.online}"
 : "${TURSO_URL:=libsql://vinax-blobs-sirimillavinay.aws-ap-south-1.turso.io}"
 
 say() { printf '\n== %s\n' "$*"; }
 die() { printf 'stopped: %s\n' "$*" >&2; exit 1; }
 
-# The map names the keys as $D1_TOKEN and $TURSO_TOKEN, so it holds no secret.
-map() {
+on_server() { ssh -i "$VINAX_VM_KEY" -o ConnectTimeout=15 "$VINAX_VM" "$@"; }
+
+# The map names the keys as $D1_TOKEN and so on, so it holds no secret.
+base_map() {
+  jq -nc --arg d1 "$D1_URL" --arg turso "$TURSO_URL" '
+    {shards: {d1: {kind: "d1", url: $d1, key: "$D1_TOKEN"}, turso: {kind: "libsql", url: $turso, key: "$TURSO_TOKEN"}},
+     groups: {archive: {shards: ["d1"]}, blobs: {shards: ["turso"], read: "old", dualWrite: true}}}'
+}
+# What the server uses now, so changing one group never touches another.
+current_map() {
+  local m
+  m=$(on_server "sudo grep '^SHARD_MAP=' /etc/vinax-api/env" | head -1 | sed -E "s/^SHARD_MAP='(.*)'\$/\1/")
+  jq -e '.groups.archive and .groups.blobs' >/dev/null 2>&1 <<<"$m" || die "could not read the map the server uses now: run setup first"
+  printf '%s' "$m"
+}
+# set_group <map> <group> <old|new|done>
+set_group() {
   local read dual
-  case "$1" in
+  case "$3" in
     old) read=old dual=true ;;
     new) read=new dual=true ;;
     done) read=new dual=false ;;
-    *) die "map takes old, new or done" ;;
+    *) die "say old, new or done" ;;
   esac
-  jq -nc --arg d1 "$D1_URL" --arg turso "$TURSO_URL" --arg read "$read" --argjson dual "$dual" '
-    {shards: {d1: {kind: "d1", url: $d1, key: "$D1_TOKEN"}, turso: {kind: "libsql", url: $turso, key: "$TURSO_TOKEN"}},
-     groups: {archive: {shards: ["d1"]}, blobs: {shards: ["turso"], read: $read, dualWrite: $dual}}}'
+  jq -ce --arg g "$2" --arg read "$read" --argjson dual "$dual" 'if .groups[$g] then .groups[$g].read = $read | .groups[$g].dualWrite = $dual else error("not set up") end' <<<"$1" 2>/dev/null \
+    || die "the group \"$2\" is not set up on the server yet"
 }
+# The Worker's copy of a map: it reaches Neon through the tunnel.
+for_worker() { jq -c --arg u "$NEON_PUBLIC" 'if .shards.neon then .shards.neon.url = $u else . end' <<<"$1"; }
 
 # Keys travel through file descriptors and stdin, never as arguments (`ps` shows those).
 d1() { curl -sS -m 30 -X POST "$D1_URL/query" -H @<(printf 'authorization: Bearer %s' "$D1_TOKEN") -H 'content-type: application/json' -d @-; }
@@ -91,9 +116,89 @@ echo "the server did not come up: old settings are back" >&2
 exit 1
 SH
 
+# Reads NAME="value" settings for PostgREST on stdin, puts them in its config, starts it, checks it answers.
+read -r -d '' REMOTE_REST <<'SH' || true
+set -euo pipefail
+f="${REST_CONF:-/etc/postgrest/vinax.conf}"
+$SUDO test -f "$f" || { echo "no $f on the server: PostgREST is not installed there" >&2; exit 1; }
+new=$(cat)
+names=$(sed -E 's/ *=.*//' <<<"$new" | paste -sd '|' -)
+bak="$f.bak-$(date +%Y%m%d-%H%M%S)"
+$SUDO cp -p "$f" "$bak"
+{ $SUDO grep -vE "^[[:space:]]*($names)[[:space:]]*=" "$bak" || true; printf '%s\n' "$new"; } | $SUDO tee "$f" >/dev/null
+eval "$START"
+for _ in $(seq 1 20); do
+  # Unsigned requests must be refused: 401 says it is up and closed.
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$LOCAL/ai_conversations?limit=1")" = 401 ] && { echo "PostgREST is up and refuses unsigned requests"; exit 0; }
+  sleep 1
+done
+echo "PostgREST did not come up as expected; its last lines:" >&2
+eval "$LOGS" >&2 || true
+$SUDO cp -p "$bak" "$f"; eval "$STOP"
+echo "the old config is back and the service is off again" >&2
+exit 1
+SH
+
+# NEON_URL → the tables, the login role with a fresh password, and the two secrets PostgREST needs.
+prepare_neon() {
+  say "Neon: tables"
+  # The direct address: PostgREST keeps its own small pool, and prepared statements need it.
+  NEON_URL=${NEON_URL/-pooler./.}
+  # The parts go in through the environment, not as arguments.
+  part() { node -e 'const u = new URL(process.env.NEON_URL); console.log(decodeURIComponent({ host: u.hostname, port: u.port || "5432", user: u.username, pw: u.password, db: u.pathname.slice(1) }[process.argv[1]]))' "$1"; }
+  export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE="${NEON_SSLMODE:-require}" PGCONNECT_TIMEOUT=30 PGOPTIONS='-c client_min_messages=warning'
+  PGHOST=$(part host) PGPORT=$(part port) PGUSER=$(part user) PGPASSWORD=$(part pw) PGDATABASE=$(part db)
+  nsql() { psql -X -q -w -v ON_ERROR_STOP=1 "$@"; }
+  nsql -f supabase/shards/ai.sql >/dev/null 2>&1 || { nsql -f supabase/shards/ai.sql 2>&1 | grep -E 'ERROR|FATAL|could not' | head -3 >&2; die "the tables could not be made in Neon"; }
+  REST_PASSWORD="Vx9-$(openssl rand -hex 24)"
+  JWT_SECRET=$(openssl rand -hex 32)
+  nsql <<SQL || die "the login role could not be made in Neon"
+do \$\$ begin
+  if not exists (select 1 from pg_roles where rolname = 'authenticator') then create role authenticator login noinherit; end if;
+end \$\$;
+alter role authenticator login noinherit password '$REST_PASSWORD';
+grant service_role to authenticator;
+SQL
+  [ "$(nsql -At -c "select count(*) from pg_tables where schemaname = 'public' and tablename like 'ai\\_%'")" = 11 ] || die "Neon does not have the 11 AI tables"
+  local rest
+  rest=$(node -e 'const u = new URL(process.env.NEON_URL); console.log(`postgresql://authenticator:${process.env.REST_PASSWORD}@${u.host}${u.pathname}`)')
+  # The server's own list of authorities checks Neon's certificate; the client certificate files do not exist on purpose (the service cannot look in a home folder for them).
+  REST_CONF_LINES=$(printf '%s\n' \
+    "db-uri = \"$rest?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt&sslcert=/etc/postgrest/none.crt&sslkey=/etc/postgrest/none.key\"" \
+    "jwt-secret = \"$JWT_SECRET\"" \
+    "db-channel-enabled = false" \
+    "db-pool = 5" \
+    "db-pool-max-idletime = 30")
+  NEON_REST_KEY=$(JWT_SECRET="$JWT_SECRET" node -e '
+    const c = require("node:crypto"), b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const t = `${b({ alg: "HS256", typ: "JWT" })}.${b({ role: "service_role" })}`;
+    console.log(`${t}.${c.createHmac("sha256", process.env.JWT_SECRET).update(t).digest("base64url")}`)')
+  echo "ok"
+}
+
+start_rest() {
+  say "API server: PostgREST in front of Neon"
+  printf '%s\n' "$REST_CONF_LINES" | on_server "SUDO=sudo LOCAL=$NEON_LOCAL START='sudo systemctl enable --now postgrest; sudo systemctl restart postgrest' STOP='sudo systemctl disable --now postgrest' LOGS='sudo journalctl -u postgrest -n 8 --no-pager' bash -c $(printf '%q' "$REMOTE_REST")"
+}
+
+# Through the tunnel, as the Worker will: the key opens it, a write and a delete work, no key is refused.
+check_rest() {
+  say "Neon through $NEON_PUBLIC"
+  local id code
+  id=$(uuidgen | tr 'A-Z' 'a-z')
+  rest() { curl -sS -m 30 -o /dev/null -w '%{http_code}' -H @<(printf 'authorization: Bearer %s' "$NEON_REST_KEY") -H 'content-type: application/json' "$@"; }
+  code=$(rest -X POST "$NEON_PUBLIC/ai_conversations" -d "{\"id\":\"$id\",\"account_id\":\"setup-test\"}")
+  [ "$code" = 201 ] || die "a test row was not saved (HTTP $code)"
+  code=$(rest -X DELETE "$NEON_PUBLIC/ai_conversations?account_id=eq.setup-test")
+  [ "$code" = 204 ] || die "the test row was not removed (HTTP $code)"
+  code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$NEON_PUBLIC/ai_conversations?limit=1")
+  [ "$code" = 401 ] || die "a request without the key was not refused (HTTP $code)"
+  echo "ok"
+}
+
 install_server() {
   say "API server ($VINAX_VM)"
-  ssh -i "$VINAX_VM_KEY" -o ConnectTimeout=15 "$VINAX_VM" "SUDO=sudo RESTART='sudo systemctl restart vinax-api' bash -c $(printf '%q' "$REMOTE")"
+  on_server "SUDO=sudo RESTART='sudo systemctl restart vinax-api' bash -c $(printf '%q' "$REMOTE")"
 }
 
 deploy_server() {
@@ -117,17 +222,35 @@ case "${1:-}" in
     check_d1
     check_turso
     deploy_server
-    m=$(map old)
+    m=$(base_map)
     printf "D1_TOKEN='%s'\nTURSO_TOKEN='%s'\nSHARD_MAP='%s'\n" "$D1_TOKEN" "$TURSO_TOKEN" "$m" | install_server
     D1_TOKEN="$D1_TOKEN" TURSO_TOKEN="$TURSO_TOKEN" SHARD_MAP="$m" jq -nc '{D1_TOKEN: env.D1_TOKEN, TURSO_TOKEN: env.TURSO_TOKEN, SHARD_MAP: env.SHARD_MAP}' | install_worker
     say "done: old activity starts moving with the next hourly clean-up"
     ;;
-  map)
-    m=$(map "${2:-}")
-    # The Worker first when leaving the old side, so no write misses the new one.
-    SHARD_MAP="$m" jq -nc '{SHARD_MAP: env.SHARD_MAP}' | install_worker
-    printf "SHARD_MAP='%s'\n" "$m" | install_server
-    say "done: map $2"
+  neon)
+    read -rsp 'Neon connection string: ' NEON_URL; echo
+    # Neon's copy button can wrap it: psql 'postgresql://…'
+    NEON_URL=$(sed -E "s/^[[:space:]]*(psql )?['\"]?//; s/['\"]?[[:space:]]*\$//" <<<"$NEON_URL")
+    [[ "$NEON_URL" =~ ^postgres(ql)?://[^:@/]+:[^@/*]+@[A-Za-z0-9.-]+\.neon\.tech(:[0-9]+)?/ ]] || [ -n "${ANY_POSTGRES:-}" ] || die "that is not a Neon connection string with its password (on Neon's Connect window, press Show password before copying)"
+    export NEON_URL REST_PASSWORD
+    m=$(current_map)
+    prepare_neon
+    start_rest
+    check_rest
+    m=$(jq -c --arg u "$NEON_LOCAL" '.shards.neon = {kind: "postgrest", url: $u, key: "$NEON_REST_KEY"} | .groups.ai = {shards: ["neon"], read: "old", dualWrite: true}' <<<"$m")
+    printf "NEON_REST_KEY='%s'\nSHARD_MAP='%s'\n" "$NEON_REST_KEY" "$m" | install_server
+    NEON_REST_KEY="$NEON_REST_KEY" SHARD_MAP="$(for_worker "$m")" jq -nc '{NEON_REST_KEY: env.NEON_REST_KEY, SHARD_MAP: env.SHARD_MAP}' | install_worker
+    say "done: new AI chats are saved on both sides. Next: Copy now for VinaX AI chats in the console (Database Maintenance)"
     ;;
-  *) sed -n '5,8p' "$0" | sed 's/^# *//'; exit 2 ;;
+  map)
+    [[ "${2:-}" == blobs || "${2:-}" == ai ]] || die "say which group: map blobs new, or map ai new"
+    m=$(current_map)
+    m=$(set_group "$m" "$2" "${3:-}")
+    # The Worker first, so no write misses the new side while the server changes over.
+    SHARD_MAP="$(for_worker "$m")" jq -nc '{SHARD_MAP: env.SHARD_MAP}' | install_worker
+    printf "SHARD_MAP='%s'\n" "$m" | install_server
+    say "done: $2 is $3"
+    ;;
+  show) m=$(current_map); jq . <<<"$m" ;;
+  *) sed -n '5,10p' "$0" | sed 's/^# *//'; exit 2 ;;
 esac
