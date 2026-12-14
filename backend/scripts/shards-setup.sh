@@ -193,9 +193,24 @@ start_rest() {
 # Through the tunnel, as the Worker will: the key opens it, a write and a delete work, no key is refused.
 check_rest() {
   say "Neon through $NEON_PUBLIC"
-  local id code
+  local id code reason try
   id=$(uuidgen | tr 'A-Z' 'a-z')
   rest() { curl -sS -m 30 -o /dev/null -w '%{http_code}' -H @<(printf 'authorization: Bearer %s' "$NEON_REST_KEY") -H 'content-type: application/json' "$@"; }
+  # 503 while PostgREST is still reading the tables from Neon: up to half a
+  # minute on this small server, more when Neon was asleep.
+  for try in $(seq 1 24); do
+    code=$(rest "$NEON_PUBLIC/ai_conversations?limit=1")
+    [ "$code" = 503 ] || break
+    [ "$try" != 1 ] || echo "waiting for PostgREST to read the tables…"
+    sleep "${WAIT_S:-5}"
+  done
+  if [ "$code" != 200 ]; then
+    reason=$(curl -sS -m 30 -H @<(printf 'authorization: Bearer %s' "$NEON_REST_KEY") "$NEON_PUBLIC/ai_conversations?limit=1" | jq -r '[.code, .message, .details] | map(select(. != null)) | join(" · ")' 2>/dev/null | head -c 500) || true
+    echo "PostgREST says: ${reason:-nothing}" >&2
+    echo "its last lines on the server:" >&2
+    on_server 'sudo journalctl -u postgrest -n 12 --no-pager -o cat' </dev/null >&2 || true
+    die "Neon does not answer through the server (HTTP $code). The app is not affected: it still uses Supabase"
+  fi
   code=$(rest -X POST "$NEON_PUBLIC/ai_conversations" -d "{\"id\":\"$id\",\"account_id\":\"setup-test\"}")
   [ "$code" = 201 ] || die "a test row was not saved (HTTP $code)"
   code=$(rest -X DELETE "$NEON_PUBLIC/ai_conversations?account_id=eq.setup-test")
