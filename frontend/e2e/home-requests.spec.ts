@@ -23,9 +23,19 @@ const songs = (base: string): Song[] =>
     duration: 200 + i, language: 'telugu', year: '2020', explicit: false, hasLyrics: false, playCount: 10,
   }));
 
-async function seed(page: Page, baseURL: string, ownerHidden: string[] | null): Promise<void> {
+/**
+ * Home's mixes and shelves follow the time of day, and so does what they ask
+ * for. Left on the real clock, the first-paint count was 35 in the morning,
+ * evening and night and 41 or 42 from noon to 5 pm, so the same build passed
+ * or failed by the hour it ran (2026-12-14). Every test sets its own hour.
+ */
+const MORNING = '2026-12-14T11:15:00+05:30';
+const AFTERNOON = '2026-12-14T15:15:00+05:30';
+
+async function seed(page: Page, baseURL: string, ownerHidden: string[] | null, at = MORNING): Promise<void> {
   const list = songs(baseURL);
-  const now = Date.now();
+  const now = new Date(at).getTime();
+  await page.clock.setSystemTime(now);
   const entries = Array.from({ length: 30 }, (_, i) => ({ song: list[i % list.length], ts: now - i * 3_600_000, completed: i % 2 === 0 }));
   await page.addInitScript(
     ({ list, entries, fp }) => {
@@ -160,6 +170,16 @@ test.describe('Home request load', () => {
     await settle(page);
     report('after-scroll', page);
     expect(searchCount(page)).toBeGreaterThan(initial);
+  });
+
+  test('the afternoon asks for no more than its own few extra searches', async ({ page, baseURL }) => {
+    // Measured 2026-12-14: 41 here, against 35 in the morning. With every
+    // search answered empty, the afternoon's shelves walk six steps further
+    // down their fallback ladders. One search of room, as above.
+    await seed(page, baseURL!, null, AFTERNOON);
+    await openHome(page);
+    report('afternoon', page);
+    expect(searchCount(page)).toBeLessThanOrEqual(42);
   });
 
   test('owner-disabled shelves never fetch', async ({ page, baseURL }) => {
