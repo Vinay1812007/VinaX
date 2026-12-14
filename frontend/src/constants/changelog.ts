@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.27.2': {
+    title: 'Every screen of your VinaX Recap now moves, with its own look on phones and computers',
+    changes: [
+      { type: 'improved', text: 'Every Recap screen has its own animation: your minutes count up, your first song spins as a record, and your top songs count down to number one.' },
+      { type: 'new', text: 'New in the Recap: a 24-hour clock that shows when you listen most, and your top hour.' },
+      { type: 'improved', text: 'On a computer the Recap is now a wide stage with the words beside the picture and arrows at the sides.' },
+      { type: 'improved', text: 'On a phone the Recap fills the screen, and every screen now fits when you turn the phone on its side.' },
+    ],
+  },
   '1.27.1': {
     title: 'Your VinaX Recap opens with the covers of your year',
     changes: [
