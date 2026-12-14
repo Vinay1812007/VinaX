@@ -81,7 +81,7 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
   await expect(screen(page)).toContainText('so far');
 
   // It moves on by itself…
-  await expect(screen(page)).toContainText('minutes of music', { timeout: 12_000 });
+  await expect(screen(page)).toContainText('minutes of music', { timeout: 20_000 });
   // …and holds still while paused.
   await page.getByRole('button', { name: 'Pause the recap' }).click();
   await expect(page.getByRole('button', { name: 'Resume the recap' })).toHaveAttribute('aria-pressed', 'true');
@@ -126,6 +126,67 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
 
   expect(aiCalls).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+/** Where a cover stands on screen, rounded. */
+const coverAt = (page: Page, i: number) => page.locator('[data-hero-card]').nth(i).evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+});
+
+test('the opening: covers close into a ring, a wheel takes over and holds the clock, a click on a cover goes on', async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+  await page.goto('/recap/2026');
+  const pause = page.getByRole('button', { name: 'Pause the recap' });
+  const resume = page.getByRole('button', { name: 'Resume the recap' });
+
+  // The ring: the first cover above the year, the seventh of twelve below it.
+  const year = story(page).getByRole('heading', { name: '2026' });
+  await expect.poll(async () => {
+    const [a, b, y] = [await coverAt(page, 0), await coverAt(page, 6), await year.boundingBox()];
+    return !!y && Math.abs(a.x - b.x) < 6 && a.y < y.y && b.y > y.y + y.height;
+  }, { timeout: 8_000 }).toBe(true);
+
+  // The wheel opens the arc and the clock waits.
+  await page.mouse.move(640, 450);
+  await page.mouse.wheel(0, 1200);
+  await expect(resume).toBeVisible();
+  await expect(story(page).getByText('Your year in covers')).toBeVisible();
+  await page.waitForTimeout(13_000);
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+  // At the last cover it runs on.
+  await page.mouse.wheel(0, 3000);
+  await expect(pause).toBeVisible();
+
+  // A cover is under the mouse now: clicking it goes on, like a tap anywhere.
+  await page.waitForTimeout(1_500);
+  const c = await coverAt(page, 11);
+  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-hero-card]'), c)).toBe(true);
+  await page.mouse.click(c.x, c.y);
+  await expect(screen(page)).toContainText('minutes of music');
+  await expect(pause).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the opening on a touch screen: a drag moves it without turning the page', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+  await page.goto('/recap/2026');
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 250, y }] });
+  await touch('touchStart', 700);
+  for (let y = 680; y >= 300; y -= 20) await touch('touchMove', y);
+  await touch('touchEnd');
+  await expect(page.getByRole('button', { name: 'Resume the recap' })).toBeVisible();
+  await expect(story(page).getByText('Your year in covers')).toBeVisible();
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+  await page.touchscreen.tap(330, 300);
+  await expect(screen(page)).toContainText('minutes of music');
+  await context.close();
 });
 
 test('a phone in light mode with reduced motion: taps move it, nothing moves by itself', async ({ page, baseURL }) => {

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMotionValue } from 'motion/react';
 import type { Song } from '@/types';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { reducedMotion } from '@/utils/motion';
 import { cn } from '@/utils/cn';
 import { initialOf } from '@/features/stats/artwork';
 import { PauseIcon, PlayIcon, ShareIcon, XIcon, RefreshIcon } from '@/components/Icons';
+import { ScrollMorphHero } from '@/components/ui/scroll-morph-hero';
+import { recapCovers } from './covers';
 import type { RecapArtist, YearRecap } from './recap';
 
 /**
@@ -14,8 +17,17 @@ import type { RecapArtist, YearRecap } from './recap';
  * pauses it; it also waits while the tab is hidden. With reduced motion on it
  * never moves by itself and the bars do not run. The last screen is the
  * summary, with Share and Play my top songs.
+ *
+ * It opens on the year's covers (ScrollMorphHero): they close into a ring
+ * round the year, then open into an arc and turn. The screen's own clock
+ * plays it, so Pause and a held finger stop it too; a wheel or a drag takes
+ * it over, and the clock waits until the last cover or Resume.
  */
 export const SLIDE_MS = 7000;
+/** The opening has more to show than a screen of words. */
+export const INTRO_MS = 12_000;
+/** What is left of it once the covers were scrolled to the end by hand. */
+const INTRO_TAIL_MS = 4000;
 const HOLD_MS = 220;
 
 const fmt = (n: number): string => n.toLocaleString();
@@ -60,24 +72,12 @@ export interface RecapStoryProps {
   onShare: () => Promise<void>;
 }
 
-function useSlides({ recap: r, soFar, note }: Pick<RecapStoryProps, 'recap' | 'soFar' | 'note'>, summary: ReactNode): Slide[] {
+function useSlides({ recap: r }: Pick<RecapStoryProps, 'recap'>, summary: ReactNode): Slide[] {
   return useMemo(() => {
     const out: Slide[] = [];
     const year = r.year;
-    out.push({
-      id: 'intro',
-      label: `VinaX Recap ${year}`,
-      tone: 1,
-      body: (
-        <>
-          <p className="vxr-over">VinaX Recap</p>
-          <h2 className="vxr-year">{year}</h2>
-          <p className="vxr-lede">{soFar ? 'Your year in music so far.' : 'Your year in music.'} Let’s look back.</p>
-          {note && <p className="vxr-note">{note}</p>}
-          <p className="vxr-hint" aria-hidden>Tap to continue</p>
-        </>
-      ),
-    });
+    // The opening is drawn by RecapStory itself: it runs on the story's clock.
+    out.push({ id: 'intro', label: `VinaX Recap ${year}`, tone: 1, body: null });
     out.push({
       id: 'minutes',
       label: 'Minutes listened',
@@ -274,21 +274,31 @@ function useSlides({ recap: r, soFar, note }: Pick<RecapStoryProps, 'recap' | 's
     });
     out.push({ id: 'summary', label: `Your ${year} at a glance`, tone: 1, body: summary });
     return out;
-  }, [r, soFar, note, summary]);
+  }, [r, summary]);
 }
 
 export function RecapStory(props: RecapStoryProps) {
-  const { recap: r, onClose, onPlay, onShare, soFar } = props;
+  const { recap: r, onClose, onPlay, onShare, soFar, note } = props;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
+  /** The opening was moved by hand: the clock waits. */
+  const [scrubbed, setScrubbed] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
   const [sharing, setSharing] = useState(false);
   const [reduced] = useState(reducedMotion);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLSpanElement | null>(null);
+  /** The opening's clock, 0 → 1. */
+  const playhead = useMotionValue(0);
   const elapsed = useRef(0);
   const holdTimer = useRef<number | null>(null);
   const held = useRef(false);
+
+  const jump = useCallback((to: number) => {
+    setScrubbed(false);
+    setIndex(to);
+  }, []);
 
   const share = useCallback(async () => {
     setSharing(true);
@@ -328,25 +338,37 @@ export function RecapStory(props: RecapStoryProps) {
           <button type="button" className="vxr-btn" onClick={() => void share()} disabled={sharing} aria-busy={sharing}>
             <ShareIcon className="w-5 h-5" /> {sharing ? 'Making your picture…' : 'Share'}
           </button>
-          <button type="button" className="vxr-btn is-quiet" onClick={() => setIndex(0)}>
+          <button type="button" className="vxr-btn is-quiet" onClick={() => jump(0)}>
             <RefreshIcon className="w-5 h-5" /> Watch again
           </button>
         </div>
       </>
     ),
-    [r, soFar, onPlay, share, sharing],
+    [r, soFar, onPlay, share, sharing, jump],
   );
   const slides = useSlides(props, summary);
   const last = slides.length - 1;
   const current = slides[Math.min(index, last)];
 
-  const go = useCallback((step: number) => setIndex((i) => Math.max(0, Math.min(last, i + step))), [last]);
+  const go = useCallback((step: number) => {
+    setScrubbed(false);
+    setIndex((i) => Math.max(0, Math.min(last, i + step)));
+  }, [last]);
+  const togglePause = useCallback(() => {
+    setPaused(!(paused || scrubbed));
+    setScrubbed(false);
+  }, [paused, scrubbed]);
+  const onScrub = useCallback((atEnd: boolean) => {
+    if (atEnd) elapsed.current = Math.max(elapsed.current, INTRO_MS - INTRO_TAIL_MS);
+    setScrubbed(!atEnd);
+  }, []);
 
   // Each screen starts its bar from empty.
   useEffect(() => {
     elapsed.current = 0;
+    playhead.set(0);
     if (fillRef.current) fillRef.current.style.transform = `scaleX(${reduced ? 1 : 0})`;
-  }, [index, reduced]);
+  }, [index, reduced, playhead]);
 
   useEffect(() => {
     const onVis = () => setHidden(document.visibilityState === 'hidden');
@@ -354,7 +376,8 @@ export function RecapStory(props: RecapStoryProps) {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const running = !paused && !holding && !hidden && !reduced && index < last;
+  const onIntro = current.id === 'intro';
+  const running = !paused && !holding && !scrubbed && !hidden && !reduced && index < last;
   useEffect(() => {
     if (!running) return;
     let raf = 0;
@@ -363,7 +386,8 @@ export function RecapStory(props: RecapStoryProps) {
       // A long gap (a frozen tab) counts as one frame, not as the whole gap.
       elapsed.current += prev === null ? 0 : Math.min(now - prev, 100);
       prev = now;
-      const p = Math.min(1, elapsed.current / SLIDE_MS);
+      const p = Math.min(1, elapsed.current / (onIntro ? INTRO_MS : SLIDE_MS));
+      if (onIntro) playhead.set(p);
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${p})`;
       if (p >= 1) {
         go(1);
@@ -373,7 +397,7 @@ export function RecapStory(props: RecapStoryProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [running, index, go]);
+  }, [running, index, go, onIntro, playhead]);
 
   // Keys anywhere while the recap is open (it is a full-screen dialog).
   useEffect(() => {
@@ -383,15 +407,15 @@ export function RecapStory(props: RecapStoryProps) {
       if (t?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') go(1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
-      else if (e.key === 'Home') setIndex(0);
-      else if (e.key === 'End') setIndex(last);
-      else if (e.key === ' ' && !t?.closest?.('button, a')) setPaused((p) => !p);
+      else if (e.key === 'Home') jump(0);
+      else if (e.key === 'End') jump(last);
+      else if (e.key === ' ' && !t?.closest?.('button, a')) togglePause();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, last]);
+  }, [go, jump, last, togglePause]);
 
   // Hold to pause: a press that lasts HOLD_MS pauses until it lifts, and is not a tap.
   const pressStart = () => {
@@ -416,10 +440,45 @@ export function RecapStory(props: RecapStoryProps) {
     go(step);
   };
   const press = { onPointerDown: pressStart, onPointerUp: pressEnd, onPointerCancel: pressEnd, onPointerLeave: pressEnd, onContextMenu: (e: React.MouseEvent) => e.preventDefault() };
-  const isPaused = paused || holding;
+  const isPaused = paused || holding || scrubbed;
+
+  const covers = useMemo(() => recapCovers(r.topSongs), [r.topSongs]);
+  const intro = onIntro && (
+    <>
+      <ScrollMorphHero
+        className="vxr-hero"
+        cards={covers}
+        playhead={playhead}
+        scrollArea={stageRef}
+        onScrub={onScrub}
+        still={reduced}
+        center={
+          <div className="vxr-ring-text">
+            <p className="vxr-over">VinaX Recap</p>
+            <h2 className="vxr-year">{r.year}</h2>
+            <p className="vxr-lede">{soFar ? 'Your year in music so far.' : 'Your year in music.'}</p>
+          </div>
+        }
+        caption={
+          <div className="vxr-arc-text">
+            <p className="vxr-over">Your year in covers</p>
+            <p className="vxr-title">{plural(r.uniqueSongs, 'different song')}</p>
+            <p className="vxr-lede">Here are the ones you played most.</p>
+          </div>
+        }
+        // A mouse over a cover is over the hero, not the tap zone below it.
+        onClick={() => tap(1)}
+        {...press}
+      />
+      <div className="vxr-intro-foot">
+        {note && <p className="vxr-note">{note}</p>}
+        <p className="vxr-hint" aria-hidden>{reduced ? 'Tap to continue' : 'Scroll to explore, tap to continue'}</p>
+      </div>
+    </>
+  );
 
   return (
-    <div className="vxr-stage" data-tone={current.tone}>
+    <div ref={stageRef} className="vxr-stage" data-tone={current.tone}>
       <div className="vxr-top">
         <div className="vxr-progress" aria-hidden>
           {slides.map((s, i) => (
@@ -436,7 +495,7 @@ export function RecapStory(props: RecapStoryProps) {
           <span className="vxr-brand">VinaX Recap {r.year}</span>
           <span className="vxr-count" aria-hidden>{index + 1} / {slides.length}</span>
           {index < last && !reduced && (
-            <button type="button" className="vxr-icon" onClick={() => setPaused((p) => !p)} aria-label={isPaused ? 'Resume the recap' : 'Pause the recap'} aria-pressed={isPaused}>
+            <button type="button" className="vxr-icon" onClick={togglePause} aria-label={isPaused ? 'Resume the recap' : 'Pause the recap'} aria-pressed={isPaused}>
               {isPaused ? <PlayIcon className="w-5 h-5" /> : <PauseIcon className="w-5 h-5" />}
             </button>
           )}
@@ -452,8 +511,8 @@ export function RecapStory(props: RecapStoryProps) {
 
       {/* One status line that outlives the screens, so a screen reader hears each change. */}
       <p className="sr-only" aria-live="polite">{`Screen ${index + 1} of ${slides.length}: ${current.label}`}</p>
-      <div key={current.id} className={cn('vxr-slide', current.id === 'summary' && 'is-summary')} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${current.label}`}>
-        {current.body}
+      <div key={current.id} className={cn('vxr-slide', current.id === 'summary' && 'is-summary', onIntro && 'is-intro')} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${current.label}`}>
+        {onIntro ? intro : current.body}
       </div>
     </div>
   );

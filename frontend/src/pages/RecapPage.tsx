@@ -15,6 +15,7 @@ import { songIndex } from '@/features/stats/artwork';
 import { resolveSongs } from '@/features/social/resolve';
 import { computeRecap } from '@/features/recap/recap';
 import { RECAP_MIN_PLAYS, recapYearFor, validRecapYear, yearBounds, yearIsOver } from '@/features/recap/season';
+import { RING_MAX } from '@/features/recap/covers';
 import { RecapStory } from '@/features/recap/RecapStory';
 import { recapCardBlob } from '@/features/recap/shareCard';
 import { shareOrSaveImage } from '@/utils/shareImage';
@@ -23,8 +24,8 @@ import '@/styles/pages/recap.css';
 
 /** How many of the top songs "Play my top songs" plays. */
 const PLAY_COUNT = 25;
-/** Top songs whose missing cover or stream is looked up in the catalogue. */
-const LOOKUP_COUNT = 10;
+/** Top songs whose missing cover or stream is looked up in the catalogue: as many as the opening's ring shows. */
+const LOOKUP_COUNT = RING_MAX;
 
 /** This device's play log (IndexedDB), read once. */
 function usePlayLog(): StoredEvent[] | null {

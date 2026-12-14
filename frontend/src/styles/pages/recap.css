@@ -123,6 +123,15 @@
 .vxr-slide a, .vxr-slide button { pointer-events: auto; }
 /* The summary scrolls on short screens, so it takes its own touches. */
 .vxr-slide.is-summary { justify-content: flex-start; overflow-y: auto; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+/* The opening fills the stage; its words sit in the ring, over the arc and at the foot. */
+.vxr-slide.is-intro { padding: 0; }
+.vxr-hero { container-type: size; }
+.vxr-ring-text { display: grid; justify-items: center; max-width: 60cqmin; }
+.vxr-ring-text .vxr-year { font-size: min(21cqmin, 104px); }
+.vxr-ring-text .vxr-lede { max-width: 18ch; margin-top: var(--space-2); font-size: var(--type-body); }
+.vxr-arc-text { display: grid; justify-items: center; padding: calc(var(--safe-top) + 9cqb + 64px) var(--space-6) 0; }
+.vxr-intro-foot { position: absolute; inset: auto 0 0; padding: 0 var(--space-6) calc(var(--safe-bottom) + var(--space-6)); text-align: center; }
+.vxr-intro-foot .vxr-hint { margin-top: var(--space-3); }
 @keyframes vxr-in {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -272,6 +281,14 @@
   .vxr-feature { margin-top: var(--space-4); }
   .vxr-row { min-height: 52px; padding-block: var(--space-1); }
   .vxr-months { height: 128px; }
+}
+
+/* A phone on its side: the opening sits under the top bar, with only its titles. */
+@media (max-height: 480px) {
+  .vxr-slide.is-intro { padding-top: calc(var(--safe-top) + 72px); padding-bottom: var(--space-3); }
+  .vxr-intro-foot, .vxr-ring-text .vxr-over, .vxr-ring-text .vxr-lede, .vxr-arc-text .vxr-lede { display: none; }
+  .vxr-ring-text .vxr-year { margin-top: 0; }
+  .vxr-arc-text { padding-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
