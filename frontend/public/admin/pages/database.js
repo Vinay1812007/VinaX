@@ -238,6 +238,46 @@
       ] : h('p.muted', 'Nothing to do. Updates appear here when a new version of the console needs one.') });
   }
 
+  /* Copying a group of tables to its new database, page by page, then comparing both sides
+     (the same steps as backend/scripts/shard-move.sh). Safe to run again. */
+  var COPY = { blobs: { what: 'library backups and shared playlists', page: 20 }, ai: { what: 'VinaX AI chats', page: 100 } };
+  function copyCard(group, owner) {
+    var line = h('p.muted', { role: 'status', 'aria-live': 'polite' }, 'Not started.');
+    function say(t) { VX.mount(line, t); }
+    function ask(body) {
+      return VX.api.post('/api/admin/database', Object.assign({ group: group }, body), { timeout: 90000 }).then(function (res) {
+        if (!res.ok) throw new Error(obj(res.data).reason || res.message || 'no answer');
+        return obj(res.data);
+      });
+    }
+    function copy(at, done) {
+      return ask({ action: 'shard_copy', table: at.table, offset: at.offset, limit: COPY[group].page }).then(function (r) {
+        var n = done + num(r.copied);
+        say(fmt.plural(n, 'row') + ' copied…');
+        return r.next ? copy(r.next, n) : n;
+      });
+    }
+    function verify() { say('Comparing both sides…'); return ask({ action: 'shard_verify' }).then(function (r) { return arr(r.tables); }); }
+    // A row that changed while its page was being copied is copied once more.
+    function repair(tables) {
+      return tables.reduce(function (p, t) {
+        return arr(t.differ).length ? p.then(function () { return ask({ action: 'shard_repair', table: t.table, keys: t.differ.slice(0, 90) }); }) : p;
+      }, Promise.resolve()).then(verify);
+    }
+    var same = function (t) { return t.old != null && t.old === t['new'] && !arr(t.differ).length; };
+    function run() {
+      say('Starting…');
+      return copy({ offset: 0 }, 0).then(verify).then(function (tables) { return tables.every(same) ? tables : repair(tables); }).then(function (tables) {
+        var ok = tables.every(same);
+        VX.mount(line, h('strong', ok ? 'Both sides match. ' : 'Not the same yet: run it again. '),
+          tables.map(function (t) { return fmt.label(t.table) + ': ' + fmt.num(t.old) + ' and ' + fmt.num(t['new']) + (arr(t.differ).length ? ' (' + arr(t.differ).length + ' differ)' : ''); }).join(' · '));
+        VX.toast(ok ? 'Copied, both sides match ✓' : 'Copied, but some rows differ', ok ? 'ok' : 'bad');
+      }).catch(function (e) { say('Stopped: ' + e.message + '. Nothing is lost; run it again.'); VX.toast('The copy stopped', 'bad'); });
+    }
+    return ui.card({ title: 'Copy ' + COPY[group].what + ' to the new database', sub: 'Nothing is deleted, and the app keeps using the old copy until you switch', body: h('div.form', line,
+      owner ? h('div.actions', ui.button('Copy now', { kind: 'primary', icon: 'database', onClick: run })) : null) });
+  }
+
   function renderMaintenance(host, ctx) {
     var owner = VX.can('owner');
     return ui.load(host, fetchDb, function (d) {
@@ -260,6 +300,7 @@
       return [
         updateCard(d),
         ui.readOnlyNote('owner'),
+        arr(d.copies).filter(function (g) { return COPY[g]; }).map(function (g) { return copyCard(g, owner); }),
         ui.grid([
           action('Clean up old data now', 'Removes play history and activity older than the period you choose, and data past its Data & Privacy period. This also runs by itself every hour.',
             ui.dropdown('Delete activity older than', purgeChoices.map(function (n) { return { value: n, label: (n % 365 === 0 ? n / 365 + ' year' + (n === 365 ? '' : 's') : n + ' days') + (n === keep ? ' (your Data & Privacy setting)' : '') }; }), keep, function (v) { purgeDays = Number(v); }, { disabled: !owner }),

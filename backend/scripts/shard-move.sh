@@ -11,15 +11,16 @@
 #
 # The server refuses to copy unless SHARD_MAP has the group with read "old"
 # and dualWrite true (README.md, "Four databases").
-# Asks for the owner password (hidden), or reads ADMIN_TOKEN. Needs curl and jq.
+# Asks for a console session token (hidden), or reads
+# ADMIN_TOKEN. The owner password works only while the human check is off. Needs curl and jq.
 # =============================================================================
 set -euo pipefail
 
 group="${1:-}"
 api="${2:-https://api.vinaxmusic.online}"
 [[ "$group" == ai || "$group" == blobs ]] || { echo "usage: $0 ai|blobs [api base]" >&2; exit 2; }
-if [[ -z "${ADMIN_TOKEN:-}" ]]; then read -rsp 'Owner password of the console: ' ADMIN_TOKEN; echo; fi
-: "${ADMIN_TOKEN:?set ADMIN_TOKEN (owner password or console session token)}"
+if [[ -z "${ADMIN_TOKEN:-}" ]]; then read -rsp 'Console session token (starts with adm1.): ' ADMIN_TOKEN; echo; fi
+: "${ADMIN_TOKEN:?set ADMIN_TOKEN (a console session token)}"
 
 post() {
   curl -sS -X POST "$api/api/admin/database" \

@@ -83,6 +83,38 @@ test.describe('console pages', () => {
     }
   });
 
+  test('Database Maintenance copies a group to its new database, repairs what changed and says both sides match', async ({ page }) => {
+    const errors = watchErrors(page);
+    await mockConsole(page);
+    await signedIn(page);
+    const sent: Array<Record<string, unknown>> = [];
+    let repaired = false;
+    let down = true;
+    await page.route('**/api/admin/database', async (route) => {
+      const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      if (route.request().method() === 'GET') return json({ configured: true, reachable: true, schema: { version: 31 }, schemaWanted: 31, tables: [], missing: [], jobs: [], retention: { eventsDays: 90 }, copies: ['blobs'] });
+      const b = route.request().postDataJSON() as Record<string, unknown>;
+      sent.push(b);
+      if (down) return json({ error: 'shard_copy_failed', reason: 'write account_backups at 0: unavailable' }, 502);
+      if (b.action === 'shard_copy') return json({ ok: true, copied: b.table === 'shared_playlists' ? 3 : 20, next: !b.table ? { table: 'account_backups', offset: 20 } : b.table === 'account_backups' ? { table: 'shared_playlists', offset: 0 } : null });
+      if (b.action === 'shard_repair') { repaired = true; return json({ ok: true, copied: 1 }); }
+      return json({ ok: true, tables: [{ table: 'account_backups', old: 40, new: 40, differ: repaired ? [] : ['a1'] }, { table: 'shared_playlists', old: 3, new: 3 }] });
+    });
+    await page.goto('/admin/#/db-maintenance');
+    const card = page.locator('.card', { hasText: 'Copy library backups and shared playlists' });
+    const go = card.getByRole('button', { name: 'Copy now' });
+    await go.click();
+    await expect(card.getByRole('status')).toContainText('Stopped: write account_backups at 0: unavailable');
+    down = false;
+    sent.length = 0;
+    await go.click();
+    await expect(card.getByRole('status')).toContainText('Both sides match.');
+    await expect(card.getByRole('status')).toContainText('40 and 40');
+    expect(sent.map((b) => `${String(b.action)} ${String(b.table ?? '')} ${String(b.offset ?? '')}`.trim())).toEqual([
+      'shard_copy  0', 'shard_copy account_backups 20', 'shard_copy shared_playlists 0', 'shard_verify', 'shard_repair account_backups', 'shard_verify']);
+    expect(errors.filter((e) => !/502/.test(e))).toEqual([]);
+  });
+
   test('the Dashboard shows what loaded when a piece of it did not, with a Retry', async ({ page }) => {
     const errors = watchErrors(page);
     await mockConsole(page);

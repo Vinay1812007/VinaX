@@ -15,6 +15,7 @@ import { databaseUsage, db, q } from '../functions/_lib/db';
 import { NO_DEVICE, partsOf, purgeArchive, rawDaysFor, runEventArchive, type ArchivePage } from '../functions/_lib/eventArchive';
 import { fnv1a, shardMap, slotFor, type Group } from '../functions/_lib/shards/config';
 import { comparator, eqValue } from '../functions/_lib/shards/route';
+import * as database from '../functions/api/admin/database';
 import { splitList } from '../functions/_lib/shards/sqlite';
 import { copyPage, copyRefusal, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
 
@@ -376,6 +377,14 @@ describe('copying a group from Supabase', () => {
       const page = rows.slice(from, from + Number(params.get('limit') ?? 1000));
       return new Response(JSON.stringify(page), { status: 200, headers: { 'content-range': `0-0/${rows.length}` } });
     };
+  });
+
+  it('the console offers a copy only while it is safe', async () => {
+    const ask = async (e: object) => ((await (await database.onRequestGet({ request: new Request('https://x.test/api/admin/database', { headers: { authorization: 'Bearer pw' } }), env: { ...e, ADMIN_LOGIN_PASSWORD: 'pw' } } as never)).json()) as { copies: string[] }).copies;
+    pgAnswer = (c) => (c.path.endsWith('/meta') ? new Response('[{"value":{"version":31}}]', { status: 200 }) : null);
+    expect(await ask(MOVING)).toEqual(['blobs']);
+    expect(await ask(BLOBS)).toEqual([]);
+    expect(await ask(BASE)).toEqual([]);
   });
 
   it('refuses unless the group still reads old with dualWrite on', () => {

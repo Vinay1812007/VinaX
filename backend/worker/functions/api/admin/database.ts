@@ -1,7 +1,8 @@
 /**
  * GET  /api/admin/database → { configured, reachable, schema, schemaWanted, tables, counts, jobs, retention, missing,
  *                               database: { bytes, allowanceBytes, readOnly } | null (schema 30),
- *                               databases: [{ id, provider, holds, bytes, allowanceBytes, readOnly?, error? }] }
+ *                               databases: [{ id, provider, holds, bytes, allowanceBytes, readOnly?, error? }],
+ *                               copies: ['blobs' | 'ai'] }   the groups whose rows can be copied to their new database now
  * POST /api/admin/database (owner)
  *        { action: 'purge_events', days } | { action: 'sweep_rooms' } | { action: 'retire_push', days }
  *        { action: 'run_job', job } | { action: 'job_setting', job, enabled?, every? }
@@ -146,6 +147,7 @@ export const onRequestGet = adminGet(async ({ env }) => {
     totalBytes: tableRows.reduce((n, t) => n + (Number(t.bytes) || 0), 0),
     database: size[0].bytes ? { bytes: size[0].bytes, allowanceBytes: size[0].allowanceBytes, readOnly: size[0].readOnly === true } : null,
     databases: size,
+    copies: (['blobs', 'ai'] as const).filter((g) => copyRefusal(env, g) === null),
     jobs,
     jobsReadable: runs.ok,
     retention,
