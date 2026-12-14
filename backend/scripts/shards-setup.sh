@@ -148,8 +148,17 @@ prepare_neon() {
   part() { node -e 'const u = new URL(process.env.NEON_URL); console.log(decodeURIComponent({ host: u.hostname, port: u.port || "5432", user: u.username, pw: u.password, db: u.pathname.slice(1) }[process.argv[1]]))' "$1"; }
   export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE="${NEON_SSLMODE:-require}" PGCONNECT_TIMEOUT=30 PGOPTIONS='-c client_min_messages=warning'
   PGHOST=$(part host) PGPORT=$(part port) PGUSER=$(part user) PGPASSWORD=$(part pw) PGDATABASE=$(part db)
+  # Some home routers refuse to look up Neon's addresses: then a public name
+  # server is asked, and psql connects to that address (the name is still the
+  # one the certificate and Neon's routing go by).
+  if ! node -e 'require("node:dns").lookup(process.env.PGHOST, (e) => process.exit(e ? 1 : 0))'; then
+    export PGHOSTADDR
+    PGHOSTADDR=$(curl -sS -m 15 -H 'accept: application/dns-json' "https://1.1.1.1/dns-query?name=$PGHOST&type=A" | jq -r '[.Answer[]? | select(.type == 1) | .data][0] // empty') || true
+    [ -n "$PGHOSTADDR" ] || die "the address of $PGHOST was not found"
+    echo "(this network does not look up $PGHOST; using the address from a public name server)"
+  fi
   nsql() { psql -X -q -w -v ON_ERROR_STOP=1 "$@"; }
-  nsql -f supabase/shards/ai.sql >/dev/null 2>&1 || { nsql -f supabase/shards/ai.sql 2>&1 | grep -E 'ERROR|FATAL|could not' | head -3 >&2; die "the tables could not be made in Neon"; }
+  nsql -f supabase/shards/ai.sql >/dev/null 2>&1 || { nsql -f supabase/shards/ai.sql 2>&1 | grep -E 'ERROR|FATAL|could not|error:' | head -3 >&2 || true; die "the tables could not be made in Neon"; }
   REST_PASSWORD="Vx9-$(openssl rand -hex 24)"
   JWT_SECRET=$(openssl rand -hex 32)
   nsql <<SQL || die "the login role could not be made in Neon"
