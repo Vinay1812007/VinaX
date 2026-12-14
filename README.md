@@ -418,14 +418,15 @@ The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (
 
 ### Scheduled jobs
 
-Every 5 minutes (Worker cron `*/5 * * * *`, or `VINAX_CRON=on` on the server; never both) `_lib/jobs.ts` runs due jobs and records them in `job_runs`. Owner-only `jobs` setting `{ "<job>": { enabled, every } }`. "Running late" = no run for `max(2 x every + 15, 45)` minutes.
+Every 5 minutes (Worker cron `*/5 * * * *`, plus `7 * * * *` for `event-archive` alone, or `VINAX_CRON=on` on the server; never both) `_lib/jobs.ts` runs due jobs and records them in `job_runs`. Owner-only `jobs` setting `{ "<job>": { enabled, every } }`. "Running late" = no run for `max(2 x every + 15, 45)` minutes.
 
 | Job | Default | Does |
 | --- | --- | --- |
 | `status-tick` | 30 min | Probes site, catalogue, console |
-| `housekeeping` | hourly | Rooms, old events (purge, then one finished day to the archive), database sizes, push devices, deleted AI chats, 90-day `sign_ins`, 30-day `job_runs` |
+| `housekeeping` | hourly | Rooms, old events (purge), database sizes, push devices, deleted AI chats, 90-day `sign_ins`, 30-day `job_runs` |
 | `alerts` | 5 min | Smart Alerts |
 | `scheduled-notifications` | 5 min | Due pushes |
+| `event-archive` | hourly, `7 * * * *` | One finished day of `events` to D1 and the compact history; on the Worker in a cron run of its own (it uses most of a free run's allowance, and Smart Alerts did not finish beside it) |
 | `outreach` | hourly | Automatic notifications |
 | `indexnow` | 6 h | New sitemap URLs to IndexNow |
 | `weekly-summary` | Monday | Owner email |
@@ -461,7 +462,7 @@ So that no free plan runs out, the data is spread by how it is used. Every query
 | **Cloudflare D1** | 500 MB a database, 100k rows written a day | `event_archive`: old events as they were sent | `archive` |
 | **Neon** | 1 GB, 100 compute-hours, 5 GB egress a month | the 11 `ai_*` tables and their functions | `ai` |
 
-**Old events (schema 31).** `events` keeps the newest 8 India days (5 from 70% full, 3 from 85%: `_lib/eventArchive.ts`). Hourly, housekeeping takes the oldest finished day: copies it raw to D1 (one row per device and day), counts it there, and only when the count is exact calls `events_compact()`, which moves the day to `events_old` in one transaction. If D1 does not answer nothing moves and the job fails loudly. `events_old` names device, song and place by number (`event_devices`, `event_songs`, `event_places`) and keeps one row per event, except `heartbeat`, `presence`, `open` and `pause`: one row per device, hour, kind and place with a count `n`. Listening time and time in the app are worked out before the rows go (`listen_ms`, `app_ms`). Functions read both through the view **`events_all`**: use it for any window that can pass the raw days, and `sum(n)`, not `count(*)`, for presence kinds. Never look up one device at a time in it: pass the list (`listener_id = any (array(…))`) in a `materialized` CTE, or Postgres joins the whole history each time (`outreach_winback` took 97 s that way, 0.1 s this way).
+**Old events (schema 31).** `events` keeps the newest 8 India days (5 from 70% full, 3 from 85%: `_lib/eventArchive.ts`). Hourly, the `event-archive` job takes the oldest finished day: copies it raw to D1 (one row per device and day), counts it there, and only when the count is exact calls `events_compact()`, which moves the day to `events_old` in one transaction. If D1 does not answer nothing moves and the job fails loudly. `events_old` names device, song and place by number (`event_devices`, `event_songs`, `event_places`) and keeps one row per event, except `heartbeat`, `presence`, `open` and `pause`: one row per device, hour, kind and place with a count `n`. Listening time and time in the app are worked out before the rows go (`listen_ms`, `app_ms`). Functions read both through the view **`events_all`**: use it for any window that can pass the raw days, and `sum(n)`, not `count(*)`, for presence kinds. Never look up one device at a time in it: pass the list (`listener_id = any (array(…))`) in a `materialized` CTE, or Postgres joins the whole history each time (`outreach_winback` took 97 s that way, 0.1 s this way).
 
 Measured 2026-12-12 on a local copy of the real data (816,330 events): all 63 console answers equal before and after, except the first partial hour of windows longer than the raw days and a "first event" time that can move by under an hour; 397 MB of `events` became 91 MB (8 raw days) plus 39–49 MB of history; the archive of 41 days is 58 MB and about 200 rows written a day; a restored day is identical to the original.
 
@@ -484,9 +485,9 @@ A broken map fails closed for the grouped tables only. A shard may carry `allowa
 
 **By hand.** Turso: `turso db shell <db> < backend/supabase/shards/blobs.sqlite.sql`. D1: `npx wrangler d1 execute <db> --remote --file backend/supabase/shards/archive.sqlite.sql`, and an API token that may only edit D1. Neon: `psql "$NEON_URL" -v ON_ERROR_STOP=1 -f backend/supabase/shards/ai.sql` (generated from `schema.sql` by `shards/build-ai.mjs`; a test fails when it is stale), then PostgREST on the API VM (`/etc/postgrest/vinax.conf`, `postgrest.service`, tunnel host `db.vinaxmusic.online`) as role `authenticator`. **Set `db-channel-enabled = false`**: PostgREST's listening connection would keep Neon awake and spend its compute-hours; restart PostgREST after an `ai.sql` change instead.
 
-**Move `blobs` or `ai`:** 1. `read: "old"`, `dualWrite: true`: every write lands on both sides. 2. `ADMIN_TOKEN=… backend/scripts/shard-move.sh blobs` copies and verifies. 3. `read: "new"`; Supabase still gets every write, so `"old"` is a safe way back. 4. After a few days `dualWrite: false`. 5. Truncate the tables on Supabase; never drop them (`user_profile`, `table_counts` and `delete_listener` name them).
+**Move `blobs` or `ai`:** 1. `read: "old"`, `dualWrite: true`: every write lands on both sides. 2. `backend/scripts/shard-move.sh blobs` copies and verifies. 3. `read: "new"`; Supabase still gets every write, so `"old"` is a safe way back. 4. After a few days `dualWrite: false`. 5. Truncate the tables on Supabase; never drop them (`user_profile`, `table_counts` and `delete_listener` name them).
 
-**First move of old events:** `ADMIN_TOKEN=… backend/scripts/events-archive.sh 5` a few times, watching the size, then `VACUUM FULL events` at a quiet hour (deleted rows do not shrink the file by themselves; it needs free disk for a copy of what is kept). `backend/scripts/events-restore.mjs <day>` reads a day back from D1 as CSV.
+**First move of old events:** `backend/scripts/events-archive.sh 5` a few times, watching the size, then `VACUUM FULL events` at a quiet hour (deleted rows do not shrink the file by themselves; it needs free disk for a copy of what is kept). `backend/scripts/events-restore.mjs <day>` reads a day back from D1 as CSV.
 
 **Watching it.** Database Tables shows every database against its allowance; Smart Alerts' "A database is getting full" warns weekly from 70% and daily from 85%, from the sizes the last clean-up noted (asking Neon every 5 minutes would keep it awake). Supabase egress and Neon compute-hours are only on their own dashboards. Deleting a person clears all four: `delete_listener` removes the archive first and stops if that fails, and `cascadeAccounts` in `db.ts` does Turso and Neon.
 

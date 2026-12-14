@@ -2,14 +2,14 @@
 # =============================================================================
 # VinaX database · move old usage events out of Supabase's `events`
 #
-#   ADMIN_TOKEN=… backend/scripts/events-archive.sh [days] [api base]
+#   backend/scripts/events-archive.sh [days] [api base]
 #
 # Each finished India day, oldest first: copied raw to the archive (Cloudflare
 # D1), counted there, then moved to the compact history. The hourly clean-up
 # does one day a run; this is for the first time, when weeks are waiting.
 # Moves at most [days] days (default 5) and prints the database's size after
 # every day, so a first run can be watched and stopped. Stops at any problem;
-# running it again is safe. ADMIN_TOKEN is the owner password or a console session token.
+# running it again is safe. Asks for the owner password (hidden), or reads ADMIN_TOKEN.
 # Needs curl and jq.
 # =============================================================================
 set -euo pipefail
@@ -17,6 +17,7 @@ set -euo pipefail
 days="${1:-5}"
 api="${2:-https://api.vinaxmusic.online}"
 [[ "$days" =~ ^[0-9]+$ ]] || { echo "usage: $0 [days] [api base]" >&2; exit 2; }
+if [[ -z "${ADMIN_TOKEN:-}" ]]; then read -rsp 'Owner password of the console: ' ADMIN_TOKEN; echo; fi
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN (owner password or console session token)}"
 
 # The token goes in through a file descriptor, so it never shows in `ps`.

@@ -13,7 +13,7 @@
  * leaves `events` and the next run starts that day again. Without an `archive`
  * group in SHARD_MAP nothing moves at all.
  *
- * Runs with the hourly clean-up, and page after page by hand with
+ * Runs hourly as the event-archive job, and page after page by hand with
  * backend/scripts/events-archive.sh (POST /api/admin/database,
  * action events_archive).
  */

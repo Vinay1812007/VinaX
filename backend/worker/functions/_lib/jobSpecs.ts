@@ -5,7 +5,7 @@
  * without importing the runner.
  */
 
-export type JobId = 'status-tick' | 'housekeeping' | 'alerts' | 'scheduled-notifications' | 'indexnow' | 'weekly-summary' | 'outreach' | 'ai-model-check';
+export type JobId = 'status-tick' | 'housekeeping' | 'alerts' | 'scheduled-notifications' | 'indexnow' | 'weekly-summary' | 'outreach' | 'ai-model-check' | 'event-archive';
 
 export interface JobSpec {
   id: JobId;
@@ -28,7 +28,11 @@ export const JOBS: readonly JobSpec[] = [
   { id: 'weekly-summary', label: 'Weekly summary email', about: 'Every Monday from 9 AM India time, emails the owner last week’s numbers: listening, active and new people, top songs, At risk, errors. Sends once a week; switch the email itself in Notification Rules.', every: 60, choices: [30, 60] },
   { id: 'outreach', label: 'Automatic notifications', about: 'Sends the automatic notifications that are due: the Sunday-evening weekly recap, win-back nudges to regular listeners who went quiet, and new releases from each person’s favourite artists. Each kind has its own switch in Notification Rules; quiet hours and the per-person cap apply.', every: 60, choices: [30, 60, 180] },
   { id: 'ai-model-check', label: 'VinaX AI model check', about: 'Once a day, sends one tiny message to each paused VinaX AI model. One that answers quickly is back in the model menu (picked by hand only, never in Auto); one that fails stays paused.', every: 1440, choices: [720, 1440] },
+  { id: 'event-archive', label: 'Move old activity', about: 'Moves one finished day of activity out of the main database: the original records to the archive, a compact copy to the history the console reads. Keeps the main database under its size limit. Off until the archive is set up.', every: 60, choices: [60, 180, 360] },
 ] as const;
+
+/** The second Cron Trigger in wrangler.toml: moving old activity, in a run of its own (jobs.ts, Pass). */
+export const ARCHIVE_CRON = '7 * * * *';
 
 /** One `job_runs` row, as much of it as the runner and Smart Alerts read. */
 export interface RecentRun { started_at: string; ok: boolean | null; summary?: unknown }

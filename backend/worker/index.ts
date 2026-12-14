@@ -52,6 +52,7 @@ import * as m_api_admin_email from './functions/api/admin/email';
 import * as m_api_admin_outreach from './functions/api/admin/outreach';
 import * as m_api_cron_run from './functions/api/cron/run';
 import { runScheduled } from './functions/_lib/jobs';
+import { ARCHIVE_CRON } from './functions/_lib/jobSpecs';
 // 7.2.0 — recommendation quality and tuning.
 import * as m_api_announcements from './functions/api/announcements';
 import * as m_api_apk from './functions/api/apk';
@@ -360,9 +361,10 @@ export default {
     return hostMiddleware({ request, next: () => route(request, env, ctx) });
   },
   // 14.0 — the Cron Trigger (wrangler.toml [triggers]): the status tick every
-  // run, housekeeping once an hour.
+  // run, housekeeping once an hour. `cron` names the trigger that fired; the
+  // Node server's timer names none and runs every job.
   // Nothing runs without the database.
-  async scheduled(event: { scheduledTime: number }, env: Env, ctx: ExecCtx): Promise<void> {
-    ctx.waitUntil(runScheduled(env as Record<string, unknown>, event.scheduledTime));
+  async scheduled(event: { scheduledTime: number; cron?: string }, env: Env, ctx: ExecCtx): Promise<void> {
+    ctx.waitUntil(runScheduled(env as Record<string, unknown>, event.scheduledTime, event.cron === ARCHIVE_CRON ? 'archive' : event.cron ? 'main' : 'all'));
   },
 };

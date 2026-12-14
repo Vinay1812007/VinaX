@@ -74,8 +74,11 @@ routes = [
 # every 30 minutes, housekeeping hourly, scheduled notifications every 5), so
 # a scheduled notification goes out within 5 minutes of its time.
 # Nothing runs without the database secrets.
+# The second trigger moves old activity out of the database (job event-archive)
+# in a run of its own: it uses most of what the free plan allows one run. It
+# must stay equal to ARCHIVE_CRON in _lib/jobSpecs.ts (a test checks).
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "7 * * * *"]
 
 [vars]
 # Host of the Pages deployment serving the static frontend.

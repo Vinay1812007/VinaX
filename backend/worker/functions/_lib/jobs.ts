@@ -8,8 +8,7 @@
  *   housekeeping             hourly         room_sweep · old data removed per the `retention` setting · sign-ins after 90 days
  *                                           (usage, error reports, feedback, notification history)
  *                                           · retire_push_devices · VinaX AI chats deleted more than a
- *                                           day ago · usage events older than the recent days move to the archive
- *                                           and the compact history (_lib/eventArchive.ts) · every database's size
+ *                                           day ago · every database's size
  *   alerts                   every run      Smart Alerts: errors rising, site down, no plays, new
  *                                           feedback, a job failing or late, the daily request allowance
  *                                           running low → one push to the admins' phones (_lib/alerts.ts)
@@ -20,6 +19,9 @@
  *                                           the owner, once a week (_lib/weeklySummary.ts)
  *   ai-model-check           daily          one tiny request to each paused VinaX AI model; one that answers
  *                                           within 12 s is back in the model menu (_lib/ai/modelCheck.ts)
+ *   event-archive            hourly         one day of usage events older than the recent days moves to the
+ *                                           archive and the compact history (_lib/eventArchive.ts). On the
+ *                                           Worker it has a Cron Trigger to itself: see runScheduled
  *   outreach                 hourly         the automatic notifications that are due: the Sunday-evening
  *                                           weekly recap, win-back nudges, new releases (_lib/outreach.ts)
  *
@@ -109,10 +111,6 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   // second; the first run after the update may roll many. Not fatal before the update.
   const rolled = await db.rpc<number>(env, 'activity_rollup', {}, { timeoutMs: 60_000 });
   out.activityDaysRolled = rolled.ok ? rolled.value : `failed: ${rolled.error}`;
-  // Schema 31: one finished day a run leaves `events` (a day's worth arrives a
-  // day, so hourly runs also catch up). Needs the rollup above.
-  const archived = await runEventArchive(env);
-  if (archived.state !== 'off') out.eventDaysArchived = archived.state === 'ok' ? archived.days.length : `failed: ${archived.error}`;
   const archivePurged = await purgeArchive(env, keep.eventsDays, now);
   if (!archivePurged.ok) out.archivePurged = `failed: ${archivePurged.error}`;
   // How full every database is: Smart Alerts' databaseFull reads it from this run's summary.
@@ -133,12 +131,21 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   const pruned = await db.remove(env, 'job_runs', q().lt('started_at', since(30 * DAY_MS)));
   out.jobRunsPruned = pruned.ok ? 'done' : `failed: ${pruned.error}`;
   if (!rooms.ok || !purged.ok || !retired.ok) throw new Error('housekeeping: a step failed');
-  // A day that cannot leave `events` fills the database: say so like any failing job.
-  if (archived.state === 'failed') throw new Error(`housekeeping: event archive ${archived.error}`);
   if (!archivePurged.ok) throw new Error(`housekeeping: event archive purge ${archivePurged.error}`);
   return out;
 }
 
+
+/**
+ * One finished day leaves `events` (schema 31): a day's worth arrives a day, so
+ * hourly runs also catch up. A day that cannot leave fills the database, so it
+ * is a failed run.
+ */
+async function eventArchive(env: DbEnv): Promise<Record<string, unknown>> {
+  const r = await runEventArchive(env);
+  if (r.state === 'failed') throw new Error(r.error);
+  return r.state === 'off' ? { off: true } : { days: r.days, events: r.events, rawDays: r.rawDays };
+}
 
 /** Smart Alerts; a run that could not judge (history or admins unreadable) is a failed run. */
 async function alertsJob(env: DbEnv, now: number, jobs?: JobContext): Promise<Record<string, unknown>> {
@@ -163,6 +170,7 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
             : job === 'weekly-summary' ? await runWeeklySummary(env as never, now)
             : job === 'outreach' ? await runOutreach(env as never, now)
             : job === 'ai-model-check' ? await runModelCheck(env as never, now)
+            : job === 'event-archive' ? await eventArchive(env)
             : await housekeeping(env, now);
   } catch (e) {
     ok = false;
@@ -176,8 +184,18 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
 
 let warnedUnconfigured = false;
 
-/** The Cron Trigger entry: run every job that is due at `scheduledTime`. */
-export async function runScheduled(env: DbEnv, scheduledTime: number): Promise<JobResult[]> {
+/**
+ * Which jobs a trigger runs. The Worker's free plan gives each run a fixed
+ * allowance (50 requests, little processor time), and moving a day of events
+ * takes most of one: in the same run as the others it left Smart Alerts and
+ * scheduled notifications unfinished once an hour (2026-12-12 to 14). So the
+ * Worker has a second trigger for it; the Node server, without such limits,
+ * runs everything from one.
+ */
+export type Pass = 'all' | 'main' | 'archive';
+
+/** The Cron Trigger entry: run every job of this pass that is due at `scheduledTime`. */
+export async function runScheduled(env: DbEnv, scheduledTime: number, pass: Pass = 'all'): Promise<JobResult[]> {
   if (!dbConfigured(env)) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
@@ -191,18 +209,21 @@ export async function runScheduled(env: DbEnv, scheduledTime: number): Promise<J
   // better a skipped tick than running everything every 5 minutes. Three
   // runs, not one: Smart Alerts judges "failed twice in a row" from them
   // without reading again (the free plan allows 50 subrequests a run).
+  // The main pass reads the archive job's runs too: Smart Alerts judges every job.
+  const known = pass === 'archive' ? JOBS.filter((j) => j.id === 'event-archive') : JOBS;
   const [cfgRaw, ...lastRuns] = await Promise.all([
     setting(env, 'jobs'),
-    ...JOBS.map((j) => db.select<RecentRun>(env, 'job_runs', q().eq('job', j.id).select('started_at,ok,summary').order('started_at', 'desc').limit(3))),
+    ...known.map((j) => db.select<RecentRun>(env, 'job_runs', q().eq('job', j.id).select('started_at,ok,summary').order('started_at', 'desc').limit(3))),
   ]);
   const cfg = jobSettings(cfgRaw);
   const recentRuns: RecentRuns = new Map();
-  for (const [i, j] of JOBS.entries()) {
+  for (const [i, j] of known.entries()) {
     const r = lastRuns[i] as Awaited<ReturnType<typeof db.select<RecentRun>>>;
     if (r.ok) recentRuns.set(j.id, r.rows);
   }
   const out: JobResult[] = [];
-  for (const j of JOBS) {
+  for (const j of known) {
+    if (pass === 'main' && j.id === 'event-archive') continue;
     const runs = recentRuns.get(j.id);
     if (!runs) continue;
     if (!isDue(cfg[j.id], runs[0]?.started_at ?? null, scheduledTime)) continue;

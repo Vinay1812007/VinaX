@@ -309,7 +309,7 @@ describe('jobsFailing', () => {
     expect(out.sent.map((x) => x.rule)).toEqual(['jobsFailing']);
     expect(fake.rows('notifications')[0]).toMatchObject({ title: 'Clean-up is failing', link: '/admin/#/scheduled-jobs' });
     const reads = fake.calls.filter((c) => c.table === 'job_runs');
-    expect(reads.length).toBe(7); // every job but the alerts job
+    expect(reads.length).toBe(JOBS.length - 1); // every job but the alerts job
     expect(reads.some((c) => c.query.includes('job=eq.alerts'))).toBe(false);
 
     resetSettingsMemo();

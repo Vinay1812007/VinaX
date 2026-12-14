@@ -2,7 +2,7 @@
 # =============================================================================
 # VinaX database · copy a table group from Supabase to its own shards
 #
-#   ADMIN_TOKEN=… backend/scripts/shard-move.sh ai|blobs [api base]
+#   backend/scripts/shard-move.sh ai|blobs [api base]
 #
 # Runs on the API server's own code (POST /api/admin/database, owner only):
 #   1. shard_copy, page after page, until the group is done (upserts: safe to rerun)
@@ -11,18 +11,19 @@
 #
 # The server refuses to copy unless SHARD_MAP has the group with read "old"
 # and dualWrite true (README.md, "Four databases").
-# ADMIN_TOKEN is the owner password, or a console session token. Needs curl and jq.
+# Asks for the owner password (hidden), or reads ADMIN_TOKEN. Needs curl and jq.
 # =============================================================================
 set -euo pipefail
 
 group="${1:-}"
 api="${2:-https://api.vinaxmusic.online}"
 [[ "$group" == ai || "$group" == blobs ]] || { echo "usage: $0 ai|blobs [api base]" >&2; exit 2; }
+if [[ -z "${ADMIN_TOKEN:-}" ]]; then read -rsp 'Owner password of the console: ' ADMIN_TOKEN; echo; fi
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN (owner password or console session token)}"
 
 post() {
   curl -sS -X POST "$api/api/admin/database" \
-    -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' -d "$1"
+    -H @<(printf 'authorization: Bearer %s' "$ADMIN_TOKEN") -H 'content-type: application/json' -d "$1"
 }
 
 table=null

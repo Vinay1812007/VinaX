@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { issueAdminSession, resetAdminMemo } from '../functions/_lib/adminAuth';
 import { forgetBlocked, issueSession, readSession } from '../functions/_lib/googleAuth';
 import { JOBS, runScheduled } from '../functions/_lib/jobs';
+import { ARCHIVE_CRON } from '../functions/_lib/jobSpecs';
+import worker from '../index';
+import { readFileSync } from 'node:fs';
 import { readOnlyRefusal } from '../functions/_lib/readOnly';
 import { resetSettingsMemo } from '../functions/_lib/settings';
 import * as cronRun from '../functions/api/cron/run';
@@ -120,14 +123,33 @@ describe('read-only mode', () => {
 });
 
 describe('scheduler', () => {
+  it('moves old activity in a run of its own on the Worker, with everything else on the server', async () => {
+    const started = () => calls.filter((c) => c.url.pathname.endsWith('/job_runs') && c.method === 'POST').map((c) => (c.body as { job: string }).job);
+    const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+    expect(/^crons = (\[.*\])$/m.exec(toml)?.[1]).toBe(JSON.stringify(['*/5 * * * *', ARCHIVE_CRON]).replace(',', ', '));
+    const run = async (cron?: string) => {
+      calls.length = 0;
+      const waiting: Promise<unknown>[] = [];
+      await worker.scheduled({ scheduledTime: T, cron }, DB as never, { waitUntil: (p: Promise<unknown>) => { waiting.push(p); } } as never);
+      await Promise.all(waiting);
+      return started();
+    };
+    expect(await run(ARCHIVE_CRON)).toEqual(['event-archive']);
+    expect(calls.filter((c) => c.method === 'GET' && c.url.pathname.endsWith('/job_runs'))).toHaveLength(1);
+    const main = await run('*/5 * * * *');
+    expect(main).toContain('housekeeping');
+    expect(main).not.toContain('event-archive');
+    expect(await run()).toEqual(expect.arrayContaining(['housekeeping', 'event-archive']));
+  });
+
   const T = Date.UTC(2026, 10, 3, 10, 0);
   it('asks for each job’s own last runs and skips a job whose read failed', async () => {
     failTable = 'job_runs';
     const out = await runScheduled(DB, T);
     expect(out).toEqual([]);
     const reads = calls.filter((c) => c.url.pathname.endsWith('/job_runs') && c.method === 'GET');
-    expect(reads.length).toBe(JOBS.length); // one per job (eight: the personal engine's learning job is gone)
-    expect(JOBS.length).toBe(8);
+    expect(reads.length).toBe(JOBS.length); // one per job
+    expect(JOBS.length).toBe(9);
     for (const r of reads) {
       expect(r.url.searchParams.get('job')).toMatch(/^eq\./);
       // Three, so Smart Alerts can judge "failed twice in a row" without reading again.
