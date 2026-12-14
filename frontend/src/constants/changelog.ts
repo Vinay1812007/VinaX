@@ -18,6 +18,13 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.27.1': {
+    title: 'Your VinaX Recap opens with the covers of your year',
+    changes: [
+      { type: 'new', text: 'New: Your Recap opens with the covers of the songs you played most: they fly in, close into a ring around the year, then open into an arc and go by one after another.' },
+      { type: 'new', text: 'New: Scroll or drag to move through the covers yourself; a tap goes on, and Pause holds them still.' },
+    ],
+  },
   '1.27.0': {
     title: 'Songs picked for you, a Home that leads with your music, and a new look: Paper',
     changes: [
