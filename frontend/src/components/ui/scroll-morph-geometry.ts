@@ -62,8 +62,11 @@ const fit = (box: Box): number => Math.min(1, Math.min(box.width, box.height) / 
 
 /** The ring starts at the top, so the first card is at twelve o'clock. */
 export function ringPose(i: number, count: number, box: Box): Pose {
-  const scale = fit(box);
-  const radius = Math.max(0, Math.min(Math.min(box.width, box.height) / 2 - CARD * scale * 0.62, 320));
+  // A roomy ring grows its cards until they all but touch.
+  const half = Math.min(box.width, box.height) / 2;
+  const room = (2 * Math.PI * Math.min(half * 0.86, 320)) / count / CARD;
+  const scale = Math.max(fit(box), Math.min(1.5, room * 0.96));
+  const radius = Math.max(0, Math.min(half - CARD * scale * 0.62, 320));
   const angle = (i / count) * 360 - 90;
   return { x: Math.cos(rad(angle)) * radius, y: Math.sin(rad(angle)) * radius, rotate: angle + 90, scale };
 }

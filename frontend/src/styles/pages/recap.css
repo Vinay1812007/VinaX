@@ -2,7 +2,8 @@
    VinaX Recap (pages/RecapPage.tsx, features/recap/RecapStory.tsx).
    A full-screen story over the app. Tokens only (styles/tokens.css): the
    colours follow System / Light / Dark, durations collapse with reduced
-   motion. Phones: edge to edge. Wider screens: one tall card in the middle.
+   motion. Phones: edge to edge, stacked. Tablets: the same, as one tall card.
+   Computers: a wide stage in two columns (the last block of this file).
    ========================================================================= */
 .vxr {
   position: fixed;
@@ -107,6 +108,10 @@
 .vxr-zone:disabled { cursor: default; }
 .vxr-zone:focus-visible { outline: 2px solid var(--text-1); outline-offset: -6px; }
 
+/* Words and things for one layout only. */
+.vxr-wide-only { display: none; }
+.vxr-arrow { display: none; }
+
 /* ---- one screen ---------------------------------------------------------- */
 .vxr-slide {
   position: relative;
@@ -118,7 +123,6 @@
   min-height: 0;
   padding: calc(var(--safe-top) + 96px) var(--space-6) calc(var(--safe-bottom) + var(--space-8));
   pointer-events: none;
-  animation: vxr-in var(--dur-slow) var(--ease-enter) both;
 }
 .vxr-slide a, .vxr-slide button { pointer-events: auto; }
 /* The summary scrolls on short screens, so it takes its own touches. */
@@ -132,11 +136,6 @@
 .vxr-arc-text { display: grid; justify-items: center; padding: calc(var(--safe-top) + 9cqb + 64px) var(--space-6) 0; }
 .vxr-intro-foot { position: absolute; inset: auto 0 0; padding: 0 var(--space-6) calc(var(--safe-bottom) + var(--space-6)); text-align: center; }
 .vxr-intro-foot .vxr-hint { margin-top: var(--space-3); }
-@keyframes vxr-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-
 .vxr-over {
   color: var(--accent-text);
   font-size: var(--type-overline);
@@ -165,7 +164,7 @@
 .vxr-hint { margin-top: var(--space-10); color: var(--text-3); font-size: var(--type-caption); font-weight: 700; letter-spacing: var(--tracking-overline); text-transform: uppercase; }
 
 /* A song or an artist on its own. */
-.vxr-feature { display: flex; flex-direction: column; align-items: center; margin-top: var(--space-6); text-align: center; }
+.vxr-feature { display: flex; flex-direction: column; align-items: center; margin-top: var(--space-5); text-align: center; }
 .vxr-feature-title { max-width: 100%; margin-top: var(--space-4); overflow: hidden; font-size: var(--type-title); font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
 .vxr-feature-sub { max-width: 100%; margin-top: var(--space-1); overflow: hidden; color: var(--text-2); font-size: var(--type-body); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -198,7 +197,7 @@
 
 /* Ranked rows. */
 .vxr-list { display: grid; gap: var(--space-1); margin-top: var(--space-5); list-style: none; }
-.vxr-row { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--vxr-glass); }
+.vxr-row { position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--vxr-glass); }
 .vxr-row.is-first { border-color: var(--accent-line); background: var(--accent-soft); }
 .vxr-rank { width: 20px; flex-shrink: 0; color: var(--accent-text); font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
 .vxr-row-text { display: block; flex: 1; min-width: 0; }
@@ -207,31 +206,82 @@
 .vxr-row-sub { margin-top: 2px; color: var(--text-3); font-size: var(--type-meta); font-weight: 600; }
 .vxr-row-count { flex-shrink: 0; color: var(--text-3); font-size: var(--type-caption); font-weight: 700; white-space: nowrap; }
 
+/* Its plays against number one's, behind the row. */
+.vxr-row > * { position: relative; }
+.vxr-row-fill { position: absolute !important; inset: 0; }
+.vxr-row-fill > span { display: block; height: 100%; background: var(--vxr-glass); transform-origin: left center; }
+
+/* Covers drifting past each other. */
+.vxr-wall { display: grid; gap: var(--space-2); margin: var(--space-8) calc(var(--space-6) * -1) 0; transform: rotate(-4deg) scale(1.06); }
+.vxr-wall > :nth-child(n + 3) { display: none; }
+@media (min-height: 760px) { .vxr-wall > :nth-child(3) { display: block; } }
+.vxr-wall-row { display: flex; gap: var(--space-2); width: max-content; }
+.vxr-tile { display: grid; place-items: center; width: 84px; height: 84px; flex-shrink: 0; border-radius: var(--radius-art); background: var(--surface-2); box-shadow: var(--elev-2); color: var(--text-2); font-size: var(--type-title-lg); font-weight: 800; object-fit: cover; }
+
+/* The first song: a record half out of its sleeve. */
+.vxr-record { --vxr-sleeve: min(48vw, 216px); position: relative; width: var(--vxr-sleeve); margin: var(--space-6) auto 0; translate: -22% 0; }
+.vxr-record > .vxr-cover.is-lg { position: relative; width: var(--vxr-sleeve); height: var(--vxr-sleeve); }
+.vxr-disc-slot { position: absolute; inset: 3%; }
+.vxr-disc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, transparent 0 8%, rgb(255 255 255 / 0.16) 13%, transparent 18% 58%, rgb(255 255 255 / 0.16) 63%, transparent 68%),
+    repeating-radial-gradient(circle, rgb(18 18 20) 0 2px, rgb(38 38 42) 2px 3px);
+  box-shadow: var(--elev-3);
+}
+.vxr-disc .vxr-cover { width: 36%; height: 36%; border-radius: 50%; }
+
+/* Sound rings round the top artist. */
+.vxr-rings { position: relative; display: grid; place-items: center; margin-block: var(--space-3); }
+.vxr-ring { position: absolute; inset: 0; margin: auto; border: 2px solid; border-radius: 50%; }
+.vxr-ring.is-1 { inset: -7%; border-color: rgb(var(--ember-500) / 0.6); }
+.vxr-ring.is-2 { inset: -16%; border-color: rgb(var(--ember-500) / 0.32); }
+.vxr-ring.is-3 { inset: -27%; border-color: rgb(var(--ember-500) / 0.14); }
+
+/* The day as a clock: 24 rays round the top hour. */
+.vxr-clock { position: relative; width: min(56vw, 220px); margin: var(--space-4) auto 0; aspect-ratio: 1; border-radius: 50%; background: var(--vxr-glass); }
+.vxr-hour { position: absolute; inset: 0; }
+.vxr-hour-ray { position: absolute; bottom: 72%; left: calc(50% - 1.8%); width: 3.6%; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.34); transform-origin: bottom center; }
+.vxr-hour.is-top .vxr-hour-ray { background: var(--accent); }
+.vxr-clock-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.vxr-clock-peak { font-size: var(--type-title); font-weight: 900; line-height: 1; text-transform: uppercase; }
+.vxr-clock-note { margin-top: 2px; color: var(--text-3); font-size: 10px; font-weight: 700; }
+
+/* Covers thrown out round the listener type. */
+.vxr-burst { position: absolute; inset: 0; }
+.vxr-burst-spot { position: absolute; inset: 0; display: grid; place-items: center; }
+.vxr-burst .vxr-tile { width: 68px; height: 68px; }
+.vxr-slide.is-type { text-align: center; }
+.vxr-slide.is-type .vxr-lede { margin-inline: auto; }
+.vxr-slide.is-type .vxr-copy { position: relative; }
+
 /* Language shares. */
-.vxr-bars { display: grid; gap: var(--space-4); margin-top: var(--space-6); list-style: none; }
+.vxr-bars { display: grid; gap: var(--space-5); margin-top: var(--space-6); list-style: none; }
 .vxr-bar-row { display: grid; grid-template-columns: minmax(0, 7rem) 1fr 3rem; align-items: center; gap: var(--space-3); }
 .vxr-bar-label { overflow: hidden; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-.vxr-bar { height: 12px; overflow: hidden; border-radius: var(--radius-pill); background: var(--vxr-glass-strong); }
-.vxr-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); background: rgb(var(--ember-500) / 0.5); transform-origin: left center; animation: vxr-grow var(--dur-page) var(--ease-enter) both; }
+.vxr-bar { height: 18px; overflow: hidden; border-radius: var(--radius-pill); background: var(--vxr-glass-strong); }
+.vxr-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); background: rgb(var(--ember-500) / 0.5); transform-origin: left center; }
 .vxr-bar-row.is-first .vxr-bar > span { background: var(--accent); }
 .vxr-bar-value { color: var(--text-2); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
-@keyframes vxr-grow { from { transform: scaleX(0); } to { transform: none; } }
 
 /* Plays per month. */
-.vxr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-1); height: 168px; margin-top: var(--space-6); }
+.vxr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-1); height: clamp(128px, 27vh, 260px); margin-top: var(--space-6); }
 .vxr-month { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; height: 100%; }
 .vxr-month-col { display: flex; flex: 1; align-items: flex-end; }
-.vxr-month-bar { display: block; width: 100%; border-radius: var(--radius-xs) var(--radius-xs) 2px 2px; background: var(--vxr-glass-strong); transform-origin: bottom center; animation: vxr-rise var(--dur-page) var(--ease-enter) both; }
+.vxr-month-bar { display: block; width: 100%; border-radius: var(--radius-xs) var(--radius-xs) 2px 2px; background: var(--vxr-glass-strong); transform-origin: bottom center; }
 .vxr-month.is-top .vxr-month-bar { background: var(--accent); }
 .vxr-month-label { color: var(--text-3); font-size: var(--type-overline); font-weight: 700; text-align: center; }
 .vxr-month.is-top .vxr-month-label { color: var(--accent-text); }
-@keyframes vxr-rise { from { transform: scaleY(0); } to { transform: none; } }
 
 /* Facts. */
-.vxr-facts { display: grid; gap: var(--space-3); margin-top: var(--space-6); }
-.vxr-fact { padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--vxr-glass); }
+.vxr-facts { display: grid; gap: var(--space-2); margin-top: var(--space-5); }
+.vxr-fact { padding: var(--space-3) var(--space-5); border-radius: var(--radius-lg); background: var(--vxr-glass); }
 .vxr-fact dt { color: var(--text-3); font-size: var(--type-caption); font-weight: 800; letter-spacing: var(--tracking-overline); text-transform: uppercase; }
-.vxr-fact dd { margin-top: var(--space-1); font-size: var(--type-title-lg); font-weight: 850; }
+.vxr-fact dd { margin-top: 2px; font-size: var(--type-title); font-weight: 850; }
 .vxr-fact dd.vxr-fact-sub { margin-top: 2px; color: var(--text-3); font-size: var(--type-meta); font-weight: 600; }
 
 /* The summary card. */
@@ -280,17 +330,143 @@
   .vxr-avatar.is-lg { width: min(28vw, 112px); height: min(28vw, 112px); font-size: 40px; }
   .vxr-feature { margin-top: var(--space-4); }
   .vxr-row { min-height: 52px; padding-block: var(--space-1); }
-  .vxr-months { height: 128px; }
+  .vxr-fact { padding-block: var(--space-2); }
 }
 
-/* A phone on its side: the opening sits under the top bar, with only its titles. */
-@media (max-height: 480px) {
-  .vxr-slide.is-intro { padding-top: calc(var(--safe-top) + 72px); padding-bottom: var(--space-3); }
+/* ---- a phone on its side: the whole window, words beside the picture ------- */
+@media (max-height: 480px) and (min-width: 560px) {
+  .vxr-stage { max-width: none; height: 100%; border: 0; border-radius: 0; }
+  .vxr-top { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
+  .vxr-top-row { margin-top: 0; }
+
+  .vxr-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: var(--space-8);
+    padding: calc(var(--safe-top) + 60px) max(var(--space-8), env(safe-area-inset-right)) var(--space-3) max(var(--space-8), env(safe-area-inset-left));
+  }
+  .vxr-copy { grid-area: 2 / 1; }
+  .vxr-more { grid-area: 3 / 1; }
+  .vxr-visual { grid-area: 1 / 2 / -1 / 3; align-self: center; min-width: 0; }
+
+  .vxr-title { margin-top: var(--space-1); font-size: 24px; }
+  .vxr-big { margin-top: 0; font-size: 64px; }
+  .vxr-lede { margin-top: var(--space-1); font-size: var(--type-body); }
+  .vxr-note, .vxr-big-unit { margin-top: var(--space-1); }
+  .vxr-feature { margin-top: var(--space-2); }
+  .vxr-feature-title { margin-top: var(--space-2); }
+
+  .vxr-slide.is-intro { display: block; padding: calc(var(--safe-top) + 60px) 0 var(--space-3); }
   .vxr-intro-foot, .vxr-ring-text .vxr-over, .vxr-ring-text .vxr-lede, .vxr-arc-text .vxr-lede { display: none; }
   .vxr-ring-text .vxr-year { margin-top: 0; }
   .vxr-arc-text { padding-top: 0; }
+
+  .vxr-slide.is-minutes .vxr-visual { overflow: hidden; }
+  .vxr-wall { margin: 0; }
+  .vxr-record { --vxr-sleeve: min(52vh, 200px); margin-top: 0; }
+  .vxr-slide.is-first .vxr-feature { align-items: flex-start; text-align: left; }
+  .vxr-list { gap: 4px; margin-top: var(--space-2); }
+  .vxr-row { min-height: 0; padding-block: 3px; }
+  .vxr-row .vxr-cover, .vxr-row .vxr-avatar { width: 38px; height: 38px; }
+  .vxr-avatar.is-lg { width: 30vh; height: 30vh; }
+  .vxr-bars, .vxr-months { margin-top: 0; }
+  .vxr-months { height: 52vh; }
+  .vxr-clock { width: 62vh; margin-top: 0; }
+  .vxr-facts { gap: 4px; margin-top: var(--space-2); }
+  .vxr-fact { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: 6px var(--space-3); }
+  .vxr-fact dd { margin-top: 0; font-size: var(--type-body); }
+  .vxr-fact dd.vxr-fact-sub { display: none; }
+
+  .vxr-slide.is-type { grid-template-columns: 1fr; }
+  .vxr-burst { top: 36px; }
+  .vxr-burst .vxr-tile { width: 52px; height: 52px; }
+  .vxr-slide.is-type .vxr-type { font-size: 40px; }
+
+  .vxr-summary { margin-top: 0; padding: var(--space-3); }
+  .vxr-summary-tiles { margin-top: var(--space-2); }
+  .vxr-summary-tiles > div { padding: 4px var(--space-2); }
+  .vxr-actions { margin-top: var(--space-3); }
+  .vxr-btn { min-height: 44px; padding-inline: var(--space-4); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .vxr-slide, .vxr-bar > span, .vxr-month-bar { animation: none; }
+/* ---- computers: a wide stage, words on the left, the picture on the right -- */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .vxr-stage { max-width: min(1240px, calc(100vw - 64px)); height: min(800px, calc(100dvh - 64px)); }
+  .vxr-top { padding: var(--space-5) var(--space-6) 0; }
+  .vxr-touch-only { display: none; }
+  .vxr-wide-only { display: revert; }
+
+  .vxr-zone { display: flex; align-items: center; padding: 0 var(--space-4); }
+  .vxr-zone.is-next { justify-content: flex-end; }
+  .vxr-arrow { display: block; width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: var(--vxr-glass-strong); color: var(--text-1); transition: background-color var(--dur-quick) var(--ease-standard); }
+  .vxr-zone:hover .vxr-arrow { background: rgb(var(--ink-100) / 0.24); }
+  .vxr-zone:disabled .vxr-arrow { visibility: hidden; }
+  .vxr-zone:focus-visible { outline: none; }
+  .vxr-zone:focus-visible .vxr-arrow { box-shadow: var(--focus-ring); }
+
+  .vxr-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(40px, 6vw, 88px);
+    padding: 96px 96px 48px;
+  }
+  .vxr-copy { grid-area: 2 / 1; }
+  .vxr-more { grid-area: 3 / 1; }
+  .vxr-visual { grid-area: 1 / 2 / -1 / 3; align-self: center; min-width: 0; }
+
+  .vxr-title { font-size: clamp(40px, 4.2vw, 56px); }
+  .vxr-big { font-size: clamp(88px, 10vw, 136px); }
+  .vxr-over { font-size: var(--type-meta); }
+  .vxr-feature { margin-top: 0; }
+  .vxr-feature-title { font-size: var(--type-title-lg); }
+
+  /* The opening. */
+  .vxr-slide.is-intro { display: block; padding: 72px 0 var(--space-3); }
+  .vxr-ring-text .vxr-year { font-size: min(22cqmin, 152px); }
+  .vxr-arc-text { padding-top: var(--space-8); }
+  .vxr-intro-foot { inset: auto auto 0 0; width: 260px; padding: 0 0 var(--space-6) var(--space-6); text-align: left; }
+
+  .vxr-wall { gap: var(--space-3); margin: 0; transform: rotate(-6deg); }
+  .vxr-wall > :nth-child(n + 3) { display: block; }
+  .vxr-wall-row { gap: var(--space-3); }
+  .vxr-slide.is-minutes .vxr-visual {
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  }
+  .vxr-slide.is-minutes .vxr-tile { width: 136px; height: 136px; }
+
+  .vxr-record { --vxr-sleeve: min(26vw, 340px); margin-top: 0; }
+  .vxr-slide.is-first .vxr-feature { align-items: flex-start; margin-top: var(--space-6); text-align: left; }
+
+  .vxr-slide.is-songs .vxr-cover.is-lg { width: min(20vw, 248px); height: min(20vw, 248px); margin-top: var(--space-6); }
+  .vxr-list { gap: var(--space-2); margin-top: 0; }
+  .vxr-more .vxr-list { margin-top: var(--space-6); }
+  .vxr-slide.is-songs .vxr-row { min-height: 80px; padding-inline: var(--space-4); }
+  .vxr-slide.is-songs .vxr-row .vxr-cover { width: 60px; height: 60px; }
+  .vxr-avatar.is-lg { width: min(22vw, 264px); height: min(22vw, 264px); font-size: 88px; }
+  .vxr-rings { margin-block: 72px 80px; }
+
+  .vxr-bars { gap: var(--space-6); margin-top: 0; }
+  .vxr-bar { height: 28px; }
+  .vxr-bar-row { grid-template-columns: minmax(0, 7rem) 1fr 3.5rem; font-size: var(--type-body-lg); }
+  .vxr-months { gap: var(--space-2); height: min(46vh, 380px); margin-top: 0; }
+  .vxr-clock { width: min(34vw, 58vh, 440px); margin-top: 0; }
+  .vxr-clock-peak { font-size: 40px; }
+  .vxr-clock-note { font-size: var(--type-meta); }
+
+  .vxr-slide.is-type { grid-template-columns: 1fr; }
+  .vxr-type { font-size: clamp(64px, 7vw, 100px); }
+  .vxr-burst { top: 48px; }
+  .vxr-burst .vxr-tile { width: min(112px, 14vh); height: min(112px, 14vh); }
+
+  .vxr-summary { margin-top: 0; padding: var(--space-8); }
+  .vxr-summary li { font-size: var(--type-body); }
+  .vxr-summary ol { gap: var(--space-2); }
+  .vxr-slide.is-summary { overflow-y: auto; }
 }

@@ -189,6 +189,63 @@ test('the opening on a touch screen: a drag moves it without turning the page', 
   await context.close();
 });
 
+/** Every piece of the screen: where it is drawn and how visible it is. */
+const pieces = (page: Page) => screen(page).evaluate((el) => [...el.querySelectorAll('*')].map((n) => {
+  const s = getComputedStyle(n);
+  return `${s.transform}|${s.opacity}`;
+}));
+
+test('every screen moves, not only the opening', async ({ page, baseURL }) => {
+  await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+  await page.goto('/recap/2026');
+  // Paused, so a slow machine cannot be overtaken by the story's own timer. Screens still make their entrance.
+  await page.getByRole('button', { name: 'Pause the recap' }).click();
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of 10/);
+  for (let n = 2; n <= 10; n += 1) {
+    await page.keyboard.press('ArrowRight');
+    await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of 10`));
+    const before = await pieces(page);
+    await page.waitForTimeout(1_800);
+    const after = await pieces(page);
+    expect(after.filter((v, i) => v !== before[i]).length, `screen ${n}`).toBeGreaterThan(3);
+  }
+});
+
+for (const size of [
+  { name: 'phone', width: 390, height: 844, wide: false },
+  { name: 'small phone', width: 360, height: 640, wide: false },
+  { name: 'phone on its side', width: 800, height: 360, wide: true },
+  { name: 'laptop', width: 1366, height: 650, wide: true },
+  { name: 'desktop', width: 1920, height: 1080, wide: true },
+]) {
+  test(`the ${size.name} layout: ${size.wide ? 'words beside the picture' : 'stacked edge to edge'}, and every screen fits`, async ({ page, baseURL }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+    await page.goto('/recap/2026');
+    for (let n = 2; n <= 10; n += 1) {
+      await page.keyboard.press('ArrowRight');
+      await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of 10`));
+      const seen = await screen(page).evaluate((el) => {
+        const box = (q: string) => el.querySelector(q)?.getBoundingClientRect();
+        const stage = el.closest('.vxr-stage')!.getBoundingClientRect();
+        const [copy, visual, more] = [box('.vxr-copy')!, box('.vxr-visual'), box('.vxr-more')];
+        return {
+          width: stage.width,
+          beside: visual ? visual.left >= copy.right : null,
+          below: visual ? visual.top >= copy.bottom : null,
+          top: copy.top - stage.top,
+          over: Math.max(copy.bottom, more?.bottom ?? 0) - stage.bottom,
+        };
+      });
+      if (seen.beside !== null) expect(size.wide ? seen.beside : seen.below, `screen ${n}`).toBe(true);
+      expect(seen.top, `screen ${n} starts under the top bar`).toBeGreaterThanOrEqual(56);
+      expect(seen.over, `screen ${n} ends inside the stage`).toBeLessThanOrEqual(0);
+      if (!size.wide) expect(seen.width).toBe(size.width);
+    }
+  });
+}
+
 test('a phone in light mode with reduced motion: taps move it, nothing moves by itself', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
