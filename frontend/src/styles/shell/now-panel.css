@@ -21,7 +21,7 @@ a.vx-now-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; 
 .vx-now-why svg { flex: none; width: 14px; height: 14px; margin-top: 2px; color: rgb(var(--tide-400)); }
 
 .vx-now-card { display: block; margin-top: 16px; padding: 16px; border-radius: var(--vx-radius-card); background: rgb(var(--ink-850)); }
-html.light .vx-now-card { background: rgb(var(--ink-800)); }
+html.light .vx-now-card:not(.is-lyrics) { background: rgb(var(--ink-800)); }
 .vx-now-card h3 { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; }
 .vx-now-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vx-now-link { position: relative; color: rgb(var(--ink-300)); font-size: 13px; font-weight: 700; }
@@ -30,10 +30,10 @@ html.light .vx-now-card { background: rgb(var(--ink-800)); }
 .vx-now-card .vx-upnext { margin: 8px -8px -8px; }
 
 /* Lyrics, on the cover's own colour. */
-.vx-now-card.is-lyrics { background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5)), rgb(var(--art)); color: rgb(255 255 255); text-decoration: none; transition: filter var(--dur-quick) var(--ease-standard); }
+.vx-now-card.is-lyrics { background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.6)), rgb(var(--art)); color: rgb(255 255 255); text-decoration: none; transition: filter var(--dur-quick) var(--ease-standard); }
 .vx-now-card.is-lyrics:hover { filter: brightness(1.08); }
 .vx-now-label { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
-.vx-now-line { display: block; overflow: hidden; height: 1.45em; color: rgb(255 255 255 / 0.72); font-size: 15px; font-weight: 600; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
+.vx-now-line { display: block; overflow: hidden; height: 1.45em; color: rgb(255 255 255 / 0.8); font-size: 15px; font-weight: 600; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 .vx-now-line.is-now { display: -webkit-box; height: 2.5em; margin: 4px 0; color: rgb(255 255 255); font-size: 20px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 
 .vx-now-credits { display: grid; gap: 12px; margin-top: 12px; }

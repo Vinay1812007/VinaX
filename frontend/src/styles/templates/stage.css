@@ -31,10 +31,10 @@ html[data-template='stage']:root {
   --ink-200: 222 222 222;
   --ink-100: 255 255 255;
   /* VinaX green: play, progress, the chosen state. Labels on it are black. */
-  --ember-600: 22 178 78;
-  --ember-500: 30 215 96;
-  --ember-400: 59 228 119;
-  --ember-300: 122 240 163;
+  --ember-600: 0 176 123;
+  --ember-500: 5 212 149;
+  --ember-400: 0 227 164;
+  --ember-300: 93 241 192;
   /* The logo's amber, the one partner colour (a spark, a kicker). */
   --tide-500: 255 164 46;
   --tide-400: 255 186 102;
@@ -54,10 +54,10 @@ html.light[data-template='stage']:root {
   --ink-300: 66 66 66;
   --ink-200: 36 36 36;
   --ink-100: 18 18 18;
-  --ember-600: 8 108 50;
-  --ember-500: 10 130 60;
-  --ember-400: 8 112 52;
-  --ember-300: 12 122 58;
+  --ember-600: 0 106 75;
+  --ember-500: 0 128 91;
+  --ember-400: 0 110 78;
+  --ember-300: 0 120 86;
   --tide-500: 168 92 0;
   --tide-400: 150 80 0;
   --vx-on-accent: rgb(255 255 255);

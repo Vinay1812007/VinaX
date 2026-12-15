@@ -72,7 +72,7 @@
   --vx-on-accent: #000;
   --vx-focus: rgb(var(--ember-400));
   --vx-danger: #f3727f;
-  --vx-success: #1ed760;
+  --vx-success: #05d495;
   --vx-art-accent: rgb(var(--art));
   --vx-radius-control: 10px;
   /* v7.0.1 — one medium control scale: what a control LOOKS like. Touch targets stay
@@ -132,10 +132,10 @@
   /* Brand ramps (palette channels — components read the semantic names in
      styles/tokens.css, not these). ember = the accent (the name is
      historical): VinaX green. tide = its partner, the logo's amber. */
-  --ember-600: 22 178 78;
-  --ember-500: 30 215 96;
-  --ember-400: 59 228 119;
-  --ember-300: 122 240 163;
+  --ember-600: 0 176 123;
+  --ember-500: 5 212 149;
+  --ember-400: 0 227 164;
+  --ember-300: 93 241 192;
   --tide-500: 255 164 46;
   --tide-400: 255 186 102;
 
@@ -154,7 +154,7 @@
 
   /* Aura palette — the home-page hero wash + settings glow. The names are
      historical: "violet" is the Marigold accent, "cyan" its Rose partner. */
-  --aura-violet: 30 215 96;
+  --aura-violet: 5 212 149;
   --aura-cyan: 255 164 46;
   --aura-lime: 163 230 53;
 

@@ -13,18 +13,18 @@ const song = (base: string, n: number) => ({
   duration: 200, language: 'telugu', year: '2024', explicit: false, hasLyrics: false, playCount: 1,
 });
 
-async function seed(page: Page, base: string): Promise<void> {
+async function seed(page: Page, base: string, theme: 'dark' | 'light' = 'dark'): Promise<void> {
   const songs = [1, 2, 3, 4].map((n) => song(base, n));
-  await page.addInitScript(([fp, queue]) => {
+  await page.addInitScript(([fp, queue, theme]) => {
     const put = (k: string, v: unknown) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); };
-    put('vinax.settings.v1', { state: { theme: 'dark', pinnedLanguages: ['telugu'] }, version: 7 });
+    put('vinax.settings.v1', { state: { theme, pinnedLanguages: ['telugu'] }, version: 7 });
     put('vinax.onboarded.v1', true);
     put('vinax.analytics-consent', false);
     put('vinax.usage-sharing-default-on.v1', true);
     put('vinax.last-seen-version', fp);
     put('vinax.player.v1', { state: { queue, index: 0, repeat: 'off', shuffle: false, volume: 0.5, muted: false, rate: 1 }, version: 1 });
     put('vinax.library.v1', { state: { favorites: [], later: [], hiddenSongIds: [], hiddenArtists: [], trash: [], collections: [{ id: 'c1', name: 'Night Drive', createdAt: 1, songs: queue }], saved: [{ id: 'al1', kind: 'album', title: 'Saved Album', subtitle: 'Someone', image: null, savedAt: 2 }] }, version: 0 });
-  }, [latestNotesFingerprint(), songs] as const);
+  }, [latestNotesFingerprint(), songs, theme] as const);
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (!url.origin.startsWith('http://localhost')) return route.abort();
@@ -98,4 +98,23 @@ test('the switches open the Now playing panel and the queue, and a row there jum
   await expect(bar.getByText('Shell song 3')).toBeVisible();
   await queue.getByRole('button', { name: 'Close the queue' }).click();
   await expect(queue).toHaveCount(0);
+});
+
+/* The light theme's card fill once covered the lyrics card's: white words on pale grey. */
+test('the lyrics card keeps a dark ground under its white words in the light theme, on any cover', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await seed(page, baseURL!, 'light');
+  await page.goto('/settings');
+  await page.locator('.vx-pb').getByRole('button', { name: 'Now playing view' }).click();
+  await expect(page.locator('html')).toHaveClass(/light/);
+  const look = await page.locator('.vx-now-panel').evaluate((panel) => {
+    const card = document.createElement('a');
+    card.className = 'vx-now-card is-lyrics';
+    panel.append(card);
+    const s = getComputedStyle(card);
+    return { shade: s.backgroundImage, ground: s.backgroundColor, color: s.color, art: `rgb(${getComputedStyle(card).getPropertyValue('--art').trim().split(/\s+/).join(', ')})` };
+  });
+  expect(look.shade).toContain('rgba(0, 0, 0, 0.6)');
+  expect(look.ground).toBe(look.art);
+  expect(look.color).toBe('rgb(255, 255, 255)');
 });

@@ -21,8 +21,8 @@ function lastValue(varName: string): string {
 
 describe('color tokens (Stage)', () => {
   it('brand ramps: VinaX green over a near-black window', () => {
-    expect(lastValue('--ember-400')).toBe('59 228 119');
-    expect(lastValue('--ember-500')).toBe('30 215 96');
+    expect(lastValue('--ember-400')).toBe('0 227 164');
+    expect(lastValue('--ember-500')).toBe('5 212 149');
     expect(lastValue('--tide-500')).toBe('255 164 46');
     expect(lastValue('--ink-950')).toBe('9 9 9');
     expect(lastValue('--ink-900')).toBe('18 18 18');
