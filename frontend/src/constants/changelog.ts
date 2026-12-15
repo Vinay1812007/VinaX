@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.32.0': {
+    title: 'A new VinaX: your library beside the music, and a player bar that stays',
+    changes: [
+      { type: 'improved', text: 'On computers, VinaX now has a sidebar with Your Library, a Now playing panel on the right and a player bar along the bottom that stays while you browse.' },
+      { type: 'improved', text: 'Your Library in the sidebar can be filtered and searched, and the sidebar folds down to icons.' },
+      { type: 'improved', text: 'The queue and lyrics open from the player bar without leaving the page you are on.' },
+      { type: 'new', text: 'Home, Search, Library, playlists, albums, artists, podcasts, Radio, VinaX AI, Settings and sign-in share one new look, dark or light, with VinaX\'s own emerald green.' },
+    ],
+  },
   '1.31.0': {
     title: 'VinaX goes simple: flat black and white, no glass',
     changes: [
