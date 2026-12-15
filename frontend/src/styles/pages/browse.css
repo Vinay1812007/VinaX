@@ -1467,3 +1467,27 @@ html.reduce-motion .vx-browse .search-field-btn.is-live::before { box-shadow: 0 
   .vx-topcharts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin-inline: 0; }
   .vx-topcharts-skel { margin: 0; }
 }
+
+/* 2026-12-15 liquid glass — Search: the top result is a large glass tile,
+   the songs beside it lie on a base glass panel, and the field floats as
+   glass once it sticks under the top bar. */
+.vx-browse .search-top-result {
+  border-radius: var(--vx-radius-panel, 28px);
+  background: var(--lq-sheen), var(--glass-raised-bg);
+  box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), var(--glass-raised-shadow);
+}
+.vx-browse .search-top-result-name { font-family: var(--vx-font-display); letter-spacing: -0.035em; }
+.vx-browse .search-top-songs {
+  padding: 6px;
+  border-radius: var(--vx-radius-panel, 28px);
+  background: var(--lq-sheen), var(--glass-base-bg);
+  box-shadow: var(--glass-base-edge), var(--glass-base-glow), var(--glass-base-shadow);
+}
+.vx-browse .search-sticky.is-stuck {
+  border-bottom-color: transparent;
+  border-radius: 0 0 var(--vx-radius-panel, 28px) var(--vx-radius-panel, 28px);
+  background: var(--lq-sheen), var(--glass-floating-bg);
+  box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
+  backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
+}

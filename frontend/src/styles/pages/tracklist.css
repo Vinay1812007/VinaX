@@ -423,3 +423,14 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
 .is-tile.is-l .card-play { width: 52px; height: 52px; right: 12px; bottom: 12px; }
 .is-tile.is-l .card-play svg { width: 24px; height: 24px; }
 .is-tile .card-play::after { content: ''; position: absolute; inset: -4px; }
+
+/* 2026-12-15 liquid glass — a track list lies on a base glass panel. */
+.vx-tracklist {
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--vx-radius-panel, 28px);
+  background: var(--lq-sheen), var(--glass-base-bg);
+  box-shadow: var(--glass-base-edge), var(--glass-base-glow), var(--glass-base-shadow);
+}
+@container page (max-width: 599px) { .vx-tracklist { margin: 0 -6px; padding: 4px; } }
+.vx-tracklist .vx-track-row { border-radius: var(--tpl-r-row, 20px); }

@@ -818,3 +818,35 @@ html.light .vx-ehead-meta, html.light .vx-ehead-dot, html.light .vx-ehead-desc {
   .vx-ehead-title { margin-bottom: 8px; font-size: clamp(2rem, 5.5cqi, 4rem); }
   .vx-ehead-actions { padding: 8px 0 16px; }
 }
+
+/* 2026-12-15 liquid glass — the shortcuts are a bento of glass tiles:
+   Liked songs large, Listen later wide, the rest single (LibraryShortcuts). */
+.vx-lp-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
+.vx-lp-quick > .vx-lp-tile:first-child { grid-column: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 168px; padding: 18px; }
+.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-glyph { width: 56px; height: 56px; border-radius: 18px; }
+.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-glyph svg { width: 28px; height: 28px; }
+.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-title { font-family: var(--vx-font-display); font-size: clamp(22px, 4cqi, 32px); font-weight: 700; letter-spacing: -0.03em; }
+.vx-lp-quick > .vx-lp-tile:nth-child(2) { grid-column: span 2; }
+@container (min-width: 700px) {
+  .vx-lp-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vx-lp-quick > .vx-lp-tile:first-child { grid-row: span 2; min-height: 0; }
+}
+.vx-lp-tile { border-radius: var(--vx-radius-card, 24px); }
+@media (hover: hover) and (pointer: fine) { .vx-lp-tile:hover { transform: translateY(-2px); } }
+
+/* 2026-12-15 liquid glass — a detail page's actions are glass buttons: round
+   glass for the icons (play stays the accent), and its tracks lie on a base
+   glass panel (tracklist.css). */
+.vx-ehead-actions { gap: 12px; }
+.vx-ehead-icon.vx-ehead-icon {
+  width: 48px;
+  height: 48px;
+  color: rgb(var(--ink-100));
+  background: var(--lq-sheen), var(--lq-pill);
+  box-shadow: var(--lq-pill-rim);
+}
+.vx-ehead-icon.vx-ehead-icon:hover { color: rgb(var(--ink-100)); background: var(--lq-sheen), var(--lq-pill-hover); }
+.vx-ehead-icon.vx-ehead-icon[aria-pressed='true'],
+.vx-ehead-icon.vx-ehead-icon[aria-expanded='true'] { color: var(--accent-text); background: var(--lq-sheen), rgb(var(--ember-500) / 0.18); }
+.vx-ehead-icon svg { width: 22px; height: 22px; }
+.vx-ehead-pill { border-color: transparent; background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }

@@ -382,11 +382,12 @@
 .vx-theme-opt.is-on { box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
 .vx-theme-opt:focus-visible { outline-offset: 2px; }
 .vx-theme-thumb {
-  --tp-canvas: rgb(0 0 0);
-  --tp-panel: rgb(30 30 30);
-  --tp-ink: rgb(255 255 255 / 0.85);
-  --tp-ink-soft: rgb(255 255 255 / 0.28);
-  --tp-play: rgb(255 164 46);
+  /* Ink: the deep plum-ink window with a soft colour field, glass on it. */
+  --tp-canvas: radial-gradient(70% 60% at 20% 15%, rgb(70 30 40), transparent 70%), radial-gradient(60% 60% at 90% 80%, rgb(44 28 82), transparent 70%), rgb(11 11 18);
+  --tp-panel: rgb(255 255 255 / 0.1);
+  --tp-ink: rgb(247 246 251 / 0.85);
+  --tp-ink-soft: rgb(247 246 251 / 0.26);
+  --tp-play: rgb(255 122 104);
   position: relative;
   display: block;
   overflow: hidden;
@@ -398,32 +399,35 @@
 }
 .vx-theme-opt:hover .vx-theme-thumb { transform: translateY(-1px); }
 .vx-theme-opt.is-light .vx-theme-thumb {
-  --tp-canvas: rgb(255 255 255);
-  --tp-panel: rgb(240 240 240);
-  --tp-ink: rgb(18 18 18 / 0.85);
-  --tp-ink-soft: rgb(18 18 18 / 0.22);
-  --tp-play: rgb(226 100 22);
+  /* Pearl: the warm pearl window with peach and lavender fields, white glass. */
+  --tp-canvas: radial-gradient(70% 60% at 20% 15%, rgb(255 214 200), transparent 70%), radial-gradient(60% 60% at 90% 80%, rgb(230 214 250), transparent 70%), rgb(244 241 236);
+  --tp-panel: rgb(255 255 255 / 0.62);
+  --tp-ink: rgb(20 17 14 / 0.85);
+  --tp-ink-soft: rgb(20 17 14 / 0.2);
+  --tp-play: rgb(184 58 40);
 }
 /* System: the dark picture, with the light one showing through a diagonal half. */
 .vx-theme-opt.is-system .vx-theme-thumb::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgb(255 255 255);
+  background: radial-gradient(60% 60% at 90% 80%, rgb(230 214 250), transparent 70%), rgb(244 241 236);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   opacity: 0.92;
   pointer-events: none;
 }
-.vx-theme-thumb-bar { position: absolute; top: 0; left: 0; right: 0; height: 18%; background: var(--tp-panel); border-bottom: 1px solid var(--tp-ink-soft); }
+.vx-theme-thumb-bar { position: absolute; top: 5%; left: 6%; right: 6%; height: 11%; border-radius: var(--radius-pill); background: var(--tp-panel); }
 .vx-theme-thumb-bar::before { content: ''; position: absolute; top: 30%; left: 28%; width: 44%; height: 40%; border-radius: var(--radius-pill); background: var(--tp-ink-soft); }
-.vx-theme-thumb-side { position: absolute; top: 22%; left: 5%; bottom: 6%; width: 22%; border-radius: 3px; background: var(--tp-panel); }
-.vx-theme-thumb-side::before, .vx-theme-thumb-side::after { content: ''; position: absolute; left: 14%; right: 14%; height: 10%; border-radius: 2px; background: var(--tp-ink-soft); }
-.vx-theme-thumb-side::before { top: 14%; }
-.vx-theme-thumb-side::after { top: 34%; }
-.vx-theme-thumb-main { position: absolute; top: 22%; left: 31%; right: 5%; bottom: 6%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; align-content: start; padding: 8% 7% 0; border-radius: 3px; background: var(--tp-panel); }
-.vx-theme-thumb-main::before { content: ''; grid-column: 1 / -1; width: 55%; height: 5px; margin-bottom: 2px; border-radius: 2px; background: var(--tp-ink); }
-.vx-theme-thumb-main i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--tp-ink-soft); }
-.vx-theme-thumb-play { position: absolute; right: 10%; bottom: 10%; width: 14%; aspect-ratio: 1; border-radius: 50%; background: var(--tp-play); z-index: 1; }
+.vx-theme-thumb-side { position: absolute; bottom: 5%; left: 32%; width: 36%; height: 10%; z-index: 2; border-radius: var(--radius-pill); background: var(--tp-panel); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+.vx-theme-thumb-side::before, .vx-theme-thumb-side::after { content: ''; position: absolute; top: 30%; width: 14%; height: 40%; border-radius: 50%; background: var(--tp-ink-soft); }
+.vx-theme-thumb-side::before { left: 18%; background: var(--tp-play); }
+.vx-theme-thumb-side::after { right: 18%; }
+.vx-theme-thumb-main { position: absolute; top: 22%; left: 6%; right: 6%; bottom: 20%; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6%; }
+.vx-theme-thumb-main::before { content: none; }
+.vx-theme-thumb-main i { display: block; border-radius: 4px; background: var(--tp-panel); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+/* The bento: one large tile, two small ones (the third <i>). */
+.vx-theme-thumb-main i:first-child { grid-row: 1 / 3; }
+.vx-theme-thumb-play { position: absolute; right: 44%; bottom: 25%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: var(--tp-play); z-index: 1; }
 .vx-theme-opt.is-system .vx-theme-thumb-play { z-index: 2; }
 .vx-theme-opt-text { display: grid; gap: 1px; min-width: 0; padding: 0 2px; }
 .vx-theme-opt-label { color: rgb(var(--ink-100)); font-size: 13.5px; font-weight: 700; line-height: 1.3; }
@@ -769,4 +773,12 @@ html.reduce-motion .vx-settings *, html.reduce-motion .vx-settings *::before, ht
 }
 @container page (min-width: 760px) {
   .vx-set-jump { display: none; }
+}
+
+/* 2026-12-15 liquid glass — each group of settings is a pane of raised glass. */
+html[data-template] .vx-settings .vx-set-rows {
+  border-radius: var(--vx-radius-card, 24px);
+  background-color: var(--glass-raised-bg);
+  background-image: var(--lq-sheen);
+  box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), 0 14px 30px -24px rgb(0 0 0 / 0.55);
 }

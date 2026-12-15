@@ -1,4 +1,5 @@
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { setRevealOrigin } from '@/utils/themeReveal';
 import { useT } from '@/i18n';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
@@ -410,19 +411,26 @@ export function Group({ title, icon, children }: { title?: string; icon?: ReactN
 }
 
 /**
- * 1.18.2 — the theme choice as three small pictures of the app (window bar,
- * sidebar, a shelf, the play button) in each look: System is half and half,
- * split on the diagonal. The same radio group as Segmented (arrow keys move
- * the choice, one tab stop); the chosen card wears a green ring and a tick.
+ * The theme choice as three small pictures of the app (a bar, tiles, the dock
+ * and play) in each theme: System is half and half, split on the diagonal.
+ * Pearl is light and Ink dark (2026-12-15 liquid glass). The same radio group
+ * as Segmented (arrow keys move the choice, one tab stop). The new theme
+ * grows in a circle from the option chosen (utils/themeReveal.ts).
  */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string }> = [
   { value: 'system', label: 'System', hint: 'Follows your device' },
-  { value: 'light', label: 'Light', hint: 'White panels' },
-  { value: 'dark', label: 'Dark', hint: 'Black panels' },
+  { value: 'light', label: 'Pearl', hint: 'Light, warm white glass' },
+  { value: 'dark', label: 'Ink', hint: 'Dark, deep glass' },
 ];
 export function ThemePicker({ value, onChange }: { value: ThemeChoice; onChange: (v: ThemeChoice) => void }) {
-  const roving = useRovingChoice(THEME_OPTIONS.map((o) => o.value), value, onChange);
+  // The circle grows from the option chosen, by pointer or by arrow key.
+  const choose = (v: ThemeChoice) => {
+    const r = document.querySelector(`.vx-theme-opt.is-${v}`)?.getBoundingClientRect();
+    if (r) setRevealOrigin(r.left + r.width / 2, r.top + r.height / 2);
+    onChange(v);
+  };
+  const roving = useRovingChoice(THEME_OPTIONS.map((o) => o.value), value, choose);
   return (
     <div role="radiogroup" aria-label="Theme" className="vx-theme-pick">
       {THEME_OPTIONS.map((o, i) => (
@@ -434,7 +442,7 @@ export function ThemePicker({ value, onChange }: { value: ThemeChoice; onChange:
           aria-checked={value === o.value}
           tabIndex={roving.tabIndex(i)}
           onKeyDown={(e) => roving.onKeyDown(e, i)}
-          onClick={() => onChange(o.value)}
+          onClick={() => choose(o.value)}
           className={cn('vx-theme-opt', `is-${o.value}`, value === o.value && 'is-on')}
         >
           <span className="vx-theme-thumb" aria-hidden>

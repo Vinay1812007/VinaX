@@ -97,7 +97,7 @@ export default function AlbumPage() {
       <ListRecommendations listId={`album-${album.id}`} songs={album.songs} />
       {moreLikeThis.length > 0 && (
         <div className="vx-esection">
-          <Shelf title="More like this">
+          <Shelf title="More like this" layout="bento">
             {moreLikeThis.map((a) => (
               <MediaCard key={a.id} to={albumPath(a)} image={bestImage(a.images)} images={a.images} title={a.title} subtitle={[a.year, a.subtitle].filter(Boolean).join(' · ')} onPlay={() => void playAlbum(a.id, a.title)} />
             ))}
