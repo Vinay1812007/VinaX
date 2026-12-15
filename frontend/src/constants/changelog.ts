@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.29.2': {
+    title: 'Now Playing grows out of the mini player, with a waveform to scrub and a queue drawer',
+    changes: [
+      { type: 'improved', text: 'Now Playing opens over the page you were on: the mini player\'s glass and cover grow into it, and shrink back when you close it.' },
+      { type: 'improved', text: 'A waveform you can drag to move through the song, the cover with a soft reflection, and lyrics on a glass sheet beside it.' },
+      { type: 'improved', text: 'Up next slides up as a drawer: tap a song to play it, swipe it left to take it out.' },
+      { type: 'improved', text: 'Drag the player down from its top to close it. Play, like and shuffle change shape when you press them.' },
+    ],
+  },
   '1.29.1': {
     title: 'A floating glass dock and mini player capsule on every screen, and pages that slide',
     changes: [
