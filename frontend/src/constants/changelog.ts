@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.29.1': {
+    title: 'A floating glass dock and mini player capsule on every screen, and pages that slide',
+    changes: [
+      { type: 'improved', text: 'Navigation is a floating glass dock at the bottom of the screen. It shrinks to icons as you scroll and opens again when you scroll back, hover or tap.' },
+      { type: 'improved', text: 'The mini player is a floating glass capsule above the dock on phones, tablets and computers. It shows more controls on bigger screens.' },
+      { type: 'improved', text: 'The top bar floats as glass once you scroll, with Search, the theme switch and your account. Pages have a back button.' },
+      { type: 'improved', text: 'Pages slide in as you move around, and stay still with Reduce motion.' },
+    ],
+  },
   '1.29.0': {
     title: 'Liquid glass: Ink and Pearl, a background that follows the song, and an accent from the…',
     changes: [
