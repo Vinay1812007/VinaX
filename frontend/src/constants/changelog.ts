@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.30.0': {
+    title: 'Home is a stage and glass tiles in mixed sizes, and a tile grows into its page',
+    changes: [
+      { type: 'improved', text: 'Your mix opens Home on a big glass stage, with its cover drifting as you scroll.' },
+      { type: 'improved', text: 'Shelves on Home are grids of glass tiles in mixed sizes: one large, one wide and the rest small, in a different shape for each shelf.' },
+      { type: 'improved', text: 'Play is always on a tile\'s cover, one tap away.' },
+      { type: 'improved', text: 'Open a tile and its cover grows into the album, playlist, artist or song page.' },
+    ],
+  },
   '1.29.2': {
     title: 'Now Playing grows out of the mini player, with a waveform to scrub and a queue drawer',
     changes: [
