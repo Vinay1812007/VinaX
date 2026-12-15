@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.31.0': {
+    title: 'VinaX goes simple: flat black and white, no glass',
+    changes: [
+      { type: 'new', text: 'A new simple look: pure black by night, white by day, and one pink from the logo for what is on.' },
+      { type: 'improved', text: 'No more glass, blur or moving colours behind the pages: everything is flat, quiet and quick.' },
+      { type: 'improved', text: 'One font everywhere, and the start-up screen is just the logo, with no neon animation.' },
+      { type: 'improved', text: 'Settings › Appearance: Theme is System, Light or Dark; Glass effect, Background blur and the logo cursor are gone.' },
+    ],
+  },
   '1.30.2': {
     title: 'Liquid glass, finished: tidier styles, focus that never hides under the bars, and fixes…',
     changes: [
