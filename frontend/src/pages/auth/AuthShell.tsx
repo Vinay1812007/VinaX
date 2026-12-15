@@ -1,7 +1,8 @@
 /**
- * The frame of /login, /signup and /forgot-password: the VinaX mark, one
- * card with the page's form, and a footer with the legal pages and a way to
- * browse first. No app navigation, no marketing panels, no ads.
+ * The frame of /login, /signup and /forgot-password: the VinaX mark, the
+ * page's form, and a footer with the legal pages and a way to browse first;
+ * from 1024px a wall of drawn covers beside it (AuthArt). No app
+ * navigation, no marketing copy, no ads.
  *
  * Signed in (already, or the moment a form or Google's button succeeds),
  * the page moves on to `?next=` (services/auth/next).
@@ -18,6 +19,7 @@ import { useT } from '@/i18n';
 import * as m from 'motion/react-m';
 import { lift } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
+import { AuthArt } from './AuthArt';
 import '@/styles/auth.css';
 
 /** `next` and the email typed so far, read once from the address. */
@@ -46,6 +48,8 @@ export function AuthShell({ title, lede, next, google = false, children, switche
     <>
       <GetAppSlot />
       <main className="vx-auth" aria-labelledby="vx-auth-title">
+        <AuthArt />
+        <div className="vx-auth-side">
         <a href="/" className="vx-auth-brand" aria-label={t('VinaX home')}>
           <img src="/icons/icon.svg?v=14" alt="" width={40} height={40} />
           <span>VinaX</span>
@@ -81,6 +85,7 @@ export function AuthShell({ title, lede, next, google = false, children, switche
             <Link to="/about">{t('About')}</Link> · <Link to="/help">{t('Help')}</Link> · <Link to="/download">{t('Get the app')}</Link> · <Link to="/contact">{t('Contact')}</Link>
           </nav>
         </footer>
+        </div>
       </main>
     </>
   );

@@ -150,6 +150,7 @@ const TA: Record<string, string> = {
   'Nothing loaded so far matches “{q}” — scroll to load more, or clear the filter.': 'இதுவரை ஏறியவற்றில் “{q}” உடன் எதுவும் பொருந்தவில்லை — மேலும் பெற உருட்டுங்கள், அல்லது வடிகட்டியை அழியுங்கள்.',
   'Nothing matched “{q}”. Try a shorter or transliterated spelling.': '“{q}” உடன் எதுவும் பொருந்தவில்லை. சுருக்கமாக அல்லது ஆங்கில எழுத்துகளில் எழுதிப் பாருங்கள்.',
   'Now Playing': 'இப்போது இயங்குகிறது',
+  'Now playing': 'இப்போது இயங்குகிறது',
   'Now playing view': 'இப்போது இயங்குவதைக் காட்டு',
   'Open full screen player': 'முழுத் திரை பிளேயரைத் திற',
   'Open queue': 'வரிசையைத் திற',

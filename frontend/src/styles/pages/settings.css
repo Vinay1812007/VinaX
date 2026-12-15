@@ -423,7 +423,7 @@
 .vx-theme-thumb-main { position: absolute; top: 22%; left: 6%; right: 6%; bottom: 20%; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6%; }
 .vx-theme-thumb-main::before { content: none; }
 .vx-theme-thumb-main i { display: block; border-radius: 4px; background: var(--tp-panel); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
-/* The bento: one large tile, two small ones (the third <i>). */
+/* The tiles: one large, two small (the third <i>). */
 .vx-theme-thumb-main i:first-child { grid-row: 1 / 3; }
 .vx-theme-thumb-play { position: absolute; right: 44%; bottom: 25%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: var(--tp-play); z-index: 1; }
 .vx-theme-opt.is-system .vx-theme-thumb-play { z-index: 2; }

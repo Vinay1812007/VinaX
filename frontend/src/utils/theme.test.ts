@@ -19,13 +19,13 @@ function lastValue(varName: string): string {
   return last;
 }
 
-describe('color tokens (Simple, 2026-12-15)', () => {
-  it('brand ramps: the logo pink over a pure black window', () => {
-    expect(lastValue('--ember-400')).toBe('255 128 156');
-    expect(lastValue('--ember-500')).toBe('255 99 132');
+describe('color tokens (Stage)', () => {
+  it('brand ramps: VinaX green over a near-black window', () => {
+    expect(lastValue('--ember-400')).toBe('0 227 164');
+    expect(lastValue('--ember-500')).toBe('5 212 149');
     expect(lastValue('--tide-500')).toBe('255 164 46');
-    expect(lastValue('--ink-950')).toBe('0 0 0');
-    expect(lastValue('--ink-900')).toBe('12 12 12');
+    expect(lastValue('--ink-950')).toBe('9 9 9');
+    expect(lastValue('--ink-900')).toBe('18 18 18');
     expect(lastValue('--ink-100')).toBe('255 255 255');
     expect(lastValue('--surface-sidebar')).toBe('rgb(var(--ink-950))');
   });
@@ -76,10 +76,10 @@ describe('the one look, applied', () => {
     el.dataset.template = 'paper-moss'; // a page an older build left open
     applyThemeClasses(el, 'dark');
     expect(el.dataset.template).toBe(LOOK);
-    expect(el.style.background).toBe('rgb(0, 0, 0)');
+    expect(el.style.background).toBe('rgb(9, 9, 9)');
     applyThemeClasses(el, 'light');
     expect(el.style.background).toBe('rgb(255, 255, 255)');
-    expect(CANVAS).toEqual({ dark: '#000000', light: '#ffffff' });
+    expect(CANVAS).toEqual({ dark: '#090909', light: '#ffffff' });
   });
 
   it('1.15.1 — light or dark, and a black class an older build left behind is removed', () => {

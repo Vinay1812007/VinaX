@@ -1551,7 +1551,7 @@ html.light .vx-ai-scrim::before { background: rgb(48 22 34 / 0.3); }
 
    One design system with the music app, tuned calm and text-first: the
    app's Aurora inks (OLED black in dark, the near-white window in light),
-   DM Sans for what you read, Bricolage Grotesque for the greeting and headings, solid
+   DM Sans throughout, solid
    surfaces (no glass, no aurora behind a chat), and the logo's orange only
    where it means something: send, the chosen state, focus. Every value is
    scoped to .vx-ai, the root of each VinaX AI page; high contrast (html.hc)
@@ -1704,7 +1704,7 @@ html:not(.hc) .vx-ai .vx-ai-side::before { display: none; }
   font-family: var(--font-display); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15;
   font-size: clamp(1.9rem, 4.2vw, 2.6rem); color: rgb(var(--ink-100));
 }
-.vx-ai-hello-mark { width: 36px; height: 36px; flex: none; color: rgb(var(--ember-500)); filter: drop-shadow(0 4px 14px rgb(var(--tide-500) / 0.45)); }
+.vx-ai-hello-mark { width: 36px; height: 36px; flex: none; color: rgb(var(--ember-500)); }
 .vx-ai .vx-ai-starters { gap: 8px; }
 .vx-ai .vx-ai-starter {
   min-height: 36px; padding: 0 12px; gap: 7px; font-weight: 500; font-size: 0.875rem;

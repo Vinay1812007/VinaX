@@ -411,15 +411,14 @@ export function Group({ title, icon, children }: { title?: string; icon?: ReactN
 
 /**
  * The theme choice as three small pictures of the app (a bar, tiles, the dock
- * and play) in each theme: System is half and half, split on the diagonal.
- * Light is white and Dark black (2026-12-15 Simple). The same radio group
+ * and play) in each theme: System is half and half, split on the diagonal. The same radio group
  * as Segmented (arrow keys move the choice, one tab stop).
  */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string }> = [
   { value: 'system', label: 'System', hint: 'Follows your device' },
-  { value: 'light', label: 'Light', hint: 'Black on white' },
-  { value: 'dark', label: 'Dark', hint: 'White on black' },
+  { value: 'light', label: 'Light', hint: 'White panels, deep green' },
+  { value: 'dark', label: 'Dark', hint: 'Charcoal, bright green' },
 ];
 export function ThemePicker({ value, onChange }: { value: ThemeChoice; onChange: (v: ThemeChoice) => void }) {
   const choose = (v: ThemeChoice) => onChange(v);

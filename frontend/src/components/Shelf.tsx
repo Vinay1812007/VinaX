@@ -1,11 +1,10 @@
-import { Children, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SectionHeader } from './SectionHeader';
 import { scrollBehavior } from '@/utils/motion';
 import { ChevronDownIcon } from './Icons';
 import { IconButton } from './IconButton';
 import * as m from 'motion/react-m';
-import { lift, staggerDelay } from '@/motion/presets';
-import { BENTO_MAX, ShelfLayoutContext, TileContext, bentoPattern, tileSize } from './bento';
+import { lift } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 
 interface Props {
@@ -15,14 +14,11 @@ interface Props {
   seeAllTo?: string;
   action?: ReactNode;
   children: ReactNode;
-  /** rail: a scrolling row; grid: a wrapping grid; bento: glass tiles in mixed sizes. Home makes its shelves bento (bento.ts). */
-  layout?: 'rail' | 'grid' | 'bento';
+  /** rail: a row that scrolls sideways; grid: a wrapping grid (from 1024px). */
+  layout?: 'rail' | 'grid';
 }
 
-export function Shelf({ title, explanation, seeAllTo, action, children, layout: asked }: Props) {
-  const home = useContext(ShelfLayoutContext);
-  // Home (ShelfLayoutContext) decides for every shelf on it; elsewhere the shelf's own layout.
-  const layout = home ?? asked ?? 'rail';
+export function Shelf({ title, explanation, seeAllTo, action, children, layout = 'rail' }: Props) {
   // Mouse paging: a horizontal rail has no mouse affordance without a
   // trackpad or shift+wheel, so wherever a fine pointer is present (any
   // width, a touch laptop too) the header carries prev / next. Touch swipes.
@@ -59,34 +55,6 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout: 
   };
   const scrollable = !(edges.atStart && edges.atEnd);
   const reduced = useReducedMotionPref();
-
-  if (layout === 'bento') {
-    const pattern = bentoPattern(title);
-    const cells = Children.toArray(children).slice(0, BENTO_MAX);
-    return (
-      <m.section className="vx-shelf vx-shelf-bento cv-auto" variants={lift} initial={reduced ? false : 'hidden'} whileInView="shown" viewport={{ once: true, margin: '0px 0px -6% 0px' }}>
-        <SectionHeader title={title} explanation={explanation} seeAllTo={seeAllTo} action={action} />
-        <div className="vx-bento" data-pattern={pattern}>
-          {cells.map((child, i) => {
-            const size = tileSize(pattern, i);
-            return (
-              <m.div
-                key={i}
-                className={`vx-bento-cell is-${size}`}
-                variants={lift}
-                custom={staggerDelay(i)}
-                initial={reduced ? false : 'hidden'}
-                whileInView="shown"
-                viewport={{ once: true, margin: '0px 0px -4% 0px' }}
-              >
-                <TileContext.Provider value={size}>{child}</TileContext.Provider>
-              </m.div>
-            );
-          })}
-        </div>
-      </m.section>
-    );
-  }
 
   return (
     // pointerenter re-measures: the section is content-visibility:auto, so a

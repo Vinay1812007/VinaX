@@ -154,6 +154,7 @@ const ML: Record<string, string> = {
   'Nothing loaded so far matches “{q}” — scroll to load more, or clear the filter.': 'ഇതുവരെ ലോഡ് ആയവയിൽ “{q}”-ന് യോജിക്കുന്നതൊന്നുമില്ല — കൂടുതൽ ലോഡ് ചെയ്യാൻ സ്ക്രോൾ ചെയ്യൂ, അല്ലെങ്കിൽ ഫിൽട്ടർ നീക്കൂ.',
   'Nothing matched “{q}”. Try a shorter or transliterated spelling.': '“{q}”-ന് ഒന്നും കിട്ടിയില്ല. ചുരുക്കി അല്ലെങ്കിൽ ഇംഗ്ലീഷ് അക്ഷരങ്ങളിൽ എഴുതി നോക്കൂ.',
   'Now Playing': 'ഇപ്പോൾ പ്ലേ ചെയ്യുന്നത്',
+  'Now playing': 'ഇപ്പോൾ പ്ലേ ചെയ്യുന്നു',
   'Now playing view': 'ഇപ്പോൾ പ്ലേ ചെയ്യുന്നത് കാണിക്കുക',
   'Open full screen player': 'ഫുൾ സ്ക്രീൻ പ്ലേയർ തുറക്കുക',
   'Open queue': 'ക്യൂ തുറക്കുക',

@@ -1,5 +1,4 @@
 import { DestinationGrid } from '@/components/DestinationGrid';
-import { ShelfLayoutContext } from '@/components/bento';
 import { MoodIcon } from '@/components/MoodIcon';
 import { SearchWorkspace, SavedSearches } from '@/features/search/SearchWorkspace';
 import { RecentSearches } from '@/features/search/RecentSearches';
@@ -190,16 +189,7 @@ function GridTabState({
   return <NoMatches noun={noun} hint="Try another name or spelling — or look under a different tab." />;
 }
 
-/** 2026-12-15 liquid glass — Search's shelves (artists, albums, playlists, the idle browse) are bento grids of glass tiles. */
 export default function SearchPage() {
-  return (
-    <ShelfLayoutContext.Provider value="bento">
-      <SearchPageBody />
-    </ShelfLayoutContext.Provider>
-  );
-}
-
-function SearchPageBody() {
   const tx = useT();
   const { query: routeQuery } = useParams();
   const navigate = useNavigate();

@@ -55,7 +55,7 @@ test('Now Playing: the cover eases in on a new song (not on open), panels cross-
   await expect(drawer.getByRole('listitem').first()).toBeVisible();
 });
 
-test('Now Playing grows out of the mini player and shrinks back into it (shared layout)', async ({ page, baseURL }) => {
+test('Now Playing grows out of the player bar and shrinks back into it (shared layout)', async ({ page, baseURL }) => {
   await seed(page, baseURL!);
   await page.goto('/library');
   await expect(page.getByRole('button', { name: /Open full screen player/ })).toBeVisible({ timeout: 15_000 });
@@ -64,7 +64,7 @@ test('Now Playing grows out of the mini player and shrinks back into it (shared 
   await page.waitForTimeout(1500);
   // Sample the cover's scale for a few frames after the tap: it starts at the thumbnail's size.
   const scales = await page.evaluate(async () => {
-    (document.querySelector('.np-mini-open') as HTMLElement).click();
+    (document.querySelector('.vx-pb-art') as HTMLElement).click();
     const out: number[] = [];
     for (let i = 0; i < 40 && out.length < 12; i++) {
       await new Promise((r) => requestAnimationFrame(r));
@@ -77,10 +77,11 @@ test('Now Playing grows out of the mini player and shrinks back into it (shared 
   await expect(page).toHaveURL(/\/now-playing$/);
   await expect.poll(() => page.locator('.vx-np-art').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)).toBe(1);
   // The page it opened from is still there underneath, but out of reach.
-  await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+  await expect(page.locator('.vx-frame')).toHaveAttribute('inert', '');
+  await expect(page.locator('#main-content')).toHaveCount(1);
   await page.getByRole('button', { name: 'Close player' }).click();
   await expect(page).toHaveURL(/\/library$/);
-  await expect(page.locator('.np-mini')).toBeVisible();
+  await expect(page.locator('.vx-pb')).toBeVisible();
   await expect(page.locator('.vx-np-layer')).toHaveCount(0);
 });
 

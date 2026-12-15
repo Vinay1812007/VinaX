@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { usePlayerStore } from '@/store/playerStore';
+import { useSongLength } from '@/hooks/useSongLength';
 import { formatDuration } from '@/utils/format';
 import { cn } from '@/utils/cn';
 
@@ -43,6 +44,7 @@ export function waveShape(seed: string, n = BARS): number[] {
 export function Scrubber({ songId, className }: { songId: string; className?: string }) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
+  const length = useSongLength();
   const shape = useMemo(() => waveShape(songId), [songId]);
   const track = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -94,7 +96,7 @@ export function Scrubber({ songId, className }: { songId: string; className?: st
     usePlayerStore.getState().seek(Math.min(duration, Math.max(0, to)));
   };
 
-  const left = Math.max(0, duration - at);
+  const left = Math.max(0, length - at);
   return (
     <div className={cn('vx-scrub', scrub != null && 'is-scrubbing', className)} style={{ '--p': p } as CSSProperties}>
       <div

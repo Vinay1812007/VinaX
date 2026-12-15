@@ -1,5 +1,5 @@
 /**
- * The look's contract (Simple, 2026-12-15) (README.md › The look), read from the REAL
+ * The look's contract (Stage) (README.md › The look), read from the REAL
  * stylesheets: there is one look, it keeps its text and accent tiers readable
  * in light and dark, its colour blocks keep their weight in the cascade, and
  * the window colour painted before first paint is the one the app paints.
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CANVAS, LOOK } from '../utils/theme';
 
 const read = (p: string): string => readFileSync(resolve(__dirname, p), 'utf8');
-const css = read('../styles/templates/simple.css');
+const css = read('../styles/templates/stage.css');
 const base = read('../styles/templates/base.css');
 const root = read('../styles/index.css');
 const html = read('../../index.html');
@@ -37,12 +37,12 @@ const ratio = (a: RGB, b: RGB): number => {
 
 const dark = tokensOf(css, `html[data-template='${LOOK}']:root`);
 const day = { ...dark, ...tokensOf(css, `html.light[data-template='${LOOK}']:root`) };
-/** The label on the pink: black by night, white by day. */
+/** The label on the green: black by night, white by day. */
 const ON_ACCENT: Record<'dark' | 'light', RGB> = { dark: [0, 0, 0], light: [255, 255, 255] };
 
 describe('one look', () => {
   it('ships one stylesheet set and no picker', () => {
-    expect(readdirSync(resolve(__dirname, '../styles/templates')).sort()).toEqual(['base.css', 'index.css', 'shared.css', 'simple.css']);
+    expect(readdirSync(resolve(__dirname, '../styles/templates')).sort()).toEqual(['base.css', 'index.css', 'shared.css', 'stage.css']);
     expect(existsSync(resolve(__dirname, '../constants/templates.ts'))).toBe(false);
     const settings = read('../pages/SettingsPage.tsx');
     expect(settings).not.toMatch(/App style|Snowfall/);
@@ -75,23 +75,23 @@ describe.each([['dark', dark], ['light', day]] as const)('%s: readable', (theme,
   it.each([['ink-100', 7], ['ink-200', 7], ['ink-300', 4.5], ['ink-400', 4.5], ['ink-500', 4.5], ['ember-400', 4.5], ['tide-400', 4.5]] as const)('%s text ≥ %s:1 on the panels and on raised cards', (token, min) => {
     for (const bg of ['ink-900', 'ink-800']) expect(ratio(t[token], t[bg]), `${token} on ${bg}`).toBeGreaterThanOrEqual(min);
   });
-  it('the coral accent: rings and icons clear 3:1, its label 4.5:1 on it', () => {
+  it('the green accent: rings and icons clear 3:1, its label 4.5:1 on it', () => {
     expect(ratio(t['ember-500'], t['ink-900'])).toBeGreaterThanOrEqual(3);
     expect(ratio(ON_ACCENT[theme], t['ember-500'])).toBeGreaterThanOrEqual(4.5);
   });
-  it('2026-12-15 Simple — pure black by night, white by day, neutral greys', () => {
-    expect(hex(t['ink-950'])).toBe(theme === 'dark' ? '#000000' : '#ffffff');
+  it('near-black by night, white by day, neutral greys throughout', () => {
+    expect(hex(t['ink-950'])).toBe(theme === 'dark' ? '#090909' : '#ffffff');
     for (const k of ['ink-900', 'ink-850', 'ink-800', 'ink-700', 'ink-500', 'ink-300', 'ink-100']) {
       const [r, g, b] = t[k];
       expect(r === g && g === b, k).toBe(true);
     }
   });
-  it('the pink from the logo is the one accent', () => {
+  it('VinaX green is the one accent', () => {
     const [r, g, b] = t['ember-500'];
-    expect(r).toBeGreaterThan(g);
-    expect(b).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(r);
+    expect(g).toBeGreaterThan(b);
   });
-  it('the main button (type colour, window-colour label) holds 7:1', () => {
+  it('the player’s play button (type colour, window-colour label) holds 7:1', () => {
     expect(ratio(t['ink-100'], t['ink-950'])).toBeGreaterThanOrEqual(7);
   });
   it('the surface ramp is ordered, so one tier up always means more contrast', () => {
@@ -112,7 +112,7 @@ describe('no glass', () => {
 describe('the cascade', () => {
   const blocks = (sheet: string) => [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.replace(/@media[^{]*/, '').trim(), body] as const);
   it('every rule of the look starts from its own hook', () => {
-    for (const [sel] of blocks(css)) if (sel) expect(sel).toMatch(/^html(\.light|\.hc|\.hc\.light)?\[data-template='simple'\]/);
+    for (const [sel] of blocks(css)) if (sel) expect(sel).toMatch(/^html(\.light|\.hc|\.hc\.light)?\[data-template='stage'\]/);
   });
   it('colour tokens and the window paint carry :root, for their weight', () => {
     for (const [sel, body] of blocks(css)) {

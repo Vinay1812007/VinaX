@@ -154,6 +154,7 @@ const KN: Record<string, string> = {
   'Nothing loaded so far matches “{q}” — scroll to load more, or clear the filter.': 'ಇಲ್ಲಿಯವರೆಗೆ ಲೋಡ್ ಆದವುಗಳಲ್ಲಿ “{q}”ಗೆ ಯಾವುದೂ ಹೊಂದಿಲ್ಲ — ಇನ್ನಷ್ಟು ಲೋಡ್ ಮಾಡಲು ಸ್ಕ್ರೋಲ್ ಮಾಡಿ, ಅಥವಾ ಫಿಲ್ಟರ್ ತೆಗೆಯಿರಿ.',
   'Nothing matched “{q}”. Try a shorter or transliterated spelling.': '“{q}”ಗೆ ಏನೂ ಸಿಗಲಿಲ್ಲ. ಚಿಕ್ಕದಾಗಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆದು ನೋಡಿ.',
   'Now Playing': 'ಈಗ ಪ್ಲೇ ಆಗುತ್ತಿದೆ',
+  'Now playing': 'ಈಗ ಪ್ಲೇ ಆಗುತ್ತಿದೆ',
   'Now playing view': 'ಈಗ ಪ್ಲೇ ಆಗುತ್ತಿರುವುದನ್ನು ತೋರಿಸಿ',
   'Open full screen player': 'ಫುಲ್ ಸ್ಕ್ರೀನ್ ಪ್ಲೇಯರ್ ತೆರೆಯಿರಿ',
   'Open queue': 'ಕ್ಯೂ ತೆರೆಯಿರಿ',

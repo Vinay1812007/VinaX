@@ -14,7 +14,7 @@
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#090909" />
     <meta name="description" content="VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription." />
     <meta name="application-name" content="VinaX Music" />
     <meta property="og:type" content="website" />
@@ -57,13 +57,13 @@
           document.documentElement.classList.toggle('light', !dark);
           document.documentElement.classList.toggle('dark', dark);
           // 1.28 — one look; its window colour per theme mirrors CANVAS in src/utils/theme.ts.
-          var bg = dark ? '#000000' : '#ffffff';
+          var bg = dark ? '#090909' : '#ffffff';
           document.documentElement.style.background = bg;
           document.documentElement.style.setProperty('--boot-bg', bg);
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', bg);
         } catch (e) { /* keep the static dark default */ }
-        document.documentElement.setAttribute('data-template', 'simple');
+        document.documentElement.setAttribute('data-template', 'stage');
       })();
     </script>
     <script>
@@ -157,7 +157,7 @@
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
       /* 11.0 — the canvas is the look's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #000); margin: 0; }
+      html, body { background: var(--boot-bg, #090909); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -175,7 +175,7 @@
          #root (not inside it), so React mounts underneath; main.tsx drops the
          #boot id at mount (the recovery script below reads a missing #boot as
          "mounted") and fades it out. Styles key on .vxb, never #boot. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #000); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #090909); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
       .vxb.out { animation: vxb-out .2s ease-in forwards; pointer-events: none; }
       .vxb-sign { width: 72px; height: 72px; }
       .vxb-sign svg { display: block; width: 100%; height: 100%; }

@@ -10,6 +10,8 @@ import './styles/index.css';
 // Design system v2 — the semantic layer every component reads (README.md › Design system).
 import './styles/tokens.css';
 import './styles/shell.css';
+import './styles/shell/topbar.css';
+import './styles/shell/foot.css';
 import './styles/features.css';
 import './styles/templates/index.css';
 // Flat panels and pill buttons (GlassPanel, GlassButton).

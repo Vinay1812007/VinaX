@@ -1,0 +1,62 @@
+/* ============================================================================
+   The player bar (components/shell/PlayerBar.tsx), from 1024px: the song,
+   the transport over the timeline, the tools. In the window's flow, under
+   the panels, so nothing on a page ever hides behind it.
+   ========================================================================= */
+@media (min-width: 1024px) {
+  /* Keeps its room while Now Playing lies over the window, so the page under it does not move. */
+  .vx-bottom-chrome[data-track] { min-height: calc(var(--vx-player-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); }
+}
+.vx-pb {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 16px;
+  height: var(--vx-player-h);
+  padding: 0 max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
+}
+/* Now Playing's window grows out of this layer (layoutId np-shell). */
+.vx-pb-glass { position: absolute; inset: 0; z-index: -1; background: var(--vx-window, rgb(var(--ink-950))); pointer-events: none; }
+
+/* ---------------------------------------------------------------- the song */
+.vx-pb-track { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vx-pb-art { position: relative; flex: none; width: 56px; height: 56px; border-radius: var(--tpl-r-art-sm, 6px); }
+.vx-pb-cover { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.vx-pb-cover img { width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-quick) var(--ease-standard); }
+.vx-pb[data-buffering] .vx-pb-cover img { opacity: 0.5; }
+.vx-pb-art-hint { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgb(0 0 0 / 0.55); color: rgb(255 255 255); opacity: 0; transition: opacity var(--dur-quick) var(--ease-standard); }
+.vx-pb-art:is(:hover, :focus-visible) .vx-pb-art-hint { opacity: 1; }
+.vx-pb-words { min-width: 0; }
+.vx-pb-title { color: rgb(var(--ink-100)); font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.vx-pb-sub { overflow: hidden; color: rgb(var(--ink-300)); font-size: 12.5px; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+.vx-pb-sub a:hover { color: rgb(var(--ink-100)); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ----------------------------------------------------------- the transport */
+.vx-pb-center { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.vx-pb-transport { display: flex; align-items: center; gap: 10px; }
+.vx-pb-transport .vx-icon-btn, .vx-pb-tools .vx-icon-btn { color: rgb(var(--ink-300)); }
+.vx-pb-transport .vx-icon-btn:hover, .vx-pb-tools .vx-icon-btn:hover { color: rgb(var(--ink-100)); }
+.vx-pb-play { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 4px; border-radius: 50%; transition: transform var(--dur-quick) var(--ease-spring); }
+.vx-pb-play::after { content: ''; position: absolute; inset: -4px; }
+.vx-pb-play:hover { transform: scale(1.06); }
+.vx-pb-play:active { transform: scale(var(--press-scale)); }
+.vx-pb-play:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vx-pb-seek { width: 100%; max-width: 640px; }
+
+/* A switch that is on: green, with a dot under it. */
+:is(.vx-pb-toggle, .vx-pb-link) { position: relative; }
+.vx-pb :is(.vx-pb-toggle[aria-pressed='true'], .vx-pb-link:is([aria-current='page'], [aria-pressed='true'])) { color: var(--accent-text); }
+.vx-pb :is(.vx-pb-toggle[aria-pressed='true'], .vx-pb-link:is([aria-current='page'], [aria-pressed='true']))::before { content: ''; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.vx-pb-one { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; min-width: 12px; height: 12px; border-radius: var(--radius-pill); background: rgb(var(--ember-500)); color: var(--vx-on-accent); font-size: 9px; font-weight: 800; line-height: 1; }
+
+/* ---------------------------------------------------------------- the tools */
+.vx-pb-tools { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+.vx-pb-link { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; color: rgb(var(--ink-300)); transition: color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard); }
+.vx-pb-link::after { content: ''; position: absolute; inset: -4px 0; }
+.vx-pb-link:hover { background: var(--vx-hover); color: rgb(var(--ink-100)); }
+.vx-pb-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vx-pb-cast { display: grid; flex: none; place-items: center; width: 36px; height: 36px; color: rgb(var(--ink-300)); }
+.vx-pb-volume { display: flex; flex: 0 1 136px; align-items: center; gap: 2px; min-width: 96px; margin-right: 4px; }
+.vx-pb-volume input { flex: 1; min-width: 0; width: 100%; }

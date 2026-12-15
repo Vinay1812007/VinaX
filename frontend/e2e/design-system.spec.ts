@@ -35,7 +35,7 @@ async function seed(page: Page, theme: 'dark' | 'light' = 'dark') {
 
 async function open(page: Page) {
   await page.goto('/design');
-  await expect(page.getByRole('heading', { level: 1, name: 'Simple. Music first.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Stage. Music first.' })).toBeVisible({ timeout: 15_000 });
 }
 
 test('renders every section, stays out of search', async ({ page }) => {
@@ -116,6 +116,6 @@ test('the v2 primitives take the look\'s shape (Phase 7)', async ({ page }) => {
   await seed(page);
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  // The look's dials (styles/templates/simple.css).
-  await expect.poll(() => radius('.vx-card')).toBe('10px');
+  // The look's dials (styles/templates/stage.css).
+  await expect.poll(() => radius('.vx-card')).toBe('8px');
 });

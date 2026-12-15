@@ -1,6 +1,6 @@
 /* The look (README.md › The look). Imported by main.tsx after shell.css.
    The order is the cascade: the shared layer and the layout identity, then
-   Simple (night and day in one file). */
+   Stage (night and day in one file). */
 @import './base.css';
 @import './shared.css';
-@import './simple.css';
+@import './stage.css';

@@ -1,12 +1,19 @@
-import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createElement, lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { toast } from '@/store/toastStore';
 import { setDisabledSources, setSourceOrder } from '@/constants/endpoints';
 import { setSearchSynonyms } from '@/services/search/synonyms';
 import { useClientConfig } from '@/features/home/useAppConfig';
 import { useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom';
 import { ContextMenu } from '@/components/ContextMenu';
-import { Dock } from '@/components/Dock';
-import { MiniPlayer } from '@/components/MiniPlayer';
+import { BottomNav } from '@/components/shell/BottomNav';
+import { MiniPlayer } from '@/components/shell/MiniPlayer';
+import { Sidebar } from '@/components/shell/Sidebar';
+import { useArtTint } from '@/components/shell/useArtTint';
+import { useLayoutClass } from '@/hooks/useLayoutClass';
+import { useRightPanel } from '@/hooks/useRightPanel';
+import { PlayerBar } from '@/components/shell/PlayerBar';
+// A computer's Now playing panel: a phone never fetches it.
+const NowPanel = lazy(() => import('@/components/shell/NowPanel').then((m) => ({ default: m.NowPanel })));
 import { Toasts } from '@/components/Toasts';
 import { useLiveCall } from '@/features/vinaxai/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
@@ -19,6 +26,7 @@ const NowPlayingLazy = lazy(() => loadNowPlaying().then((c) => ({ default: c }))
 import { TopBar } from '@/components/TopBar';
 import { GetAppSlot } from '@/components/GetAppSlot';
 import { useUiStore } from '@/store/uiStore';
+import { washStrength } from '@/utils/pageWash';
 import { DiagBanner } from '@/components/DiagBanner';
 import { OfflineBanner } from '@/components/OfflineBanner';
 const OnboardingSheet = lazy(() => import('@/components/OnboardingSheet').then(m => ({ default: m.OnboardingSheet })));
@@ -127,10 +135,16 @@ function NowPlayingOverlay() {
 }
 
 export function AppLayout() {
-  // The frame (2026-12-15 liquid glass brief), the same at every width: the
-  // page over the living background, its floating top bar, and at the foot
-  // the mini player capsule above the dock. No sidebar, no window bar, no
-  // player bar across the window.
+  // The frame by layout class (constants/layout.ts, README.md › Shell):
+  // compact — the page, the mini player and the tab bar; medium — an icon
+  // rail beside the page, the mini player along the foot; expanded and large
+  // — the sidebar, the page and the Now playing panel side by side, the
+  // player bar under them.
+  const layout = useLayoutClass();
+  const compact = layout === 'compact';
+  const rightPanel = useRightPanel();
+  const pageTone = useUiStore((s) => s.pageTone);
+  useArtTint();
   const hasTrack = usePlayerStore(s => s.queue.length > 0);
   const inSession = useTogether((s) => s.mode !== 'idle');
   // 1.12 — read once per mount and kept until the first navigation: the flag
@@ -197,7 +211,8 @@ export function AppLayout() {
   const isChat = pathname === '/vinaxai' || pathname.startsWith('/vinaxai/');
   const liveOn = useLiveCall((s) => !!s.call);
   const npOpen = pathname === '/now-playing';
-  const isFullScreenPlayer = npOpen || isChat;
+  // VinaX AI has a composer at its foot: the player shows there only where there is room under it.
+  const showFoot = isChat ? rightPanel.available && hasTrack : !npOpen || !compact;
   // Under Now Playing the page it was opened from stays as it was: same element, same scroll.
   const underRef = useRef<{ outlet: typeof outlet; key: string }>({ outlet, key: pathname });
   if (!npOpen) underRef.current = { outlet, key: pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname };
@@ -514,6 +529,12 @@ export function AppLayout() {
     robots.content = noindex ? 'noindex,follow' : 'index,follow';
   }, [pathname]);
 
+  // The width a classic scrollbar takes from the page (0 where it floats): the wash covers it too (templates/stage.css).
+  useEffect(() => {
+    const el = mainRef.current;
+    if (el) el.style.setProperty('--vx-scrollbar', `${el.offsetWidth - el.clientWidth}px`);
+  }, [layout, pageTone]);
+
   // 11.5.0 — how much room the page must leave at the bottom is MEASURED,
   // not guessed. The old reserve was two fixed tokens (64px dock + 64px
   // player) which was wrong in both directions: ~100px of dead space with
@@ -538,7 +559,7 @@ export function AppLayout() {
       ro.disconnect();
       clear();
     };
-  }, [isFullScreenPlayer]);
+  }, [showFoot]);
 
   return (
     <div className="vx-shell h-dvh flex flex-col overflow-hidden">
@@ -549,40 +570,54 @@ export function AppLayout() {
         Skip to content
       </a>
       <GetAppSlot />
-      <main
-        ref={mainRef}
-        id="main-content"
-        tabIndex={-1}
-        // Under Now Playing the page is shown, not used: no focus, no screen reader, no clicks.
-        inert={npOpen || undefined}
-        className={isChat ? 'vx-workspace is-chat flex-1 min-h-0 overflow-hidden' : 'vx-workspace flex-1 min-h-0 overflow-y-auto'}
-      >
-        {!isFullScreenPlayer && <TopBar onCommands={() => setPaletteOpen(true)} />}
-        <DiagBanner />
-        <OfflineBanner />
-        {!isFullScreenPlayer && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
-        <ErrorBoundary resetKey={pathname}>
-          {/* Page changes slide in the direction of travel (Motion, AnimatePresence).
-              Search keeps one mount across /search → /search/:q so committing a
-              query doesn't reset filters or scroll (P1-17); VinaX AI is one screen.
-              Each page has its own Suspense, inside the transition: a page still
-              loading shows its skeleton while the old one leaves (a shared boundary
-              would hide the old page and hold it mounted). */}
-          <RouteTransition
-            routeKey={underRef.current.key}
-            className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
-          >
-            <Suspense fallback={<PageSkeleton />}>{underRef.current.outlet}</Suspense>
-          </RouteTransition>
-        </ErrorBoundary>
-      </main>
-      {/* The mini player capsule above the dock, floating over the page's foot, at every width. */}
-      {!isFullScreenPlayer && (
-        <div ref={bottomChromeRef} className="vx-bottom-chrome">
-          <PlayerErrorBoundary>
-            <MiniPlayer />
+      {/* Under Now Playing the frame is shown, not used: no focus, no screen reader, no clicks. */}
+      <div className={isChat ? 'vx-frame is-chat' : 'vx-frame'} inert={npOpen || undefined}>
+        {!compact && !isChat && <Sidebar />}
+        <main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          className={isChat ? 'vx-workspace is-chat overflow-hidden' : 'vx-workspace overflow-y-auto'}
+          // The top of the page is washed with its artwork's colour (EntityHeader), Home's with the playing song's.
+          data-wash={pageTone ? 'page' : underRef.current.key === '/' ? 'home' : undefined}
+          style={pageTone ? ({ '--page-tone': pageTone, '--page-tone-a': washStrength(pageTone) } as CSSProperties) : undefined}
+        >
+          {!isChat && <TopBar onCommands={() => setPaletteOpen(true)} />}
+          <DiagBanner />
+          <OfflineBanner />
+          {!isChat && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
+          <ErrorBoundary resetKey={pathname}>
+            {/* Page changes slide in the direction of travel (Motion, AnimatePresence).
+                Search keeps one mount across /search → /search/:q so committing a
+                query doesn't reset filters or scroll (P1-17); VinaX AI is one screen.
+                Each page has its own Suspense, inside the transition: a page still
+                loading shows its skeleton while the old one leaves (a shared boundary
+                would hide the old page and hold it mounted). */}
+            <RouteTransition
+              routeKey={underRef.current.key}
+              className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
+            >
+              <Suspense fallback={<PageSkeleton />}>{underRef.current.outlet}</Suspense>
+            </RouteTransition>
+          </ErrorBoundary>
+        </main>
+        {rightPanel.visible && hasTrack && !isChat && (
+          <PlayerErrorBoundary silent>
+            <Suspense fallback={<div className="vx-now-slot" />}><div className="vx-now-slot"><NowPanel /></div></Suspense>
           </PlayerErrorBoundary>
-          <Dock />
+        )}
+      </div>
+      {/* The foot. A phone: the mini player above the tab bar, floating over the page (measured
+          into --player-safe-offset). Wider: the player in the window's flow, under the panels;
+          its room is kept while Now Playing is open, so the page under it does not move. */}
+      {showFoot && (
+        <div ref={bottomChromeRef} className="vx-bottom-chrome" data-track={hasTrack || undefined}>
+          {!npOpen && (
+            <PlayerErrorBoundary>
+              {rightPanel.available ? <PlayerBar /> : <MiniPlayer />}
+            </PlayerErrorBoundary>
+          )}
+          {compact && !npOpen && <BottomNav />}
         </div>
       )}
       {/* Now Playing: over everything, its glass growing out of the mini player's (shared layoutIds). */}

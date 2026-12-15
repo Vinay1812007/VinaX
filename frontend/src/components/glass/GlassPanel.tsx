@@ -5,7 +5,7 @@ import { usePointerLight } from './usePointerLight';
 export type GlassDepth = 'base' | 'raised' | 'floating';
 
 export interface GlassPanelProps extends HTMLAttributes<HTMLElement> {
-  /** Which of the three glass depths (styles/glass.css, tokens in templates/liquid.css). Default raised. */
+  /** Which of the three glass depths (styles/glass.css, tokens in templates/stage.css). Default raised. */
   depth?: GlassDepth;
   /** A tint layer under the content, for text over a busy background (a cover, a bright field). */
   tint?: boolean;

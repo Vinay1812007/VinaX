@@ -77,7 +77,10 @@ describe('1.12 — app language', () => {
 
 /** The listener-facing screens that read their words through `useT` / `tr`. */
 const WRAPPED = [
-  'components/MiniPlayer.tsx',
+  'components/shell/MiniPlayer.tsx',
+  'components/shell/PlayerBar.tsx',
+  'components/shell/NowPanel.tsx',
+  'components/shell/useSleepStatus.ts',
   'components/States.tsx',
   'components/OnboardingSheet.tsx',
   'components/auth/CodeAndPasswordForm.tsx',

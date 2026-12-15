@@ -154,6 +154,7 @@ const TE: Record<string, string> = {
   'Nothing loaded so far matches “{q}” — scroll to load more, or clear the filter.': 'ఇప్పటివరకు లోడ్ అయినవాటిలో “{q}”కి ఏదీ సరిపోలేదు — మరిన్ని కోసం స్క్రోల్ చేయండి, లేదా ఫిల్టర్ తొలగించండి.',
   'Nothing matched “{q}”. Try a shorter or transliterated spelling.': '“{q}”కి ఏదీ దొరకలేదు. చిన్నగా లేదా ఇంగ్లీష్ అక్షరాల్లో రాసి చూడండి.',
   'Now Playing': 'ఇప్పుడు ప్లే అవుతోంది',
+  'Now playing': 'ఇప్పుడు ప్లే అవుతోంది',
   'Now playing view': 'ఇప్పుడు ప్లే అవుతున్నది చూపు',
   'Open full screen player': 'ఫుల్ స్క్రీన్ ప్లేయర్ తెరువు',
   'Open queue': 'క్యూ తెరువు',

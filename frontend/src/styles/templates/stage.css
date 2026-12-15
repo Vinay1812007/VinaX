@@ -1,0 +1,265 @@
+/* ============================================================================
+   VinaX Music — "Stage" (README.md › The look).
+
+   Dark first: a near-black window, charcoal panels a step above it, and
+   artwork as the only loud thing on screen. One accent, VinaX green, for
+   what plays and what is on. Day is the same layout on white panels with a
+   deep green that reads on them.
+
+   Depth is tone, not glass: window (ink-950) → panel (900) → card (850) →
+   raised (800) → hover (700). Only things that float (menus, sheets,
+   dialogs, the phone's mini player) carry a shadow.
+
+   The older material tokens (--glass-*, --vx-mat-*, --lq-*) are restated
+   here as solid fills, so every stylesheet written against them follows;
+   their blurs are 0 and their saturation 100%.
+   ========================================================================= */
+
+/* ----------------------------------------------------------------- colour */
+html[data-template='stage']:root {
+  /* Night. ink-300..500 are text tiers (AA on 900 and 800); ink-600 is for
+     rules, tracks and disabled marks, never for words. */
+  --ink-950: 9 9 9;
+  --ink-900: 18 18 18;
+  --ink-850: 24 24 24;
+  --ink-800: 36 36 36;
+  --ink-700: 51 51 51;
+  --ink-600: 119 119 119;
+  --ink-500: 150 150 150;
+  --ink-400: 167 167 167;
+  --ink-300: 179 179 179;
+  --ink-200: 222 222 222;
+  --ink-100: 255 255 255;
+  /* VinaX green: play, progress, the chosen state. Labels on it are black. */
+  --ember-600: 0 176 123;
+  --ember-500: 5 212 149;
+  --ember-400: 0 227 164;
+  --ember-300: 93 241 192;
+  /* The logo's amber, the one partner colour (a spark, a kicker). */
+  --tide-500: 255 164 46;
+  --tide-400: 255 186 102;
+  --vx-on-accent: rgb(0 0 0);
+  --art: 83 83 83;
+}
+html.light[data-template='stage']:root {
+  /* Day: white panels on a soft grey window (--vx-window), near-black type. */
+  --ink-950: 255 255 255;
+  --ink-900: 255 255 255;
+  --ink-850: 246 246 246;
+  --ink-800: 238 238 238;
+  --ink-700: 220 220 220;
+  --ink-600: 140 140 140;
+  --ink-500: 98 98 98;
+  --ink-400: 82 82 82;
+  --ink-300: 66 66 66;
+  --ink-200: 36 36 36;
+  --ink-100: 18 18 18;
+  --ember-600: 0 106 75;
+  --ember-500: 0 128 91;
+  --ember-400: 0 110 78;
+  --ember-300: 0 120 86;
+  --tide-500: 168 92 0;
+  --tide-400: 150 80 0;
+  --vx-on-accent: rgb(255 255 255);
+  --art: 170 170 170;
+}
+
+/* ------------------------------------------------------------------ dials */
+html[data-template='stage'] {
+  --tpl-r-art: 8px;
+  --tpl-r-art-sm: 6px;
+  --tpl-r-control: 9999px;
+  --tpl-r-play: 50%;
+  --tpl-r-play-sm: 50%;
+  --tpl-r-row: 6px;
+  --tpl-r-tile: 8px;
+  --tpl-r-input: 8px;
+  --tpl-r-mini: 10px;
+  --tpl-r-np-art: 12px;
+  --tpl-font-body: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --vx-font-display: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-body: var(--tpl-font-body);
+  --tpl-title-weight: 800;
+  --tpl-title-tracking: -0.035em;
+  --tpl-section-weight: 700;
+  --tpl-section-tracking: -0.02em;
+  --tpl-card-title-weight: 600;
+  --tpl-enter: tplFade;
+  --tpl-enter-dur: var(--dur-base);
+  --tpl-press: 0.96;
+  --vx-radius-panel: 10px;
+  --vx-radius-card: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --vx-art-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  --vx-deck-shadow: none;
+  --elev-1: none;
+  --elev-2: 0 4px 12px rgb(0 0 0 / 0.3);
+  --elev-3: 0 16px 32px rgb(0 0 0 / 0.45);
+  --elev-4: 0 24px 64px rgb(0 0 0 / 0.55);
+  --rim: none;
+}
+html.light[data-template='stage'] {
+  --vx-art-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  --elev-2: 0 4px 12px rgb(0 0 0 / 0.1);
+  --elev-3: 0 16px 32px rgb(0 0 0 / 0.16);
+  --elev-4: 0 24px 64px rgb(0 0 0 / 0.2);
+}
+
+/* --------------------------------------------------------------- materials */
+/* Every older glass token, solid. Written on the inks, so day and night
+   both follow from the blocks above. */
+html[data-template='stage']:root {
+  --glass-alpha: 1;
+  --glass-blur-boost: 0;
+  --glass-blur: 0px;
+  --glass-blur-strong: 0px;
+  --glass-saturate: 100%;
+  --glass-bg: rgb(var(--ink-850));
+  --glass-bg-strong: rgb(var(--ink-800));
+  --glass-bg-muted: rgb(var(--ink-900));
+  --glass-bg-hover: rgb(var(--ink-800));
+  --glass-bg-active: rgb(var(--ink-700));
+  --glass-border: rgb(var(--ink-100) / 0.08);
+  --surface-solid: rgb(var(--ink-900));
+
+  --glass-base-bg: rgb(var(--ink-900));
+  --glass-base-blur: 0px;
+  --glass-base-sat: 100%;
+  --glass-base-edge: 0 0 transparent;
+  --glass-base-glow: 0 0 transparent;
+  --glass-base-shadow: 0 0 transparent;
+  --glass-raised-bg: rgb(var(--ink-850));
+  --glass-raised-blur: 0px;
+  --glass-raised-sat: 100%;
+  --glass-raised-edge: 0 0 transparent;
+  --glass-raised-glow: 0 0 transparent;
+  --glass-raised-shadow: 0 0 transparent;
+  --glass-floating-bg: rgb(var(--ink-800));
+  --glass-floating-blur: 0px;
+  --glass-floating-sat: 100%;
+  --glass-floating-edge: 0 0 transparent;
+  --glass-floating-glow: 0 0 transparent;
+  --glass-floating-shadow: 0 0 transparent;
+  --glass-highlight: transparent;
+
+  --lq-k: 0;
+  --lq-sheen: linear-gradient(transparent, transparent);
+  --lq-rim: 0 0 transparent;
+  --lq-lift: 0 0 transparent;
+  --lq-pill: rgb(var(--ink-100) / 0.08);
+  --lq-pill-hover: rgb(var(--ink-100) / 0.14);
+  --lq-pill-rim: 0 0 transparent;
+  --lq-gloss: 0 0 transparent;
+  --vx-sheen: linear-gradient(transparent, transparent);
+  --vx-rim: 0 0 transparent;
+  --vx-lift: 0 0 transparent;
+  --vx-glass-pill: rgb(var(--ink-100) / 0.08);
+  --vx-glass-pill-hover: rgb(var(--ink-100) / 0.14);
+  --vx-pill-rim: 0 0 transparent;
+  /* Play and the main action: the accent. */
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-400));
+  --vx-glow: rgb(var(--ember-500));
+  --accent-gradient: rgb(var(--ember-500));
+
+  --vx-window: rgb(var(--ink-950));
+  --vx-panel-fill: rgb(var(--ink-900));
+  --vx-mat-thin: rgb(var(--ink-900));
+  --vx-mat-regular: rgb(var(--ink-850));
+  --vx-mat-chrome: rgb(var(--ink-950));
+  --vx-mat-thick: rgb(var(--ink-800));
+  --vx-mat-sat: 100%;
+  --vx-mat-specular: transparent;
+  --vx-mat-hairline: rgb(var(--ink-100) / 0.08);
+  --vx-mat-art: 0;
+  --vx-hover: rgb(var(--ink-100) / 0.08);
+  --vx-pressed: rgb(var(--ink-100) / 0.13);
+  --vx-accent-wash: rgb(var(--ember-500) / 0.14);
+  --surface-raised: rgb(var(--ink-800));
+  --scrim: rgb(0 0 0 / 0.65);
+}
+html.light[data-template='stage']:root {
+  --vx-window: rgb(235 235 235);
+  --glass-floating-bg: rgb(var(--ink-950));
+  --vx-mat-thick: rgb(var(--ink-950));
+  --vx-mat-chrome: var(--vx-window);
+  --surface-raised: rgb(var(--ink-950));
+  --scrim: rgb(0 0 0 / 0.45);
+}
+
+/* ------------------------------------------------------------------ window */
+html[data-template='stage']:root .vx-shell { background: var(--vx-window); }
+/* The page's panel, with its artwork's colour washing down from the top (it scrolls away with the page). */
+html[data-template='stage']:root .vx-workspace { background: linear-gradient(180deg, var(--page-wash, transparent), transparent) 0 0 / 100% var(--page-wash-h, 480px) no-repeat local, var(--vx-panel-fill); }
+/* A classic scrollbar's gutter is outside what scrolls, so the wash is laid over it apart, and goes once the page moves. */
+html[data-template='stage']:root .vx-workspace:not(:has(.vx-topbar.is-scrolled)) { background: linear-gradient(180deg, var(--page-wash, transparent), transparent) right top / var(--vx-scrollbar, 0px) var(--page-wash-h, 480px) no-repeat scroll border-box, linear-gradient(180deg, var(--page-wash, transparent), transparent) 0 0 / 100% var(--page-wash-h, 480px) no-repeat local, var(--vx-panel-fill); }
+/* A phone has no panels: the page lies straight on the window. */
+@media (max-width: 599px) { html[data-template='stage']:root { --vx-panel-fill: rgb(var(--ink-950)); } }
+
+/* ---------------------------------------------------------- what you press */
+/* Play and the main action wear the accent; its label is --vx-on-accent. */
+html[data-template='stage'] :is(.vx-play-fab, .vx-np-play, .card-play, .vx-topbar-play, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-gbtn--accent) {
+  border-color: transparent;
+  background: var(--vx-logo-fill);
+  color: var(--vx-on-accent);
+  box-shadow: none;
+}
+html[data-template='stage'] :is(.vx-play-fab, .card-play, .vx-topbar-play) { box-shadow: var(--elev-2); }
+html[data-template='stage'] :is(.vx-play-fab, .card-play, .vx-topbar-play, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-gbtn--accent):hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
+html[data-template='stage'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-gbtn--accent):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+html[data-template='stage'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta)[aria-busy='true'] > .vx-spinner { color: var(--vx-on-accent); }
+/* The player's own play button is the type colour, so the green stays for what is on. */
+html[data-template='stage'] :is(.np-mini .np-mini-play, .vx-pb-play, .vx-np .vx-np-play) { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); box-shadow: none; }
+html[data-template='stage'] :is(.btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback) {
+  border-color: transparent;
+  background: rgb(var(--ink-100) / 0.08);
+  box-shadow: none;
+  color: rgb(var(--ink-100));
+}
+html[data-template='stage'] :is(.btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback):hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); }
+/* Chosen: filled with the type colour, like a tab that is on. */
+html[data-template='stage'] :is(.vx-chip-on, .vx-lib-chip.is-on, .vx-lib-chip[aria-pressed='true']) {
+  border-color: transparent;
+  background: rgb(var(--ink-100));
+  box-shadow: none;
+  color: rgb(var(--ink-950));
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------- cards and rows */
+html[data-template='stage'] .vx-media-card { border-radius: var(--radius-md); }
+html[data-template='stage'] .vx-media-art { box-shadow: none; }
+@media (hover: hover) {
+  html[data-template='stage'] .vx-media-card:hover { background: rgb(var(--ink-100) / 0.07); }
+  html[data-template='stage'] .vx-media-card:hover .vx-media-art { box-shadow: var(--vx-art-shadow); }
+}
+html[data-template='stage'] .vx-track-row:hover { background: rgb(var(--ink-100) / 0.08); }
+html[data-template='stage'] .vx-track-row.is-current { background: rgb(var(--ink-100) / 0.06); box-shadow: none; }
+html[data-template='stage'] .vx-workspace :is(.glass-card, .glass-panel, .vx-set-rows, .vx-account) {
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+  background: rgb(var(--ink-850));
+  box-shadow: none;
+}
+html[data-template='stage'] .vx-workspace:not(.is-chat) :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) {
+  border-color: transparent;
+  background-color: rgb(var(--ink-100) / 0.08);
+  box-shadow: none;
+}
+
+/* Titles: the same face as the words, heavy and tight. */
+html[data-template='stage'] :is(.vx-np-title, .vx-ehead-title, .vx-page-title) { font-family: var(--vx-font-display); letter-spacing: var(--tpl-title-tracking); font-weight: var(--tpl-title-weight); }
+html[data-template='stage'] .vx-wordmark { font-family: var(--vx-font-display); font-weight: 800; letter-spacing: -0.03em; }
+
+/* ---------------------------------------------------------------- overlays */
+html[data-template='stage'] :is(.vx-sheet, .vx-pmenu, .vx-popover) { background-image: none; box-shadow: var(--elev-3); }
+html[data-template='stage'] .bg-black\/60:has(> .vx-sheet) { background: var(--scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------------------------------------------------------- high contrast */
+html.hc[data-template='stage']:root:not(#_) { --ink-300: 235 235 235; --ink-400: 215 215 215; --ink-500: 190 190 190; }
+html.hc.light[data-template='stage']:root:not(#_) { --ink-300: 30 30 30; --ink-400: 40 40 40; --ink-500: 56 56 56; }

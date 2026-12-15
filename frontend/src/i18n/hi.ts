@@ -150,6 +150,7 @@ const HI: Record<string, string> = {
   'Nothing loaded so far matches “{q}” — scroll to load more, or clear the filter.': 'अब तक लोड हुए में “{q}” से कुछ नहीं मिला — और के लिए स्क्रॉल करें, या फ़िल्टर हटाएँ।',
   'Nothing matched “{q}”. Try a shorter or transliterated spelling.': '“{q}” से कुछ नहीं मिला। छोटा या अंग्रेज़ी अक्षरों में लिखकर देखें।',
   'Now Playing': 'अभी चल रहा है',
+  'Now playing': 'अभी चल रहा है',
   'Now playing view': 'अभी चल रहा गाना दिखाएँ',
   'Open full screen player': 'फ़ुल स्क्रीन प्लेयर खोलें',
   'Open queue': 'क़तार खोलें',
