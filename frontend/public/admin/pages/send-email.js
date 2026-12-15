@@ -190,7 +190,7 @@
 
       var form = h('div.compose-main',
         ui.readOnlyNote('owner'),
-        d.configured ? null : ui.notice(ERRORS.not_configured + ' Health › API Keys Status shows when it is.', 'warn'),
+        d.configured ? null : ui.notice(ERRORS.not_configured + ' Health Checks › API Keys Status shows when it is.', 'warn'),
         ui.card({ title: 'Who gets it', sub: 'Up to ' + PEOPLE_MAX + ' people. Each gets their own copy and does not see the others.', body: h('div.form-col',
           h('div.field', chips, ui.userPicker({ label: 'Add a person', hideLabel: true, onPick: function (u) {
             if (!u.email) { VX.toast('That user has no email address.', 'bad'); return; }

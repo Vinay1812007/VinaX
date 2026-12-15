@@ -327,6 +327,43 @@ test.describe('console pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the Dashboard leads with what needs you, then the jobs; Feedback can be answered from its card', async ({ page }) => {
+    const errors = watchErrors(page);
+    await mockConsole(page);
+    await signedIn(page);
+    await page.goto('/admin/#/dashboard');
+    await settle(page);
+    const order = await page.locator('.dash-w').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.widget));
+    expect(order.slice(0, 3)).toEqual(['attention', 'quick', 'today']);
+    // Every alert is in view: the card has no scroll of its own.
+    expect(await page.locator('.dash-attention .card-body').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await page.locator('.dash-quick').getByRole('button', { name: 'Write an email' }).click();
+    await expect(page).toHaveURL(/#\/send-email$/);
+    await page.goto('/admin/#/feedback');
+    await settle(page);
+    await page.locator('.fb-card').filter({ hasText: 'Priya S' }).getByRole('button', { name: 'Reply by email' }).click();
+    await expect(page).toHaveURL(/#\/send-email\?users=\d+$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('on a phone a chart position is not a title, and table filters fold behind one button', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockConsole(page);
+    await signedIn(page);
+    await page.goto('/admin/#/top-songs');
+    await settle(page);
+    const first = page.locator('#pageBody .dt tbody tr').first();
+    await expect(first.locator('.cell-primary')).toContainText('Naatu Naatu');
+    await expect(first.locator('.cell-rank')).toHaveText('1');
+    await page.goto('/admin/#/app-errors');
+    await settle(page);
+    const category = page.locator('.tbl-filters').getByLabel('Category');
+    await expect(category).toBeHidden();
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await expect(category).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
+
   test('Users lists signed-in people only and opens a profile', async ({ page }) => {
     const errors = watchErrors(page);
     await mockConsole(page);
@@ -335,23 +372,30 @@ test.describe('console pages', () => {
     await settle(page);
     await expect(page.getByText('Users · signed in with Google')).toBeVisible();
     await expect(page.locator('#pageBody th').filter({ hasText: /^Account$/ })).toHaveCount(0);
-    await expect(page.locator('#pageBody th').filter({ hasText: /^Devices$/ })).toHaveCount(1);
+    // Who was here last comes right after the name, so no screen cuts it off.
+    await expect(page.locator('#pageBody th').nth(2)).toContainText('Last active');
     // Schema 13: people by device (the Android app first) and listening time.
     const cards = page.locator('#pageBody .users-stats .kpi-label');
     await expect(cards.filter({ hasText: /^Listening today$/ })).toHaveCount(1);
-    await expect(cards.filter({ hasText: /^Android app$/ })).toHaveCount(1);
-    await expect(cards.filter({ hasText: /^Mac web$/ })).toHaveCount(1);
-    await expect(cards.filter({ hasText: /^(Android|Web|iOS)$/ })).toHaveCount(0);
+    const devices = page.locator('#pageBody .device-chip');
+    await expect(devices.first()).toContainText('Android app');
+    await expect(devices.filter({ hasText: /^(Android|Web|iOS)\d/ })).toHaveCount(0);
     await expect(page.locator('#pageBody th').filter({ hasText: /^Listening \(30 d\)$/ })).toHaveCount(1);
     await expect(page.locator('#pageBody tbody').getByText('Mac web · Chrome')).toBeVisible();
-    await page.locator('#pageBody .users-stats button.kpi').filter({ hasText: 'Mac web' }).click();
+    await devices.filter({ hasText: 'Mac web' }).click();
     await expect(page).toHaveURL(/platform=macos-web/);
     await expect(page.locator('#pageBody tbody tr')).toHaveCount(1);
+    // The filter in force is named, and its × takes it off again.
+    await page.getByRole('button', { name: 'Remove Mac web' }).click();
+    await expect(page).not.toHaveURL(/platform=/);
     await page.goto('/admin/#/users');
     await settle(page);
     // Schema 15: tags show as chips and filter the list.
     await expect(page.locator('#pageBody tbody .tag-chips').first()).toBeVisible();
+    await expect(page.locator('#pageBody select[aria-label="Tag"]')).toBeHidden();
+    await page.getByRole('button', { name: 'Filters' }).click();
     await page.locator('#pageBody select[aria-label="Tag"]').selectOption('tester');
+    await expect(page.locator('#pageBody .filter-toggle')).toContainText('1');
     await expect(page).toHaveURL(/tag=tester/);
     await expect(page.locator('#pageBody tbody tr')).toHaveCount(2);
     await page.goto('/admin/#/users');

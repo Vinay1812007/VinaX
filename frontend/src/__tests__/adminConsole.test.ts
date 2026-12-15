@@ -31,7 +31,7 @@ const indexHtml = read('index.html');
 const pageFiles = readdirSync(join(ADMIN, 'pages')).filter((f) => f.endsWith('.js')).sort();
 const HOSTILE = '<img src=x onerror="window.__pwned=1">';
 const GROUPS = ['Home', 'People', 'Music', 'Notifications', 'App Settings', 'Health', 'Growth', 'System'];
-const KIT = ['kit/controls.js', 'kit/settings.js'];
+const KIT = ['kit/controls.js', 'kit/settings.js', 'kit/menu.js'];
 
 interface Tab { id: string; label: string; render: (host: HTMLElement, ctx: unknown) => unknown }
 interface PageDef { id: string; title: string; group: string; icon?: string; desc?: string; hidden?: boolean; render?: Tab['render']; tabs?: Tab[] }
@@ -41,6 +41,7 @@ interface VXType {
   pages: () => PageDef[];
   api: { get: (...a: unknown[]) => Promise<ApiRes>; post: (...a: unknown[]) => Promise<ApiRes>; blob: (...a: unknown[]) => Promise<unknown>; clearMemo: () => void };
   fmt: Record<string, (...a: unknown[]) => string>;
+  MENU: Array<{ label: string; items: Array<{ title: string; icon: string; pages: string[] }> }>;
 }
 
 let VX: VXType;
@@ -73,7 +74,7 @@ describe('index.html', () => {
     const app = scripts.indexOf('/admin/app.js');
     expect(core).toBeGreaterThanOrEqual(0);
     // The shared controls load right after core, before any page.
-    expect(scripts.slice(core + 1, core + 3)).toEqual(KIT.map((k) => `/admin/${k}`));
+    expect(scripts.slice(core + 1, core + 1 + KIT.length)).toEqual(KIT.map((k) => `/admin/${k}`));
     expect(app).toBe(scripts.length - 1);
     for (const s of scripts.filter((x) => x.startsWith('/admin/pages/'))) {
       expect(scripts.indexOf(s)).toBeGreaterThan(core);
@@ -159,12 +160,25 @@ describe('page registry', () => {
     }
   });
 
-  it('every group has its own pages in the sidebar', () => {
+  it('the menu gives every page exactly one place, and stays short enough to read at a glance', () => {
+    const items = VX.MENU.flatMap((s) => s.items);
+    const placed = items.flatMap((i) => i.pages);
+    expect(new Set(placed).size).toBe(placed.length);
+    expect([...placed].sort()).toEqual(VX.pages().filter((p) => !p.hidden).map((p) => p.id).sort());
+    expect(new Set(items.map((i) => i.title)).size).toBe(items.length);
+    expect(items.length).toBeLessThanOrEqual(22);
+    for (const i of items) {
+      expect(indexHtml, i.title).toContain(`id="i-${i.icon}"`);
+      expect(i.pages.length, i.title).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it('every group has its own pages', () => {
     const counts = Object.fromEntries(GROUPS.map((g) => [g, VX.pages().filter((p) => p.group === g && !p.hidden).length]));
     expect(counts).toEqual({ Home: 5, People: 10, Music: 12, Notifications: 7, 'App Settings': 7, Health: 6, Growth: 4, System: 5 });
   });
 
-  it('each page declares its own section and place: the sidebar order, with no two pages sharing a place', () => {
+  it('each page declares its own section and place, with no two pages sharing a place', () => {
     const order = (p: PageDef) => (p as { order?: number }).order ?? 50;
     const menu = (g: string) => VX.pages().filter((p) => p.group === g && !p.hidden).sort((a, b) => order(a) - order(b));
     for (const g of GROUPS) {

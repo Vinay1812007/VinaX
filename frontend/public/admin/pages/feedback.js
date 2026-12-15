@@ -70,10 +70,15 @@
       ? ui.media(r.user.picture, r.user.name || r.user.email || 'User', r.user.name ? r.user.email : null, true)
       : ui.media(null, r.name || 'Not signed in', r.name ? 'Not signed in' : null, true);
     var device = [r.platform ? VX.platformName(r.platform) : null, r.appVersion ? 'version ' + r.appVersion : null, r.city || (r.country ? fmt.country(r.country) : null)].filter(Boolean).join(' · ');
+    var mayEmail = VX.can('owner') && r.user && r.user.email;
+    var email = function () { ctx.go('send-email', null, { users: r.user.id }); };
+    // The usual next step is an answer, so it is a button, not a line in a menu.
+    var answer = canEdit && r.canReply ? ui.button('Reply', { small: true, icon: 'send', onClick: function () { reply(r, reload); } }) : mayEmail ? ui.button('Reply by email', { small: true, icon: 'mail', onClick: email }) : null;
     var menu = ui.menu([
       { label: 'Reply by notification', icon: 'send', disabled: !canEdit || !r.canReply,
         title: !r.user ? 'They were not signed in, so there is nobody to reply to.' : !r.canReply ? 'They have not turned on notifications.' : null,
         onClick: function () { reply(r, reload); } },
+      mayEmail ? { label: 'Reply by email', icon: 'mail', onClick: email } : null,
       { label: 'Copy message', icon: 'copy', onClick: function () { VX.copy(r.message || '', 'Message copied'); } },
       r.user && r.user.email ? { label: 'Copy email', icon: 'copy', onClick: function () { VX.copy(r.user.email, 'Email copied'); } } : null,
       r.user ? { label: 'View profile', icon: 'user', onClick: function () { ctx.go('user', null, { id: r.user.id }); } } : null,
@@ -93,7 +98,7 @@
       h('p.fb-message', r.message || ''),
       r.screenshot && /^https:\/\//.test(r.screenshot) ? h('a.fb-shot', { href: r.screenshot, target: '_blank', rel: 'noopener' }, h('img', { src: r.screenshot, alt: 'Screenshot they attached', loading: 'lazy', referrerpolicy: 'no-referrer' })) : null,
       r.note ? h('p.fb-note.muted.small', r.note) : null,
-      h('div.fb-foot', device ? h('span.muted.small', VX.icon('phone'), ' ', device) : h('span'), h('span.grow'), status));
+      h('div.fb-foot', device ? h('span.muted.small', VX.icon('phone'), ' ', device) : h('span'), h('span.grow'), answer, status));
   }
 
   function render(host, ctx) {

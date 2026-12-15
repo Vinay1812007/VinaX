@@ -124,15 +124,15 @@
     ].filter(Boolean);
   }
 
-  /* Schema 13: one card per kind of device people use (the Android app
-   * first), at most six; the smallest kinds share an "Other" card. Before the
+  /* Schema 13: one chip per kind of device people use (the Android app
+   * first), at most six; the smallest kinds share an "Other" chip. Before the
    * database update there is only byPlatform: Android app, Web, iOS app. */
   var DEVICE_INFO = {
     'android-app': 'The VinaX Android app.', 'ios-app': 'The VinaX iPhone app.', 'android-web': 'A browser on an Android phone or tablet.',
     'ios-web': 'Safari or another browser on an iPhone.', 'ipados-web': 'A browser on an iPad (only when the iPad says so).', 'macos-web': 'A browser on a Mac (and most iPads).',
     'windows-web': 'A browser on a Windows PC.', 'linux-web': 'A browser on Linux.', 'chromeos-web': 'A Chromebook.', 'other-web': 'A browser whose system is not known yet.'
   };
-  function deviceCards(c, pick) {
+  function deviceLine(c, pick) {
     var byD = obj(c.byDevice), byP = obj(c.byPlatform);
     var list = Object.keys(byD).length
       ? Object.keys(byD).map(function (k) { return { key: k, n: num(byD[k]) }; })
@@ -142,12 +142,13 @@
       var rest = list.slice(5);
       list = list.slice(0, 5).concat([{ key: null, n: rest.reduce(function (t, x) { return t + x.n; }, 0), names: rest.map(function (x) { return VX.deviceName(x.key); }) }]);
     }
-    return list.map(function (x) {
-      if (!x.key) return { label: 'Other', value: fmt.num(x.n), info: 'Users on ' + x.names.join(', ') + '.' };
-      var label = x.key === 'web' ? 'Web' : VX.deviceName(x.key);
-      return { label: label, value: fmt.num(x.n), info: (x.key === 'web' ? 'A web browser.' : DEVICE_INFO[x.key] || label + '.') + ' People whose newest device is this.',
-        onClick: pick ? function () { pick(x.key); } : null };
-    });
+    return h('div.device-line', h('span.device-line-label', 'By device', ui.info('Each person counts once, by the device they used most recently. iPad Safari usually says it is a Mac, so most iPads show as Mac web. A device shows as Other web until it next opens VinaX after the database update.', 'By device')),
+      list.map(function (x) {
+        var label = !x.key ? 'Other' : x.key === 'web' ? 'Web' : VX.deviceName(x.key);
+        var inside = [h('span', label), h('strong', fmt.num(x.n))];
+        if (!x.key) return h('span.device-chip', { title: x.names.join(', ') }, inside);
+        return h('button.device-chip', { type: 'button', title: (x.key === 'web' ? 'A web browser.' : DEVICE_INFO[x.key] || label + '.') + ' Show these people', onclick: function () { pick(x.key); } }, inside);
+      }));
   }
 
   /* ------------------------------------------------------------- page */
@@ -160,6 +161,7 @@
     var cardsHost = h('div.users-stats'), filterHost = h('div.user-filters'), tableHost = h('div');
     var filters = { places: [], versions: [], languages: [], tags: [] };
     var newest = null;
+    var filtersOpen = false;
 
     function sync() {
       KEYS.forEach(function (k) { ctx.setParam(k, k === 'limit' ? (state.limit !== 25 ? state.limit : '') : k === 'offset' ? (state.offset || '') : state[k] || ''); });
@@ -175,7 +177,25 @@
     /* -- filters -- */
     function opts(list, all) { return [{ value: '', label: all }].concat(list); }
     function uniq(list) { var s = {}; return list.filter(function (x) { if (!x || s[x]) return false; s[x] = 1; return true; }); }
+    /** The filters in force, in words, each with what clears it. */
+    function active() {
+      var out = [], add = function (text, clear) { out.push({ id: String(out.length), label: text, clear: clear }); };
+      var within = { '1': 'today', '7': 'in the last 7 days', '30': 'in the last 30 days' };
+      if (state.platform) add(state.platform === 'web' ? 'Any web browser' : state.platform === 'android' ? 'Android' : VX.deviceName(state.platform), { platform: '', version: '' });
+      if (state.active) add('Active ' + (within[state.active] || ''), { active: '' });
+      if (state.joined) add('Joined ' + (within[state.joined] || ''), { joined: '' });
+      if (state.joinedFrom) add('Joined ' + fmt.day(state.joinedFrom) + ' – ' + fmt.day(state.joinedTo || VX.time.today()), { joinedFrom: '', joinedTo: '' });
+      if (state.country) add(fmt.country(state.country), { country: '', region: '', city: '' });
+      if (state.region) add(state.region, { region: '', city: '' });
+      if (state.city) add(state.city, { city: '' });
+      if (state.version) add('Version ' + state.version, { version: '' });
+      if (state.language) add(VX.langName(state.language), { language: '' });
+      if (state.tag) add('Tag: ' + state.tag, { tag: '' });
+      return out;
+    }
+    function clearAll() { KEYS.forEach(function (k) { if (k !== 'limit') delete state[k]; }); set({}); }
     function drawFilters() {
+      var on = active();
       var places = arr(filters.places);
       var countries = uniq(places.map(function (p) { return p.country; }));
       var regions = uniq(places.filter(function (p) { return !state.country || p.country === state.country; }).map(function (p) { return p.region; }));
@@ -187,8 +207,10 @@
       VX.mount(filterHost,
         h('div.toolbar.filter-row',
           ui.search('Search by name or email…', function (v) { set({ q: v }); }, state.q),
+          h('button.btn.filter-toggle', { type: 'button', 'aria-expanded': String(filtersOpen), 'aria-controls': 'userFilters', onclick: function () { filtersOpen = !filtersOpen; drawFilters(); var b = VX.$('.filter-toggle', filterHost); if (b) b.focus(); } },
+            VX.icon('filter'), h('span', 'Filters'), on.length ? h('span.tab-badge', String(on.length)) : null),
           ui.dropdown('Sort by', SORTS, state.sort || 'last_active', function (v) { set({ sort: v === 'last_active' ? '' : v }); }, { inline: true })),
-        h('div.filter-grid',
+        h('div.filter-grid', { id: 'userFilters', hidden: !filtersOpen },
           ui.dropdown('Device', opts(VX.DEVICES.map(function (k) { return { value: k, label: VX.deviceName(k) }; }).concat([{ value: 'web', label: 'Any web browser' }, { value: 'android', label: 'Android (app or web)' }]), 'All devices'), state.platform || '', function (v) { set({ platform: v, version: '' }); }),
           ui.dropdown('Last active', opts([{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }], 'Any time'), state.active || '', function (v) { set({ active: v }); }),
           ui.dropdown('Joined', opts([{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: 'custom', label: customLabel }], 'Any time'), joined, function (v) {
@@ -211,7 +233,7 @@
           ui.dropdown('Language', opts(arr(filters.languages).map(function (l) { return { value: l.language, label: VX.langName(l.language) }; }), 'All languages'), state.language || '', function (v) { set({ language: v }); }),
           // Schema 15: the owner's private tags (only once someone has one).
           arr(filters.tags).length || state.tag ? ui.dropdown('Tag', opts(arr(filters.tags).map(function (t) { return { value: t.tag, label: t.tag + ' · ' + fmt.num(t.users) }; }), 'Any tag'), state.tag || '', function (v) { set({ tag: v }); }) : null),
-        anyFilter() ? h('div.toolbar', ui.button('Clear filters', { kind: 'ghost', small: true, icon: 'close', onClick: function () { KEYS.forEach(function (k) { if (k !== 'limit') delete state[k]; }); state.offset = 0; sync(); drawFilters(); load(); } })) : null);
+        on.length ? h('div.filter-on', ui.chips(on, function (id) { set(on[Number(id)].clear); }), ui.button('Clear filters', { kind: 'ghost', small: true, onClick: clearAll })) : null);
     }
 
     /* -- list -- */
@@ -226,23 +248,23 @@
         }, csv: function (r) { return who(r); } },
         { key: 'tags', label: 'Tags', hidden: true, sort: false, render: function (r) { return arr(r.tags).join(', ') || null; }, csv: function (r) { return arr(r.tags).join(', '); } },
         { key: 'email', label: 'Email', hidden: true, sort: false },
-        { key: 'devices', label: 'Devices', sort: false, render: function (r) { return fmt.plural(r.devices || 1, 'device'); }, csv: function (r) { return num(r.devices); } },
+        { key: 'lastSeen', label: 'Last active', render: function (r) { return ui.ago(r.lastSeen); }, csv: function (r) { return fmt.full(r.lastSeen); } },
+        { key: 'devices', label: 'Devices', hidden: true, sort: false, render: function (r) { return fmt.plural(r.devices || 1, 'device'); }, csv: function (r) { return num(r.devices); } },
         { key: 'platform', label: 'Device & version', sort: false, render: function (r) {
-          return h('span.plat', VX.deviceText(r), r.appVersion ? h('span.muted.small', ' ' + r.appVersion) : null, old(r, newest) ? [' ', ui.pill('Update available', 'warn')] : null);
+          return h('span.plat', VX.deviceText(r), r.appVersion ? h('span.muted.small', ' ' + r.appVersion) : null, old(r, newest) ? [' ', ui.pill('Update available', 'warn')] : null, num(r.devices) > 1 ? h('div.cell-sub', fmt.plural(r.devices, 'device')) : null);
         }, csv: function (r) { return VX.deviceText(r) + (r.appVersion ? ' ' + r.appVersion : ''); } },
-        { key: 'place', label: 'Location', sort: false, render: function (r) { var top = r.city || r.region || (r.country ? fmt.country(r.country) : null); if (!top) return null; var rest = [r.city ? r.region : null, r.country && top !== fmt.country(r.country) ? fmt.country(r.country) : null].filter(Boolean).join(', '); return h('div', { title: place(r) }, h('div.cell-main.nowrap', top), rest ? h('div.cell-sub', rest) : null); }, csv: place },
+        { key: 'place', label: 'Location', sort: false, render: function (r) { var top = r.city || r.region || (r.country ? fmt.country(r.country) : null); if (!top) return null; var rest = [r.city ? r.region : null, r.country && top !== fmt.country(r.country) ? fmt.country(r.country) : null].filter(Boolean).join(', '); return h('div', { title: place(r) }, h('div.cell-main.nowrap', top), rest ? h('div.cell-sub.nowrap', rest) : null); }, csv: place },
         { key: 'nowPlaying', label: 'Now playing', sort: false, render: function (r) {
           var s = obj(r.nowPlaying);
           if (!s.title) return null;
-          return h('span.now', playingNow(r) ? ui.dot('ok') : null, h('span', fmt.trunc(s.title, 32)), s.artist ? h('span.muted.small', ' · ' + fmt.trunc(s.artist, 24)) : null);
+          return h('div', h('div.now', playingNow(r) ? ui.dot('ok') : null, h('span', fmt.trunc(s.title, 28))), s.artist ? h('div.cell-sub', fmt.trunc(s.artist, 28)) : null);
         }, csv: function (r) { return obj(r.nowPlaying).title || ''; } },
         { key: 'language', label: 'Favourite language', hidden: true, sort: false, render: function (r) { return r.language ? VX.langName(r.language) : null; } },
         { key: 'plays', label: 'Plays', align: 'right', hidden: true, render: function (r) { return fmt.num(r.plays); } },
         { key: 'listen30d', label: 'Listening (30 d)', align: 'right', render: function (r) { return num(r.listen30d) ? h('span.nowrap', VX.listenText(r.listen30d)) : h('span.muted', '—'); }, csv: function (r) { return VX.listenText(r.listen30d); } },
         // Schema 16: time on screen or playing (account_app_time); not sortable.
         { key: 'appTime30d', label: 'Time in app (30 d)', align: 'right', hidden: true, sort: false, render: function (r) { return num(r.appTime30d) ? h('span.nowrap', { title: VX.APP_TIME_INFO || null }, VX.listenText(r.appTime30d)) : h('span.muted', '—'); }, csv: function (r) { return r.appTime30d == null ? '' : VX.listenText(r.appTime30d); } },
-        { key: 'joined', label: 'Joined', render: function (r) { return ui.ago(r.joined); }, csv: function (r) { return fmt.full(r.joined); } },
-        { key: 'lastSeen', label: 'Last active', render: function (r) { return ui.ago(r.lastSeen); }, csv: function (r) { return fmt.full(r.lastSeen); } }
+        { key: 'joined', label: 'Joined', render: function (r) { return ui.ago(r.joined); }, csv: function (r) { return fmt.full(r.joined); } }
       ];
     }
     function exportAll() {
@@ -273,8 +295,7 @@
             c.listenToday == null ? null : { label: 'Listening today', value: VX.listenText(c.listenToday), sub: listeners ? fmt.plural(listeners, 'person', 'people') + ' · about ' + VX.listenText(num(c.listenToday) / listeners) + ' each' : 'Nobody has listened yet today',
               info: 'Time everyone spent listening today (India time), all devices together. ' + LISTEN_INFO, onClick: function () { set({ sort: 'listening' }); } }
           ]),
-          ui.heading('Users by device', 'Each person counts once, by the device they used most recently. iPad Safari usually says it is a Mac, so most iPads show as Mac web. A device shows as Other web until it next opens VinaX after the database update.'),
-          ui.stats(deviceCards(c, function (k) { set({ platform: k, version: '' }); })));
+          deviceLine(c, function (k) { set({ platform: k, version: '' }); }));
         var rows = arr(d.rows);
         var total = num(d.total);
         var sortKey = Object.keys(COL_SORT).filter(function (k) { return COL_SORT[k] === (state.sort || 'last_active'); })[0];
@@ -306,7 +327,8 @@
       }, { skeleton: 8 });
     }
 
-    VX.mount(host, cardsHost, filterHost, tableHost);
+    // Finding someone is the job here: the search comes first, the numbers after it.
+    VX.mount(host, filterHost, cardsHost, tableHost);
     drawFilters();
     VX.api.get(API, { filters: 1 }).then(function (res) { if (res.ok) { filters = obj(res.data); drawFilters(); } });
     // The newest app version decides the "Update available" chips: wait for it briefly.

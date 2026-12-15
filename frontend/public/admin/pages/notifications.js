@@ -555,7 +555,7 @@
           row(signed > 0, 'Signed-in people you can reach', signed ? plural(push.people, 'person', 'people') + ' signed in with Google on ' + plural(signed, 'device') + '.' : 'None of those phones belong to a signed-in person yet.',
             'Only people signed in with Google get notifications. A phone links to its owner the next time they open the app while signed in.')
         ) }),
-        ui.card({ title: 'Notification Rules in force', sub: 'Change them in Notifications → Notification Rules.', actions: [ui.button('Open Notification Rules', { kind: 'ghost', small: true, icon: 'settings', onClick: function () { ctx.go('notification-rules'); } })], body: ui.dl([
+        ui.card({ title: 'Notification Rules in force', sub: 'Change them in Rules & Setup → Notification Rules.', actions: [ui.button('Open Notification Rules', { kind: 'ghost', small: true, icon: 'settings', onClick: function () { ctx.go('notification-rules'); } })], body: ui.dl([
           ['At most', num(rules.minGapHours) ? 'One notification per person every ' + (num(rules.minGapHours) >= 24 ? plural(num(rules.minGapHours) / 24, 'day') : plural(rules.minGapHours, 'hour')) : 'No limit'],
           ['Quiet hours', quiet.enabled ? quiet.start + ' to ' + quiet.end + ' (India time)' + (obj(push && push.quiet).quiet ? ' — quiet now' : '') : 'Off']
         ]) }),

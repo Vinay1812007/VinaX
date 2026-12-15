@@ -1,8 +1,8 @@
 /* VinaX console — Dashboard (the landing page).
  * GET /api/admin/overview?days=: the headline numbers (signed-in users only)
- * with a sparkline each, the big Plays chart beside what needs attention,
- * three smaller charts, the world map (GET /api/admin/live), things to keep
- * an eye on, the app versions people run, and quick actions. Charts follow
+ * with a sparkline each. What needs attention and the quick actions come first,
+ * then the charts, the app versions people run, things to keep an eye on and
+ * the world map (GET /api/admin/live). Charts follow
  * the date range in the top bar. Every card and chart opens the page behind
  * it with the matching filter already applied. "Customise" (in the page
  * header) lets each admin move, resize and hide cards (kept per browser).
@@ -34,17 +34,18 @@
      made wider or narrower, and hidden. The layout is kept in this browser,
      per admin email. Unknown or new cards fall back to the default order. */
   var WIDGETS = [
+    // What needs you comes first, then the jobs you came to do, then the numbers.
+    { id: 'attention', title: 'Needs your attention', size: 'full', sizes: ['normal', 'wide', 'full'] },
+    { id: 'quick', title: 'Quick actions', size: 'full', sizes: ['normal', 'wide', 'full'] },
     { id: 'today', title: 'Right now and today', size: 'full', sizes: ['full'] },
     { id: 'plays', title: 'Plays and active users per day', size: 'wide', sizes: ['normal', 'wide', 'full'] },
-    { id: 'attention', title: 'Needs your attention', size: 'normal', sizes: ['normal', 'wide', 'full'] },
-    { id: 'usage', title: 'How many people use the app', size: 'full', sizes: ['full'] },
     { id: 'newUsers', title: 'New users per day', size: 'normal', sizes: ['normal', 'wide', 'full'] },
+    { id: 'usage', title: 'How many people use the app', size: 'full', sizes: ['full'] },
     { id: 'platforms', title: 'Users by platform', size: 'normal', sizes: ['normal', 'wide'] },
     { id: 'searches', title: 'Searches and errors per day', size: 'normal', sizes: ['normal', 'wide', 'full'] },
-    { id: 'map', title: 'Where people are listening', size: 'full', sizes: ['full', 'wide'] },
+    { id: 'versions', title: 'App versions in use', size: 'normal', sizes: ['normal', 'wide', 'full'] },
     { id: 'watch', title: 'Things to keep an eye on', size: 'full', sizes: ['full'] },
-    { id: 'versions', title: 'App versions in use', size: 'wide', sizes: ['normal', 'wide', 'full'] },
-    { id: 'quick', title: 'Quick actions', size: 'normal', sizes: ['normal', 'wide', 'full'] }
+    { id: 'map', title: 'Where people are listening', size: 'full', sizes: ['full', 'wide'] }
   ];
   var SIZE_TEXT = { normal: 'Small', wide: 'Wide', full: 'Full width' };
   var byWidget = {};
@@ -210,6 +211,7 @@
       quick: function () {
         var actions = [
           { label: 'Send a notification', icon: 'send', page: 'send-notification', edit: true },
+          { label: 'Write an email', icon: 'mail', page: 'send-email', owner: true },
           { label: 'Edit the home screen', icon: 'layout', page: 'app-settings/home-screen', edit: true },
           { label: 'Block a song or album', icon: 'lock', page: 'blocked-music', edit: true },
           { label: 'Turn on maintenance', icon: 'wrench', page: 'app-settings/maintenance', edit: true },
