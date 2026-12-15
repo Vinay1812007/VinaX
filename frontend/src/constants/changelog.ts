@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.29.0': {
+    title: 'Liquid glass: Ink and Pearl, a background that follows the song, and an accent from the…',
+    changes: [
+      { type: 'new', text: 'A new look: floating glass over soft colours taken from the song that is playing. They drift slowly and change smoothly with each song.' },
+      { type: 'improved', text: 'Two themes: Ink, a deep plum-black, and Pearl, a warm pearl white. The first visit follows your device, and your choice is saved.' },
+      { type: 'improved', text: 'Play buttons and highlights take their colour from the song\'s cover, and stay easy to read in both themes. With nothing playing they are coral.' },
+      { type: 'new', text: 'New title type, new icons, and springier, smoother motion everywhere.' },
+    ],
+  },
   '1.28.0': {
     title: 'A new look in blue glass, Flow plays videos again, and a smarter queue and shuffle',
     changes: [
