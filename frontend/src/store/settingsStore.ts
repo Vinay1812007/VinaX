@@ -41,6 +41,8 @@ export interface SettingsState {
   glassBlur: number;
   autoplay: boolean;
   keepScreenOn: boolean;
+  /** Now Playing as the dotted player (features/player/DottedPlayer.tsx). */
+  dottedPlayer: boolean;
   lockScreenLyrics: boolean;
   crossfade: boolean;
   crossfadeSeconds: number;
@@ -129,6 +131,7 @@ export interface SettingsState {
   setGlassBlur(v: number): void;
   setAutoplay(v: boolean): void;
   setKeepScreenOn(v: boolean): void;
+  setDottedPlayer(v: boolean): void;
   setLockScreenLyrics(v: boolean): void;
   setCrossfade(v: boolean): void;
   setCrossfadeSeconds(v: number): void;
@@ -194,6 +197,7 @@ const defaults = {
   glassBlur: 40,
   autoplay: true,
   keepScreenOn: true,
+  dottedPlayer: false,
   lockScreenLyrics: true,
   // 1.19 — off by default: with it on, every song handed over five seconds
   // before its end, which listeners heard as "the last seconds are skipped".
@@ -323,6 +327,7 @@ export const useSettingsStore = create<SettingsState>()(
       setGlassBlur: (v) => set({ glassBlur: Math.min(100, Math.max(0, Math.round(v))) }),
       setAutoplay: (autoplay) => set({ autoplay }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
+      setDottedPlayer: (dottedPlayer) => set({ dottedPlayer }),
       setLockScreenLyrics: (lockScreenLyrics) => set({ lockScreenLyrics }),
       setCrossfade: (crossfade) => set({ crossfade }),
       setCrossfadeSeconds: (crossfadeSeconds) => set({ crossfadeSeconds }),

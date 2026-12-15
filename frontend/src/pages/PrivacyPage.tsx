@@ -46,7 +46,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           VinaX emails your account&rsquo;s address about your account only: a welcome the first time you sign in, an
-          alert each time your account signs in after that, and the 6-digit codes you ask for. The welcome and the alerts show the same details as the sign-in history. These
+          alert each time your account signs in after that, and the 6-digit codes you ask for. The welcome and the alerts show the same details as the sign-in history.
+          VinaX&rsquo;s owner may also write to you personally, for example to answer feedback you sent. These
           emails are sent through our email provider, Resend, which receives your email address, your first name and
           what the email says. VinaX never sends marketing emails.
         </p>

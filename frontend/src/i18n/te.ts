@@ -52,6 +52,7 @@ const TE: Record<string, string> = {
   'All languages': 'అన్ని భాషలు',
   'Already have a VinaX account with this address, Google too? The code sets its password and signs you in to it.': 'ఈ చిరునామాతో ఇప్పటికే VinaX ఖాతా ఉందా, Google ఖాతా అయినా? ఈ కోడ్ దాని పాస్‌వర్డ్ సెట్ చేసి మిమ్మల్ని అందులోకి సైన్ ఇన్ చేస్తుంది.',
   'Ambient mode off': 'యాంబియెంట్ మోడ్ ఆఫ్',
+  'Seek': 'పాటలో స్థానం', 'Dotted player': 'చుక్కల ప్లేయర్', 'Dotted player on': 'చుక్కల ప్లేయర్ ఆన్', 'Dotted player off': 'చుక్కల ప్లేయర్ ఆఫ్',
   'Ambient mode on': 'యాంబియెంట్ మోడ్ ఆన్',
   Artist: 'కళాకారుడు',
   'At least {n} characters': 'కనీసం {n} అక్షరాలు',

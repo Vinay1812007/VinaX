@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { artistPath, songPath } from '@/utils/slug';
 // 1.13 — the Together tab's panel (start, join, scan a QR): loaded when the tab is first opened.
 const TogetherPanel = lazy(() => import('@/features/together/TogetherPanel'));
+// The dotted player's WebGL and canvases: only for listeners who chose it.
+const DottedPlayer = lazy(() => import('@/features/player/DottedPlayer'));
 // 1.19.2 — the Sound settings inside the Playback sheet; loaded when the sheet opens.
 const SoundSettings = lazy(() => import('@/components/SoundSettings').then((m) => ({ default: m.SoundSettings })));
 import { filmTitleFromAlbumName } from '@/services/api/movies';
@@ -199,6 +201,7 @@ export default function NowPlayingPage() {
   const marks = useBookmarkStore((b) => (song ? b.marks[song.id] : undefined)) ?? [];
   const removeMark = useBookmarkStore((b) => b.remove);
   const dataSaver = useSettingsStore((s) => s.dataSaver);
+  const dotted = useSettingsStore((s) => s.dottedPlayer);
   const [ambientArmed, setAmbientArmed] = useState(true);
   const [ambientIdle, wakeAmbient] = useIdle(ambientArmed && isPlaying && !showMore && !showDevices && !showSleep);
 
@@ -540,6 +543,37 @@ export default function NowPlayingPage() {
 
   const fadeWhenHidden = chromeHidden && 'is-hidden';
   const playingOn = castDeviceName || externalDevice;
+  const shuffleButton = (
+    <IconButton
+      label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
+      onClick={toggleShuffle}
+      active={shuffle}
+      aria-pressed={shuffle}
+      size="lg"
+      className="vx-np-mode"
+    >
+      <IconMorph state={shuffle ? 'on' : 'off'}>{shuffle ? <ShuffleIcon className="w-6 h-6" filled /> : <ShuffleIcon className="w-6 h-6" />}</IconMorph>
+      {shuffle && <span className="vx-np-dot" aria-hidden />}
+    </IconButton>
+  );
+  const repeatButton = (
+    <IconButton
+      label={tx(`Repeat: ${repeat}`)}
+      onClick={cycleRepeat}
+      active={repeat !== 'off'}
+      aria-pressed={repeat !== 'off'}
+      size="lg"
+      className="vx-np-mode"
+    >
+      <RepeatIcon className="w-6 h-6" />
+      {repeat === 'one' && (
+        <span className="vx-np-repeat-one" aria-hidden>
+          1
+        </span>
+      )}
+      {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
+    </IconButton>
+  );
 
   return (
     <div className="vx-np-layer">
@@ -588,92 +622,80 @@ export default function NowPlayingPage() {
                 gesture. The full-screen view is a separate viewport-fixed
                 layer (see the portal below), so nothing here re-flows when it
                 comes and goes. */}
-            <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 12 }}>
-              <div
-                className={cn(
-                  'vx-np-art-pane touch-pan-y',
-                  swipeFx === 'left' && 'motion-safe:animate-[np-swipe-left_320ms_ease-out]',
-                  swipeFx === 'right' && 'motion-safe:animate-[np-swipe-right_320ms_ease-out]',
-                )}
-                data-deter-context
-                onTouchStart={onArtTouchStart}
-                onTouchMove={onArtTouchMove}
-                onTouchEnd={onArtTouchEnd}
-                onTouchCancel={onArtTouchCancel}
-              >
-                <SongCanvas canvas={canvas} isPlaying={isPlaying} artUrl={artUrl} hideToggle={chromeHidden} />
-                {tapZones}
-              </div>
-            </m.div>
+            {dotted ? (
+              <Suspense fallback={<div className="vx-np-dots is-loading" />}>
+                <DottedPlayer song={song} />
+              </Suspense>
+            ) : (
+              <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 12 }}>
+                <div
+                  className={cn(
+                    'vx-np-art-pane touch-pan-y',
+                    swipeFx === 'left' && 'motion-safe:animate-[np-swipe-left_320ms_ease-out]',
+                    swipeFx === 'right' && 'motion-safe:animate-[np-swipe-right_320ms_ease-out]',
+                  )}
+                  data-deter-context
+                  onTouchStart={onArtTouchStart}
+                  onTouchMove={onArtTouchMove}
+                  onTouchEnd={onArtTouchEnd}
+                  onTouchCancel={onArtTouchCancel}
+                >
+                  <SongCanvas canvas={canvas} isPlaying={isPlaying} artUrl={artUrl} hideToggle={chromeHidden} />
+                  {tapZones}
+                </div>
+              </m.div>
+            )}
             {/* Everything under the clip fades out together in immersive mode. */}
             <div className={cn('vx-np-controls', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
               {/* The deck: the song, the liquid waveform scrubber and the transport. */}
-              <div className="vx-np-deck">
-                <div className="vx-np-title-row">
-                  <div className="vx-np-title-block">
-                    <h1 className="vx-np-title">
-                      <Marquee text={song.title} />
-                    </h1>
-                    {leadArtist?.id ? (
-                      <Link to={artistPath(leadArtist)} className="vx-np-artist">
-                        {song.subtitle}
-                      </Link>
-                    ) : (
-                      <p className="vx-np-artist">{song.subtitle}</p>
-                    )}
-                    {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
+              {dotted ? (
+                <div className="vx-np-dots-modes">
+                  {shuffleButton}
+                  {repeatButton}
+                </div>
+              ) : (
+                <div className="vx-np-deck">
+                  <div className="vx-np-title-row">
+                    <div className="vx-np-title-block">
+                      <h1 className="vx-np-title">
+                        <Marquee text={song.title} />
+                      </h1>
+                      {leadArtist?.id ? (
+                        <Link to={artistPath(leadArtist)} className="vx-np-artist">
+                          {song.subtitle}
+                        </Link>
+                      ) : (
+                        <p className="vx-np-artist">{song.subtitle}</p>
+                      )}
+                      {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
+                    </div>
+                    <span className="vx-np-like">
+                      <FavButton song={song} />
+                    </span>
                   </div>
-                  <span className="vx-np-like">
-                    <FavButton song={song} />
-                  </span>
+                  <Scrubber songId={song.id} className="vx-np-scrub" />
+                  <div className="vx-np-transport">
+                    {shuffleButton}
+                    <IconButton label={tx('Previous')} onClick={prev} size="lg" className="vx-np-skip">
+                      <PrevIcon className="w-7 h-7" />
+                    </IconButton>
+                    <m.button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-label={tx(isPlaying ? 'Pause' : 'Play')}
+                      className="vx-np-play"
+                      whileTap={stillness ? undefined : { scale: PRESS_SCALE }}
+                      transition={SPRING.snappy}
+                    >
+                      <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-8 h-8" /> : <PlayIcon className="w-8 h-8 ml-1" />}</IconMorph>
+                    </m.button>
+                    <IconButton label={tx('Next')} onClick={() => next(true)} size="lg" className="vx-np-skip">
+                      <NextIcon className="w-7 h-7" />
+                    </IconButton>
+                    {repeatButton}
+                  </div>
                 </div>
-                <Scrubber songId={song.id} className="vx-np-scrub" />
-                <div className="vx-np-transport">
-                  <IconButton
-                    label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
-                    onClick={toggleShuffle}
-                    active={shuffle}
-                    aria-pressed={shuffle}
-                    size="lg"
-                    className="vx-np-mode"
-                  >
-                    <IconMorph state={shuffle ? 'on' : 'off'}>{shuffle ? <ShuffleIcon className="w-6 h-6" filled /> : <ShuffleIcon className="w-6 h-6" />}</IconMorph>
-                    {shuffle && <span className="vx-np-dot" aria-hidden />}
-                  </IconButton>
-                  <IconButton label={tx('Previous')} onClick={prev} size="lg" className="vx-np-skip">
-                    <PrevIcon className="w-7 h-7" />
-                  </IconButton>
-                  <m.button
-                    type="button"
-                    onClick={togglePlay}
-                    aria-label={tx(isPlaying ? 'Pause' : 'Play')}
-                    className="vx-np-play"
-                    whileTap={stillness ? undefined : { scale: PRESS_SCALE }}
-                    transition={SPRING.snappy}
-                  >
-                    <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-8 h-8" /> : <PlayIcon className="w-8 h-8 ml-1" />}</IconMorph>
-                  </m.button>
-                  <IconButton label={tx('Next')} onClick={() => next(true)} size="lg" className="vx-np-skip">
-                    <NextIcon className="w-7 h-7" />
-                  </IconButton>
-                  <IconButton
-                    label={tx(`Repeat: ${repeat}`)}
-                    onClick={cycleRepeat}
-                    active={repeat !== 'off'}
-                    aria-pressed={repeat !== 'off'}
-                    size="lg"
-                    className="vx-np-mode"
-                  >
-                    <RepeatIcon className="w-6 h-6" />
-                    {repeat === 'one' && (
-                      <span className="vx-np-repeat-one" aria-hidden>
-                        1
-                      </span>
-                    )}
-                    {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
-                  </IconButton>
-                </div>
-              </div>
+              )}
 
               {/* Lyrics · output · sleep · share · queue · playback options */}
               <div className="vx-np-tools">
@@ -921,6 +943,9 @@ export default function NowPlayingPage() {
             {/* 15.0 — rain, wind and noise beside the music, with a timer. */}
             <button type="button" onClick={() => { setShowMore(false); setShowFocus(true); }} aria-pressed={focusOn} className="vx-np-pill">
               {tx(focusOn ? 'Focus sounds on' : 'Focus sounds')}
+            </button>
+            <button type="button" onClick={() => { useSettingsStore.getState().setDottedPlayer(!dotted); setShowMore(false); }} aria-pressed={dotted} className="vx-np-pill">
+              {tx(dotted ? 'Dotted player on' : 'Dotted player off')}
             </button>
             <button
               type="button"

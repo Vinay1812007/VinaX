@@ -52,6 +52,7 @@ const ML: Record<string, string> = {
   'All languages': 'എല്ലാ ഭാഷകളും',
   'Already have a VinaX account with this address, Google too? The code sets its password and signs you in to it.': 'ഈ വിലാസത്തിൽ ഇതിനകം VinaX അക്കൗണ്ട് ഉണ്ടോ, Google അക്കൗണ്ട് ആണെങ്കിലും? ഈ കോഡ് അതിന്റെ പാസ്‌വേഡ് സജ്ജമാക്കി നിങ്ങളെ അതിൽ സൈൻ ഇൻ ചെയ്യും.',
   'Ambient mode off': 'ആംബിയന്റ് മോഡ് ഓഫ്',
+  'Seek': 'പാട്ടിലെ സ്ഥാനം', 'Dotted player': 'ഡോട്ട് പ്ലേയർ', 'Dotted player on': 'ഡോട്ട് പ്ലേയർ ഓൺ', 'Dotted player off': 'ഡോട്ട് പ്ലേയർ ഓഫ്',
   'Ambient mode on': 'ആംബിയന്റ് മോഡ് ഓൺ',
   Artist: 'കലാകാരൻ',
   'At least {n} characters': 'കുറഞ്ഞത് {n} അക്ഷരങ്ങൾ',

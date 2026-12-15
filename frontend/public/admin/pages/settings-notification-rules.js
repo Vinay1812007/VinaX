@@ -169,7 +169,7 @@
   };
   var emails = {
     key: 'email', title: 'Account emails', role: 'owner',
-    desc: 'Emails VinaX sends people about their account. Sent through Resend.',
+    desc: 'Emails VinaX sends people about their account. Sent through Resend. To write to someone yourself, use Send Email.',
     fromValue: function (v) {
       var r = VX.obj(v), m = { enabled: r.enabled !== false, _new: !v };
       EMAILS.forEach(function (x) { m[x.key] = r[x.key] !== false; });

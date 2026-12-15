@@ -115,6 +115,7 @@
     return [
       onProfile ? null : { label: 'View profile', icon: 'user', onClick: function () { openProfile(u, ctx); } },
       { label: 'Send notification', icon: 'send', hidden: !edit, onClick: function () { ctx.go('send-notification', null, { users: u.id }); } },
+      { label: 'Send email', icon: 'mail', hidden: !owner || !u.email, onClick: function () { ctx.go('send-email', null, { users: u.id }); } },
       { label: 'Copy email', icon: 'copy', hidden: !u.email, onClick: function () { VX.copy(u.email, 'Email copied'); } },
       { label: 'Add as AI tester', icon: 'spark', hidden: !edit, onClick: function () { VX.addAiTesters([u]); } },
       { label: u.blocked ? 'Unblock user' : 'Block user', icon: 'lock', hidden: !edit, danger: !u.blocked, onClick: function () { setBlocked(u, !u.blocked, reload); } },
@@ -286,6 +287,7 @@
           onRow: function (r) { openProfile(r, ctx); },
           bulk: [
             { label: 'Send notification', icon: 'send', onClick: function (sel) { if (!VX.can('edit')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } ctx.go('send-notification', null, { users: sel.map(function (u) { return u.id; }).join(',') }); } },
+            { label: 'Send email', icon: 'mail', onClick: function (sel) { if (!VX.can('owner')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } if (sel.length > 50) { VX.toast('Choose at most 50 people for an email.', 'bad'); return; } ctx.go('send-email', null, { users: sel.map(function (u) { return u.id; }).join(',') }); } },
             { label: 'Export', icon: 'download', onClick: function (sel) { VX.download.csv('vinax-users-' + VX.stamp(), sel, columns().filter(function (cl) { return cl.label; }).map(function (cl) { return { key: cl.key, label: cl.label, csv: cl.csv }; })); } },
             { label: 'Add as AI testers', icon: 'spark', onClick: function (sel) { if (!VX.can('edit')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } VX.addAiTesters(sel); } }
           ],

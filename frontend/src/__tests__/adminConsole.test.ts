@@ -102,7 +102,7 @@ describe('page registry', () => {
       'google-search', 'languages', 'listen-together', 'listening-hours', 'listening-now', 'listening-time', 'music-sources',
       'notification-rules', 'notification-setup', 'page-check', 'phones-browsers', 'recent-activity', 'rising-songs',
       'saved-audiences', 'scheduled-jobs', 'search-console', 'search-no-results', 'search-overview', 'search-pins',
-      'send-notification', 'sent-notifications', 'server-checks', 'signup-journey', 'skipped-songs', 'song-problems', 'top-artists',
+      'send-email', 'send-notification', 'sent-notifications', 'server-checks', 'signup-journey', 'skipped-songs', 'song-problems', 'top-artists',
       'top-listeners', 'top-songs', 'trending', 'user', 'users', 'where-users-are']);
     // Only a person's profile stays out of the menu.
     expect(pages.filter((p) => p.hidden).map((p) => p.id)).toEqual(['user']);
@@ -161,7 +161,7 @@ describe('page registry', () => {
 
   it('every group has its own pages in the sidebar', () => {
     const counts = Object.fromEntries(GROUPS.map((g) => [g, VX.pages().filter((p) => p.group === g && !p.hidden).length]));
-    expect(counts).toEqual({ Home: 5, People: 10, Music: 12, Notifications: 6, 'App Settings': 7, Health: 6, Growth: 4, System: 5 });
+    expect(counts).toEqual({ Home: 5, People: 10, Music: 12, Notifications: 7, 'App Settings': 7, Health: 6, Growth: 4, System: 5 });
   });
 
   it('each page declares its own section and place: the sidebar order, with no two pages sharing a place', () => {
@@ -175,7 +175,7 @@ describe('page registry', () => {
     expect(titles('Home')).toEqual(['Dashboard', 'Listening Now', 'Recent Activity', 'Listen Together Rooms', 'Smart Alerts']);
     expect(titles('People')).toEqual(['All Users', 'Top Listeners', 'At Risk', 'Feedback', 'Where Users Are', 'How Much They Listen', 'When They Listen', 'Do They Come Back', 'Sign-up Journey', 'Phones & Browsers']);
     expect(titles('Music')).toEqual(['Top Songs', 'Rising Songs', 'Top Artists', 'Languages', 'Trending', 'Songs People Skip', 'Songs With Problems', 'Search Overview', 'Searches That Found Nothing', 'Pins & Synonyms', 'Find Music', 'Blocked Songs & Albums']);
-    expect(titles('Notifications')).toEqual(['Send Notification', 'Sent History', 'Saved Audiences', 'Notification Rules', 'Setup Check', 'Automatic Notifications']);
+    expect(titles('Notifications')).toEqual(['Send Notification', 'Send Email', 'Sent History', 'Saved Audiences', 'Notification Rules', 'Setup Check', 'Automatic Notifications']);
     expect(titles('Health')).toEqual(['App Errors', 'Server Checks', 'Music Sources', 'AI Assistant', 'App Versions', 'API Keys Status']);
     expect(titles('Growth')).toEqual(['Google Search', 'Page Check', 'Search Console', 'A/B Tests']);
     expect(titles('System')).toEqual(['Database Tables', 'Scheduled Jobs', 'Change Log', 'Database Maintenance', 'Admins & Roles']);
