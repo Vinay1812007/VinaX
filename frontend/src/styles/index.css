@@ -111,40 +111,38 @@
   --vx-space-12: 48px;
   --vx-space-16: 64px;
 
-  /* Surface scale — Simple (2026-12-15): pure black window, neutral greys.
-     ink-950 is the window, ink-900 panels, ink-850 the hover tier, ink-800 /
-     ink-700 raised cards, menus and dialogs. templates/simple.css restates
-     these and re-pitches them by day. */
-  --ink-950: 0 0 0;
-  --ink-900: 12 12 12;
-  --ink-850: 22 22 22;
-  --ink-800: 30 30 30;
-  --ink-700: 48 48 48;
-  --ink-600: 112 112 112;
+  /* Surface scale — Stage: a near-black window, neutral charcoal.
+     ink-950 is the window, ink-900 panels, ink-850 cards, ink-800 raised
+     things (menus, dialogs), ink-700 their hover. templates/stage.css
+     restates these and re-pitches them by day. */
+  --ink-950: 9 9 9;
+  --ink-900: 18 18 18;
+  --ink-850: 24 24 24;
+  --ink-800: 36 36 36;
+  --ink-700: 51 51 51;
+  --ink-600: 119 119 119;
   /* ink-300..500 are TEXT tiers (secondary copy, captions, counts), so they
      must clear AA on ink-900 and ink-800. Asserted in contrast.test.ts. */
-  --ink-500: 156 156 156;
-  --ink-400: 178 178 178;
-  --ink-300: 204 204 204;
-  --ink-200: 230 230 230;
+  --ink-500: 150 150 150;
+  --ink-400: 167 167 167;
+  --ink-300: 179 179 179;
+  --ink-200: 222 222 222;
   --ink-100: 255 255 255;
 
   /* Brand ramps (palette channels — components read the semantic names in
      styles/tokens.css, not these). ember = the accent (the name is
-     historical): warm coral here, the playing artwork's colour once a song
-     plays (utils/artTheme.ts, read by templates/liquid.css). tide = its
-     partner, a soft violet. */
-  --ember-600: 240 74 110;
-  --ember-500: 255 99 132;
-  --ember-400: 255 128 156;
-  --ember-300: 255 160 180;
+     historical): VinaX green. tide = its partner, the logo's amber. */
+  --ember-600: 22 178 78;
+  --ember-500: 30 215 96;
+  --ember-400: 59 228 119;
+  --ember-300: 122 240 163;
   --tide-500: 255 164 46;
   --tide-400: 255 186 102;
 
   /* --art: living accent extracted from the currently playing artwork.
      Set at runtime by src/layouts/AppLayout.tsx; defaults to the accent so
      the very first page load doesn't leak a stale hue. */
-  --art: 255 99 132;
+  --art: 83 83 83;
 
   /* Art-tint alphas — used by light-mode glass surfaces to wash the frost
      with the current artwork's dominant color. Kept as tokens so future
@@ -156,8 +154,8 @@
 
   /* Aura palette — the home-page hero wash + settings glow. The names are
      historical: "violet" is the Marigold accent, "cyan" its Rose partner. */
-  --aura-violet: 255 164 46;
-  --aura-cyan: 255 99 132;
+  --aura-violet: 30 215 96;
+  --aura-cyan: 255 164 46;
   --aura-lime: 163 230 53;
 
   /* Glass material — ADJUSTABLE frosted translucency (Settings → Glass
@@ -285,7 +283,7 @@
 }
 
 /* 1.15.1 — the light theme. The ink and accent ramps are the look's
-   (templates/liquid.css); this block re-pitches the few tokens that are not
+   (templates/stage.css); this block re-pitches the few tokens that are not
    built on them, so they read on white. */
 html.light {
   color-scheme: light;

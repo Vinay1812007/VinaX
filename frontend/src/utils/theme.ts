@@ -7,16 +7,16 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 }
 
 // ---------------------------------------------------------------------------
-// The look. One, "Simple" (styles/templates/simple.css, 2026-12-15): pure
-// black by night, white by day, no glass. html[data-template] stays as the
+// The look. One, "Stage" (styles/templates/stage.css): charcoal panels on a
+// near-black window by night, white panels by day, VinaX green for what is on. html[data-template] stays as the
 // hook the look's stylesheet is written against (README.md › The look).
 // ---------------------------------------------------------------------------
 
-export const LOOK = 'simple';
+export const LOOK = 'stage';
 
 /** The page canvas (= the look's --ink-950) per theme. The pre-paint script
  *  in index.html carries the same two colours: keep in sync (theme.test.ts). */
-export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#000000', light: '#ffffff' };
+export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#090909', light: '#ffffff' };
 
 /** Apply the theme class, the look and the browser chrome colour. Idempotent.
  * Mirrored by the inline pre-paint script in index.html — keep in sync. */

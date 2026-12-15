@@ -52,10 +52,10 @@ export default function DesignPage() {
   return (
     <div className="vx-ds">
       <header className="vx-ds-hero">
-        <p className="vx-ds-overline">VinaX Music design system · Simple</p>
-        <h1>Simple. <em>Music first.</em></h1>
+        <p className="vx-ds-overline">VinaX Music design system · Stage</p>
+        <h1>Stage. <em>Music first.</em></h1>
         <p className="vx-ds-hero-lead">
-          Flat surfaces on pure black by night and white by day, one pink accent from the logo, DM Sans for everything, and three shared springs. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
+          Charcoal panels on a near-black window by night, white panels by day, artwork as the loudest thing on screen, one green accent, DM Sans for everything, and three shared springs. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
         </p>
         <nav aria-label="Style guide sections" className="vx-ds-nav">
           {NAV.map(([id, label]) => (

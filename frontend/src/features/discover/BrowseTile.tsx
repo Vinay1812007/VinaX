@@ -15,8 +15,8 @@ import '@/styles/pages/browse.css';
  *   DestTile     a destination row: icon squircle and label.
  *
  * Tiles are links (`to`) or toggles (`onClick` + `pressed`). The tone
- * (`vx-tone-N`) only colours the corner glow and the icon squircle; copy is
- * always ink-100 on the charcoal surface, so every theme keeps its contrast.
+ * (`vx-tone-N`) fills a tile, darkened so its white words stay AA in both
+ * themes, and tints a destination's icon square.
  */
 
 interface TileBase {

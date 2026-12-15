@@ -17,29 +17,9 @@
 /* ------------------------------------------------------------ entity page */
 .vx-entity { position: relative; padding-bottom: 32px; }
 
-/* 1.15 — the header is a solid band of the artwork's colour (--hero,
-   "R G B") from the top of the panel, darkening as it goes down; under it
-   the action bar sits on a softer band of the same colour that fades into
-   #121212. Drawn edge to edge behind the top bar. z-index: the ⋯ menu
-   inside must float over the list below. */
-.vx-ehead { --wash-a: 1; position: relative; z-index: 2; isolation: isolate; }
-
-.vx-ehead-wash {
-  position: absolute;
-  z-index: -1;
-  top: calc(-1 * (var(--vx-topbar-h) + 8px));
-  right: calc(-1 * var(--vx-gutter));
-  left: calc(-1 * var(--vx-gutter));
-  height: calc(100% + var(--vx-topbar-h) + 160px);
-  background:
-    linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.3) calc(100% - 232px), rgb(0 0 0 / 0) 100%),
-    linear-gradient(180deg, rgb(var(--hero) / 0.85) 0%, rgb(var(--hero) / 0.55) calc(100% - 232px), rgb(var(--hero) / 0.22) calc(100% - 140px), rgb(var(--hero) / 0) 100%);
-  pointer-events: none;
-}
-/* Below 1024px a detail page starts under its Back chip: the wash still reaches the top of the window. */
-@media (max-width: 1023px) {
-  .vx-ehead-wash { top: calc(-1 * (var(--vx-topbar-h) + 68px)); height: calc(100% + var(--vx-topbar-h) + 220px); }
-}
+/* The page itself is washed with the artwork's colour (shell.css
+   `.vx-workspace`). z-index: the ⋯ menu must float over the list below. */
+.vx-ehead { position: relative; z-index: 2; isolation: isolate; }
 .vx-ehead-main {
   display: flex;
   align-items: flex-end;
@@ -746,7 +726,7 @@
   .vx-ehead:has(.vx-ehead-art > .vx-glyph-cover) .vx-ehead-main { flex-direction: row; align-items: flex-end; gap: 16px; padding-top: 12px; }
   .vx-ehead-art:has(> .vx-glyph-cover) { align-self: flex-end; width: 108px; border-radius: var(--radius-sm, 4px); }
   .vx-ehead-kind { display: none; }
-  .vx-ehead-title, .vx-ehead-title.is-long { margin: 0 0 8px; font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+  .vx-ehead-title, .vx-ehead-title.is-long { margin: 0 0 8px; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
   .vx-ehead-title.is-xlong { font-size: 20px; line-height: 1.25; }
   .vx-ehead-meta { font-size: 13px; }
   .vx-ehead-actions { gap: 8px; padding: 0 0 16px; }
@@ -790,15 +770,6 @@
   
 }
 
-/* 1.15.1 — the light theme: the cover's colour band brightens instead of
-   darkening, so the near-black title and meta stay readable on it. */
-html.light .vx-ehead-wash {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.25) 0%, rgb(255 255 255 / 0.35) calc(100% - 232px), rgb(255 255 255 / 0) 100%),
-    linear-gradient(180deg, rgb(var(--hero) / 0.7) 0%, rgb(var(--hero) / 0.45) calc(100% - 232px), rgb(var(--hero) / 0.16) calc(100% - 140px), rgb(var(--hero) / 0) 100%);
-}
-html.light .vx-ehead-meta, html.light .vx-ehead-dot, html.light .vx-ehead-desc { color: rgb(var(--ink-100) / 0.78); }
-
 /* 1.20.1 — an artist's All songs page: the artist's name (a link back), a
    large title, then Play and Shuffle; "See more" and "See all songs" under
    the artist page's Popular list. */
@@ -819,34 +790,4 @@ html.light .vx-ehead-meta, html.light .vx-ehead-dot, html.light .vx-ehead-desc {
   .vx-ehead-actions { padding: 8px 0 16px; }
 }
 
-/* 2026-12-15 liquid glass — the shortcuts are a bento of glass tiles:
-   Liked songs large, Listen later wide, the rest single (LibraryShortcuts). */
-.vx-lp-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
-.vx-lp-quick > .vx-lp-tile:first-child { grid-column: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 168px; padding: 18px; }
-.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-glyph { width: 56px; height: 56px; border-radius: 18px; }
-.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-glyph svg { width: 28px; height: 28px; }
-.vx-lp-quick > .vx-lp-tile:first-child .vx-lp-tile-title { font-family: var(--vx-font-display); font-size: clamp(22px, 4cqi, 32px); font-weight: 700; letter-spacing: -0.03em; }
-.vx-lp-quick > .vx-lp-tile:nth-child(2) { grid-column: span 2; }
-@container (min-width: 700px) {
-  .vx-lp-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .vx-lp-quick > .vx-lp-tile:first-child { grid-row: span 2; min-height: 0; }
-}
-.vx-lp-tile { border-radius: var(--vx-radius-card, 24px); }
-@media (hover: hover) and (pointer: fine) { .vx-lp-tile:hover { transform: translateY(-2px); } }
-
-/* 2026-12-15 liquid glass — a detail page's actions are glass buttons: round
-   glass for the icons (play stays the accent), and its tracks lie on a base
-   glass panel (tracklist.css). */
-.vx-ehead-actions { gap: 12px; }
-.vx-ehead-icon.vx-ehead-icon {
-  width: 48px;
-  height: 48px;
-  color: rgb(var(--ink-100));
-  background: var(--lq-sheen), var(--lq-pill);
-  box-shadow: var(--lq-pill-rim);
-}
-.vx-ehead-icon.vx-ehead-icon:hover { color: rgb(var(--ink-100)); background: var(--lq-sheen), var(--lq-pill-hover); }
-.vx-ehead-icon.vx-ehead-icon[aria-pressed='true'],
-.vx-ehead-icon.vx-ehead-icon[aria-expanded='true'] { color: var(--accent-text); background: var(--lq-sheen), rgb(var(--ember-500) / 0.18); }
-.vx-ehead-icon svg { width: 22px; height: 22px; }
-.vx-ehead-pill { border-color: transparent; background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
+@media (hover: hover) and (pointer: fine) { .vx-lp-tile:hover { background: rgb(var(--ink-100) / 0.13); } }

@@ -11,7 +11,6 @@
   --vxs-raised: rgb(var(--ink-850));
   --vxs-raised-hover: rgb(var(--ink-800));
   --vxs-field: rgb(var(--ink-850));
-  max-width: 960px;
   padding-bottom: 48px;
 }
 .vx-studio-section { margin-top: 40px; }
@@ -177,6 +176,7 @@
 
 /* From a song: artwork-first cards on a rail; from an artist: circles. */
 .vx-radio-seeds {
+  position: relative; /* holds the cards' hidden labels: without it they widened the page */
   display: flex;
   gap: var(--vx-card-gap);
   margin: 0 calc(-1 * var(--vx-gutter));

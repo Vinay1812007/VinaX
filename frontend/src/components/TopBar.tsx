@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDownIcon, IdeaIcon, PlayIcon, SearchIcon } from './Icons';
 import { IconButton } from './IconButton';
-import { DOCK_NAV, NAV_GROUPS, PRIMARY_NAV } from '@/constants/nav';
+import { NAV_GROUPS, isDestination } from '@/constants/nav';
 import { ThemeToggle } from './glass/ThemeToggle';
 import { KEYS } from '@/constants/storage-keys';
 import { getLocal } from '@/services/storage/local';
@@ -66,7 +66,7 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
       <Suspense fallback={null}>
         <LanguageButton />
       </Suspense>
-      <button type="button" className="vx-command-key hidden lg:inline-flex" onClick={onCommands} aria-label="Open command palette, ⌘K" aria-keyshortcuts="Meta+K Control+K"><kbd>⌘</kbd><kbd>K</kbd></button>
+      <button type="button" className="vx-command-key" onClick={onCommands} aria-label="Open command palette, ⌘K" aria-keyshortcuts="Meta+K Control+K"><kbd>⌘</kbd><kbd>K</kbd></button>
       {!account ? (
         <button type="button" className="vx-topbar-signin" onClick={() => openSignIn('account')}>
           Sign in
@@ -97,29 +97,35 @@ function AccountTools({ onCommands }: { onCommands: () => void }) {
   );
 }
 
-/** The destinations themselves have no back button: they are where the dock goes. */
-function atRoot(pathname: string): boolean {
-  return DOCK_NAV.some(({ to }) => to === pathname) || pathname === '/';
+/** Back (and, from 600px, forward): the window's own history. */
+function HistoryButtons({ backOnPhone }: { backOnPhone: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <span className={cn('vx-topbar-history', !backOnPhone && 'is-wide-only')}>
+      <IconButton size="sm" label="Go back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} className="vx-topbar-nav"><ChevronDownIcon className="w-5 h-5 rotate-90" /></IconButton>
+      <IconButton size="sm" label="Go forward" onClick={() => navigate(1)} className="vx-topbar-nav vx-topbar-forward"><ChevronDownIcon className="w-5 h-5 -rotate-90" /></IconButton>
+    </span>
+  );
 }
 
 /**
- * The page's bar (2026-12-15 liquid glass brief), the same at every width:
- * a back button (or the mark on a destination), the page's name once the
- * page scrolls, the page's own actions, Search, the theme toggle and the
- * account tools. It is clear at the top of the page, so artwork headers run
- * up behind it, and floats as a capsule of glass once content scrolls under.
- * There is no sidebar and no window bar: the dock is the navigation.
+ * The page's bar, sticky at the top of the page's panel: back and forward,
+ * the search field (a destination) or the page's play button and name once
+ * it scrolls (everything else), the page's own actions, then the theme,
+ * ideas, language and account tools. Clear at the top of the page, so an
+ * artwork header runs up behind it; once content scrolls under it, it takes
+ * the page's colour (--hero-rgb). It sizes itself by its own width (the
+ * sidebar and the Now playing panel take their share), never the window's.
  * Pages add buttons through <TopBarActions>.
  */
 export function TopBar({ onCommands }: { onCommands: () => void }) {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
-  const navTitle = [...PRIMARY_NAV, ...NAV_GROUPS.flatMap((g) => g.items)].find((i) => i.to === pathname)?.label;
+  const navTitle = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.to === pathname)?.label;
   const pageTitle = useUiStore((s) => s.pageTitle);
   const pageTone = useUiStore((s) => s.pageTone);
   const pagePlay = useUiStore((s) => s.pagePlay);
   const title = navTitle ?? pageTitle ?? 'VinaX';
-  const root = atRoot(pathname);
+  const root = isDestination(pathname);
   const onSearch = pathname.startsWith('/search');
   const [scrolled, setScrolled] = useState(false);
   // 10.1 — "is anything under the bar?" comes from an IntersectionObserver on
@@ -137,33 +143,35 @@ export function TopBar({ onCommands }: { onCommands: () => void }) {
   return (
     <>
     <div ref={sentinel} className="vx-topbar-sentinel" aria-hidden />
-    <header className={cn('vx-topbar', scrolled && 'is-scrolled')} style={pageTone ? ({ '--hero-rgb': pageTone } as CSSProperties) : undefined}>
-      {root ? (
-        <Link to="/" aria-label="VinaX Music home" className="vx-topbar-brand shrink-0">
-          <img src="/icons/icon.svg?v=14" alt="" width={28} height={28} />
-          {pathname === '/' && <span className="vx-wordmark" aria-hidden>VinaX <em>Music</em></span>}
-        </Link>
-      ) : (
-        <IconButton size="sm" label="Go back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} className="vx-topbar-nav"><ChevronDownIcon className="w-5 h-5 rotate-90" /></IconButton>
-      )}
-      {pagePlay && (
-        // A mouse shortcut that repeats the page's own play button (which keyboards and screen readers use), so it stays out of both.
-        <button type="button" className="vx-topbar-play" aria-hidden title={pagePlay.label} onClick={pagePlay.run} tabIndex={-1}>
-          <PlayIcon className="w-5 h-5" />
-        </button>
-      )}
-      {pathname !== '/' && <span className="vx-topbar-context">{title}</span>}
-      <div className="vx-topbar-actions">
-        {/* Pages add their own actions here through <TopBarActions>. */}
-        <div id={ACTIONS_SLOT} className="contents" />
-        {!onSearch && (
-          <Link to="/search" className="vx-topbar-search" aria-label="Search">
-            <SearchIcon className="w-5 h-5 shrink-0" />
-            <span aria-hidden>Search</span>
+    <header className={cn('vx-topbar', root && 'is-root', scrolled && 'is-scrolled')} style={pageTone ? ({ '--hero-rgb': pageTone } as CSSProperties) : undefined}>
+      <div className="vx-topbar-row">
+        {root && (
+          // A phone has no sidebar, so the mark lives here (from 600px it heads the sidebar).
+          <Link to="/" aria-label="VinaX Music home" className="vx-topbar-brand shrink-0">
+            <img src="/icons/icon.svg?v=14" alt="" width={28} height={28} />
+            {pathname === '/' && <span className="vx-wordmark" aria-hidden>VinaX <em>Music</em></span>}
           </Link>
         )}
-        <ThemeToggle className="vx-topbar-theme" />
-        <AccountTools onCommands={onCommands} />
+        <HistoryButtons backOnPhone={!root} />
+        {pagePlay && (
+          // A mouse shortcut that repeats the page's own play button (which keyboards and screen readers use), so it stays out of both.
+          <button type="button" className="vx-topbar-play" aria-hidden title={pagePlay.label} onClick={pagePlay.run} tabIndex={-1}>
+            <PlayIcon className="w-5 h-5" />
+          </button>
+        )}
+        {pathname !== '/' && <span className="vx-topbar-context">{title}</span>}
+        {!onSearch && (
+          <Link to="/search" className="vx-topbar-search" aria-label="Search songs, artists, albums">
+            <SearchIcon className="w-5 h-5 shrink-0" />
+            <span aria-hidden>Search songs, artists, albums</span>
+          </Link>
+        )}
+        <div className="vx-topbar-actions">
+          {/* Pages add their own actions here through <TopBarActions>. */}
+          <div id={ACTIONS_SLOT} className="contents" />
+          <ThemeToggle className="vx-topbar-theme" />
+          <AccountTools onCommands={onCommands} />
+        </div>
       </div>
     </header>
     </>

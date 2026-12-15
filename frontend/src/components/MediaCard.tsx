@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import * as m from 'motion/react-m';
 import { Link } from 'react-router-dom';
@@ -11,7 +11,6 @@ import { HeartIcon, PlayIcon } from './Icons';
 import { toggleLike } from './FavButton';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useReasonStore } from '@/store/reasonStore';
-import { TileContext } from './bento';
 import { preloadRoute } from '@/router/preload';
 import { SHARED_ART_ID, markSharedArt } from '@/utils/sharedArt';
 import { SPRING } from '@/motion/presets';
@@ -73,8 +72,6 @@ export function MediaCard({ to, image, images, title, subtitle, round, fluid, on
   const firstSrc = (dv ? bestImage(dv, 250) : image) || FALLBACK_ART;
   const [noPhoto, setNoPhoto] = useState(false);
   const mono = round && (noPhoto || firstSrc === FALLBACK_ART) ? monogram(title) : null;
-  // 2026-12-15 — in a bento shelf the card is a glass tile of the cell's size.
-  const tile = useContext(TileContext);
   // Opening it: its cover becomes the detail page header's (shared layout,
   // utils/sharedArt.ts). The page is fetched on hover, focus or the first
   // touch so it can render in the same moment (router/preload.ts).
@@ -96,7 +93,7 @@ export function MediaCard({ to, image, images, title, subtitle, round, fluid, on
       onClickCapture={onOpen}
       className={cn(
         'vx-media-card group',
-        tile ? `is-tile is-${tile} w-full` : fluid ? 'w-full' : 'w-40 sm:w-44 shrink-0',
+        fluid ? 'w-full' : 'is-rail',
       )}
     >
       <m.div layoutId={morphing ? SHARED_ART_ID : undefined} transition={SPRING.smooth} className={cn('vx-media-art', round && 'is-artist')}>
@@ -137,7 +134,7 @@ export function MediaCard({ to, image, images, title, subtitle, round, fluid, on
             images
               ? fluid
                 ? '(min-width: 1280px) 200px, (min-width: 640px) 22vw, 44vw'
-                : '(min-width: 640px) 160px, 144px'
+                : '(min-width: 600px) 180px, 148px'
               : undefined
           }
           className={cn('w-full aspect-square object-cover', round ? 'rounded-full' : 'rounded-lg')}

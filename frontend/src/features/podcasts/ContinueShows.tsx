@@ -23,7 +23,7 @@ function ContinueCard({ entry }: { entry: EpisodeProgress }) {
     player.playSong(song, { startAt: entry.sec });
   };
   return (
-    <article className="vx-media-card vx-continue-card w-40 sm:w-44 shrink-0" data-song-id={song.id}>
+    <article className="vx-media-card is-rail vx-continue-card" data-song-id={song.id}>
       <button type="button" className="vx-continue-play" aria-label={`Resume ${song.title}, ${left}`} onClick={resume}>
         <span className="vx-media-art">
           <img

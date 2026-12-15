@@ -1,0 +1,116 @@
+/* ============================================================================
+   The sidebar (components/shell/Sidebar.tsx, LibraryPanel.tsx): the
+   destinations, then Your Library, in one panel each. Folded (.is-collapsed,
+   always on a tablet) it is a 72px rail of icons and covers.
+   ========================================================================= */
+.vx-sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--vx-panel-gap);
+  width: var(--vx-sidebar-w);
+  min-height: 0;
+  transition: width var(--dur-base) var(--ease-standard);
+}
+.vx-sidebar.is-collapsed { width: var(--vx-sidebar-rail); }
+.vx-nav, .vx-sidebar-library { overflow: hidden; border-radius: var(--vx-radius-panel); background: var(--vx-panel-fill); }
+
+/* ----------------------------------------------------------- destinations */
+.vx-nav { flex: none; padding: 8px; }
+.vx-nav-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 4px 4px 8px; }
+.vx-nav-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border-radius: var(--radius-sm); color: rgb(var(--ink-100)); text-decoration: none; }
+.vx-nav-brand img { border-radius: 8px; }
+.vx-nav-brand .vx-wordmark { font-size: 19px; }
+.vx-nav-fold { position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: rgb(var(--ink-400)); transition: color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard); }
+.vx-nav-fold::after { content: ''; position: absolute; inset: -4px; }
+.vx-nav-fold:hover { background: var(--vx-hover); color: rgb(var(--ink-100)); }
+.vx-nav-fold svg { transform: scaleX(-1); }
+.vx-nav-list { display: grid; gap: 2px; }
+.vx-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--ink-300));
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-nav-item:hover { color: rgb(var(--ink-100)); }
+.vx-nav-item.is-active { background: rgb(var(--ink-100) / 0.09); color: rgb(var(--ink-100)); }
+/* Where you are: a short green mark on the row's leading edge. */
+.vx-nav-item::before { content: ''; position: absolute; top: 50%; left: 0; width: 3px; height: 18px; margin-top: -9px; border-radius: 0 3px 3px 0; background: rgb(var(--ember-500)); opacity: 0; transform: scaleY(0.3); transition: opacity var(--dur-quick) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }
+.vx-nav-item.is-active::before { opacity: 1; transform: none; }
+.vx-nav-item:is(:focus-visible, :focus-visible:hover) { outline: none; box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
+.vx-nav-icon { flex: none; width: 22px; height: 22px; }
+.vx-nav-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.is-collapsed .vx-nav-top { flex-direction: column; gap: 4px; padding: 0 0 4px; }
+.is-collapsed .vx-nav-brand { justify-content: center; }
+.is-collapsed .vx-nav-fold svg { transform: none; }
+.is-collapsed .vx-nav-item { justify-content: center; min-height: 44px; padding: 0; }
+.is-collapsed .vx-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ------------------------------------------------------------ the library */
+.vx-sidebar-library { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.vx-library { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.vx-library-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 8px 12px 4px 8px; }
+.vx-library-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  color: rgb(var(--ink-300));
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-quick) var(--ease-standard);
+}
+.vx-library-title:is(:hover, .is-active) { color: rgb(var(--ink-100)); }
+.vx-library-create.vx-icon-btn { background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-200)); }
+.vx-library-create.vx-icon-btn:hover { background: rgb(var(--ink-100) / 0.16); color: rgb(var(--ink-100)); }
+.vx-library-chips { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 4px 24px 4px 16px; -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.vx-lib-chip { position: relative; display: inline-flex; flex: none; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-pill); font-size: 13.5px; font-weight: 500; transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard); }
+.vx-lib-chip.is-clear { justify-content: center; width: 32px; padding: 0; }
+.vx-library-find { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 2px 12px 0; }
+.vx-library-find-field { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 10px; border-radius: var(--radius-sm); background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-300)); }
+.vx-library-find-field:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--ink-100) / 0.4); }
+.vx-library-find-field input { flex: 1; min-width: 0; background: transparent; color: rgb(var(--ink-100)); font-size: 14px; outline: none; }
+.vx-library-find-field input::placeholder { color: rgb(var(--ink-400)); opacity: 1; }
+.vx-library-sort { flex: none; min-height: 32px; padding: 0 4px; color: rgb(var(--ink-300)); font-size: 13.5px; font-weight: 500; }
+.vx-library-sort:hover { color: rgb(var(--ink-100)); }
+.vx-library-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; scrollbar-width: none; }
+.vx-sidebar:is(:hover, :focus-within) .vx-library-list { scrollbar-width: thin; }
+.vx-lib-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 8px; border-radius: var(--radius-sm); text-decoration: none; transition: background-color var(--dur-quick) var(--ease-standard); }
+.vx-lib-row:hover { background: rgb(var(--ink-100) / 0.07); }
+.vx-lib-row:active { background: rgb(var(--ink-100) / 0.12); }
+.vx-lib-row.is-active { background: rgb(var(--ink-100) / 0.1); }
+.vx-lib-row:focus-visible { outline-offset: -2px; }
+.vx-lib-row.is-playing .vx-lib-title { color: var(--accent-text); }
+.vx-lib-now { display: grid; flex: none; place-items: center; margin-left: auto; color: var(--accent-text); }
+.vx-lib-art { flex: none; width: 48px; height: 48px; border-radius: var(--tpl-r-art-sm, 6px); object-fit: cover; }
+.vx-lib-art.rounded-full { border-radius: 50%; }
+.vx-lib-glyph { display: grid; place-items: center; background: rgb(var(--ink-800)); color: rgb(var(--ink-300)); font-size: 18px; font-weight: 700; }
+.vx-lib-glyph.is-liked { background: linear-gradient(140deg, rgb(var(--ember-600)), rgb(var(--ember-400))); color: var(--vx-on-accent); }
+html.light .vx-lib-glyph.is-liked { background: rgb(var(--ember-500)); }
+.vx-lib-text { flex: 1; min-width: 0; }
+.vx-lib-title { display: block; overflow: hidden; color: rgb(var(--ink-100)); font-size: 15px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+.vx-lib-meta { display: block; overflow: hidden; color: rgb(var(--ink-300)); font-size: 13px; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+.vx-lib-none { padding: 16px 8px; color: rgb(var(--ink-300)); font-size: 14px; }
+.is-collapsed .vx-library-head { flex-direction: column; gap: 4px; padding: 8px 0 4px; }
+.is-collapsed .vx-library-title { justify-content: center; width: 44px; padding: 0; }
+.is-collapsed .vx-library-list { padding: 4px 8px 8px; }
+.is-collapsed .vx-lib-row { justify-content: center; padding: 4px 0; min-height: 56px; }
+
+/* A phone on its side: only the destinations, scrolling if they must. */
+@media (max-height: 560px) {
+  .vx-sidebar-library { display: none; }
+  .vx-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .is-collapsed .vx-nav-top { min-height: 0; }
+}

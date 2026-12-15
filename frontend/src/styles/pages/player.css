@@ -28,22 +28,17 @@
 
 /* 2026-12-15 liquid glass: Now Playing is an overlay over the page it was
    opened from (layouts/AppLayout.tsx). The layer is the window; under it the
-   glass (.vx-np-shell, grown out of the mini player's), over it the player,
+   surface (.vx-np-shell, grown out of the mini player's), over it the player,
    which scrolls on its own and is dragged down to close. */
 .vx-np-layer { position: fixed; inset: 0; z-index: 55; }
 .vx-np-shell {
   position: absolute;
   inset: 0;
-  background: var(--lq-sheen), var(--glass-floating-bg);
-  box-shadow: var(--glass-floating-edge), var(--glass-floating-glow);
-  -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-}
-@media (prefers-reduced-transparency: reduce) {
-  .vx-np-shell { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* The cover's colour from the top, settling into the window behind the controls. */
+  background: linear-gradient(180deg, rgb(var(--art) / 0.38), rgb(var(--art) / 0.1) 62%, transparent), rgb(var(--ink-950));
 }
 .vx-now-playing {
-  --np-art: min(100%, 520px, max(168px, calc(100dvh - 560px - var(--safe-top) - var(--safe-bottom))));
+  --np-art: min(100%, 520px, max(168px, calc(100dvh - 500px - var(--safe-top) - var(--safe-bottom))));
   position: absolute;
   inset: 0;
   isolation: isolate;
@@ -106,9 +101,6 @@
 }
 .vx-np-tools {
   padding: 2px 6px;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--ink-100) / 0.07);
-  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline);
 }
 
 .vx-np-top .vx-np-icon:hover,
@@ -340,8 +332,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   font-weight: 700;
   line-height: 1;
 }
-/* The play button: glossy azure with a navy glyph (templates/liquid.css
-   paints the gradient; this is the shape and the fallback). */
+/* The play button (templates/stage.css colours it; this is the shape and the fallback). */
 .vx-np-play {
   position: relative;
   display: grid;
@@ -844,13 +835,14 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
     max-width: none;
     min-height: calc(100dvh - 56px - max(12px, var(--safe-top)) - var(--safe-bottom) - 24px);
   }
-  .vx-np-art { margin: 0; padding: 8px 0; }
+  .vx-np-art { margin: 0; padding: 0; }
+  .vx-np-deck { padding-top: 0; }
   .vx-np-seek { margin-top: 12px; }
 }
 
 /* ---------------------------------------------------------- wide stage */
 @media (min-width: 1024px) {
-  .vx-now-playing { --np-art: min(100%, 520px, max(220px, calc(100dvh - 520px))); }
+  .vx-now-playing { --np-art: min(100%, 520px, max(220px, calc(100dvh - 430px))); }
   .vx-np-grid {
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
@@ -1294,6 +1286,9 @@ html.reduce-motion :is(.vx-np-play > svg, .vx-np-art-img.is-swap, .vx-np-tabpane
   background: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.3)), rgb(var(--art));
   pointer-events: none;
 }
+/* The same colour under the scrollbar, where the page cannot paint. */
+html[data-template]:root .vx-frame .vx-workspace.vx-workspace:has(.vx-lyrics-page) { background: color-mix(in srgb, rgb(var(--art)) 70%, black); }
+html.light[data-template]:root .vx-frame .vx-workspace.vx-workspace:has(.vx-lyrics-page) { background: color-mix(in srgb, rgb(var(--art)) 55%, white); }
 .vx-lyrics-page .vx-lyrics-hero-label { color: rgb(var(--ink-100)); font-weight: 400; }
 .vx-lyrics-page .vx-lyrics-hero-artist { color: rgb(var(--ink-100) / 0.85); font-weight: 400; }
 .vx-lyrics-page .vx-np-tabs { background: rgb(0 0 0 / 0.25); }
@@ -1434,28 +1429,12 @@ html.light .vx-lyrics-page .vx-np-tabs { background: rgb(255 255 255 / 0.45); }
 }
 
 /* ======================================================================
-   2026-12-15 liquid glass: the cover's reflection, the waveform scrubber,
-   the transport, the glass sheet beside the player and the queue drawer.
+   The waveform scrubber, the transport, the panel beside the player and the
+   queue drawer.
    ====================================================================== */
-/* A flipped copy of the cover fading into a glass floor. */
-.vx-np-reflect {
-  position: relative;
-  width: var(--np-art);
-  height: 64px;
-  margin: 2px auto 10px;
-  overflow: hidden;
-  pointer-events: none;
-  border-radius: var(--tpl-r-np-art, 32px) var(--tpl-r-np-art, 32px) 0 0;
-  -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 85%);
-  mask-image: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 85%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
-}
-.vx-np-reflect > img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transform: scaleY(-1); filter: blur(3px) saturate(1.1); opacity: 0.7; }
-@media (max-height: 760px) { .vx-np-reflect { height: 32px; } }
-@media (prefers-reduced-transparency: reduce) { .vx-np-reflect { display: none; } }
-
 /* The deck. */
-.vx-np-deck { width: 100%; max-width: 560px; margin: 0 auto; }
+.vx-np-deck { width: 100%; max-width: 560px; margin: 0 auto; padding-top: 20px; }
+@media (min-width: 1024px) { .vx-np-deck { padding-top: 0; } }
 .vx-np-transport { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 
 /* The scrubber: two rows of the same bars, the played row revealed by a
@@ -1474,34 +1453,33 @@ html.light .vx-lyrics-page .vx-np-tabs { background: rgb(255 255 255 / 0.45); }
 .vx-scrub-bars { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 .vx-scrub-bars > i { display: block; flex: 1; height: 100%; border-radius: var(--radius-pill); transform-origin: 50% 50%; transition: transform var(--dur-slow) var(--ease-spring); }
 .vx-scrub-bars.is-rest > i { background: rgb(var(--ink-100) / 0.22); }
-.vx-scrub-bars.is-played > i { background: linear-gradient(rgb(var(--ember-300)), rgb(var(--ember-500))); }
+.vx-scrub-bars.is-played > i { background: rgb(var(--ember-500)); }
 .vx-scrub-window { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
 .vx-scrub-window-in { position: absolute; inset: 0; will-change: transform; }
-/* The drop of glass at the playhead: swells while it is held. */
+/* The playhead: swells while it is held. */
 .vx-scrub-head { position: absolute; top: 50%; left: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
 .vx-scrub-head > i {
   position: absolute;
-  top: -11px;
-  left: -11px;
-  width: 22px;
-  height: 22px;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25) 60%), rgb(var(--ember-500));
-  box-shadow: 0 4px 12px -2px rgb(var(--ember-600) / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  background: rgb(var(--ink-100));
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
   transition: transform var(--dur-quick) var(--ease-spring);
 }
 .vx-scrub.is-scrubbing .vx-scrub-head > i { transform: scale(1.35); }
 .vx-scrub.is-scrubbing .vx-scrub-bars > i { transition: none; }
 .vx-scrub-times { display: flex; justify-content: space-between; margin-top: 6px; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* Play: the accent, glossy, big. */
-.vx-np .vx-np-play { width: 76px; height: 76px; border-radius: 50%; }
+/* Play: big, in the type colour (templates/stage.css). */
+.vx-np .vx-np-play { width: 68px; height: 68px; border-radius: 50%; }
 
-/* The sheet beside (or under) the player: lyrics, credits, Together, on raised glass. */
+/* The panel beside (or under) the player: lyrics, credits, Together. */
 .vx-np-panel {
   border-radius: var(--vx-radius-panel, 28px);
-  background: var(--lq-sheen), var(--glass-raised-bg);
-  box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), var(--glass-raised-shadow);
+  background: rgb(var(--ink-100) / 0.06);
   padding-inline: 16px;
 }
 

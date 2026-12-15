@@ -84,22 +84,21 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 /**
- * Persistent navigation, separate from the complete command catalogue above.
- * 2.0 — the desktop sidebar's first list: Home, Discover (everything to
- * browse), Radio, Flow and VinaX AI. Search is a field in the top bar and
- * Library heads its own panel in the sidebar. 1.14.4 — Flow (music videos,
- * one per screen) joined the list.
+ * The sidebar's destinations (components/shell/Sidebar.tsx). Your Library
+ * heads its own panel under them, with Liked songs, Recently played and the
+ * Playlists / Albums / Artists / Podcasts filters.
  */
-export const PRIMARY_NAV: NavItem[] = [
+export const SIDEBAR_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: HomeIcon },
+  { to: '/search', label: 'Search', icon: SearchIcon },
   { to: '/discover', label: 'Discover', icon: CompassIcon },
   { to: '/radio', label: 'Radio', icon: WaveformIcon },
+  { to: '/podcasts', label: 'Podcasts', icon: MicIcon },
   { to: '/flow', label: 'Flow', icon: FlowIcon },
   { to: '/vinaxai', label: 'VinaX AI', icon: SparkleIcon },
-  { to: '/library', label: 'Library', icon: LibraryIcon },
 ];
 
-/** 2.0 — the phone tab bar: Discover is one tap into Search ("Browse all"). 1.14.4 — Flow in the middle. */
+/** The phone's tab bar (components/shell/BottomNav.tsx): five, so each fits from 320px. */
 export const DOCK_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: HomeIcon },
   { to: '/search', label: 'Search', icon: SearchIcon },
@@ -107,3 +106,13 @@ export const DOCK_NAV: NavItem[] = [
   { to: '/library', label: 'Library', icon: LibraryIcon },
   { to: '/vinaxai', label: 'VinaX AI', icon: SparkleIcon },
 ];
+
+/** Does `pathname` belong to the destination `to`? Home is exact; the rest own their sub-paths. */
+export function ownsPath(to: string, pathname: string): boolean {
+  return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/** The places the sidebar and the tab bar lead to: pages with no way "back". */
+export function isDestination(pathname: string): boolean {
+  return pathname === '/library' || [...SIDEBAR_NAV, ...DOCK_NAV].some(({ to }) => to === pathname);
+}

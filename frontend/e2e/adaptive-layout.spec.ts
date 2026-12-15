@@ -1,10 +1,11 @@
 /**
- * The frame (2026-12-15 liquid glass brief, README.md › Design system ›
- * Shell): the same at every size — the page, its floating top bar, and at
- * the foot the mini player capsule above a dock centred at the bottom. No
- * sidebar, rail, window bar or right panel at any size. On every route at
- * every size nothing scrolls sideways, no text is clipped, the capsule never
- * sits on the dock or the page's last line, and the player can be reached.
+ * The frame by layout class (README.md › Design system › Shell): a phone has
+ * the tab bar with the mini player above it, floating over the page; a
+ * tablet (and a phone on its side) an icon rail beside the page and the mini
+ * player along the foot; a computer the sidebar, the page and the player bar
+ * under them. On every route at every size nothing scrolls sideways, no text
+ * is clipped, the player never covers the page's last line, and it can be
+ * reached.
  */
 import { test, expect, type Page } from './support/test';
 import { latestNotesFingerprint } from '../src/constants/changelog';
@@ -76,7 +77,7 @@ const measure = () => {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return r.width && r.height && cs.display !== 'none' && cs.visibility !== 'hidden' ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height } : null;
+    return r.width && r.height && cs.display !== 'none' && cs.visibility !== 'hidden' ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height } : null;
   };
   const clipped: string[] = [];
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('#main-content *, .vx-bottom-chrome *'))) {
@@ -95,8 +96,9 @@ const measure = () => {
     hScroll: document.documentElement.scrollWidth > vw + 1 || (!!main && main.scrollWidth > main.clientWidth + 1),
     clipped,
     dock: box('.vx-dock'),
-    mini: box('.np-mini'),
-    old: ['.vx-sidebar', '.vx-winbar', '.vx-playing-rail', '.vx-deck'].filter((sel) => !!document.querySelector(sel)),
+    sidebar: box('.vx-sidebar'),
+    player: box('.np-mini') ?? box('.vx-pb'),
+    players: document.querySelectorAll('.np-mini, .vx-pb').length,
     main: box('#main-content'),
     chromeFixed,
     chromeH: chromeFixed && chrome ? chrome.getBoundingClientRect().height : 0,
@@ -121,19 +123,27 @@ for (const vp of VIEWPORTS) {
       const at = `${route}:`;
       if (m.hScroll) problems.push(`${at} scrolls sideways`);
       if (m.clipped.length) problems.push(`${at} clipped text ${m.clipped.slice(0, 3).join(' | ')}`);
-      // One frame at every size: the dock, centred at the foot, and nothing of the old frame.
-      if (!m.dock) problems.push(`${at} no dock`);
-      else {
-        if (Math.abs((m.dock.left + m.dock.right) / 2 - m.vw / 2) > 2) problems.push(`${at} the dock is not centred`);
-        if (m.dock.bottom > m.vh + 1 || m.dock.bottom < m.vh - 120) problems.push(`${at} the dock is not at the foot`);
+      if (vp.cls === 'compact') {
+        // The tab bar across the foot, the mini player above it, no sidebar.
+        if (!m.dock) problems.push(`${at} no tab bar`);
+        else if (Math.abs(m.dock.left) > 1 || Math.abs(m.dock.right - m.vw) > 1 || m.dock.bottom > m.vh + 1 || m.dock.bottom < m.vh - 60) problems.push(`${at} the tab bar is not across the foot`);
+        if (m.sidebar) problems.push(`${at} a sidebar on a phone`);
+        if (m.dock && m.player && m.player.bottom > m.dock.top + 1) problems.push(`${at} the mini player overlaps the tab bar`);
+        if (!m.chromeFixed) problems.push(`${at} the foot does not float`);
+        else if (m.mainPadBottom + 1 < m.chromeH) problems.push(`${at} the floating player covers the page's last line (padding ${m.mainPadBottom} < ${m.chromeH})`);
+      } else {
+        // The sidebar (a rail on a tablet) beside the page; the player under both, in the window's flow.
+        if (m.dock) problems.push(`${at} a tab bar on a wide window`);
+        if (!m.sidebar) problems.push(`${at} no sidebar`);
+        else {
+          if (vp.cls === 'medium' ? m.sidebar.width > 90 : m.sidebar.width < 240) problems.push(`${at} the sidebar is ${m.sidebar.width}px wide`);
+          if (m.main && m.sidebar.right > m.main.left) problems.push(`${at} the sidebar covers the page`);
+        }
+        if (m.player && m.main && m.main.bottom > m.player.top + 1) problems.push(`${at} the player covers the page`);
       }
-      if (m.old.length) problems.push(`${at} old frame parts: ${m.old.join(', ')}`);
-      // Nothing overlaps.
-      if (m.dock && m.mini && m.mini.bottom > m.dock.top + 1) problems.push(`${at} the mini player overlaps the dock`);
-      if (m.chromeFixed && m.mainPadBottom + 1 < m.chromeH) problems.push(`${at} the floating player covers the page's last line (padding ${m.mainPadBottom} < ${m.chromeH})`);
-      // The player is reachable.
-      const player = m.mini;
-      if (!player || player.bottom > m.vh + 1 || player.top < 0) problems.push(`${at} the player is out of reach`);
+      // One player, and it is reachable.
+      if (m.players !== 1) problems.push(`${at} ${m.players} players`);
+      if (!m.player || m.player.bottom > m.vh + 1 || m.player.top < 0) problems.push(`${at} the player is out of reach`);
     }
     expect(problems).toEqual([]);
     await ctx.close();

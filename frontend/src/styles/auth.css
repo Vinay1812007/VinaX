@@ -1,23 +1,46 @@
-/* The sign-in pages: /login, /signup, /forgot-password (pages/auth). One
-   card in the middle of the screen, the VinaX mark above it, small links
-   below. Loaded with those pages only.
-   UI rebuild Phase 9: shapes, motion, focus and colours read the design
-   tokens (styles/tokens.css), so the pages follow both themes;
-   the main action is the app's accent button, like <Button>.
-   The window is plain, like the app's, the card is a lit panel on it, titles are
-   in Bricolage Grotesque, and the main action is liquid glass (templates/liquid.css). The card slides
-   up into place with Motion (pages/auth/AuthShell.tsx). */
-.vx-auth {
-  min-height: 100dvh;
+/* The sign-in pages: /login, /signup, /forgot-password (pages/auth). The
+   form in a column of its own, the VinaX mark above it, small links below;
+   from 1024px a wall of drawn covers fills the rest of the window
+   (pages/auth/AuthArt.tsx). Loaded with those pages only. The form slides up
+   into place with Motion (pages/auth/AuthShell.tsx). */
+.vx-auth { display: flex; min-height: 100dvh; background: rgb(var(--ink-950)); color: rgb(var(--ink-300)); }
+.vx-auth-side {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 20px;
-  padding: max(40px, 8dvh, var(--safe-top)) 16px max(32px, var(--safe-bottom));
-  /* A plain window, like the app's (2026-12-15). */
-  background: rgb(var(--ink-950));
-  color: rgb(var(--ink-300));
+  min-width: 0;
+  padding: max(40px, 7dvh, var(--safe-top)) 16px max(32px, var(--safe-bottom));
 }
+.vx-auth-art { display: none; }
+@media (min-width: 1024px) {
+  .vx-auth-side { flex: 0 0 clamp(480px, 42vw, 620px); background: rgb(var(--ink-900)); }
+  /* It stays put while a long form scrolls. */
+  .vx-auth-art { position: sticky; top: 0; display: block; flex: 1; min-width: 0; height: 100dvh; overflow: hidden; background: rgb(9 9 9); }
+  .vx-auth-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(9 9 9 / 0.35), rgb(9 9 9 / 0) 40%), linear-gradient(0deg, rgb(9 9 9 / 0.75), rgb(9 9 9 / 0) 45%); }
+  .vx-auth-wall { position: absolute; top: 50%; left: 50%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; width: max(128%, 1080px); transform: translate(-50%, -50%) rotate(-12deg); }
+  .vx-auth-wall > :nth-child(5n + 2), .vx-auth-wall > :nth-child(5n + 4) { transform: translateY(28px); }
+}
+.vx-auth-cover { display: block; width: 100%; border-radius: var(--tpl-r-art, 8px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.5); }
+.vx-auth-cover .is-base { fill: color-mix(in srgb, rgb(var(--t)) 42%, black); }
+.vx-auth-cover .is-lit { fill: color-mix(in srgb, rgb(var(--t)) 88%, white); }
+.vx-auth-cover .is-dim { fill: color-mix(in srgb, rgb(var(--t)) 68%, black); }
+.vx-auth-cover .is-line { fill: none; stroke: color-mix(in srgb, rgb(var(--t)) 85%, white); stroke-width: 3.5; }
+.is-tone-1 { --t: 232 115 24; }
+.is-tone-2 { --t: 20 150 140; }
+.is-tone-3 { --t: 236 64 108; }
+.is-tone-4 { --t: 30 215 96; }
+.is-tone-5 { --t: 240 84 40; }
+.is-tone-6 { --t: 150 70 190; }
+.is-tone-7 { --t: 60 120 230; }
+.is-tone-8 { --t: 104 96 220; }
+.is-tone-9 { --t: 214 50 140; }
+.is-tone-10 { --t: 88 140 96; }
+.is-tone-11 { --t: 255 164 46; }
+.is-tone-12 { --t: 84 104 168; }
 .vx-auth-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }
 .vx-auth-brand img { border-radius: var(--radius-lg); }
 .vx-auth-card {
@@ -26,20 +49,11 @@
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding: 40px 32px 32px;
-  border-radius: var(--radius-2xl);
-  border: 0;
-  background: rgb(var(--ink-900) / 0.88);
-  box-shadow: var(--elev-3), var(--rim);
+  padding: 16px 0;
 }
-@media (max-width: 600px) {
-  /* Phones: no card, the form sits on the window. */
-  .vx-auth-card { padding: 16px 0; background: transparent; box-shadow: none; }
-}
-@media (max-width: 400px) {
-  .vx-auth-card { padding: 24px 18px 20px; }
-}
-.vx-auth-title { font-family: var(--font-display); font-size: clamp(28px, 7vw, 34px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; text-align: center; color: rgb(var(--ink-100)); }
+/* The form sits straight on its column: the shared material (vx-mat-thick) is for sheets. */
+.vx-auth .vx-auth-card { border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vx-auth-title { font-family: var(--font-display); font-size: clamp(28px, 7vw, 38px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; text-align: center; color: rgb(var(--ink-100)); }
 .vx-auth-lede { margin-top: -8px; font-size: 14.5px; line-height: 1.55; text-align: center; color: rgb(var(--ink-300)); }
 .vx-auth-google { width: 100%; display: flex; justify-content: center; min-height: 44px; }
 .vx-auth-card .vx-or { max-width: none; }
@@ -70,10 +84,9 @@
 .vx-auth-submit {
   min-height: 48px; border-radius: var(--radius-control); font-size: 16px; font-weight: 700;
   color: var(--text-on-accent); background: var(--vx-logo-fill, var(--accent));
-  box-shadow: 0 10px 24px -12px rgb(var(--tide-500) / 0.75);
   transition: background-color var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-spring);
 }
-.vx-auth-submit:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); transform: translateY(-1px); }
+.vx-auth-submit:hover:not(:disabled) { background: var(--vx-logo-fill-hover, var(--accent-hover)); transform: scale(1.01); }
 .vx-auth-submit:active:not(:disabled) { transform: scale(var(--press-scale)); filter: none; }
 .vx-auth-submit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 /* Not ready yet (empty fields): still the accent, just quieter — a flat grey

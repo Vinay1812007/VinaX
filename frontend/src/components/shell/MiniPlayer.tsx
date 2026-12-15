@@ -1,26 +1,28 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as m from 'motion/react-m';
 import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { useCastStore } from '@/services/cast';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { cn } from '@/utils/cn';
-import { FavButton } from './FavButton';
-import { IconButton } from './IconButton';
-import { Marquee } from './Marquee';
 import { IconMorph } from '@/motion/IconMorph';
 import { PRESS_SCALE, SPRING } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { useT } from '@/i18n';
-import { usePointerLight } from './glass/usePointerLight';
 import { loadNowPlaying } from '@/features/player/nowPlayingLoader';
-import { ClockIcon, DevicesIcon, ExpandIcon, MicIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, QueueIcon } from './Icons';
-const DeviceSheet = lazy(() => import('./DeviceSheet').then((mod) => ({ default: mod.DeviceSheet })));
+import { FavButton } from '../FavButton';
+import { IconButton } from '../IconButton';
+import { Marquee } from '../Marquee';
+import { ClockIcon, DevicesIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from '../Icons';
+import { useSleepStatus } from './useSleepStatus';
+import { useSongChange } from './useSongChange';
+
+const DeviceSheet = lazy(() => import('../DeviceSheet').then((mod) => ({ default: mod.DeviceSheet })));
 
 /**
- * The progress line along the capsule's foot, in its own component so the
- * ~4×/s time updates re-render only this line. scaleX, not width: it stays
- * on the compositor inside the blurred capsule.
+ * The progress line along the foot, in its own component so the ~4×/s time
+ * updates re-render only this line. scaleX, not width: it stays on the
+ * compositor.
  */
 function ProgressLine() {
   const currentTime = usePlayerStore((s) => s.currentTime);
@@ -34,50 +36,26 @@ function ProgressLine() {
 }
 
 /**
- * The mini player (2026-12-15 liquid glass brief): a floating capsule of
- * glass above the dock, on every screen size, never a bar across the
- * window. The cover, the song (a marquee), like, play; from 600px also
- * previous and next; from 1024px lyrics, the queue and a device picker.
- * Tap the song, or swipe up, to open Now Playing; swipe sideways to skip.
- * It presses like glass (a spring squish) and its light follows the pointer.
+ * The player under 1024px: a card in the playing cover's colour above the
+ * tab bar on a phone, a bar along the window's foot on a tablet (where it
+ * also skips). Tap the song, or swipe up, to open Now Playing; swipe
+ * sideways to skip. Wider windows have PlayerBar.
  */
 export function MiniPlayer() {
   const t = useT();
-  const [devicesOpen, setDevicesOpen] = useState(false);
+  const navigate = useNavigate();
   const song = useCurrentSong();
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
-  const sleepAt = usePlayerStore((s) => s.sleepAt);
-  const sleepAfterTrack = usePlayerStore((s) => s.sleepAfterTrack);
-  const sleepSongsLeft = usePlayerStore((s) => s.sleepSongsLeft);
-  const setSleepSongs = usePlayerStore((s) => s.setSleepSongs);
-  const togglePlay = usePlayerStore((s) => s.togglePlay);
-  const next = usePlayerStore((s) => s.next);
-  const prev = usePlayerStore((s) => s.prev);
-  const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
-  const setSleepAfterTrack = usePlayerStore((s) => s.setSleepAfterTrack);
   const castAvailable = useCastStore((s) => s.available && !s.native);
+  const sleep = useSleepStatus();
+  const changed = useSongChange(song?.id);
   const reduced = useReducedMotionPref();
-  const pointer = usePointerLight();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const [devicesOpen, setDevicesOpen] = useState(false);
+  const { togglePlay, next, prev } = usePlayerStore.getState();
 
-  const sleepActive = sleepAt != null || sleepAfterTrack || sleepSongsLeft > 0;
-  const sleepLabel = sleepAfterTrack
-    ? t('end')
-    : sleepSongsLeft > 0
-      ? sleepSongsLeft === 1 ? t('1 song') : t('{n} songs', { n: sleepSongsLeft })
-      : sleepAt
-        ? `${Math.max(1, Math.ceil((sleepAt - Date.now()) / 60_000))}m`
-        : '';
-  const cancelSleep = () => {
-    setSleepTimer(null);
-    setSleepAfterTrack(false);
-    setSleepSongs(0);
-  };
-
-  // Now Playing grows out of this capsule (shared layoutIds np-shell and
-  // np-art): its chunk must be there when the capsule goes, or the morph has
+  // Now Playing grows out of this card (shared layoutIds np-shell and
+  // np-art): its chunk must be there when the card goes, or the morph has
   // nothing to grow into. AppLayout preloads it; this waits for it if not.
   const open = () => {
     void loadNowPlaying().catch(() => undefined).finally(() => navigate('/now-playing'));
@@ -98,30 +76,18 @@ export function MiniPlayer() {
     } else if (dy < -48 && Math.abs(dx) < 48) open();
   };
 
-  // A new song: the cover and the words slide in (.np-changed, CSS, still under reduced motion).
-  const [changed, setChanged] = useState(false);
-  const songId = song?.id;
-  useEffect(() => {
-    if (!songId) return;
-    setChanged(true);
-    const timer = window.setTimeout(() => setChanged(false), 420);
-    return () => window.clearTimeout(timer);
-  }, [songId]);
-
   if (!song) return null;
-  const artUrl = bestImage(song.images, 150);
 
   return (
     <div className="vx-mini-slot" data-tour="player">
       <div
-        className={cn('np-mini is-lit', changed && 'np-changed')}
+        className={cn('np-mini', changed && 'np-changed')}
         data-buffering={isBuffering ? 'true' : undefined}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        {...pointer}
       >
-        {/* The capsule's glass: Now Playing's whole window grows out of it. */}
-        <m.span layoutId="np-shell" transition={SPRING.smooth} className="np-mini-glass" style={{ borderRadius: 28 }} aria-hidden />
+        {/* The card's surface: Now Playing's whole window grows out of it. */}
+        <m.span layoutId="np-shell" transition={SPRING.smooth} className="np-mini-glass" style={{ borderRadius: 10 }} aria-hidden />
         <div className="np-mini-row">
           <m.button
             type="button"
@@ -132,9 +98,9 @@ export function MiniPlayer() {
           >
             {/* The name starts with what it does and holds the words on show (WCAG 2.5.3, label in name). */}
             <span className="sr-only">{t('Open full screen player')}: </span>
-            <m.span layoutId="np-art" transition={SPRING.smooth} className="np-mini-thumb" style={{ borderRadius: 14 }}>
+            <m.span layoutId="np-art" transition={SPRING.smooth} className="np-mini-thumb" style={{ borderRadius: 6 }}>
               <img
-                src={artUrl ?? FALLBACK_ART}
+                src={bestImage(song.images, 150)}
                 onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)}
                 alt=""
                 className={cn(isBuffering && 'opacity-50')}
@@ -145,9 +111,9 @@ export function MiniPlayer() {
               <span className="np-mini-sub">{song.subtitle}</span>
             </span>
           </m.button>
-          {sleepActive && (
-            <button type="button" onClick={cancelSleep} aria-label={t('Cancel sleep timer')} className="np-mini-sleep">
-              <ClockIcon className="w-3.5 h-3.5" /> {sleepLabel}
+          {sleep && (
+            <button type="button" onClick={sleep.cancel} aria-label={t('Cancel sleep timer')} className="np-mini-sleep">
+              <ClockIcon className="w-3.5 h-3.5" /> {sleep.label}
             </button>
           )}
           {castAvailable && (
@@ -156,10 +122,6 @@ export function MiniPlayer() {
               <cast-media-route-button style={{ width: '24px', height: '24px', '--connected-color': 'rgb(var(--ember-400))', '--disconnected-color': 'currentColor' }} />
             </div>
           )}
-          <div className="np-mini-wide">
-            <Link to={`/lyrics/${song.id}`} aria-label={t('Lyrics')} title={t('Lyrics')} className="np-mini-link" aria-current={pathname.startsWith('/lyrics/') ? 'page' : undefined}><MicIcon className="w-[18px] h-[18px]" /></Link>
-            <Link to="/queue" aria-label={t('Queue')} title={t('Queue')} className="np-mini-link" aria-current={pathname === '/queue' ? 'page' : undefined}><QueueIcon className="w-[18px] h-[18px]" /></Link>
-          </div>
           <IconButton size="sm" label={t('Connect to a device')} onClick={() => setDevicesOpen(true)} className="np-mini-tool np-mini-devices"><DevicesIcon className="w-5 h-5" /></IconButton>
           <FavButton song={song} className="np-mini-tool" />
           <IconButton size="sm" label={t('Previous')} onClick={prev} className="np-mini-tool np-mini-skip"><PrevIcon className="w-5 h-5" /></IconButton>
@@ -175,7 +137,6 @@ export function MiniPlayer() {
             <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}</IconMorph>
           </m.button>
           <IconButton size="sm" label={t('Next')} onClick={() => next(true)} className="np-mini-tool np-mini-skip"><NextIcon className="w-5 h-5" /></IconButton>
-          <button type="button" aria-label={t('Full screen player')} title={t('Full screen player')} className="np-mini-link np-mini-wide-only" onClick={open}><ExpandIcon className="w-4 h-4" /></button>
         </div>
         <ProgressLine />
       </div>

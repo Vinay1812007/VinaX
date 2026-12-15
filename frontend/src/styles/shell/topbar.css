@@ -1,0 +1,264 @@
+/* ============================================================================
+   The page's bar (components/TopBar.tsx): sticky at the top of the page's
+   panel. Clear at the top, so an artwork header runs up behind it; once
+   content scrolls under it, it takes the page's colour (--hero-rgb, set by
+   EntityHeader) over the panel's, or just the panel's. It lays itself out by
+   its own width (@container topbar).
+   ========================================================================= */
+.vx-topbar-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: rgb(var(--ink-100)); text-decoration: none; }
+.vx-topbar-brand img { border-radius: 8px; }
+.vx-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  isolation: isolate;
+  margin: 0 calc(-1 * var(--vx-gutter)) 4px;
+  container: topbar / inline-size;
+}
+.vx-topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--vx-topbar-h);
+  padding: max(10px, var(--safe-top)) var(--vx-gutter) 10px;
+}
+@media (min-width: 600px) { .vx-topbar-row { padding-top: 10px; } }
+.vx-topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(var(--hero-rgb, var(--ink-900)) / 0.34), rgb(var(--hero-rgb, var(--ink-900)) / 0.34)), var(--vx-panel-fill, rgb(var(--ink-900)));
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-standard);
+  pointer-events: none;
+}
+.vx-topbar.is-scrolled::before { opacity: 1; }
+/* A zero-height marker 8px into the page: once it leaves the scroller, the page is scrolled. */
+.vx-topbar-sentinel { height: 8px; margin-bottom: -8px; pointer-events: none; }
+
+.vx-topbar-history { display: inline-flex; flex: none; gap: 8px; }
+.vx-topbar-nav.vx-icon-btn { --ibtn: 36px; width: 36px; height: 36px; background: rgb(var(--ink-950) / 0.45); color: rgb(var(--ink-100)); }
+.vx-topbar-nav.vx-icon-btn:hover { background: rgb(var(--ink-950) / 0.7); color: rgb(var(--ink-100)); }
+html.light .vx-topbar-nav.vx-icon-btn { background: rgb(var(--ink-100) / 0.07); }
+html.light .vx-topbar-nav.vx-icon-btn:hover { background: rgb(var(--ink-100) / 0.12); }
+
+/* Search: a field-shaped link on the destinations, a round button elsewhere. */
+.vx-topbar-search {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.08);
+  color: rgb(var(--ink-100));
+  font-size: 15px;
+  text-decoration: none;
+  transition: background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
+}
+.vx-topbar-search:hover { background: rgb(var(--ink-100) / 0.14); }
+.vx-topbar-search:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vx-topbar-search span { display: none; overflow: hidden; color: rgb(var(--ink-300)); white-space: nowrap; text-overflow: ellipsis; }
+.vx-topbar-search:hover span { color: rgb(var(--ink-100)); }
+@container topbar (min-width: 700px) {
+  .vx-topbar.is-root .vx-topbar-search { flex: 0 1 340px; justify-content: flex-start; width: auto; min-width: 0; padding: 0 16px 0 14px; }
+  .vx-topbar.is-root .vx-topbar-search span { display: block; }
+  /* The field and the name would fight for the same room; the sidebar already says where you are. */
+  .vx-topbar.is-root .vx-topbar-context { display: none; }
+}
+.vx-topbar:not(.is-root) .vx-topbar-search { margin-left: auto; }
+.vx-topbar:not(.is-root) .vx-topbar-search + .vx-topbar-actions { margin-left: 0; }
+
+/* The page's name, and its play button, once its header has scrolled away. */
+.vx-topbar-context {
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(var(--ink-100));
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+}
+.vx-topbar.is-scrolled .vx-topbar-context { opacity: 1; transform: none; }
+.vx-topbar-play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 4px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-topbar.is-scrolled .vx-topbar-play { opacity: 1; pointer-events: auto; transform: none; }
+.vx-topbar.is-scrolled .vx-topbar-play:hover { transform: scale(1.05); }
+
+.vx-topbar-actions { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+.vx-topbar .vx-topbar-theme.vx-gbtn { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; background: transparent; color: rgb(var(--ink-300)); }
+/* The bar's small tools are one family: a bare icon, a soft disc on hover. */
+html[data-template] .vx-topbar .vx-topbar-feedback, html[data-template] .vx-topbar .vx-langbtn { background: transparent; color: rgb(var(--ink-300)); }
+html[data-template] .vx-topbar :is(.vx-topbar-feedback, .vx-langbtn):is(:hover, [aria-expanded='true']) { background: var(--vx-hover); color: rgb(var(--ink-100)); }
+.vx-topbar .vx-topbar-feedback-icon { color: currentColor; }
+.vx-topbar .vx-topbar-theme.vx-gbtn:hover:not(:disabled) { background: var(--vx-hover); color: rgb(var(--ink-100)); }
+.vx-topbar-theme.vx-gbtn::before { content: ''; position: absolute; inset: -4px; }
+.vx-command-key {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  color: rgb(var(--ink-300));
+}
+@container topbar (min-width: 1080px) { .vx-command-key { display: inline-flex; } }
+.vx-command-key:hover { color: rgb(var(--ink-100)); background: var(--vx-hover); }
+.vx-command-key kbd { min-width: 20px; padding: 3px 5px; border-radius: 4px; background: rgb(var(--ink-100) / 0.1); font: 700 11px/1 var(--font-body); text-align: center; }
+
+/* The face: the photo, or the initial on the accent. */
+.vx-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--vx-logo-fill, rgb(var(--ember-600)));
+  color: var(--vx-on-accent);
+  font-size: 15px;
+  font-weight: 800;
+  transition: transform var(--dur-quick) var(--ease-spring), box-shadow var(--dur-quick) var(--ease-standard);
+}
+.vx-avatar::after { content: ''; position: absolute; inset: -4px; }
+.vx-avatar:hover { transform: scale(1.05); }
+.vx-avatar.is-open { box-shadow: 0 0 0 3px rgb(var(--ink-100) / 0.2); }
+.vx-avatar:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* The "Music languages" button (TopBar → LanguagePicker). */
+.vx-langbtn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 220px; padding: 0 12px;
+  border-radius: var(--radius-pill); color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.07); text-align: left;
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-100) / 0.12); }
+.vx-langbtn-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
+.vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 11.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 1.12 — Ideas & bugs: a dark pill with the lightbulb; the words hide on a phone. */
+.vx-topbar-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.07);
+  color: rgb(var(--ink-100));
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-topbar-feedback-icon { flex-shrink: 0; width: 18px; height: 18px; color: rgb(var(--ink-100)); }
+.vx-topbar-feedback:hover { transform: translateY(-1px); background: rgb(var(--ink-100) / 0.12); }
+.vx-topbar-feedback:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@container topbar (max-width: 1019px) { .vx-topbar-feedback { flex: none; justify-content: center; width: 36px; height: 36px; padding: 0; background: transparent; } .vx-topbar-feedback span { display: none; } }
+@container topbar (min-width: 860px) { .vx-langbtn-globe { display: none; } }
+/* Folded to the globe; the languages stay its accessible name. */
+@container topbar (max-width: 859px) {
+  .vx-langbtn { justify-content: center; width: 36px; min-height: 36px; padding: 0; background: transparent; }
+  .vx-langbtn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vx-langbtn-chevron { display: none; }
+}
+/* Phones: a round 32px button like its neighbours, the bulb centred. */
+@media (max-width: 599px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; box-shadow: none; } .vx-topbar-feedback span { display: none; } }
+
+/* 13.9 — a visitor browsing signed out: Sign in where the avatar goes. */
+.vx-topbar-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 28px;
+  border-radius: var(--radius-pill);
+  background: var(--vx-logo-fill, rgb(var(--ink-100)));
+  color: var(--vx-on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-topbar-signin:hover { transform: translateY(-1px); background: var(--vx-logo-fill-hover, rgb(var(--ink-200))); }
+.vx-topbar-signin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (max-width: 599px) { .vx-topbar-signin { min-height: 32px; padding: 0 16px; font-size: 14px; } }
+
+/* 13.4.0 — the avatar's menu (components/ProfileMenu.tsx): who, profile
+   settings, app settings, Sign out. Anchored under the avatar's right edge. */
+.vx-avatar-wrap { position: relative; display: inline-flex; }
+.vx-pmenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: min(300px, calc(100vw - 24px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background-color: var(--vx-mat-thick);
+  -webkit-backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
+  backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
+  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline), var(--elev-3), var(--rim);
+  animation: vx-pmenu-in var(--dur-base) var(--ease-spring);
+  transform-origin: top right;
+}
+
+@keyframes vx-pmenu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+.vx-pmenu-who { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid rgb(var(--ink-100) / 0.1); }
+.vx-pmenu-avatar {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden;
+  border-radius: 50%; background: var(--vx-logo-fill, rgb(var(--ember-600))); color: var(--vx-on-accent); font-size: 17px; font-weight: 700;
+}
+.vx-pmenu-avatar > img { width: 100%; height: 100%; object-fit: cover; }
+.vx-pmenu-id { display: flex; flex-direction: column; min-width: 0; }
+.vx-pmenu-name { font-size: 15px; font-weight: 700; color: rgb(var(--ink-100)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-pmenu-sub { font-size: 12.5px; color: rgb(var(--ink-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-pmenu-label { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink-300)); }
+.vx-pmenu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
+  border-radius: var(--radius-sm); text-align: left; font-size: 14px; font-weight: 400; color: rgb(var(--ink-100)); outline: none;
+}
+.vx-pmenu-item > svg { flex: none; color: rgb(var(--ink-300)); }
+.vx-pmenu-item:hover, .vx-pmenu-item:focus-visible { background: rgb(var(--ink-100) / 0.1); }
+.vx-pmenu-item:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
+.vx-pmenu-item.is-out { margin-top: 4px; border-top: 1px solid rgb(var(--ink-100) / 0.1); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.vx-pmenu-item.is-out > svg { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .vx-pmenu { animation: none; } }
+html.reduce-motion .vx-pmenu { animation: none; }
+@media (max-width: 599px) {
+  .vx-topbar-row { gap: 6px; padding: max(8px, var(--safe-top)) var(--vx-gutter) 8px; }
+  .vx-topbar-context { font-size: 18px; }
+  /* The tab bar has Search, the page's own header has Play, and the system has Forward. */
+  .vx-topbar-search, .vx-topbar-play, .vx-topbar-forward, .vx-topbar-history.is-wide-only { display: none; }
+  .vx-topbar:not(.is-root) .vx-topbar-search + .vx-topbar-actions { margin-left: auto; }
+  /* 1.21.1 — a compact bar, so Home fits a 375–390px phone: the action
+     buttons are 34px. */
+  .vx-topbar-actions { gap: 6px; }
+  /* 34px to look at; --ibtn drives the pad, so the hit box stays 44px. */
+  .vx-topbar-actions .vx-icon-btn { --ibtn: 34px; width: 34px; height: 34px; }
+}
+
+/* The narrowest phones keep the mark and drop the name, so the account button stays in reach. */
+@container topbar (max-width: 379px) { .vx-topbar .vx-wordmark { display: none; } }
+/* From 600px the sidebar carries the mark. */
+@media (min-width: 600px) { .vx-topbar-brand { display: none; } }

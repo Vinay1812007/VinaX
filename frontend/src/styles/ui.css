@@ -55,7 +55,7 @@
 .vx-btn--sm { --btn-h: var(--vx-control-h-sm); --btn-px: 14px; font-size: var(--type-meta); }
 .vx-btn--lg { --btn-h: 48px; --btn-px: 24px; font-size: var(--type-body-lg); }
 .vx-btn--block { width: 100%; }
-/* <LiquidButton> sizes beyond the button's own (its look: templates/liquid.css). */
+/* <LiquidButton> sizes beyond the button's own (its look: templates/stage.css). */
 .vx-liquid--xl { --btn-h: 56px; --btn-px: 32px; font-size: var(--type-body-lg); }
 .vx-liquid--icon { --btn-px: 0; width: var(--btn-h); }
 /* Touch: the visual box may be 36px, the hit box never under 44px. */

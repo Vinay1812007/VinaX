@@ -48,12 +48,6 @@
   padding: 24px;
   border-radius: var(--vx-radius-panel);
   background: var(--lt-card);
-  box-shadow: inset 0 0 0 1px var(--lt-line);
-}
-.vx-lt-card.is-host {
-  background:
-    radial-gradient(420px 220px at 100% 0%, rgb(var(--ink-100) / 0.16), transparent 70%),
-    var(--lt-card);
 }
 .vx-lt-h2 { margin-bottom: 6px; color: rgb(var(--ink-100)); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
 .vx-lt-note { margin-bottom: 18px; color: rgb(var(--ink-400)); font-size: 14px; line-height: 1.5; }
@@ -120,14 +114,14 @@
   font-variant-numeric: tabular-nums;
   transition: box-shadow var(--dur-quick) var(--ease-standard);
 }
-.vx-lt-code-input::placeholder { color: rgb(var(--ink-600)); }
+.vx-lt-code-input::placeholder { color: rgb(var(--ink-500)); }
 .vx-lt-code-input:focus { outline: none; box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
 .vx-lt-join {
   min-height: 52px;
-  padding: 0 22px;
-  border-radius: var(--radius-md);
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--ink-100));
-  color: rgb(var(--ink-900));
+  color: rgb(var(--ink-950));
   font-size: 15px;
   font-weight: 700;
   transition: opacity var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
@@ -644,10 +638,7 @@ html.reduce-motion .vx-lt-burst { animation-name: vx-lt-fade; }
   margin-bottom: 16px;
   padding: 20px 24px;
   border-radius: var(--vx-radius-panel);
-  background:
-    radial-gradient(520px 200px at 0% 0%, rgb(var(--ink-100) / 0.14), transparent 70%),
-    var(--lt-card);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.42);
+  background: var(--lt-card);
 }
 .vx-lt-intro .vx-lt-h2 { margin: 4px 0; }
 .vx-lt-intro-text { max-width: 34rem; color: rgb(var(--ink-300)); font-size: 14px; line-height: 1.5; }

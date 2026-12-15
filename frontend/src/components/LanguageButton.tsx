@@ -23,13 +23,13 @@ export default function LanguageButton() {
   return (
     <>
       <button ref={btn} type="button" className="vx-langbtn" title={`Music languages: ${names.join(', ') || 'none picked'}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <GlobeIcon className="w-[18px] h-[18px] md:hidden" />
+        <GlobeIcon className="vx-langbtn-globe w-[18px] h-[18px]" />
         <span className="vx-langbtn-text">
           {/* The name is the visible text (WCAG label-in-name); on a phone that is "Telugu +1", with this hidden prefix. */}
           <span className="sr-only md:not-sr-only md:block">Music languages<span className="sr-only">: </span></span>
           <small><span className="md:hidden">{short}</span><span className="hidden md:inline">{names.join(', ') || 'Pick yours'}</span></small>
         </span>
-        <ChevronDownIcon className="w-4 h-4 hidden md:block" />
+        <ChevronDownIcon className="vx-langbtn-chevron w-4 h-4" />
       </button>
       {open && (
         <Suspense fallback={null}>

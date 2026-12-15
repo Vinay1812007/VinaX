@@ -544,7 +544,7 @@ export default function NowPlayingPage() {
   return (
     <div className="vx-np-layer">
       {/* The glass: the mini player's capsule, grown to the whole window
-          (layoutId np-shell, components/MiniPlayer.tsx), and back on close. */}
+          (layoutId np-shell, components/shell/MiniPlayer.tsx, PlayerBar.tsx), and back on close. */}
       <m.div layoutId="np-shell" transition={SPRING.smooth} className="vx-np-shell" style={{ borderRadius: 0 }} aria-hidden />
       <m.div
       ref={sheetRef}
@@ -588,7 +588,7 @@ export default function NowPlayingPage() {
                 gesture. The full-screen view is a separate viewport-fixed
                 layer (see the portal below), so nothing here re-flows when it
                 comes and goes. */}
-            <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 32 }}>
+            <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 12 }}>
               <div
                 className={cn(
                   'vx-np-art-pane touch-pan-y',
@@ -605,13 +605,6 @@ export default function NowPlayingPage() {
                 {tapZones}
               </div>
             </m.div>
-            {/* The cover's reflection on a glass floor (a flipped copy that fades out). */}
-            {artUrl && (
-              <div className="vx-np-reflect" aria-hidden>
-                <img src={artUrl} alt="" decoding="async" />
-              </div>
-            )}
-
             {/* Everything under the clip fades out together in immersive mode. */}
             <div className={cn('vx-np-controls', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
               {/* The deck: the song, the liquid waveform scrubber and the transport. */}

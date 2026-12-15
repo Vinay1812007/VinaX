@@ -16,8 +16,8 @@ import '@/styles/pages/library.css';
  * VinaX 9 "Encore" entity header — album, playlist, artist, song, collection,
  * liked songs, history, downloads, mixes.
  *
- * The artwork leads: a squircle cover (a circle for people) over a wash of
- * the artwork's own colour that fades into the workspace. Copy follows — a
+ * The artwork leads: a square cover (a circle for people) on a page washed
+ * with the artwork's own colour. Copy follows — a
  * small type label, a display-size title that steps down for long names, an
  * optional description and one meta line. The action row underneath has one
  * obvious play action (the Iris squircle), then quiet round actions and the
@@ -88,14 +88,15 @@ export function EntityHeader({ kind, title, titleText, art, artUrl, tone, round,
   // Opened from a tile: its cover grows into this one (shared layout, utils/sharedArt.ts). Asked once, at mount.
   const [sharedArt] = useState(takeSharedArt);
   const sampled = useArtTone(tone ? undefined : artUrl);
-  const hero = tone ?? sampled ?? 'var(--art)';
+  // Until the cover is read (or when it is grey) the page stays neutral.
+  const hero = tone ?? sampled ?? 'var(--ink-700)';
   // 1.15 — the sticky top bar takes the header's colour and name once the page scrolls.
-  const triplet = /^\d{1,3} \d{1,3} \d{1,3}$/.test(hero) ? hero : null;
+  // The same colour washes the top of the page (AppLayout, styles/shell.css `.vx-workspace`).
   const name = titleText ?? (typeof title === 'string' ? title : null);
   useEffect(() => {
-    useUiStore.getState().setPage({ pageTone: triplet, pageTitle: name });
+    useUiStore.getState().setPage({ pageTone: hero, pageTitle: name });
     return () => useUiStore.getState().setPage({ pageTone: null, pageTitle: null });
-  }, [triplet, name]);
+  }, [hero, name]);
   // Scroll-linked (motion/useCollapsingHeader): as the page scrolls the cover
   // drifts down a little slower than the page and shrinks, and the title
   // fades while the top bar takes the name over. Transform and opacity only;
@@ -104,7 +105,6 @@ export function EntityHeader({ kind, title, titleText, art, artUrl, tone, round,
   const bodyOpacity = useTransform(progress, [0.35, 1], [1, 0.25]);
   return (
     <section className={cn('vx-ehead', round && 'is-person', className)} style={{ '--hero': hero } as CSSProperties}>
-      <div className="vx-ehead-wash" aria-hidden />
       <header className="vx-ehead-main">
         <m.div layoutId={sharedArt ? SHARED_ART_ID : undefined} transition={SPRING.smooth} className={cn('vx-ehead-art', round && 'is-round')} style={{ y: artY, scale: artScale }}>{art}</m.div>
         <m.div className="vx-ehead-body" style={{ opacity: bodyOpacity }}>

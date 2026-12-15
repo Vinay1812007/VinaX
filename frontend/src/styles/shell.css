@@ -1,48 +1,42 @@
 /* ============================================================================
-   VinaX 1.23 — the app shell. Radii, timings, curves and focus
-   read the tokens in styles/tokens.css; page changes are View Transitions on
-   a computer and a CSS entrance on a phone (end of this file,
-   utils/pageTransitions.ts). The shell's motion is CSS on purpose: it ships
-   in first load, and Motion (src/motion) stays in the lazy pages.
+   VinaX — the app shell: the frame every listener screen sits in, and the
+   primitives all pages share (headers, rails, buttons, states).
 
-   One file for the frame every listener screen sits in. Tokens live only in
-   index.css; this file reads them. Page styles live in
-   styles/pages/<area>.css, imported by that page so they ship in its lazy
-   chunk. Track rows and media cards: styles/pages/tracklist.css.
+   The frame (layouts/AppLayout.tsx) by layout class:
+     compact    the page on the window; the mini player and the tab bar float
+                over its foot (shell/foot.css)
+     medium     an icon rail, the page; the mini player along the foot
+     expanded+  three panels side by side with --vx-panel-gap between them —
+                the sidebar (shell/sidebar.css), the page, Now playing
+                (shell/now-panel.css) — and the player bar under them
+                (shell/player-bar.css)
+   The page's own bar is shell/topbar.css. Tokens live in index.css,
+   tokens.css and templates/stage.css; page styles in pages/<area>.css, so
+   they ship in that page's lazy chunk. Track rows and media cards:
+   pages/tracklist.css.
 
-   The language:
-   - a deep blue window with soft light in it (templates/liquid.css).
-     Medium (600px): a navigation rail beside the page. Expanded (1024px): a window bar across the top, then rounded panels
-     (20px, ink-900 glass) side by side with 10px between them (Your
-     Library, the page, Now playing), and from 1024px the player bar across
-     the bottom;
-   - near-white type; secondary copy ink-300; hover tiers are white at low
-     alpha, never a colour; raised controls carry a 1px lit rim (--rim);
-   - the accent (--ember-*, azure) is for the playing row, switches, the chosen
-     tab and focus; play and the main actions wear --vx-logo-fill with
-     --vx-on-accent labels;
-   - two faces: Bricolage Grotesque for titles, DM Sans for everything else;
-   - shapes: pills for actions and filters, circles for play and people,
-     8–12px artwork, 10px rows, 20px panels;
-   - motion 90–360 ms on the token curves, and none at all under either
-     reduced-motion switch.
+   Motion: 90–360 ms on the token curves, and none at all under either
+   reduced-motion switch (end of this file).
    ========================================================================= */
 
 :root {
-  --vx-player-h: 72px;
-  --vx-panel-gap: 10px;
+  --vx-player-h: 80px;
+  --vx-panel-gap: 8px;
+  --vx-sidebar-w: 280px;
+  --vx-sidebar-rail: 72px;
+  --vx-now-w: 336px;
   --vx-gutter: 24px;
   --vx-shelf-gap: 40px;
   --vx-card-gap: 12px;
-  --vx-hover: rgb(var(--ink-100) / 0.07);
-  --vx-pressed: rgb(var(--ink-100) / 0.12);
+  --vx-card-w: 188px;
+  --vx-hover: rgb(var(--ink-100) / 0.08);
+  --vx-pressed: rgb(var(--ink-100) / 0.13);
   --vx-accent-wash: rgb(var(--ink-100) / 0.1);
   --vx-art-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --vx-deck-shadow: none;
   --vx-glow: var(--vx-logo-fill, linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500))));
   --vx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  /* The chrome's hover: a white wash, as everywhere else. */
-  --vx-hover-warm: rgb(var(--ink-100) / 0.07);
+  --vx-hover-warm: rgb(var(--ink-100) / 0.08);
   --vx-mesh-ember: 0;
   --vx-mesh-tide: 0;
 }
@@ -52,444 +46,51 @@
     --vx-gutter: 16px;
     --vx-shelf-gap: 32px;
     --vx-card-gap: 12px;
+    --vx-card-w: 148px;
     --vx-topbar-h: calc(max(8px, var(--safe-top)) + 48px);
   }
 }
+@media (min-width: 1440px) { :root { --vx-sidebar-w: 300px; } }
+@media (min-width: 1680px) { :root { --vx-sidebar-w: 340px; --vx-now-w: 380px; --vx-gutter: 32px; } }
 
-/* ---------------------------------------------------------------- canvas */
-/* 2026-12-15 liquid glass: one frame at every width. The page lies straight
-   on the living background (glass.css › .vx-ambient); its content is glass.
-   No panels, no sidebar, no window bar. */
-.vx-shell { background: rgb(var(--ink-950)); }
+/* ----------------------------------------------------------------- frame */
+/* A registered colour, so the wash cross-fades from one page's artwork to the next. */
+@property --page-wash { syntax: '<color>'; inherits: false; initial-value: transparent; }
+.vx-frame { display: flex; flex: 1; min-height: 0; }
 .vx-workspace {
   position: relative;
+  flex: 1;
+  min-width: 0;
   padding: 0 var(--vx-gutter) calc(var(--player-safe-offset) + 32px);
-  background: transparent;
   scrollbar-gutter: stable;
-  /* Focus is never hidden under the floating top bar or the foot (the
-     capsule and the dock): scrolling an element into view, by Tab or by
-     script, stops clear of both (WCAG 2.4.11). */
+  --page-wash-h: 480px;
+  transition: --page-wash var(--dur-slow) var(--ease-standard);
+  /* Focus is never hidden under the sticky top bar or the foot: scrolling an
+     element into view, by Tab or by script, stops clear of both (WCAG 2.4.11). */
   scroll-padding-top: calc(var(--vx-topbar-h) + 8px);
   scroll-padding-bottom: calc(var(--player-safe-offset) + 16px);
 }
+.vx-workspace[data-wash='page'] { --page-wash: rgb(var(--page-tone) / var(--page-tone-a, 0.34)); }
+.vx-workspace[data-wash='home'] { --page-wash: rgb(var(--art) / 0.26); --page-wash-h: 340px; }
+html.light .vx-workspace[data-wash='page'] { --page-wash: rgb(var(--page-tone) / 0.3); }
+html.light .vx-workspace[data-wash='home'] { --page-wash: rgb(var(--art) / 0.2); }
+@media (max-width: 599px) { .vx-workspace { --page-wash-h: 560px; } }
 .vx-workspace > .vx-route { max-width: var(--content-max); margin-inline: auto; }
 /* VinaX AI is its own full-screen app: no page padding, no foot to clear. */
 .vx-workspace.is-chat { padding: 0; }
-@media (min-width: 1024px) { :root { --vx-gutter: 40px; } }
+@media (min-width: 600px) {
+  .vx-frame { gap: var(--vx-panel-gap); padding: var(--vx-panel-gap) max(var(--vx-panel-gap), var(--safe-right)) 0 max(var(--vx-panel-gap), var(--safe-left)); padding-top: max(var(--vx-panel-gap), var(--safe-top)); }
+  .vx-frame.is-chat { padding: 0; }
+  /* The foot is in the window's flow here: the page has nothing to clear. */
+  .vx-workspace { padding-bottom: 40px; scroll-padding-bottom: 24px; border-radius: var(--vx-radius-panel); }
+  .vx-workspace.is-chat { padding-bottom: 0; border-radius: 0; }
+  /* With nothing queued there is no player: the panels keep their gap to the window's edge. */
+  .vx-bottom-chrome:not([data-track]) { height: max(var(--vx-panel-gap), var(--safe-bottom)); min-height: 0; }
+}
 
 /* ------------------------------------------------------------- the brand */
-.vx-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
-.vx-wordmark em { font-style: normal; font-weight: 700; color: var(--accent-text); }
-.vx-topbar-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: rgb(var(--ink-100)); text-decoration: none; }
-.vx-topbar-brand img { border-radius: 10px; }
-
-/* --------------------------------------------------------------- top bar */
-/* The page's own bar: sticky at the top of the scrolling page. Clear at the
-   top, so a page's colour header runs up behind it; once content scrolls
-   under it, it takes the page's colour (--hero, set by EntityHeader and
-   the colour pages) darkened, or plain #121212. */
-.vx-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 35;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--vx-topbar-h);
-  margin: 0 calc(-1 * var(--vx-gutter)) 4px;
-  padding: max(10px, var(--safe-top)) calc(var(--vx-gutter) + 6px) 10px;
-  background: transparent;
-}
-/* Once content scrolls under it, the bar floats as a capsule of glass,
-   inset from the edges (a layer behind the bar, so nothing moves). */
-.vx-topbar::before {
-  content: '';
-  position: absolute;
-  inset: max(4px, calc(var(--safe-top) - 6px)) calc(var(--vx-gutter) - 8px) 2px;
-  z-index: -1;
-  border-radius: var(--radius-pill);
-  background: var(--lq-sheen), var(--glass-floating-bg);
-  box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  opacity: 0;
-  transform: translateY(-6px) scale(0.98);
-  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-spring);
-  pointer-events: none;
-}
-.vx-topbar.is-scrolled::before { opacity: 1; transform: none; }
-@media (min-width: 600px) {
-  .vx-topbar { --vx-topbar-h: 68px; }
-}
-/* Search, in the bar on every page but Search: a glass pill with its word from 768px, a round button below. */
-.vx-topbar-search {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 16px 0 12px;
-  border-radius: var(--radius-pill);
-  background: var(--lq-sheen), var(--lq-pill);
-  box-shadow: var(--lq-pill-rim);
-  color: rgb(var(--ink-100));
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-topbar-search:hover { background: var(--lq-sheen), var(--lq-pill-hover); }
-.vx-topbar-search:focus-visible { outline: none; box-shadow: var(--lq-pill-rim), var(--focus-ring); }
-@media (max-width: 767px) {
-  .vx-topbar-search { justify-content: center; padding: 0; }
-  .vx-topbar-search span { display: none; }
-}
-/* A phone: the dock already has Search, so the bar leaves it out. */
-@media (max-width: 599px) { .vx-topbar-search { display: none; } }
-.vx-topbar-theme { flex: none; }
-/* 34px to look at on a phone, like its neighbours; the hit box stays 44px. */
-@media (max-width: 599px) {
-  .vx-topbar-theme.vx-gbtn { width: 34px; min-width: 34px; min-height: 34px; height: 34px; }
-  .vx-topbar-theme.vx-gbtn::before { content: ''; position: absolute; inset: -5px; }
-}
-@media (max-width: 379px) { .vx-topbar .vx-wordmark { display: none; } }
-/* A zero-height marker 8px into the page: once it leaves the scroller, the
-   page is scrolled. */
-.vx-topbar-sentinel { height: 8px; margin-bottom: -8px; pointer-events: none; }
-.vx-topbar-nav { width: 40px; height: 40px; background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); color: rgb(var(--ink-100)); }
-.vx-topbar-nav:hover { background: var(--lq-sheen), var(--lq-pill-hover); color: rgb(var(--ink-100)); }
-.vx-topbar-context {
-  min-width: 0;
-  overflow: hidden;
-  color: rgb(var(--ink-100));
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
-}
-.vx-topbar.is-scrolled .vx-topbar-context { opacity: 1; transform: none; }
-/* The page's play button, repeated in the bar once its header has scrolled away. */
-.vx-topbar-play {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--vx-logo-fill, rgb(var(--ember-500)));
-  color: var(--vx-on-accent);
-  box-shadow: 0 8px 18px -8px rgb(var(--tide-500) / 0.7);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(4px);
-  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-topbar.is-scrolled .vx-topbar-play { opacity: 1; pointer-events: auto; transform: none; }
-.vx-topbar-play:hover { background: var(--vx-logo-fill-hover, rgb(var(--ember-400))); transform: scale(1.04); }
-@media (max-width: 599px) { .vx-topbar-play { display: none; } }
-@media (max-width: 599px) {
-  /* Phones: the page's own title says where you are; the bar's name fades in once it scrolls away. */
-  .vx-topbar-context { font-size: 18px; }
-}
-.vx-topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.vx-command-key {
-  align-items: center;
-  gap: 3px;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
-  color: rgb(var(--ink-300));
-  background: transparent;
-}
-.vx-command-key:hover { color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.06); }
-.vx-command-key kbd {
-  min-width: 20px;
-  padding: 3px 5px;
-  border-radius: 4px;
-  background: rgb(var(--ink-100) / 0.1);
-  font: 700 11px/1 var(--font-body);
-  text-align: center;
-}
-/* The face: a 32px disc (the photo, or the initial on green) inside an
-   8px dark ring, 48px in all. */
-.vx-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: 8px;
-  border-radius: 50%;
-  background: var(--vx-logo-fill, rgb(var(--ember-600)));
-  color: var(--vx-on-accent);
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.07);
-  transition: transform var(--dur-quick) var(--ease-spring), box-shadow var(--dur-quick) var(--ease-standard);
-}
-.vx-avatar::after { content: ''; position: absolute; inset: -8px; }
-.vx-avatar:hover { transform: scale(1.04); box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
-.vx-avatar.is-open { box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.12); }
-.vx-avatar:focus-visible { outline: none; box-shadow: 0 0 0 8px rgb(var(--ink-100) / 0.07), 0 0 0 10px rgb(var(--ink-100)); }
-@media (max-width: 599px) {
-  .vx-avatar { margin: 0; box-shadow: none; }
-  .vx-avatar:hover { box-shadow: none; }
-}
-
-/* The "Music languages" button (TopBar → LanguagePicker). */
-.vx-langbtn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 220px; padding: 0 12px;
-  border-radius: var(--radius-pill); color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.07); box-shadow: var(--rim); text-align: left;
-  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-100) / 0.12); transform: translateY(-1px); }
-.vx-langbtn-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
-.vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 11.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
-@media (max-width: 599px) { .vx-langbtn-text small { color: rgb(var(--ink-100)); font-size: 12.5px; font-weight: 700; } }
-
-/* 1.12 — Ideas & bugs: a dark pill with the lightbulb; the words hide on a phone. */
-.vx-topbar-feedback {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 14px 0 10px;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--ink-100) / 0.07);
-  box-shadow: var(--rim);
-  color: rgb(var(--ink-100));
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-topbar-feedback-icon { flex-shrink: 0; width: 18px; height: 18px; color: rgb(var(--ink-100)); }
-.vx-topbar-feedback:hover { transform: translateY(-1px); background: rgb(var(--ink-100) / 0.12); }
-.vx-topbar-feedback:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (max-width: 1199px) { .vx-topbar-feedback { justify-content: center; width: 36px; padding: 0; } .vx-topbar-feedback span { display: none; } }
-/* Phones: a round 32px button like its neighbours, the bulb centred. */
-@media (max-width: 599px) { .vx-topbar-feedback { flex-shrink: 0; justify-content: center; width: 32px; padding: 0; background: transparent; box-shadow: none; } .vx-topbar-feedback span { display: none; } }
-
-/* 13.9 — a visitor browsing signed out: Sign in where the avatar goes. */
-.vx-topbar-signin {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 32px;
-  border-radius: var(--radius-pill);
-  background: var(--vx-logo-fill, rgb(var(--ink-100)));
-  color: var(--vx-on-accent);
-  font-size: 16px;
-  font-weight: 700;
-  box-shadow: 0 8px 20px -10px rgb(var(--tide-500) / 0.7);
-  transition: transform var(--dur-quick) var(--ease-spring), background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-topbar-signin:hover { transform: translateY(-1px); background: var(--vx-logo-fill-hover, rgb(var(--ink-200))); }
-.vx-topbar-signin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (max-width: 599px) { .vx-topbar-signin { min-height: 32px; padding: 0 16px; font-size: 14px; } }
-
-/* 13.4.0 — the avatar's menu (components/ProfileMenu.tsx): who, profile
-   settings, app settings, Sign out. Anchored under the avatar's right edge. */
-.vx-avatar-wrap { position: relative; display: inline-flex; }
-.vx-pmenu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 80;
-  width: min(300px, calc(100vw - 24px));
-  max-height: calc(100dvh - 96px);
-  overflow-y: auto;
-  padding: 6px;
-  border-radius: var(--radius-lg);
-  background-color: var(--vx-mat-thick);
-  -webkit-backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
-  backdrop-filter: blur(var(--vx-mat-thick-blur)) saturate(var(--vx-mat-sat));
-  box-shadow: inset 0 1px 0 var(--vx-mat-specular), inset 0 0 0 1px var(--vx-mat-hairline), var(--elev-3), var(--rim);
-  animation: vx-pmenu-in var(--dur-base) var(--ease-spring);
-  transform-origin: top right;
-}
-
-@keyframes vx-pmenu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
-.vx-pmenu-who { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid rgb(var(--ink-100) / 0.1); }
-.vx-pmenu-avatar {
-  display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden;
-  border-radius: 50%; background: var(--vx-logo-fill, rgb(var(--ember-600))); color: var(--vx-on-accent); font-size: 17px; font-weight: 700;
-}
-.vx-pmenu-avatar > img { width: 100%; height: 100%; object-fit: cover; }
-.vx-pmenu-id { display: flex; flex-direction: column; min-width: 0; }
-.vx-pmenu-name { font-size: 15px; font-weight: 700; color: rgb(var(--ink-100)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vx-pmenu-sub { font-size: 12.5px; color: rgb(var(--ink-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vx-pmenu-label { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink-300)); }
-.vx-pmenu-item {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
-  border-radius: var(--radius-sm); text-align: left; font-size: 14px; font-weight: 400; color: rgb(var(--ink-100)); outline: none;
-}
-.vx-pmenu-item > svg { flex: none; color: rgb(var(--ink-300)); }
-.vx-pmenu-item:hover, .vx-pmenu-item:focus-visible { background: rgb(var(--ink-100) / 0.1); }
-.vx-pmenu-item:focus-visible { box-shadow: inset 0 0 0 2px rgb(var(--ink-100)); }
-.vx-pmenu-item.is-out { margin-top: 4px; border-top: 1px solid rgb(var(--ink-100) / 0.1); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
-.vx-pmenu-item.is-out > svg { color: inherit; }
-@media (prefers-reduced-motion: reduce) { .vx-pmenu { animation: none; } }
-html.reduce-motion .vx-pmenu { animation: none; }
-@media (max-width: 599px) {
-  .vx-topbar { gap: 6px; margin-bottom: 2px; padding: max(8px, var(--safe-top)) calc(var(--vx-gutter) + 2px) 8px; }
-  /* 1.21.1 — a compact bar, so Home fits a 375–390px phone: the action
-     buttons are 34px, and since Home also shows the wordmark its language
-     button folds to the globe (the language names stay its accessible
-     name). It ran off the screen and pushed the avatar out of reach. */
-  .vx-topbar-actions { gap: 6px; }
-  /* 34px to look at; --ibtn drives the pad, so the hit box stays 44px. */
-  .vx-topbar-actions .vx-icon-btn { --ibtn: 34px; width: 34px; height: 34px; }
-  .vx-topbar:has(.vx-wordmark) .vx-langbtn { justify-content: center; width: 34px; min-height: 34px; padding: 0; }
-  .vx-topbar:has(.vx-wordmark) .vx-langbtn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-
-/* ---------------------------------------------------- the foot: capsule + dock */
-/* The mini player capsule above the dock, centred at the window's foot on
-   every screen size (components/MiniPlayer.tsx, components/Dock.tsx). The
-   wrapper lets clicks through where it is empty; AppLayout measures it into
-   --player-safe-offset so the page's last line clears it. */
-.vx-bottom-chrome {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 0 max(12px, var(--safe-left)) calc(var(--safe-bottom) + 12px) max(12px, var(--safe-right));
-  pointer-events: none;
-}
-.vx-bottom-chrome > * { pointer-events: auto; }
-
-/* The dock: a capsule of floating glass. Scrolling down shrinks it to icons
-   (.is-small); the current destination sits on a lit pill that moves from
-   tab to tab (a Motion shared layout element). */
-.vx-dock {
-  max-width: 100%;
-  border-radius: var(--tpl-r-dock, 32px);
-  transform-origin: 50% 100%;
-  -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-}
-.vx-dock-list { display: flex; align-items: center; gap: 2px; padding: 6px; }
-.vx-dock-cell { display: flex; }
-.vx-dock-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 16px 0 14px;
-  border-radius: var(--radius-pill);
-  color: rgb(var(--ink-300));
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: color var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
-}
-.vx-dock-item:hover { color: rgb(var(--ink-100)); background: var(--lq-pill); }
-.vx-dock-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.vx-dock-icon { position: relative; z-index: 1; flex: none; width: 22px; height: 22px; transition: transform var(--dur-quick) var(--ease-spring); }
-.vx-dock-item:active .vx-dock-icon { transform: scale(0.88); }
-.vx-dock-label { position: relative; z-index: 1; white-space: nowrap; animation: vx-dock-label-in var(--dur-base) var(--ease-standard); }
-@keyframes vx-dock-label-in { from { opacity: 0; } }
-.vx-dock-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--lq-sheen), rgb(var(--ember-500) / 0.2); box-shadow: var(--lq-pill-rim); }
-.vx-dock-active, .vx-dock-active:hover { color: rgb(var(--ink-100)); background: transparent; }
-.vx-dock-active .vx-dock-icon { color: var(--accent-text); }
-.vx-dock.is-small .vx-dock-label { display: none; }
-.vx-dock.is-small .vx-dock-item { padding: 0; }
-/* A phone: each tab an icon over its label, so all five fit from 360px. */
-@media (max-width: 599px) {
-  .vx-dock-item { flex-direction: column; gap: 2px; min-width: 56px; min-height: 52px; padding: 5px 8px 4px; font-size: 11px; }
-  .vx-dock-icon { width: 22px; height: 22px; }
-  .vx-dock.is-small .vx-dock-item { min-height: 44px; min-width: 48px; }
-}
-
-/* The mini player: a capsule of floating glass, never a bar. Its tint, edge
-   and shadow are the look's (templates/liquid.css › .np-mini). */
-.vx-mini-slot { width: min(100%, 560px); }
-@media (min-width: 1024px) { .vx-mini-slot { width: min(100%, 720px); } }
-.np-mini {
-  position: relative;
-  isolation: isolate;
-  border-radius: var(--tpl-r-mini, 28px);
-  animation: vx-mini-in var(--dur-slow) var(--ease-enter) backwards;
-}
-/* The capsule's glass is its own layer (the look paints it, liquid.css),
-   because Now Playing's whole window grows out of it (layoutId np-shell). */
-.np-mini-glass {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: var(--tpl-r-mini, 28px);
-  -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  pointer-events: none;
-}
-@keyframes vx-mini-in { from { opacity: 0; transform: translateY(12px); } }
-.np-mini-row { display: flex; align-items: center; gap: 4px; padding: 7px 8px 10px 7px; }
-.np-mini-open { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px; border-radius: 20px; text-align: left; }
-.np-mini-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.np-mini-thumb { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; overflow: hidden; border-radius: 14px; box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.55); }
-.np-mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.np-mini-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.np-mini-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 600; }
-.np-mini-sub { overflow: hidden; color: rgb(var(--ink-300)); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.np-mini.np-changed .np-mini-thumb,
-.np-mini.np-changed .np-mini-words { animation: vx-track-in var(--dur-slow) var(--ease-enter) backwards; }
-@keyframes vx-track-in { from { opacity: 0; transform: translateX(-8px); } }
-.np-mini .np-mini-tool { flex: none; color: rgb(var(--ink-100)); }
-.np-mini .np-mini-tool[aria-pressed='true'] { color: var(--accent-text); }
-.np-mini-play {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0 2px;
-  border-radius: 50%;
-}
-.np-mini-play svg { width: 22px; height: 22px; }
-.np-mini-play:focus-visible { outline: none; box-shadow: var(--lq-gloss), var(--focus-ring); }
-.np-mini-sleep { position: relative; display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--radius-pill); background: var(--lq-pill); color: rgb(var(--ink-100)); font-size: 11px; font-weight: 700; }
-.np-mini-sleep::after { content: ''; position: absolute; inset: -10px; }
-.np-mini-cast { display: grid; flex: none; place-items: center; width: 36px; height: 36px; }
-.np-mini-link {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: rgb(var(--ink-300));
-  transition: color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
-}
-.np-mini-link::after { content: ''; position: absolute; inset: -4px; }
-.np-mini-link:hover { background: var(--lq-pill); color: rgb(var(--ink-100)); }
-.np-mini-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.np-mini-link[aria-current='page'] { color: var(--accent-text); }
-/* What shows at which width: skip from 600px; lyrics, queue and expand from 1024px. */
-.np-mini-skip, .np-mini-wide, .np-mini-wide-only { display: none; }
-@media (min-width: 600px) { .np-mini .np-mini-skip { display: inline-flex; } }
-@media (min-width: 1024px) {
-  .np-mini-wide { display: flex; gap: 2px; }
-  .np-mini-wide-only { display: inline-flex; }
-}
-.np-mini-progress { position: absolute; left: 22px; right: 22px; bottom: 4px; overflow: hidden; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-100) / 0.16); }
-.np-mini-progress > i { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--vx-logo-fill, rgb(var(--ink-100))); transform-origin: left; transition: transform var(--dur-quick) var(--ease-standard); }
+.vx-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+.vx-wordmark em { font-style: normal; font-weight: 800; color: var(--accent-text); }
 
 /* --------------------------------------------- page and section headers */
 .vx-eyebrow { font-size: var(--vx-type-caption); font-weight: 700; letter-spacing: 0.01em; color: rgb(var(--ink-400)); }
@@ -546,6 +147,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
 .vx-shelf-nav { background: rgb(var(--ink-700)); color: rgb(var(--ink-100)); }
 .vx-shelf-nav:hover { background: rgb(var(--ink-600)); transform: scale(1.04); }
 .vx-media-rail {
+  position: relative; /* a card's hidden label belongs to the rail, or it widens the page */
   display: flex;
   gap: var(--vx-card-gap);
   overflow-x: auto;
@@ -559,6 +161,9 @@ html.reduce-motion .vx-pmenu { animation: none; }
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
+/* A loading card's slot: the same box as the card it stands in for (tracklist.css). */
+.vx-card-slot { flex: none; width: var(--vx-card-w); }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) { .vx-card-slot { padding: 12px; } }
 .vx-media-rail > * { scroll-snap-align: start; }
 .vx-media-rail::-webkit-scrollbar { display: none; }
 /* 1.18.2 — a shelf's cards arrive one after another: the first eight rise

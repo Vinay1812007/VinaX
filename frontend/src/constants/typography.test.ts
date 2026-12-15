@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
-const STYLES = ['simple', 'shared', 'base'] as const;
+const STYLES = ['stage', 'shared', 'base'] as const;
 
 describe('the app text is in the style face, never the device font', () => {
   it('#root sets no font-family; body carries the boot face', () => {
@@ -36,7 +36,7 @@ describe('the app text is in the style face, never the device font', () => {
 });
 
 describe('display faces', () => {
-  // 2026-12-15 Simple — one face, DM Sans, for titles and words alike (the owner
+  // One face, DM Sans, for titles and words alike (the owner
   // console still ships its own faces).
   const FACES: Record<string, { file: string; licence: string | null }> = {
     'DM Sans': { file: 'dmsans-var.woff2', licence: 'dmsans-OFL.txt' },
@@ -53,7 +53,7 @@ describe('display faces', () => {
   });
 
   it('titles and everything else read in DM Sans', () => {
-    expect(/--vx-font-display:\s*'([^']+)'/.exec(read('src/styles/templates/simple.css'))?.[1]).toBe('DM Sans');
+    expect(/--vx-font-display:\s*'([^']+)'/.exec(read('src/styles/templates/stage.css'))?.[1]).toBe('DM Sans');
     expect(read('src/styles/templates/base.css')).toMatch(/--tpl-font-body:\s*'DM Sans'/);
     expect(read('src/styles/tokens.css')).toMatch(/--font-body:\s*'DM Sans'/);
   });

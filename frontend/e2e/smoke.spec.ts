@@ -45,7 +45,7 @@ test('first run walks the welcome: name → languages → slides → app shell',
   await page.getByRole('button', { name: 'Continue' }).click();
 
   // 1.15 — no look step: there is one look (README.md › The look).
-  await expect(page.locator('html')).toHaveAttribute('data-template', 'simple');
+  await expect(page.locator('html')).toHaveAttribute('data-template', 'stage');
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   // Catalogue unreachable → the songs step is left out and the slides follow.

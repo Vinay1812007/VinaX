@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '@/store/playerStore';
+import { useSongLength } from '@/hooks/useSongLength';
 import { formatDuration } from '@/utils/format';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 export function Seekbar({ compact = false, timesBelow = false, remaining = false }: Props) {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
+  const length = useSongLength();
 
   // Scrubbing: while a pointer holds the thumb the value lives HERE, not in
   // the store. Seeking the audio element on every drag tick made playback
@@ -65,7 +67,7 @@ export function Seekbar({ compact = false, timesBelow = false, remaining = false
     <input
       type="range"
       aria-label="Seek"
-      aria-valuetext={`${formatDuration(shown)} of ${formatDuration(duration)}`}
+      aria-valuetext={`${formatDuration(shown)} of ${formatDuration(length)}`}
       min={0}
       max={Math.max(duration, 1)}
       step={1}
@@ -84,7 +86,7 @@ export function Seekbar({ compact = false, timesBelow = false, remaining = false
         <div className="vx-seek-times flex justify-between -mt-0.5">
           <span className="text-[11px] tabular-nums text-ink-400">{formatDuration(shown)}</span>
           <span className="text-[11px] tabular-nums text-ink-400">
-            {remaining && duration > 0 ? `−${formatDuration(Math.max(0, duration - shown))}` : formatDuration(duration)}
+            {remaining && length > 0 ? `−${formatDuration(Math.max(0, length - shown))}` : formatDuration(length)}
           </span>
         </div>
       </div>
@@ -95,7 +97,7 @@ export function Seekbar({ compact = false, timesBelow = false, remaining = false
     <div className="flex items-center gap-2 w-full">
       {!compact && <span className="text-[11px] tabular-nums text-ink-300 w-10 text-right">{formatDuration(shown)}</span>}
       <span className="flex-1">{input}</span>
-      {!compact && <span className="text-[11px] tabular-nums text-ink-300 w-10">{formatDuration(duration)}</span>}
+      {!compact && <span className="text-[11px] tabular-nums text-ink-300 w-10">{formatDuration(length)}</span>}
     </div>
   );
 }

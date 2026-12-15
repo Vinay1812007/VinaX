@@ -24,7 +24,7 @@ export function ShelfSkeleton() {
       <div className="vx-section-header"><div className="skeleton h-[26px] w-44 rounded" style={{ marginTop: 8 }} /></div>
       <div className="vx-media-rail overflow-hidden">
         {Array.from({ length: 7 }).map((_, i) => (
-          <div key={i} className="w-40 md:w-44 shrink-0">
+          <div key={i} className="vx-card-slot">
             <CardBones />
           </div>
         ))}
