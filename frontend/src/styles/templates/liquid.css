@@ -182,19 +182,10 @@ html[data-template='liquid']:root .vx-shell {
 }
 
 /* ------------------------------------------------------------------ panes */
-html[data-template='liquid']:root :is(.vx-shell, .vx-panels) { --vx-panel-gap: 12px; }
-html[data-template='liquid']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--lq-sheen), var(--glass-base-bg); }
-@media (min-width: 600px) {
-  html[data-template='liquid'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
-    box-shadow: var(--glass-base-edge), var(--glass-base-glow), var(--glass-base-shadow);
-    -webkit-backdrop-filter: blur(var(--glass-base-blur)) saturate(var(--glass-base-sat));
-    backdrop-filter: blur(var(--glass-base-blur)) saturate(var(--glass-base-sat));
-  }
-}
-@media (max-width: 599px) {
-  /* A phone is one pane: the page is the window, the light shows to its edges. */
-  html[data-template='liquid']:root .vx-workspace { background: transparent; }
-}
+/* The page itself is not a pane: it lies straight on the living background
+   (the caps in utils/artTheme.ts keep its text AA there). Glass is for what
+   sits on it: the hero, tiles, groups, the dock and the capsule. */
+html[data-template='liquid']:root .vx-workspace { background: transparent; }
 
 /* ------------------------------------------------------------- window bar */
 html[data-template='liquid'] .vx-winbar { --vx-winbar-h: 72px; height: 72px; padding: 12px 14px 12px 22px; background: transparent; }
@@ -331,7 +322,12 @@ html[data-template='liquid'] .vx-np-play { width: 68px; height: 68px; }
 
 /* ------------------------------------------------- page by page, the rest */
 /* A cover's colour lights its page; it does not paint it. */
-html[data-template='liquid'] .vx-ehead-wash { opacity: 0.62; }
+/* With no panel to clip it, the cover's colour fades out softly into the living background. */
+html[data-template='liquid'] .vx-ehead-wash {
+  opacity: 0.62;
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 22%, rgb(0 0 0) 70%, rgb(0 0 0 / 0));
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 22%, rgb(0 0 0) 70%, rgb(0 0 0 / 0));
+}
 html[data-template='liquid'] .vx-backpill { background: var(--lq-sheen), rgb(var(--ink-900) / 0.6); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-queue-tab { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-queue-tab.is-on { background: var(--vx-logo-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6); color: var(--vx-on-accent); }

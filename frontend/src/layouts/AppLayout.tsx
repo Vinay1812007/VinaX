@@ -3,24 +3,16 @@ import { toast } from '@/store/toastStore';
 import { setDisabledSources, setSourceOrder } from '@/constants/endpoints';
 import { setSearchSynonyms } from '@/services/search/synonyms';
 import { useClientConfig } from '@/features/home/useAppConfig';
-import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { Sidebar } from '@/components/Sidebar';
+import { useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom';
 import { ContextMenu } from '@/components/ContextMenu';
-import { BottomNav } from '@/components/BottomNav';
-import { MobileBackBar } from '@/components/MobileBackBar';
-import { PlayerBar } from '@/components/PlayerBar';
+import { Dock } from '@/components/Dock';
+import { MiniPlayer } from '@/components/MiniPlayer';
 import { Toasts } from '@/components/Toasts';
 import { useLiveCall } from '@/features/vinaxai/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
 const NextUpCard = lazy(() => import('@/components/NextUpCard').then(m => ({ default: m.NextUpCard })));
-const NowPlayingRail = lazy(() => import('@/components/NowPlayingRail').then(m => ({ default: m.NowPlayingRail })));
-import { useLayoutClass } from '@/hooks/useLayoutClass';
-import { useRightPanel } from '@/hooks/useRightPanel';
-import * as m from 'motion/react-m';
-import { AnimatePresence } from 'motion/react';
-import { SPRING, panel as panelMotion } from '@/motion/presets';
-import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
-import { TopBar, WindowBar } from '@/components/TopBar';
+import { RouteTransition } from '@/motion/RouteTransition';
+import { TopBar } from '@/components/TopBar';
 import { GetAppSlot } from '@/components/GetAppSlot';
 import { useUiStore } from '@/store/uiStore';
 import { DiagBanner } from '@/components/DiagBanner';
@@ -122,15 +114,10 @@ const LiveHost = lazy(() => import('@/features/vinaxai/live/LiveHost'));
 const recsDebugWanted = recsDebugEnabled();
 
 export function AppLayout() {
-  // The frame by layout class (constants/layout.ts): compact — the page, the
-  // mini player and the tab bar; medium — a navigation rail beside the page;
-  // expanded and large — the window bar across the top, the sidebar, the
-  // page and (hooks/useRightPanel.ts) the Now playing panel, as panels.
-  const layoutClass = useLayoutClass();
-  const windowBar = layoutClass === 'expanded' || layoutClass === 'large';
-  const rightPanel = useRightPanel();
-  const sidebarCollapsed = useSettingsStore((s) => s.sidebarCollapsed);
-  const reduceMotion = useReducedMotionPref();
+  // The frame (2026-12-15 liquid glass brief), the same at every width: the
+  // page over the living background, its floating top bar, and at the foot
+  // the mini player capsule above the dock. No sidebar, no window bar, no
+  // player bar across the window.
   const hasTrack = usePlayerStore(s => s.queue.length > 0);
   const inSession = useTogether((s) => s.mode !== 'idle');
   // 1.12 — read once per mount and kept until the first navigation: the flag
@@ -192,6 +179,7 @@ export function AppLayout() {
   const uiScale = useSettingsStore((s) => s.uiScale);
   const highContrast = useSettingsStore((s) => s.highContrast);
   const location = useLocation();
+  const outlet = useOutlet();
   const navigate = useNavigate();
   const { pathname } = location;
   // VinaX AI is full screen too: its own header, no app chrome (the player keeps playing).
@@ -546,60 +534,43 @@ export function AppLayout() {
       <RefractionFilter />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:z-[100] focus:top-3 focus:left-3 focus:px-4 focus:py-2 focus:rounded-full focus:bg-ember-500 focus:text-black focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-[100] focus:top-3 focus:left-3 focus:px-4 focus:py-2 focus:rounded-full focus:bg-ember-500 focus:text-[var(--vx-on-accent)] focus:font-bold"
       >
         Skip to content
       </a>
       <GetAppSlot />
-      {windowBar && !isFullScreenPlayer && <WindowBar onCommands={() => setPaletteOpen(true)} />}
-      <div className={isFullScreenPlayer ? 'flex flex-1 min-h-0' : 'vx-panels flex flex-1 min-h-0'}>
-        {!isFullScreenPlayer && <Sidebar />}
-        <m.main
-          ref={mainRef}
-          id="main-content"
-          tabIndex={-1}
-          // Glides (position only) when the frame changes class or the sidebar collapses; never on scroll or content.
-          layout="position"
-          layoutScroll
-          layoutDependency={`${layoutClass}:${sidebarCollapsed}:${rightPanel.visible}`}
-          transition={SPRING.layout}
-          className={isChat ? 'vx-workspace flex-1 min-w-0 overflow-hidden' : 'vx-workspace flex-1 min-w-0 overflow-y-auto px-4 medium:px-6 pb-[calc(var(--player-safe-offset)+2rem)] expanded:pb-10'}
-        >
-          {!isFullScreenPlayer && <TopBar windowBar={windowBar} onCommands={() => setPaletteOpen(true)} />}
-          {!isChat && <MobileBackBar />}
-          <DiagBanner />
-          <OfflineBanner />
-          {!isFullScreenPlayer && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
-          <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<PageSkeleton />}>
-              {/* Search keeps one mount across /search → /search/:q so
-                  committing a query doesn't reset filters/scroll (P1-17);
-                  every other route remounts for the page-enter animation. */}
-              <div key={pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname} className={isChat ? 'h-full' : coldBoot ? 'vx-cold-boot' : 'animate-fade-up vx-route'}>
-                <Outlet />
-              </div>
-            </Suspense>
-          </ErrorBoundary>
-        </m.main>
-        <PlayerErrorBoundary silent>
-          {/* Slides in from the end edge and back out (Motion); appears at once under reduced motion. */}
-          <AnimatePresence initial={false}>
-            {rightPanel.visible && hasTrack && !isFullScreenPlayer && (
-              <m.div key="right-panel" className="vx-panel-slot" variants={panelMotion} initial={reduceMotion ? false : 'hidden'} animate="shown" exit={reduceMotion ? undefined : 'gone'}>
-                <Suspense fallback={null}><NowPlayingRail /></Suspense>
-              </m.div>
-            )}
-          </AnimatePresence>
-        </PlayerErrorBoundary>
-      </div>
-      {/* Compact and medium: the mini player (and on compact the tab bar) float over the page.
-          Expanded and up: the player bar sits in the window's flow, under the panels. */}
+      <main
+        ref={mainRef}
+        id="main-content"
+        tabIndex={-1}
+        className={isChat ? 'vx-workspace flex-1 min-h-0 overflow-hidden' : 'vx-workspace flex-1 min-h-0 overflow-y-auto'}
+      >
+        {!isFullScreenPlayer && <TopBar onCommands={() => setPaletteOpen(true)} />}
+        <DiagBanner />
+        <OfflineBanner />
+        {!isFullScreenPlayer && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
+        <ErrorBoundary resetKey={pathname}>
+          {/* Page changes slide in the direction of travel (Motion, AnimatePresence).
+              Search keeps one mount across /search → /search/:q so committing a
+              query doesn't reset filters or scroll (P1-17); VinaX AI is one screen.
+              Each page has its own Suspense, inside the transition: a page still
+              loading shows its skeleton while the old one leaves (a shared boundary
+              would hide the old page and hold it mounted). */}
+          <RouteTransition
+            routeKey={pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname}
+            className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
+          >
+            <Suspense fallback={<PageSkeleton />}>{outlet}</Suspense>
+          </RouteTransition>
+        </ErrorBoundary>
+      </main>
+      {/* The mini player capsule above the dock, floating over the page's foot, at every width. */}
       {!isFullScreenPlayer && (
-        <div ref={bottomChromeRef} className="vx-bottom-chrome fixed bottom-0 inset-x-0 z-40 pb-[var(--safe-bottom)] expanded:static expanded:pb-0">
+        <div ref={bottomChromeRef} className="vx-bottom-chrome">
           <PlayerErrorBoundary>
-            <PlayerBar />
+            <MiniPlayer />
           </PlayerErrorBoundary>
-          <BottomNav />
+          <Dock />
         </div>
       )}
       <Toasts />

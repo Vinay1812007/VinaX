@@ -69,16 +69,6 @@ html.light[data-template]:root {
 /* Pearl; the living background lies on it (glass.css › .vx-ambient). */
 html.light[data-template]:root .vx-shell { background: rgb(var(--ink-950)); }
 
-/* ---------------------------------------------------------------- panels */
-html.light[data-template]:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--vx-sheen), var(--vx-panel-fill); }
-@media (min-width: 600px) {
-  html.light[data-template] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
-    border-radius: var(--vx-radius-panel);
-    box-shadow: var(--vx-rim), var(--vx-lift);
-  }
-  html.light[data-template] .vx-panels { --vx-panel-gap: 10px; }
-}
-
 /* ------------------------------------------------------------ window bar */
 html.light[data-template] :is(.vx-winbar-search, .vx-winbar-home) {
   background: var(--vx-glass-pill);

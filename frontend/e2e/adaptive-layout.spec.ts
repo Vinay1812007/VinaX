@@ -1,10 +1,10 @@
 /**
- * Adaptive frame (README.md › Design system › Layout classes): the layout
- * picks itself from the window — compact (tab bar), medium (navigation
- * rail), expanded (window bar + sidebar, panel on demand), large (panel open
- * by default) — and on every route at every size nothing scrolls sideways,
- * no text is clipped, the floating player never sits on the tab bar or the
- * page's last line, and the player can be reached.
+ * The frame (2026-12-15 liquid glass brief, README.md › Design system ›
+ * Shell): the same at every size — the page, its floating top bar, and at
+ * the foot the mini player capsule above a dock centred at the bottom. No
+ * sidebar, rail, window bar or right panel at any size. On every route at
+ * every size nothing scrolls sideways, no text is clipped, the capsule never
+ * sits on the dock or the page's last line, and the player can be reached.
  */
 import { test, expect, type Page } from './support/test';
 import { latestNotesFingerprint } from '../src/constants/changelog';
@@ -79,7 +79,7 @@ const measure = () => {
     return r.width && r.height && cs.display !== 'none' && cs.visibility !== 'hidden' ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height } : null;
   };
   const clipped: string[] = [];
-  for (const el of Array.from(document.querySelectorAll<HTMLElement>('#main-content *, .vx-sidebar *, .vx-bottom-chrome *'))) {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('#main-content *, .vx-bottom-chrome *'))) {
     if (el.children.length || !(el.textContent ?? '').trim()) continue;
     if (el.closest('.sr-only, [aria-hidden="true"]')) continue;
     const cs = getComputedStyle(el);
@@ -96,16 +96,13 @@ const measure = () => {
     clipped,
     dock: box('.vx-dock'),
     mini: box('.np-mini'),
-    deckPlay: box('.vx-deck-wrap .np-play-desktop'),
-    rail: box('.vx-sidebar.is-rail'),
-    sidebar: box('.vx-sidebar:not(.is-rail)'),
-    winbar: box('.vx-winbar'),
-    panel: box('.vx-playing-rail'),
+    old: ['.vx-sidebar', '.vx-winbar', '.vx-playing-rail', '.vx-deck'].filter((sel) => !!document.querySelector(sel)),
     main: box('#main-content'),
     chromeFixed,
     chromeH: chromeFixed && chrome ? chrome.getBoundingClientRect().height : 0,
     mainPadBottom: main ? parseFloat(getComputedStyle(main).paddingBottom) : 0,
     vh,
+    vw,
   };
 };
 
@@ -124,19 +121,18 @@ for (const vp of VIEWPORTS) {
       const at = `${route}:`;
       if (m.hScroll) problems.push(`${at} scrolls sideways`);
       if (m.clipped.length) problems.push(`${at} clipped text ${m.clipped.slice(0, 3).join(' | ')}`);
-      // The frame for the class.
-      if (vp.cls === 'compact' && (!m.dock || m.rail || m.sidebar || m.winbar)) problems.push(`${at} compact frame wrong (dock ${!!m.dock}, rail ${!!m.rail}, sidebar ${!!m.sidebar}, winbar ${!!m.winbar})`);
-      if (vp.cls === 'medium' && (m.dock || !m.rail || m.winbar)) problems.push(`${at} medium frame wrong (dock ${!!m.dock}, rail ${!!m.rail}, winbar ${!!m.winbar})`);
-      if ((vp.cls === 'expanded' || vp.cls === 'large') && (m.dock || m.rail || !m.sidebar || !m.winbar)) problems.push(`${at} wide frame wrong (dock ${!!m.dock}, rail ${!!m.rail}, sidebar ${!!m.sidebar}, winbar ${!!m.winbar})`);
-      if (vp.cls === 'expanded' && m.panel) problems.push(`${at} the right panel opened by itself on an expanded window`);
-      if (vp.cls === 'large' && !m.panel) problems.push(`${at} the right panel is not open by default on a large window`);
+      // One frame at every size: the dock, centred at the foot, and nothing of the old frame.
+      if (!m.dock) problems.push(`${at} no dock`);
+      else {
+        if (Math.abs((m.dock.left + m.dock.right) / 2 - m.vw / 2) > 2) problems.push(`${at} the dock is not centred`);
+        if (m.dock.bottom > m.vh + 1 || m.dock.bottom < m.vh - 120) problems.push(`${at} the dock is not at the foot`);
+      }
+      if (m.old.length) problems.push(`${at} old frame parts: ${m.old.join(', ')}`);
       // Nothing overlaps.
-      if (m.dock && m.mini && m.mini.bottom > m.dock.top + 1) problems.push(`${at} the mini player overlaps the tab bar`);
-      const navBox = m.rail ?? m.sidebar;
-      if (navBox && m.main && navBox.right > m.main.left + 1) problems.push(`${at} the navigation overlaps the page`);
+      if (m.dock && m.mini && m.mini.bottom > m.dock.top + 1) problems.push(`${at} the mini player overlaps the dock`);
       if (m.chromeFixed && m.mainPadBottom + 1 < m.chromeH) problems.push(`${at} the floating player covers the page's last line (padding ${m.mainPadBottom} < ${m.chromeH})`);
       // The player is reachable.
-      const player = m.mini ?? m.deckPlay;
+      const player = m.mini;
       if (!player || player.bottom > m.vh + 1 || player.top < 0) problems.push(`${at} the player is out of reach`);
     }
     expect(problems).toEqual([]);
@@ -180,11 +176,11 @@ test('compact: the top bar keeps four tools and Ideas & bugs opens from the prof
   await ctx.close();
 });
 
-test('expanded: Ideas & bugs stays in the window bar', async ({ browser, baseURL }) => {
+test('expanded: Ideas & bugs stays in the top bar', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const page = await ctx.newPage();
   await prepare(page, baseURL!.replace(/\/$/, ''));
   await page.goto('/search');
-  await expect(page.locator('.vx-winbar .vx-topbar-feedback')).toBeVisible();
+  await expect(page.locator('.vx-topbar .vx-topbar-feedback')).toBeVisible();
   await ctx.close();
 });

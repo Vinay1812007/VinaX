@@ -158,10 +158,8 @@ test('search fits alongside the persistent player and queue rail', async ({ page
     );
   });
   await page.goto('/search');
-  // An expanded window (1024–1439px) opens the right-hand panel on demand.
-  await expect(page.locator('.vx-playing-rail')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Now playing view' }).click();
-  await expect(page.locator('.vx-playing-rail')).toBeVisible();
+  // A song is playing: the mini player capsule floats over the page's foot.
+  await expect(page.getByRole('button', { name: 'Open full screen player' })).toBeVisible();
   await expect(page.locator('.search-vibe-grid')).toBeVisible();
   expect(
     await page.locator('#main-content').evaluate((el) => el.scrollWidth <= el.clientWidth),

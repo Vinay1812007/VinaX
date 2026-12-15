@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useNavigationType } from 'react-router-dom';
@@ -17,9 +17,19 @@ export function RouteTransition({ routeKey, className, children }: { routeKey: s
   const tokens = useMotionTokens();
   const reduced = useReducedMotionPref();
   const custom: RouteCustom = { dir: nav === 'POP' ? -1 : 1, d: tokens.distance.route };
+  // The first page does not move (it is the largest paint). Not AnimatePresence's
+  // initial={false}: Motion hands that on through context to everything in the
+  // first page, for its whole life, so nothing in it (a Recap, a Reveal) would
+  // ever animate in. Only this wrapper skips its entrance.
+  const first = useRef(true);
+  useEffect(() => {
+    first.current = false;
+  }, []);
+  // Reduced motion: a plain swap, never two pages on screen at once.
+  if (reduced) return <div key={routeKey} className={className}>{children}</div>;
   return (
-    <AnimatePresence initial={false} mode="popLayout" custom={custom}>
-      <m.div key={routeKey} className={className} custom={custom} variants={route} initial={reduced ? false : 'hidden'} animate="shown" exit={reduced ? undefined : 'gone'}>
+    <AnimatePresence mode="popLayout" custom={custom}>
+      <m.div key={routeKey} className={className} custom={custom} variants={route} initial={first.current ? false : 'hidden'} animate="shown" exit="gone">
         {children}
       </m.div>
     </AnimatePresence>

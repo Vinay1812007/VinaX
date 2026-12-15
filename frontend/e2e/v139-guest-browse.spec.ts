@@ -34,8 +34,8 @@ test('signed out, Discover, Search and a song page are the live app with a Sign 
     // /explore is an old address: it lands on Discover.
     await page.goto(path);
     await expect(page.locator('.vx-topbar')).toBeVisible();
-    // 1.15 — on a computer the account tools sit in the window bar.
-    await expect(page.locator('.vx-winbar .vx-topbar-signin')).toHaveText('Sign in');
+    // The account tools sit in the floating top bar at every width.
+    await expect(page.locator('.vx-topbar .vx-topbar-signin')).toHaveText('Sign in');
     await expect(page.locator('.vx-avatar')).toHaveCount(0);
     await expect(page.locator('main.vx-auth')).toHaveCount(0);
   }
@@ -60,7 +60,7 @@ test('tapping play on Discover asks to sign in and plays nothing; the sheet clos
   await expect(sheet.getByText('Songs play once you are signed in', { exact: false })).toBeVisible();
   // Nothing was searched or started: the gate runs before the catalogue is asked.
   expect(queries.filter((q) => q.startsWith(`${year} `) && q.endsWith(' songs'))).toEqual([]);
-  await expect(page.locator('.vx-deck')).toHaveCount(0);
+  await expect(page.locator('.np-mini')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toHaveCount(0);
 });

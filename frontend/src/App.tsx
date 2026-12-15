@@ -3,12 +3,11 @@ import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { queryClient } from './services/queryClient';
 import { TutorialHost } from './components/TutorialHost';
-import { enablePageTransitions } from './utils/pageTransitions';
 // Straight from its file, not the @/motion barrel: the barrel's primitives
 // pull the m elements (and ~11 KB of motion-dom) into first load.
 import { MotionProvider } from './motion/MotionProvider';
 
-enablePageTransitions(router);
+// Page changes are Motion's (AnimatePresence in layouts/AppLayout.tsx, motion/RouteTransition.tsx).
 
 export default function App() {
   return (
