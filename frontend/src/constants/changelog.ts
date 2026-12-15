@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.33.1': {
+    title: 'The admin dashboard is easier to find your way around',
+    changes: [
+      { type: 'improved', text: 'The admin dashboard has one short menu with everything in view. Pages that belong together are tabs on the same screen.' },
+      { type: 'improved', text: 'The admin dashboard opens with what needs attention and quick actions, then today\'s numbers.' },
+      { type: 'improved', text: 'Finding people is simpler for admins: search first, filters behind one button, and Last active beside the name.' },
+      { type: 'improved', text: 'The admin dashboard fits phones better, and feedback can be answered straight from its card.' },
+    ],
+  },
   '1.33.0': {
     title: 'A player drawn in dots, and emails in VinaX green',
     changes: [
