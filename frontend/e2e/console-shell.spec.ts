@@ -3,9 +3,8 @@ import { mockConsole, signedIn, watchErrors } from './support/consoleMocks';
 
 /**
  * Console rebuild — the shell (/admin/, static files, not the React
- * app): sign-in, the sidebar (eight folding sections, one job per page, and
- * "Find a page"), the
- * router (old addresses redirect, unknown ones say "Page not found"), the top
+ * app): sign-in, the sidebar (kit/menu.js: every job in view, its pages as
+ * tabs), search, the router (old addresses redirect, unknown ones say "Page not found"), the top
  * bar (search, date range, theme, profile) and the phone menu. Each page's
  * own behaviour is in console-pages.spec.ts. All non-localhost network is
  * aborted; zero page or console errors allowed.
@@ -39,48 +38,74 @@ test.describe('console shell', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the sidebar has eight folding sections; only the current one starts open', async ({ page }) => {
+  test('the whole menu is in view: every job one click away, its other pages as tabs', async ({ page }) => {
     const errors = watchErrors(page);
     await mockConsole(page);
     await signedIn(page);
     await page.goto('/admin/');
     await expect(page).toHaveURL(/#\/dashboard$/);
-    const groups = page.locator('.nav-group-toggle');
-    await expect(groups).toHaveText(['Home', 'People', 'Music', 'Notifications', 'App Settings', 'Health', 'Growth', 'System']);
-    // On the Dashboard only Home is open.
-    await expect(page.locator('.nav-group.open')).toHaveCount(1);
-    await expect(page.locator('.nav-group.open .nav-link')).toHaveText(['Dashboard', 'Listening Now', 'Recent Activity', 'Listen Together Rooms', 'Smart Alerts']);
-    await groups.filter({ hasText: 'Health' }).click();
-    await expect(page.locator('.nav-group[data-group="Health"] .nav-link')).toHaveText(['App Errors', 'Server Checks', 'Music Sources', 'AI Assistant', 'App Versions', 'API Keys Status']);
-    await groups.filter({ hasText: 'Health' }).click();
-    await expect(page.locator('.nav-group[data-group="Health"] ul')).toBeHidden();
-    await groups.filter({ hasText: 'People' }).click();
-    await page.getByRole('link', { name: 'All Users' }).click();
-    await expect(page).toHaveURL(/#\/users/);
-    await expect(page.locator('#crumbs')).toContainText('People');
+    const nav = page.locator('#nav');
+    await expect(nav.locator('.nav-group-label')).toHaveText(['People', 'Music', 'Messages', 'App', 'System']);
+    await expect(nav.locator('.nav-link')).toHaveText([
+      'Dashboard', 'Live', 'Smart Alerts', 'Users', 'Feedback', 'Habits & Places', 'Charts', 'Song Problems', 'Searches', 'Find & Block',
+      'Notifications', 'Email', 'Rules & Setup', 'App Settings', 'Google Search', 'A/B Tests', 'App Errors', 'Health Checks', 'Database', 'Admins & Log',
+    ]);
+    // Nothing is folded away, and the Dashboard, a job with one page, has no tabs.
+    for (const link of await nav.locator('.nav-link').all()) await expect(link).toBeVisible();
+    await expect(page.locator('.page-tab')).toHaveCount(0);
+
+    await nav.getByRole('link', { name: 'Users', exact: true }).click();
+    await expect(page).toHaveURL(/#\/users$/);
+    await expect(page.locator('#crumbs')).toHaveText('People/Users');
     await expect(page.locator('#pageTitle')).toHaveText('All Users');
     await expect(page.locator('#pageDesc')).toContainText('Everyone who signed in');
-    // Moving to another section starts fresh: only People is open now.
-    await expect(page.locator('.nav-group.open')).toHaveCount(1);
-    await expect(page.locator('.nav-group.open')).toHaveAttribute('data-group', 'People');
+    const tabs = page.getByRole('navigation', { name: 'Users pages' });
+    await expect(tabs.getByRole('link')).toHaveText(['All Users', 'Top Listeners', 'At Risk']);
+    await tabs.getByRole('link', { name: 'At Risk' }).click();
+    await expect(page).toHaveURL(/#\/at-risk$/);
+    await expect(page.locator('#pageTitle')).toHaveText('At Risk');
+    await expect(tabs.getByRole('link', { name: 'At Risk' })).toHaveAttribute('aria-current', 'page');
+    // The menu still says where you are, and Back goes back.
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('Users');
+    await page.goBack();
+    await expect(page.locator('#pageTitle')).toHaveText('All Users');
+    // A person's profile belongs to Users.
+    await page.goto('/admin/#/user?id=1001');
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('Users');
     await expect(page.locator('#envChip')).toHaveText('Test site');
     expect(errors).toEqual([]);
   });
 
-  test('Find a page filters the menu and opens the first match', async ({ page }) => {
+  test('a tab asks before it drops an unfinished message', async ({ page }) => {
+    await mockConsole(page);
+    await signedIn(page);
+    await page.goto('/admin/#/send-notification');
+    await page.getByLabel('Title', { exact: true }).fill('New songs');
+    const tabs = page.getByRole('navigation', { name: 'Notifications pages' });
+    await tabs.getByRole('link', { name: 'Sent History' }).click();
+    await expect(page.locator('.modal')).toContainText('Leave without saving?');
+    await page.locator('.modal').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/#\/send-notification$/);
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('New songs');
+  });
+
+  test('search offers the pages opened last, then finds any page by what it does', async ({ page }) => {
     const errors = watchErrors(page);
     await mockConsole(page);
     await signedIn(page);
+    await page.goto('/admin/#/rising-songs');
+    await expect(page.locator('#pageTitle')).toHaveText('Rising Songs');
     await page.goto('/admin/#/dashboard');
-    await page.fill('#navFilter', 'keys');
-    await expect(page.locator('#nav .nav-link')).toHaveText(['API Keys Status']);
-    await page.press('#navFilter', 'Enter');
+    await expect(page.locator('#pageTitle')).toHaveText('Dashboard');
+    await page.click('#paletteBtn');
+    const list = page.locator('.palette-list');
+    await expect(list.locator('.palette-group').first()).toHaveText('Recently opened');
+    await expect(list.getByRole('option').first()).toContainText('Rising Songs');
+    await page.keyboard.type('keys');
+    await expect(list.getByRole('option').first()).toContainText('API Keys Status');
+    await expect(list.getByRole('option').first()).toContainText('System › Health Checks');
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#\/api-keys$/);
-    await expect(page.locator('#navFilter')).toHaveValue('');
-    await page.fill('#navFilter', 'zzzz');
-    await expect(page.locator('.nav-empty')).toContainText('No page matches');
-    await page.press('#navFilter', 'Escape');
-    await expect(page.locator('.nav-group-toggle')).toHaveCount(8);
     expect(errors).toEqual([]);
   });
 
@@ -190,7 +215,6 @@ test.describe('console shell', () => {
     await expect(page.locator('#sidebar')).not.toBeInViewport();
     await page.click('#menuBtn');
     await expect(page.locator('#sidebar')).toBeInViewport();
-    await page.locator('.nav-group-toggle').filter({ hasText: 'People' }).click();
     await page.getByRole('link', { name: 'Feedback' }).click();
     await expect(page).toHaveURL(/#\/feedback/);
     await expect(page.locator('#sidebar')).not.toBeInViewport();

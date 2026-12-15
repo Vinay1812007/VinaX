@@ -63,7 +63,7 @@
           { label: 'Messages sent', value: fmt.num(people), info: 'Automatic messages sent ' + window_ + ', one per person per send. A person who got a recap and a new-release message counts twice.' },
           { label: 'Delivered', value: fmt.num(sent), sub: devices ? 'of ' + fmt.plural(devices, 'device') + (devices > sent ? ' · ' + fmt.num(devices - sent) + ' missed' : '') : null, info: 'Phones and browsers that accepted a message ' + window_ + '. A person with two devices counts twice here. A device misses it when it has gone (the app was removed or notifications were switched off) or the push service refused it.' },
           { label: 'Opened', value: rate(opened, sent), sub: fmt.num(opened) + ' taps', info: 'Taps on these messages, as a share of the ones delivered. The app counts a tap when the notification opens it; a message read and swiped away is not counted.' },
-          { label: 'Last run', value: job ? fmt.ago(job.at) : 'Not yet', tone: job && job.ok === false ? 'bad' : null, sub: job && job.ok === false ? 'Failed' : null, info: 'When the Automatic notifications job last looked for messages to send. It runs hourly (System › Scheduled Jobs) and sends only what is due in each person’s own time.' }
+          { label: 'Last run', value: job ? fmt.ago(job.at) : 'Not yet', tone: job && job.ok === false ? 'bad' : null, sub: job && job.ok === false ? 'Failed' : null, info: 'When the Automatic notifications job last looked for messages to send. It runs hourly (Database › Scheduled Jobs) and sends only what is due in each person’s own time.' }
         ]);
         var cards = h('div.grid.cols-3.outreach-kinds', KINDS.map(function (k) {
           var info = obj(kinds[k]), st = kindStatus(d, k), mine = obj(per[k]);

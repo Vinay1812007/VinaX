@@ -62,7 +62,7 @@
           VX.modal({
             title: 'Invite an admin',
             body: [
-              h('p.muted', 'They sign in with this Google account. When account emails are on (Notifications › Notification Rules), VinaX emails them the console address; otherwise tell them yourself.'),
+              h('p.muted', 'They sign in with this Google account. When account emails are on (Rules & Setup › Notification Rules), VinaX emails them the console address; otherwise tell them yourself.'),
               ui.field('Google email', email),
               ui.radios('Role', ROLES.map(function (r) { return { value: r.value, label: r.label, hint: r.hint }; }), role, function (v) { role = v; }),
               err

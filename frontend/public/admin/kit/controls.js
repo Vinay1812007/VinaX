@@ -692,7 +692,14 @@
     // Toolbar
     var tools = [];
     if (o.search !== false && !server) tools.push(ui.search(typeof o.search === 'string' ? o.search : 'Search…', function (v) { q = v.toLowerCase(); page = 0; draw(); }));
-    if (o.filters) tools = tools.concat(o.filters);
+    if (o.filters && o.filters.length > 1) {
+      // Phones: several filters fold behind one button (css/phone.css); wider screens show them all.
+      var filterSet = h('span.tbl-filters', o.filters);
+      var fold = h('button.btn.ghost.sm.tbl-filter-btn', { type: 'button', 'aria-expanded': 'false', onclick: function () {
+        fold.setAttribute('aria-expanded', String(filterSet.classList.toggle('open')));
+      } }, icon('filter'), h('span', 'Filters'));
+      tools = tools.concat(fold, filterSet);
+    } else if (o.filters) tools = tools.concat(o.filters);
     var bulkHost = h('span.bulk-host');
     var colMenu = ui.menu(function () {
       return allCols.filter(function (c) { return c.label && !c.always; }).map(function (c) {
@@ -771,10 +778,12 @@
           cb.addEventListener('change', function () { if (cb.checked) selected[id] = true; else delete selected[id]; tr.classList.toggle('selected', cb.checked); drawBulk(); });
           cells.push(h('td.check-col', cb));
         }
-        var primary = cs.filter(function (c) { return c.primary; })[0] || cs[0];
+        // "#" counts the rows; it is never a card's title.
+        var isRank = function (c) { return c.label === '#'; };
+        var primary = cs.filter(function (c) { return c.primary; })[0] || cs.filter(function (c) { return !isRank(c); })[0] || cs[0];
         cs.forEach(function (c) {
           var v = c.render ? c.render(r) : r[c.key];
-          cells.push(h('td' + (c.align ? '.' + c.align : '') + (c.nowrap ? '.nowrap' : '') + (c === primary ? '.cell-primary' : ''), { 'data-label': c.label || '' }, v == null || v === '' ? h('span.muted', '—') : v));
+          cells.push(h('td' + (c.align ? '.' + c.align : '') + (c.nowrap ? '.nowrap' : '') + (c === primary ? '.cell-primary' : isRank(c) ? '.cell-rank' : ''), { 'data-label': c.label || '' }, v == null || v === '' ? h('span.muted', '—') : v));
         });
         if (o.rowMenu) cells.push(h('td.menu-col', ui.menu(o.rowMenu(r), { label: 'Actions' })));
         var tr = h('tr' + (o.onRow ? '.clickable' : '') + (selected[id] ? '.selected' : ''), cells);

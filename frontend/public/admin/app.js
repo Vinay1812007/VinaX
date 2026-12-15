@@ -1,7 +1,7 @@
 /* VinaX console — shell (console rebuild).
  *
- * Owns Google sign-in (with the owner recovery password), the sidebar (ten
- * folding groups, one job per page, and a "Find a page" box), the hash
+ * Owns Google sign-in (with the owner recovery password), the sidebar
+ * (kit/menu.js: every job in view, its pages as tabs under the title), the hash
  * router (#/page, with every old page and tab address sent to its page now
  * and a "Page not found" screen), the top
  * bar (breadcrumb, date range, search, refresh with its auto-refresh menu,
@@ -15,18 +15,14 @@
   'use strict';
   var VX = window.VX, h = VX.h, ui = VX.ui, fmt = VX.fmt, $ = function (id) { return document.getElementById(id); };
 
-  /** Sidebar groups, top to bottom, with the icon each shows when the menu is collapsed. */
-  /* 2.0 — eight sections (core.js folds the old group names into these). */
+  /** The section each page declares; it orders the pages (the menu itself is kit/menu.js). */
   var GROUPS = ['Home', 'People', 'Music', 'Notifications', 'App Settings', 'Health', 'Growth', 'System'];
-  var GROUP_ICONS = {
-    Home: 'grid', People: 'users', Music: 'music', Notifications: 'bell',
-    'App Settings': 'settings', Health: 'pulse', Growth: 'target', System: 'database'
-  };
   var THEME_KEY = 'vinax_admin_theme';
   var AUTO_KEY = 'vinax_admin_auto';
   var AUTO_MS_KEY = 'vinax_admin_auto_ms';
   var RANGE_KEY = 'vinax_admin_range';
   var RAIL_KEY = 'vinax_admin_sidebar';
+  var RECENT_KEY = 'vinax_admin_recent';
 
   /**
    * Old addresses → today's pages. Every tab of the old pages is its own page
@@ -91,64 +87,57 @@
   themeSel.addEventListener('change', function () { setThemePref(themeSel.value); }); // re-render: charts read colours from CSS variables
 
   /* ------------------------------------------------------------- nav */
-  /*
-   * Every group folds open and shut. Only the group of the page you are on
-   * starts open; moving to a page in another group starts fresh. Typing in
-   * "Find a page" opens every group and shows only the pages that match.
-   */
-  var openGroups = {};      // group → true / false, set by the admin's clicks
-  var navGroup = null;      // the group of the page on screen
-  var navFilter = '';
-  function navMatch(p, q) { return (p.title + ' ' + p.group + ' ' + (p.keywords || '') + ' ' + (p.desc || '')).toLowerCase().indexOf(q) >= 0; }
-  function buildNav() {
-    var nav = VX.clear($('nav'));
-    var q = navFilter.trim().toLowerCase();
-    var shown = 0;
-    GROUPS.forEach(function (g, gi) {
-      var list = navPages.filter(function (p) { return p.group === g && (!q || navMatch(p, q)); });
-      if (!list.length) return;
-      shown += list.length;
-      var open = q ? true : openGroups[g] != null ? openGroups[g] : g === navGroup;
-      var listId = 'navg-' + gi;
-      var btn = h('button.nav-group-toggle', {
-        type: 'button', title: g, 'aria-expanded': String(open), 'aria-controls': listId,
-        onclick: function () { if (q) return; openGroups[g] = !open; buildNav(); }
-      }, VX.icon(GROUP_ICONS[g] || 'grid'), h('span', g), VX.icon('chevron'));
-      nav.appendChild(h('div.nav-group' + (open ? '.open' : '') + (g === navGroup ? '.has-current' : ''), { dataset: { group: g } },
-        btn,
-        h('ul', { id: listId, hidden: !open }, list.map(function (p) {
-          return h('li', h('a.nav-link', { href: '#/' + p.id, dataset: { page: p.id }, title: p.title }, VX.icon(p.icon || 'grid'), h('span', p.title)));
-        }))));
-    });
-    if (!shown) nav.appendChild(h('p.nav-empty', 'No page matches “' + navFilter.trim() + '”.'));
-    if (current) markNav(current.page.id);
+  /* The menu is kit/menu.js: jobs, each with its pages. All of it is always in
+     view; the pages of the open job are tabs under the page title. */
+  var MENU = VX.MENU.map(function (s) {
+    return { label: s.label, items: s.items.map(function (it) {
+      return { title: it.title, icon: it.icon, section: s.label, pages: it.pages.map(function (id) { return byId[id]; }).filter(Boolean) };
+    }).filter(function (it) { return it.pages.length; }) };
+  });
+  var itemOf = {}; // page id → its menu item
+  MENU.forEach(function (s) { s.items.forEach(function (it) { it.pages.forEach(function (p) { itemOf[p.id] = it; }); }); });
+  // A page nobody gave a place still has to be reachable.
+  var stray = navPages.filter(function (p) { return !itemOf[p.id]; });
+  if (stray.length) {
+    MENU.push({ label: 'More', items: stray.map(function (p) { return (itemOf[p.id] = { title: p.title, icon: p.icon, section: 'More', pages: [p] }); }) });
   }
-  function markNav(id) {
-    var g = id && byId[id] ? byId[id].group : null;
-    if (g !== navGroup) { navGroup = g; openGroups = {}; buildNav(); return; }
-    var on = id && byId[id] && byId[id].navAs ? byId[id].navAs : id; // a profile lights up All Users
-    VX.$$('.nav-link').forEach(function (a) {
-      if (a.dataset.page === on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    // The phone bar: its page lights up; any other page lights up Menu.
+  function menuItem(page) { return page ? itemOf[page.navAs || page.id] || null : null; } // a profile belongs to Users
+
+  VX.mount($('nav'), MENU.map(function (s, i) {
+    var id = 'navs-' + i;
+    return h('div.nav-group', { role: 'group', 'aria-labelledby': s.label ? id : null, 'aria-label': s.label ? null : 'Overview' },
+      s.label ? h('p.nav-group-label', { id: id }, s.label) : null,
+      h('ul', s.items.map(function (it) {
+        it.link = h('a.nav-link', { href: '#/' + it.pages[0].id, title: it.title }, VX.icon(it.icon || 'grid'), h('span', it.title));
+        return h('li', it.link);
+      })));
+  }));
+  function markNav(page) {
+    var on = menuItem(page);
+    MENU.forEach(function (s) { s.items.forEach(function (it) {
+      if (it !== on) { it.link.removeAttribute('aria-current'); return; }
+      it.link.setAttribute('aria-current', 'page');
+      // On a short screen the menu scrolls: keep the open job in view.
+      if (it.link.scrollIntoView && it.link.offsetParent) it.link.scrollIntoView({ block: 'nearest' });
+    }); });
+    // The phone bar: the job on screen lights up; any other lights up Menu.
     var inBar = false;
     VX.$$('#bottomBar a.bb-link').forEach(function (a) {
-      var hit = a.dataset.page === on;
+      var hit = !!on && itemOf[a.dataset.page] === on;
       inBar = inBar || hit;
       if (hit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     $('bbMenu').classList.toggle('on', !!on && !inBar);
   }
-  var filterBox = $('navFilter');
-  filterBox.addEventListener('input', function () { navFilter = filterBox.value; buildNav(); });
-  filterBox.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && filterBox.value) { e.preventDefault(); e.stopPropagation(); filterBox.value = ''; navFilter = ''; buildNav(); }
-    else if (e.key === 'Enter') { var a = VX.$('#nav .nav-link'); if (a) { e.preventDefault(); a.click(); } }
-  });
-  // Choosing a page clears the filter so the menu goes back to its groups.
-  $('nav').addEventListener('click', function (e) {
-    if (navFilter && e.target.closest && e.target.closest('.nav-link')) { filterBox.value = ''; navFilter = ''; setTimeout(buildNav, 0); }
-  });
+  /** The other pages of this job, as tabs under the title (real links, so the unsaved-changes check and "open in a new tab" work). */
+  function siblings(page) {
+    var it = menuItem(page);
+    if (!it || it.pages.length < 2 || page.navAs) return null;
+    var nav = h('nav.page-tabs', { 'aria-label': it.title + ' pages' }, it.pages.map(function (p) {
+      return h('a.page-tab', { href: '#/' + p.id, 'aria-current': p === page ? 'page' : null }, p.title);
+    }));
+    return nav;
+  }
   function openNav(open) {
     document.body.classList.toggle('nav-open', open);
     $('scrimNav').hidden = !open;
@@ -203,13 +192,16 @@
 
   function stampUpdated() { $('updated').textContent = 'Last updated ' + fmt.time(new Date().toISOString()) + ' ' + VX.tzShort(); }
 
-  /** The top bar's "Group › Page" trail and the page header's title. */
+  /** The top bar's "Section / Job" trail and the page header's title. */
   function crumbs(page, tab) {
     var many = tab && page.tabs && page.tabs.length > 1;
     var host = VX.clear($('crumbs'));
-    host.appendChild(h('span.muted', page.group));
-    host.appendChild(h('span.sep', { 'aria-hidden': 'true' }, '/'));
-    host.appendChild(h(many ? 'span.muted' : 'span.crumb-cur', page.title));
+    var it = menuItem(page);
+    // "People / Users": where this is in the menu. The page's own name is the title below.
+    (it && it.section ? [it.section] : []).concat(it ? [it.title] : []).concat(page.navAs ? [page.title] : []).forEach(function (name, i, all) {
+      if (i) host.appendChild(h('span.sep', { 'aria-hidden': 'true' }, '/'));
+      host.appendChild(h(i === all.length - 1 && !many ? 'span.crumb-cur' : 'span.muted', name));
+    });
     if (many) {
       host.appendChild(h('span.sep', { 'aria-hidden': 'true' }, '/'));
       host.appendChild(h('span.crumb-cur', tab.label));
@@ -261,11 +253,19 @@
     dispose();
     current = { page: page, tab: tab, params: r.params, timers: [], disposers: [], leave: null };
     lastHash = location.hash;
-    markNav(page.id);
+    markNav(page);
+    remember(page);
     crumbs(page, tab);
     $('pageDesc').textContent = (tab && tab.desc) || page.desc || '';
     document.title = page.title + ' · VinaX Console';
     var tabHost = VX.clear($('pageTabs'));
+    var sis = siblings(page);
+    if (sis) {
+      tabHost.appendChild(sis);
+      // On a phone the row scrolls sideways: bring the open page into it.
+      var cur = VX.$('[aria-current]', sis);
+      if (cur) sis.scrollLeft = Math.max(0, cur.offsetLeft - 24);
+    }
     if (tabs && tabs.length > 1) {
       tabHost.appendChild(VX.ui.tabs(tabs.map(function (t) { return { id: t.id, label: t.label, badge: t.badge }; }), tab.id, function (id) {
         go(page.id, id, {});
@@ -438,17 +438,27 @@
   });
 
   /* ---------------------------------------------------- global search */
+  /** The last pages opened, newest first: the search box offers them before anything is typed. */
+  function recentIds() { try { return VX.arr(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')).filter(function (id) { return byId[id] && !byId[id].hidden; }); } catch (e) { return []; } }
+  function remember(page) {
+    if (page.hidden) return;
+    var ids = [page.id].concat(recentIds().filter(function (id) { return id !== page.id; })).slice(0, 6);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(ids)); } catch (e) {}
+  }
+  function whereOf(p) { var it = menuItem(p); return it ? (it.section ? it.section + ' › ' : '') + it.title : p.group; }
   function openPalette() {
     var items = [];
     navPages.forEach(function (p) {
-      items.push({ label: p.title, sub: p.group, page: p.id, kind: 'Pages', words: (p.keywords || '') + ' ' + (p.desc || '') });
+      items.push({ label: p.title, sub: whereOf(p), page: p.id, kind: 'Pages', words: (p.keywords || '') + ' ' + (p.desc || '') });
       (p.tabs || []).forEach(function (t) { if (p.tabs.length > 1) items.push({ label: t.label, sub: p.title, page: p.id, tab: t.id, kind: 'Pages' }); });
-      (p.sections || []).forEach(function (s) { items.push({ label: s.title, sub: p.group + ' › ' + p.title, page: p.id, params: { section: s.key }, kind: 'Settings' }); });
+      (p.sections || []).forEach(function (s) { items.push({ label: s.title, sub: whereOf(p) + ' › ' + p.title, page: p.id, params: { section: s.key }, kind: 'Settings' }); });
     });
     var actions = quickActions().map(function (a) { return { label: a.label, sub: a.keys ? 'Shortcut: ' + a.keys : 'Quick action', kind: 'Quick actions', run: a.run, words: a.words || '' }; });
     var list = h('ul.palette-list', { role: 'listbox', id: 'paletteList' });
     var input = VX.ui.input({ placeholder: 'Search pages, users, songs and settings…', 'aria-label': 'Search the console', role: 'combobox', 'aria-controls': 'paletteList', 'aria-expanded': 'true' });
-    var sel = 0, shown = actions.slice(0, 6).concat(items.slice(0, 24)), remote = [], seq = 0, timer = null;
+    var recent = recentIds().filter(function (id) { return !current || id !== current.page.id; }).slice(0, 5).map(function (id) { return { label: byId[id].title, sub: whereOf(byId[id]), page: id, kind: 'Recently opened' }; });
+    var start = recent.concat(actions.slice(0, 6), items.slice(0, 24));
+    var sel = 0, shown = start, remote = [], seq = 0, timer = null;
     var m;
     function pick(it) { m.close(); if (it.run) it.run(); else go(it.page, it.tab || null, it.params || {}); }
     function draw() {
@@ -467,7 +477,7 @@
     input.addEventListener('input', function () {
       var q = input.value.trim().toLowerCase();
       var match = function (it) { return (it.label + ' ' + it.sub + ' ' + (it.words || '')).toLowerCase().indexOf(q) >= 0; };
-      shown = !q ? actions.slice(0, 6).concat(items.slice(0, 24)) : items.filter(match).concat(actions.filter(match));
+      shown = !q ? start : items.filter(match).concat(actions.filter(match));
       remote = []; sel = 0; draw();
       clearTimeout(timer);
       if (q.length < 2) return;
@@ -515,6 +525,7 @@
     var light = document.documentElement.classList.contains('light');
     var list = [
       { label: 'Send a notification', words: 'push message compose', run: function () { go('send-notification', null, {}); }, edit: true },
+      { label: 'Write an email', words: 'mail message send', run: function () { go('send-email', null, {}); }, owner: true },
       { label: 'Customise the dashboard', words: 'layout cards move hide', run: function () { go('dashboard', null, { customise: '1' }); } },
       { label: light ? 'Switch to dark theme' : 'Switch to light theme', keys: 'T', words: 'theme dark light mode', run: toggleTheme },
       { label: $('autoRefresh').checked ? 'Turn auto-refresh off' : 'Turn auto-refresh on', words: 'auto refresh', run: toggleAuto },
@@ -526,7 +537,7 @@
       { label: 'Copy a link to this page', words: 'share url address', run: function () { VX.copy(location.href, 'Link copied'); } },
       { label: 'Sign out', words: 'log out logout', run: signOut }
     ];
-    return list.filter(function (a) { return !a.edit || VX.can('edit'); }).filter(function (a) {
+    return list.filter(function (a) { return a.owner ? VX.can('owner') : !a.edit || VX.can('edit'); }).filter(function (a) {
       return a.label !== 'Customise the dashboard' || !!byId.dashboard;
     });
   }
@@ -786,7 +797,6 @@
   }
 
   /* ----------------------------------------------------------- boot */
-  buildNav();
   applyTheme();
   try { if (localStorage.getItem(RAIL_KEY) === 'rail') { document.documentElement.classList.add('sb-rail'); $('railBtn').setAttribute('aria-pressed', 'true'); } } catch (e) {}
   var host = location.hostname;

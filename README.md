@@ -332,7 +332,7 @@ Off until both keys exist. Dashboard > Turnstile > Add widget, hostname `vinaxmu
 
 Welcome, sign-in alert (time, browser, IP, place), admin invite, Monday weekly summary (`_lib/email.ts`: one glass card in the app's black-and-green look with the mark and the VinaX Music wordmark; every colour has a solid fallback); console sign-ins send nothing. The accent is the app's night green (`C.accent`); the console's preview carries the same colours as `--em-*` in `css/theme.css`. The weekly numbers come from `weekly_summary()` (two weeks of listening) and `stats_at_risk()` separately (schema 26), and the job stops after three failed reads in a week instead of failing every hour. Setup: Resend > Domains > `vinaxmusic.online`; add DKIM TXT `resend._domainkey`, `send` MX + SPF TXT as **DNS only** (plus `_dmarc` `v=DMARC1; p=none;`); Verify; Sending-access key -> `RESEND_API_KEY`. Test: Notification Rules > Account emails > Send me a test email (`validation_error` = domain not verified). Kinds switch off in the owner-only `email` setting. Free plan 100/day, 3,000/month.
 
-**Writing to people:** console Notifications > **Send Email** (Owners only; also in a user's menu and the Users selection) sends a message you write, with an optional button to a VinaX page, to at most 50 chosen users and typed addresses: `POST /api/admin/email { action: 'send' }`, with `dryRun` and `test`. Each person gets their own copy (Resend's batch call), a double click sends once, and every send is an `email-send` row in the Change Log, which the page lists. The switches do not stop it. It has no "everyone": the Privacy page promises no marketing emails.
+**Writing to people:** console Email > **Send Email** (Owners only; also in a user's menu and the Users selection) sends a message you write, with an optional button to a VinaX page, to at most 50 chosen users and typed addresses: `POST /api/admin/email { action: 'send' }`, with `dryRun` and `test`. Each person gets their own copy (Resend's batch call), a double click sends once, and every send is an `email-send` row in the Change Log, which the page lists. The switches do not stop it. It has no "everyone": the Privacy page promises no marketing emails.
 
 ## Operations
 
@@ -507,7 +507,11 @@ A broken map fails closed for the grouped tables only. A shard may carry `allowa
 
 At https://admin.vinaxmusic.online/admin/; plain scripts in `frontend/public/admin/`, no build step. Counts signed-in people only (app errors count every report).
 
-- **55 pages** in eight sections (`GROUPS` in `app.js`), one job per page, no tabs, unique `group` + `order`; profile `#/user?id=<account id>`.
+- **The menu** (`kit/menu.js`, `VX.MENU`): 20 jobs under People, Music, Messages, App and System, all in view, nothing folded. A job with several pages shows them as tabs under the page title (`#pageTabs`, real links, so Back and "leave without saving?" work). `adminConsole.test.ts` fails when a page has no place in the menu, or two.
+- **55 pages**, one job per page, unique `group` + `order`; profile `#/user?id=<account id>` (marked under Users).
+- **Finding things:** Ctrl/Cmd K or "Search anything…" finds pages by what they do, people and songs, and opens with the pages this admin opened last (`vinax_admin_recent` in localStorage).
+- **Dashboard order:** what needs attention, quick actions, today's numbers, then charts. Each admin can change it (Customise); a saved layout stays until **Reset to default**.
+- **Filters:** Users keeps its filters behind **Filters**, with each one in force as a chip that takes it off; on phones every table with more than one filter does the same (`ui.dataTable`).
 - **Old addresses:** `REDIRECTS` in `app.js`. **Server-side links (Smart Alerts, Dashboard) must use today's page ids.**
 - **Look:** dense and data-first, with its own colours (1.28's blue glass did not touch it): cool OLED inks, the logo's orange as the one accent (black text on its fills), DM Sans with tabular numbers and Outfit for titles and big numbers. **Colours** only in `css/theme.css` (`adminStyle.test.ts` enforces it); `innerHTML` is banned by a test.
 - **Motion:** `VX.motion` (`core.js`) on the vendored Motion UMD build, `vendor/motion.js` (loaded `async`; refresh it with `npm run gen:admin-motion` after upgrading `motion`, `adminMotion.test.ts` checks it byte for byte): a page rises in on navigation (not on refresh), modals pop, the drawer springs in, chart lines draw, whole-number KPIs count up. Every helper is a no-op until Motion has loaded and under reduced motion; closing is instant.
@@ -528,7 +532,7 @@ The Worker checks the role on every request (re-read from `admins` each minute).
 ### Adding a console page
 
 1. `frontend/public/admin/pages/<area>.js` calling `VX.page({ id, title, group, icon, order, desc, render })`; old addresses into `REDIRECTS`.
-2. Its `<script>` in `index.html` before `app.js`.
+2. Its `<script>` in `index.html` before `app.js`, and its id in a job's `pages` in `kit/menu.js`.
 3. Route under `backend/worker/functions/api/admin/` with `adminGet`/`adminPost`, registered in `backend/worker/index.ts`; mocks in `frontend/e2e/support/console-mocks/`.
 
 ### Pages and their routes (key facts)
@@ -590,7 +594,7 @@ Closed-app notifications start once `FCM_SERVICE_ACCOUNT` is set; until then tok
 
 The API key inside `google-services.json` is public: keep it restricted to Android apps (`app.Vinax.music` + release SHA-1) and to the Firebase Installations, FCM Registration and Firebase Cloud Messaging APIs. Rotating it cuts push until apps update.
 
-**How it works:** `VinaxPushService.java` (a `FirebaseMessagingService`) posts the token to `/api/push/fcm-register` on `onNewToken` and every start, with the session when the page provides one; `services/push/nativePush.ts` uploads it linked to the account and routes taps. Tokens are stored in `push_devices` (channel `fcm`) and sent by `_lib/fcm.ts` with `android.priority: high`, `ttl: 86400s`, channel `vinax_picks`, title and body also in `data`. If pushes arrive only when the app opens, check console Notifications > Setup Check (`/api/admin/fcmcheck`). The old project `apptarangmusic` (`app.tarang.music`) is retired; delete its keys.
+**How it works:** `VinaxPushService.java` (a `FirebaseMessagingService`) posts the token to `/api/push/fcm-register` on `onNewToken` and every start, with the session when the page provides one; `services/push/nativePush.ts` uploads it linked to the account and routes taps. Tokens are stored in `push_devices` (channel `fcm`) and sent by `_lib/fcm.ts` with `android.priority: high`, `ttl: 86400s`, channel `vinax_picks`, title and body also in `data`. If pushes arrive only when the app opens, check console Rules & Setup > Setup Check (`/api/admin/fcmcheck`). The old project `apptarangmusic` (`app.tarang.music`) is retired; delete its keys.
 
 **Test delivery:** install the newest package, allow notifications, swipe the app closed, send a push from the console; it should arrive and open the target.
 
@@ -742,7 +746,7 @@ Connectors work the way Claude's do: a connector is a set of tools a reply may c
 
 ### The console's providers card
 
-Console > App Health > AI Assistant (`GET /api/admin/ai`, owner only): keys set/missing, resting models, approved and paused models, today's usage (`ai_daily_usage`), Thumbs up, Web search card. **Probe** (`POST /api/admin/ai { model }`) tests one model.
+Console > Health Checks > AI Assistant (`GET /api/admin/ai`, owner only): keys set/missing, resting models, approved and paused models, today's usage (`ai_daily_usage`), Thumbs up, Web search card. **Probe** (`POST /api/admin/ai { model }`) tests one model.
 
 ### Data stored
 

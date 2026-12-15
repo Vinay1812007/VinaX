@@ -231,7 +231,7 @@
               empty: 'Nothing was checked',
               columns: [
                 { key: 'ok', label: 'Result', sortVal: function (r) { return r.ok ? 1 : 0; }, render: function (r) { return result(r.ok); } },
-                { key: 'name', label: 'Service', always: true, render: function (r) { return h('div', h('div.cell-main', r.name || '—'), h('div.cell-sub', r.path || '')); } },
+                { key: 'name', label: 'Service', always: true, primary: true, render: function (r) { return h('div', h('div.cell-main', r.name || '—'), h('div.cell-sub', r.path || '')); } },
                 { key: 'ms', label: 'Answered in', align: 'right', render: function (r) { return fmt.ms(r.ms); } },
                 { key: 'note', label: 'Note', render: function (r) { return r.note ? fmt.trunc(r.note, 70) : null; } }
               ]
@@ -241,7 +241,7 @@
               empty: shell.ok ? 'The page uses no separate files' : 'The website did not load, so its files could not be checked',
               columns: [
                 { key: 'ok', label: 'Result', sortVal: function (r) { return r.ok ? 1 : 0; }, render: function (r) { return result(r.ok); } },
-                { key: 'path', label: 'File', render: function (r) { return h('span', { title: r.path }, fmt.trunc(String(r.path || '').split('/').pop(), 40)); } },
+                { key: 'path', label: 'File', primary: true, render: function (r) { return h('span', { title: r.path }, fmt.trunc(String(r.path || '').split('/').pop(), 40)); } },
                 { key: 'ms', label: 'Loaded in', align: 'right', render: function (r) { return fmt.ms(r.ms); } }
               ]
             }) })
@@ -305,7 +305,7 @@
           scripts.length > 1 ? h('div', h('h3.subhead', 'By Worker'), ui.hbars(scripts.map(function (r) { return { label: r.script || 'Unknown', value: num(r.requests), sub: num(r.errors) ? fmt.plural(r.errors, 'error') : null }; }), { limit: 6 })) : null,
           outcomes.length ? h('div', h('h3.subhead', 'How they ended'), ui.hbars(outcomes.map(function (r) { return { label: OUTCOME[r.status] || fmt.label(r.status), value: num(r.requests) }; }), { limit: 6 })) : null
         ].filter(Boolean), 2) : null,
-        h('p.muted.small', 'Cloudflare’s count does not say which addresses were asked for. To find a bot or page using up the requests, open the Worker’s Metrics in the Cloudflare dashboard.')
+        h('p.muted.small.meter-note', 'Cloudflare’s count does not say which addresses were asked for. To find a bot or page using up the requests, open the Worker’s Metrics in the Cloudflare dashboard.')
       ]
     });
   }

@@ -63,25 +63,32 @@
   .dt:not(.no-cards) .tbl tr:last-child { margin-bottom: 0; }
   .dt:not(.no-cards) .tbl tbody tr:hover { background: var(--surface-2); }
   .dt:not(.no-cards) .tbl td {
-    display: block; min-width: 0; padding: 0; border: 0; text-align: left;
+    display: block; min-width: 0; height: auto; padding: 0; border: 0; text-align: left;
     overflow-wrap: anywhere; white-space: normal;
   }
-  .dt:not(.no-cards) .tbl td { overflow: hidden; }
+  /* The desktop table's edge padding has no place in a card. */
+  .card-body.flush .dt:not(.no-cards) .tbl td:is(:first-child, :last-child) { padding-left: 0; padding-right: 0; }
   .dt:not(.no-cards) .tbl td.nowrap,
   .dt:not(.no-cards) .tbl td *:not(.pill):not(.btn) { white-space: normal; }
   /* A cell that lays its parts out in a row lets them wrap as one line of text. */
   .dt:not(.no-cards) .tbl td > * { flex-wrap: wrap; max-width: 100%; }
+  .dt:not(.no-cards) .tbl td > .media { flex-wrap: nowrap; }
+  .dt:not(.no-cards) .tbl td select { width: 100%; }
   .dt:not(.no-cards) .tbl td::before {
     content: attr(data-label); display: block; margin-bottom: 2px;
     font-size: 11px; font-weight: 700; color: var(--text-3); letter-spacing: .01em;
   }
   .dt:not(.no-cards) .tbl td[data-label=""]::before,
   .dt:not(.no-cards) .tbl td.cell-primary::before,
+  .dt:not(.no-cards) .tbl td.cell-rank::before,
   .dt:not(.no-cards) .tbl td.check-col::before,
   .dt:not(.no-cards) .tbl td.menu-col::before { display: none; }
   /* The title spans the card, clear of the tick box and the ⋯ menu. */
-  .dt:not(.no-cards) .tbl td.cell-primary { grid-column: 1 / -1; padding-right: 40px; font-size: 14px; }
+  .card-body .dt:not(.no-cards) .tbl td.cell-primary, .dt:not(.no-cards) .tbl td.cell-primary { order: -1; grid-column: 1 / -1; padding: 0 40px 0 0; font-size: 14px; }
   .dt:not(.no-cards) .tbl tr:has(td.check-col) td.cell-primary { padding-left: 30px; }
+  /* A chart position sits beside the song, not above it. */
+  .dt:not(.no-cards) .tbl td.cell-rank { position: absolute; top: 20px; left: 14px; width: 20px; color: var(--text-3); font-weight: 700; }
+  .dt:not(.no-cards) .tbl tr:has(td.cell-rank) { padding-left: 44px; }
   .dt:not(.no-cards) .tbl td.check-col { position: absolute; top: 13px; left: 12px; width: auto; }
   .dt:not(.no-cards) .tbl td.menu-col {
     position: absolute; top: 6px; right: 6px; width: auto;
@@ -94,6 +101,26 @@
 
   /* Table toolbar and footer wrap instead of widening the page. */
   .tbl-bar > * { max-width: 100%; }
+  .tbl-bar .search-box { flex: 1 1 100%; max-width: none; }
+  .tbl-filter-btn { display: inline-flex; }
+  .tbl-filters { display: none; }
+  .tbl-filters.open { display: grid; order: 9; flex: 1 1 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .tbl-filters .dd, .toolbar.filters .dd { display: grid; gap: 4px; }
+  .tbl-filters .dd select, .toolbar.filters .dd select { width: 100%; }
+  .toolbar.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+  /* Alerts: the sentence on its own lines, its button under it. */
+  .attention-item { flex-wrap: wrap; }
+  .attention-item > .attention-text { flex: 1 1 calc(100% - 80px); }
+  .attention-item > .btn { order: 3; margin-left: 26px; }
+  /* Quick actions, two to a row. */
+  .dash-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-quick > .btn { height: auto; min-height: 44px; white-space: normal; text-align: left; }
+  /* One line that scrolls, so the list starts sooner. */
+  .device-line { flex-wrap: nowrap; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+  .device-line > * { flex: none; }
+  .user-filters .filter-row .dd { flex: 1; }
+  .user-filters .filter-row .dd select { flex: 1; width: 100%; }
+  .page-tabs { margin: -4px -14px 14px; padding: 0 14px; }
   .tbl-bar .grow { display: none; }
   .tbl-foot { justify-content: space-between; }
   .tbl-foot .grow { display: none; }
