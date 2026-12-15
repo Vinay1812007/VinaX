@@ -72,10 +72,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 28px;
-  min-height: 268px;
-  padding: 28px;
+  min-height: 320px;
+  padding: 32px;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--vx-radius-panel, 28px);
   background: rgb(var(--ink-850));
   box-shadow: inset 0 0 0 1px var(--vx-border);
   container: hero / inline-size;
@@ -103,10 +103,11 @@
 }
 
 .vx-home .vxh-hero-art {
-  width: clamp(132px, 15vw, 212px);
+  width: clamp(150px, 22cqi, 280px);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
+  will-change: transform;
   background: rgb(var(--ink-800));
   box-shadow: 0 22px 48px -20px rgb(0 0 0 / 0.75);
 }
@@ -127,10 +128,10 @@
   margin-top: 8px;
   color: rgb(var(--ink-100));
   font-family: var(--vx-font-display);
-  font-size: clamp(28px, 6.2cqi, 50px);
+  font-size: clamp(30px, 7.2cqi, 64px);
   font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 .vx-home .vxh-hero-desc {

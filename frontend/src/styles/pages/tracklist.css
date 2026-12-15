@@ -369,3 +369,57 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
   .card-play { opacity: 1; transform: none; width: 36px; height: 36px; right: 6px; bottom: 6px; }
   .card-play svg { width: 18px; height: 18px; }
 }
+
+/* ======================================================================
+   2026-12-15 liquid glass — bento shelves (components/Shelf.tsx, bento.ts).
+   A shelf on Home is a grid of glass tiles in mixed sizes: a large 2×2, a
+   wide 2×1 and singles, in one of three patterns per shelf. Four columns
+   from 600px of page, two below. Tiles are glass without a backdrop blur
+   of their own (a blurred layer per tile would be too many): a tint, the
+   bright top edge, a glow and a soft shadow over the living background.
+   ====================================================================== */
+.vx-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 12px; }
+@container page (min-width: 600px) {
+  .vx-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+.vx-bento-cell { display: flex; min-width: 0; }
+.vx-bento-cell.is-l { grid-column: span 2; grid-row: span 2; }
+.vx-bento-cell.is-w { grid-column: span 2; }
+
+.vx-media-card.is-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 10px 14px;
+  box-sizing: border-box;
+  border-radius: var(--vx-radius-card, 24px);
+  background: var(--lq-sheen), var(--glass-raised-bg);
+  box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), 0 14px 30px -22px rgb(0 0 0 / 0.6);
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vx-media-card.is-tile:hover { background: var(--lq-sheen), var(--glass-raised-bg); transform: translateY(-3px); box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), var(--glass-raised-shadow); }
+  .vx-media-card.is-tile:hover .vx-media-art { transform: none; box-shadow: none; }
+}
+.vx-media-card.is-tile:active { background: var(--lq-sheen), var(--glass-raised-bg); transform: scale(var(--press-scale, 0.97)); }
+.is-tile .vx-media-art { margin-bottom: 8px; border-radius: 18px; overflow: hidden; }
+.is-tile .vx-media-art img { border-radius: 0; }
+.is-tile .vx-media-art.is-artist { border-radius: 50%; }
+/* The large tile: the cover fills it, the title set big in the display face. */
+.is-tile.is-l { padding: 14px 14px 18px; }
+.is-tile.is-l .vx-media-art { flex: 1; margin-bottom: 12px; border-radius: 22px; }
+.is-tile.is-l .vx-media-art img { height: 100%; }
+.is-tile.is-l .vx-media-title { font-family: var(--vx-font-display); font-size: clamp(18px, 2.2cqi, 26px); font-weight: 700; letter-spacing: -0.03em; }
+/* The wide tile: a square cover the size of a single tile's, its words beside it. */
+.is-tile.is-w { display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; align-items: center; }
+.is-tile.is-w .vx-media-art { grid-row: 1 / -1; width: 100%; aspect-ratio: 1; margin-bottom: 0; }
+.is-tile.is-w .vx-media-title { grid-row: 2; grid-column: 2; font-family: var(--vx-font-display); font-size: clamp(18px, 2cqi, 24px); font-weight: 700; letter-spacing: -0.025em; }
+.is-tile.is-w .vx-media-subtitle { grid-row: 3; grid-column: 2; }
+/* Play is always there, a glossy disc on the cover's corner: no hover-only button. */
+.is-tile .card-play { opacity: 1; transform: none; width: 40px; height: 40px; right: 8px; bottom: 8px; box-shadow: var(--lq-gloss); }
+.is-tile .card-play svg { width: 18px; height: 18px; }
+.is-tile.is-l .card-play { width: 52px; height: 52px; right: 12px; bottom: 12px; }
+.is-tile.is-l .card-play svg { width: 24px; height: 24px; }
+.is-tile .card-play::after { content: ''; position: absolute; inset: -4px; }

@@ -8,6 +8,8 @@ import { useUiStore } from '@/store/uiStore';
 import * as m from 'motion/react-m';
 import { useTransform } from 'motion/react';
 import { useCollapsingHeader } from '@/motion/useCollapsingHeader';
+import { SPRING } from '@/motion/presets';
+import { SHARED_ART_ID, takeSharedArt } from '@/utils/sharedArt';
 import '@/styles/pages/library.css';
 
 /**
@@ -83,6 +85,8 @@ function titleSize(text: string | undefined): string | undefined {
 }
 
 export function EntityHeader({ kind, title, titleText, art, artUrl, tone, round, description, meta, children, actions, className }: EntityHeaderProps) {
+  // Opened from a tile: its cover grows into this one (shared layout, utils/sharedArt.ts). Asked once, at mount.
+  const [sharedArt] = useState(takeSharedArt);
   const sampled = useArtTone(tone ? undefined : artUrl);
   const hero = tone ?? sampled ?? 'var(--art)';
   // 1.15 — the sticky top bar takes the header's colour and name once the page scrolls.
@@ -102,7 +106,7 @@ export function EntityHeader({ kind, title, titleText, art, artUrl, tone, round,
     <section className={cn('vx-ehead', round && 'is-person', className)} style={{ '--hero': hero } as CSSProperties}>
       <div className="vx-ehead-wash" aria-hidden />
       <header className="vx-ehead-main">
-        <m.div className={cn('vx-ehead-art', round && 'is-round')} style={{ y: artY, scale: artScale }}>{art}</m.div>
+        <m.div layoutId={sharedArt ? SHARED_ART_ID : undefined} transition={SPRING.smooth} className={cn('vx-ehead-art', round && 'is-round')} style={{ y: artY, scale: artScale }}>{art}</m.div>
         <m.div className="vx-ehead-body" style={{ opacity: bodyOpacity }}>
           <p className="vx-ehead-kind">{kind}</p>
           <h1 className={cn('vx-display vx-ehead-title', titleSize(titleText))}>{title}</h1>

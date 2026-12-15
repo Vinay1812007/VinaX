@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import * as m from 'motion/react-m';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { artSrcSet, bestImage, derivedVariants, FALLBACK_ART } from '@/utils/images';
@@ -9,6 +11,10 @@ import { HeartIcon, PlayIcon } from './Icons';
 import { toggleLike } from './FavButton';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useReasonStore } from '@/store/reasonStore';
+import { TileContext } from './bento';
+import { preloadRoute } from '@/router/preload';
+import { SHARED_ART_ID, markSharedArt } from '@/utils/sharedArt';
+import { SPRING } from '@/motion/presets';
 import '@/styles/pages/tracklist.css';
 
 // Package A8 — dev-mode recommendation debugging: open the app with
@@ -67,16 +73,33 @@ export function MediaCard({ to, image, images, title, subtitle, round, fluid, on
   const firstSrc = (dv ? bestImage(dv, 250) : image) || FALLBACK_ART;
   const [noPhoto, setNoPhoto] = useState(false);
   const mono = round && (noPhoto || firstSrc === FALLBACK_ART) ? monogram(title) : null;
+  // 2026-12-15 — in a bento shelf the card is a glass tile of the cell's size.
+  const tile = useContext(TileContext);
+  // Opening it: its cover becomes the detail page header's (shared layout,
+  // utils/sharedArt.ts). The page is fetched on hover, focus or the first
+  // touch so it can render in the same moment (router/preload.ts).
+  const [morphing, setMorphing] = useState(false);
+  const warm = () => preloadRoute(to);
+  const onOpen = (e: MouseEvent<HTMLElement>) => {
+    const link = (e.target as HTMLElement).closest('a');
+    if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+    markSharedArt(to);
+    flushSync(() => setMorphing(true));
+  };
   return (
     <article
       data-deter-context
       data-song-id={song?.id}
+      onPointerEnter={warm}
+      onFocus={warm}
+      onPointerDown={warm}
+      onClickCapture={onOpen}
       className={cn(
         'vx-media-card group',
-        fluid ? 'w-full' : 'w-40 sm:w-44 shrink-0',
+        tile ? `is-tile is-${tile} w-full` : fluid ? 'w-full' : 'w-40 sm:w-44 shrink-0',
       )}
     >
-      <div className={cn('vx-media-art', round && 'is-artist')}>
+      <m.div layoutId={morphing ? SHARED_ART_ID : undefined} transition={SPRING.smooth} className={cn('vx-media-art', round && 'is-artist')}>
         <Link to={to} tabIndex={-1} aria-hidden="true">
         {mono ? (
           <span className="vx-media-monogram" style={{ ['--mono-h' as string]: mono.hue }}>{mono.initials}</span>
@@ -153,7 +176,7 @@ export function MediaCard({ to, image, images, title, subtitle, round, fluid, on
             </button>
           </>
         )}
-      </div>
+      </m.div>
       {/* One line each (8.0): every card in a shelf ends on the same baseline. */}
       <p className={cn('vx-media-title', round && 'text-center')} title={title}><Link to={to}>{title}</Link></p>
       {subtitle && (

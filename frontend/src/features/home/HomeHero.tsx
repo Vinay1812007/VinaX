@@ -6,6 +6,9 @@ import { RadioGlyph } from '@/features/radio/RadioGlyph';
 import { bestImage, artSrcSet, FALLBACK_ART } from '@/utils/images';
 import { languageLabel } from '@/constants/languages';
 import { DEFAULT_HOME, type HomeDesign } from '@/services/recommendation/homeDesign';
+import * as m from 'motion/react-m';
+import { useTransform } from 'motion/react';
+import { useCollapsingHeader } from '@/motion/useCollapsingHeader';
 
 const onArtError = (e: SyntheticEvent<HTMLImageElement>) => {
   e.currentTarget.srcset = '';
@@ -76,16 +79,21 @@ export function HomeHero({ design, songs, lead, onPlay, onRadio, onSurprise }: {
   const who = leadArtists(songs);
   const title = design.title === DEFAULT_HOME.title && who ? who : design.title;
   const description = design.description === DEFAULT_HOME.description ? 'Picked on this device from what you play and like.' : design.description;
+  // 2026-12-15 — the stage: as the page scrolls the cover drifts down slower
+  // than the page and its colour wash slower still (Motion useScroll +
+  // useTransform, transform only; none on phones or under reduced motion).
+  const { artY, artScale } = useCollapsingHeader(420);
+  const washY = useTransform(artY, (v) => v * 1.6);
   return (
     <div className={lead ? 'vxh-opening is-welcome' : 'vxh-opening'}>
       {lead}
       <section className="vx-hero vxh-hero" aria-label={`Your ${mixName}`}>
-        <img className="vxh-hero-wash" src={cover} alt="" aria-hidden decoding="async" onError={onArtError} />
-        <div className={collage.length === 4 ? 'vxh-hero-art is-collage' : 'vxh-hero-art'} aria-hidden>
+        <m.img className="vxh-hero-wash" src={cover} alt="" aria-hidden decoding="async" onError={onArtError} style={{ y: washY }} />
+        <m.div className={collage.length === 4 ? 'vxh-hero-art is-collage' : 'vxh-hero-art'} aria-hidden style={{ y: artY, scale: artScale }}>
           {collage.length === 4
-            ? collage.map((src) => <img key={src} src={src} alt="" width={120} height={120} decoding="async" onError={onArtError} />)
-            : <img src={cover} alt="" width={240} height={240} decoding="async" onError={onArtError} />}
-        </div>
+            ? collage.map((src) => <img key={src} src={src} alt="" width={150} height={150} decoding="async" onError={onArtError} />)
+            : <img src={cover} alt="" width={300} height={300} decoding="async" onError={onArtError} />}
+        </m.div>
         <div className="vxh-hero-copy">
           <p className="vxh-hero-kicker"><SparkleIcon /> Your mix{songs.length > 0 && ` · ${songs.length} songs`}</p>
           <h2 className="vxh-hero-title">{title}</h2>

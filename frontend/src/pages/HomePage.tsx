@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ShelfLayoutContext } from '@/components/bento';
 import { greetingLine } from '@/services/appRules';
 import { FriendsListening } from '@/features/social/FriendsListening';
 import { Link, useNavigate } from 'react-router-dom';
@@ -184,7 +185,8 @@ function BrowseChips({ className, railLangs }: { className: string; railLangs: s
 /** Signed out: the catalogue-only Home (features/home/GuestHome.tsx); signed in: the listener's Home. */
 export default function HomePage() {
   const account = useAccount();
-  return account ? <SignedInHome /> : <GuestHome />;
+  // 2026-12-15 liquid glass — Home is editorial: its shelves are bento grids of glass tiles (components/bento.ts).
+  return <ShelfLayoutContext.Provider value="bento">{account ? <SignedInHome /> : <GuestHome />}</ShelfLayoutContext.Provider>;
 }
 
 function SignedInHome() {
