@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.30.1': {
+    title: 'Search, Library, album pages and Settings in liquid glass, and themes named Ink and Pearl',
+    changes: [
+      { type: 'improved', text: 'Search shows its top result on a large glass tile, songs on a glass panel, and artists, albums and playlists as glass tiles in mixed sizes.' },
+      { type: 'improved', text: 'Your library\'s shortcuts are glass tiles too, with Liked songs up front.' },
+      { type: 'improved', text: 'Album, playlist and song pages have glass buttons and their songs on a glass panel.' },
+      { type: 'new', text: 'Settings › Appearance › Theme offers System, Pearl and Ink, and the new theme grows in a circle from the one you pick.' },
+    ],
+  },
   '1.30.0': {
     title: 'Home is a stage and glass tiles in mixed sizes, and a tile grows into its page',
     changes: [
