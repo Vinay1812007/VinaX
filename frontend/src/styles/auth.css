@@ -4,8 +4,8 @@
    UI rebuild Phase 9: shapes, motion, focus and colours read the design
    tokens (styles/tokens.css), so the pages follow both themes;
    the main action is the app's accent button, like <Button>.
-   The window is the look's soft light rising from the top over the canvas, the card is a lit panel on it, titles are
-   in Outfit, and the main action wears --vx-logo-fill. The card slides
+   The window is plain, like the app's, the card is a lit panel on it, titles are
+   in Outfit, and the main action is liquid glass (templates/liquid.css). The card slides
    up into place with Motion (pages/auth/AuthShell.tsx). */
 .vx-auth {
   min-height: 100dvh;
@@ -14,11 +14,8 @@
   align-items: center;
   gap: 20px;
   padding: max(40px, 8dvh, var(--safe-top)) 16px max(32px, var(--safe-bottom));
-  background:
-    radial-gradient(70% 45% at 15% -5%, rgb(var(--ember-500) / 0.26), transparent 70%),
-    radial-gradient(55% 40% at 90% -5%, rgb(var(--tide-500) / 0.22), transparent 72%),
-    rgb(var(--ink-950));
-  background-repeat: no-repeat;
+  /* A plain window, like the app's (2026-12-15). */
+  background: rgb(var(--ink-950));
   color: rgb(var(--ink-300));
 }
 .vx-auth-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: rgb(var(--ink-100)); }

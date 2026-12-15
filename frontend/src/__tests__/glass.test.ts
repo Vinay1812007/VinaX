@@ -117,40 +117,66 @@ describe('frosted materials keep text legible over any backdrop', () => {
   };
   const night = (n: string) => inkOf("html[data-template='liquid']:root", n);
   const noon = (n: string) => inkOf("html.light[data-template='liquid']:root", n);
-  /** Every light laid on the window: [colour, strongest alpha]. */
-  const lightsOf = (css: string, shell: string, k: number): Array<[number[], number]> => {
-    const block = css.slice(css.indexOf(shell), css.indexOf('}', css.indexOf(shell)));
-    return [...block.matchAll(/radial-gradient\([^,]+, rgb\((\d+) (\d+) (\d+) \/ (?:calc\(var\(--lq-k\) \* )?([\d.]+)/g)].map((m) => [[Number(m[1]), Number(m[2]), Number(m[3])], Math.min(1, Number(m[4]) * k)]);
-  };
-
-  it('1.28 — Solid is solid: the light, the sheen and the panels follow the dial', () => {
+  it('1.28 — Solid is solid: the sheen and the panels follow the dial', () => {
     expect(look).toContain('--lq-k: clamp(0, calc((1 - var(--glass-alpha)) * 4.545), 1.15);');
     expect(look).toContain('--vx-panel-fill: rgb(var(--ink-900) / clamp(0.5, calc(1 - (1 - var(--glass-alpha)) * 2.2), 1));');
     expect(look).toContain('--vx-mat-chrome: rgb(var(--ink-900) / clamp(0.82, calc(var(--glass-alpha) + 0.05), 1));');
     expect(look).toContain('--vx-mat-thick: rgb(var(--ink-850) / clamp(0.86, calc(var(--glass-alpha) + 0.1), 1));');
   });
 
-  it('1.28 — by night, panel text clears AA on the clearest panel over every light, at the default and at the deepest glass', () => {
-    for (const k of [1, 1.15]) {
-      const lights = lightsOf(look, "html[data-template='liquid']:root .vx-shell", k);
-      expect(lights.length).toBeGreaterThanOrEqual(4);
-      for (const [c, a] of lights) {
-        const panel = over(night('ink-900'), 0.5, over(c, a, [8, 18, 46]));
-        // The sheen lies on top, at its brightest along the top edge.
-        const lit = over([214, 234, 255], 0.13 * k, panel);
-        for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), lit), `${ink} over ${c} at ${k}`).toBeGreaterThanOrEqual(4.5);
-      }
+  it('2026-12-15 — the window is plain: no coloured light behind the panes, by night or by day', () => {
+    const shellOf = (css: string, sel: string) => css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
+    expect(shellOf(look, "html[data-template='liquid']:root .vx-shell {")).toContain('background: rgb(var(--ink-950));');
+    expect(shellOf(day, 'html.light[data-template]:root .vx-shell {')).toContain('background: rgb(var(--ink-900));');
+    for (const css of [look, day]) expect(shellOf(css, '.vx-shell {')).not.toContain('radial-gradient');
+    // Neutral greys: every surface tier has equal red and green and almost the same blue.
+    for (const tone of [night, noon]) for (const t of ['ink-950', 'ink-900', 'ink-850', 'ink-800', 'ink-100']) {
+      const [r, g, b] = tone(t);
+      expect(r, t).toBe(g);
+      expect(Math.abs(b - r), t).toBeLessThanOrEqual(7);
     }
   });
 
-  it('1.28 — by day, panel text clears AA on the clearest glass over every light, two of them deep', () => {
-    expect(day).toContain('--vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));');
-    const lights = lightsOf(day, 'html.light[data-template]:root .vx-shell', 1);
-    expect(lights.length).toBeGreaterThanOrEqual(4);
-    for (const [c, a] of lights) for (const [c2, a2] of lights) {
-      const sky = over(c2, a2, over(c, a, noon('ink-900')));
-      for (const ink of ['ink-100', 'ink-300', 'ink-400']) expect(ratio(noon(ink), over(WHITE, 0.26, sky)), `${ink} over ${c} + ${c2}`).toBeGreaterThanOrEqual(4.5);
+  it('2026-12-15 — the picture behind the glass: text keeps AA wherever it reads over it: through a panel, under the window bar, on a phone', () => {
+    type Caps = { stone: { raw: number; top: number; panel: number; phone: number }; spheresMin: number };
+    const caps = JSON.parse(readFileSync(resolve(__dirname, '../assets/backdrops/backdrops.json'), 'utf8')) as Caps;
+    expect(look).toContain("background: url('../../assets/backdrops/stone-dark.webp') center bottom / cover no-repeat;");
+    expect(look).toContain('opacity: clamp(0, var(--lq-k), 1);');
+    expect(look).toContain('backdrop-filter: blur(calc(var(--lq-k) * 24px)) saturate(120%);');
+    expect(look).toContain("html[data-template='liquid']:root .vx-shell::before { filter: blur(6px) brightness(0.55); }");
+    expect(look).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{\n {2}html\[data-template='liquid'\]:root \.vx-shell::before \{ display: none; \}/);
+    expect(day).toContain("url('../../assets/backdrops/spheres-light.webp') center / cover no-repeat;");
+    const grey = (v: number) => [v, v, v];
+    // By night: what a panel frosts (the stone blurred), at the default glass and the clearest, under the sheen.
+    for (const k of [1, 1.15]) {
+      const lit = over(WHITE, 0.13 * k, over(night('ink-900'), 0.5, grey(caps.stone.panel)));
+      for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), lit), `panel ${ink} at ${k}`).toBeGreaterThanOrEqual(4.5);
     }
+    // Less glass (k 0.5) blurs less but the panel is 76% solid: even the sharp stone stays under it.
+    const solidish = over(WHITE, 0.13 * 0.5, over(night('ink-900'), 0.758, grey(caps.stone.raw)));
+    for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), solidish), `panel ${ink} at 0.5`).toBeGreaterThanOrEqual(4.5);
+    // The window bar's strip at the top, sharp; and a phone, softened and dimmed.
+    for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), grey(caps.stone.top)), `bar ${ink}`).toBeGreaterThanOrEqual(4.5);
+    for (const ink of ['ink-100', 'ink-300', 'ink-400', 'ink-500']) expect(ratio(night(ink), grey(caps.stone.phone * 0.55)), `phone ${ink}`).toBeGreaterThanOrEqual(4.5);
+    // By day the darkest shade darkens it; behind a panel a dot (14% black) may sit on it too.
+    const shade = grey(caps.spheresMin);
+    expect(day).toContain('radial-gradient(circle, rgb(0 0 0 / 0.14) 1.1px, transparent 1.7px) 0 0 / 22px 22px');
+    const dot = over([0, 0, 0], 0.14, shade);
+    for (const ink of ['ink-100', 'ink-300', 'ink-400']) expect(ratio(noon(ink), over(WHITE, 0.26, dot)), `panel ${ink}`).toBeGreaterThanOrEqual(4.5);
+    for (const ink of ['ink-100', 'ink-300', 'ink-400', 'ink-500']) expect(ratio(noon(ink), shade), `phone ${ink}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('by night, panel text clears AA on the clearest panel, at the default and at the deepest glass', () => {
+    for (const k of [1, 1.15]) {
+      const panel = over(night('ink-900'), 0.5, night('ink-950'));
+      const lit = over(WHITE, 0.13 * k, panel);
+      for (const ink of ['ink-100', 'ink-200', 'ink-300', 'ink-400']) expect(ratio(night(ink), lit), `${ink} at ${k}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('by day, panel text clears AA on the clearest glass', () => {
+    expect(day).toContain('--vx-panel-fill: rgb(255 255 255 / clamp(0.26, calc(1 - (1 - var(--glass-alpha)) * 3.4), 1));');
+    for (const ink of ['ink-100', 'ink-300', 'ink-400']) expect(ratio(noon(ink), over(WHITE, 0.26, noon('ink-900'))), ink).toBeGreaterThanOrEqual(4.5);
   });
 
   it('1.28 — what floats over the page holds AA over a white cover by night and a black one by day', () => {

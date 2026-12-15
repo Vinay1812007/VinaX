@@ -1,13 +1,13 @@
 /* ============================================================================
    VinaX — 1.28 "Liquid glass" by day.
 
-   The same panes over a pale sky: a near-white window with azure and
-   periwinkle light in it and a hint of the playing song's colour. White
-   glass, lit from above, with cool blue shadows; navy type.
-     - panels: clear white glass that shows the sky through, lit like a thick
+   The same panes over a plain near-white window (2026-12-15: no coloured
+   light behind them). White glass, lit from above, with soft grey shadows;
+   near-black type.
+     - panels: clear white glass that shows the window through, lit like a thick
        pane (a bright top edge, softer side and foot edges, a diagonal sheen);
-     - controls are glass pills; the main action and play are glossy azure,
-       as by night;
+     - controls are glass pills; the main action is clear liquid glass and
+       play is glossy azure, as by night;
      - the player, the phone's tab bar, the mini player and sheets blur what
        scrolls under them.
    Text keeps AA on the clearest pane over the strongest light
@@ -33,18 +33,18 @@ html.light[data-template]:root {
   --vx-rim:
     inset 0 1px 0 rgb(255 255 255 / 0.95), inset 1px 0 0 rgb(255 255 255 / 0.5),
     inset -1px 0 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.42),
-    inset 0 14px 26px -18px rgb(255 255 255 / 0.75), inset 0 -18px 28px -22px rgb(40 80 160 / 0.16);
-  --vx-lift: 0 30px 56px -30px rgb(28 66 140 / 0.5), 0 3px 8px -4px rgb(28 66 140 / 0.16);
+    inset 0 14px 26px -18px rgb(255 255 255 / 0.75), inset 0 -18px 28px -22px rgb(0 0 0 / 0.16);
+  --vx-lift: 0 30px 56px -30px rgb(0 0 0 / 0.5), 0 3px 8px -4px rgb(0 0 0 / 0.16);
   /* Small glass: chips, pills, the search field. Adaptive redesign: a faint
      ink wash and an ink hairline, so an idle chip still reads as a control
      on the near-white page (white glass alone vanished there). */
-  --vx-glass-pill: rgb(24 92 214 / 0.07);
-  --vx-glass-pill-hover: rgb(24 92 214 / 0.13);
-  --vx-pill-rim: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(24 72 160 / 0.14), inset 0 8px 14px -10px rgb(255 255 255 / 0.7);
+  --vx-glass-pill: rgb(0 0 0 / 0.07);
+  --vx-glass-pill-hover: rgb(0 0 0 / 0.13);
+  --vx-pill-rim: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(0 0 0 / 0.14), inset 0 8px 14px -10px rgb(255 255 255 / 0.7);
   --vx-glow: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500)));
   --vx-hover: rgb(255 255 255 / 0.45);
   --vx-pressed: rgb(255 255 255 / 0.6);
-  --vx-art-shadow: 0 16px 32px -14px rgb(28 66 140 / 0.5), 0 3px 8px -4px rgb(28 66 140 / 0.2);
+  --vx-art-shadow: 0 16px 32px -14px rgb(0 0 0 / 0.5), 0 3px 8px -4px rgb(0 0 0 / 0.2);
   /* The look's own names for the same glass (liquid.css). */
   --lq-sheen: var(--vx-sheen);
   --lq-rim: var(--vx-rim);
@@ -74,18 +74,17 @@ html.light[data-template][style*='--art:'] {
   --vx-song-lift: color-mix(in srgb, rgb(var(--art)) 45%, rgb(255 255 255));
   --vx-song-a: color-mix(in srgb, var(--vx-song-lift) 30%, transparent);
 }
-html.light[data-template]:root .vx-shell {
+html.light[data-template]:root .vx-shell { background: rgb(var(--ink-900)); }
+/* By day the window is soft white spheres on a dotted white page (liquid.css
+   › .vx-shell::before). The dots are CSS so they stay crisp; a phone, where
+   text lies on the page itself, has none. */
+html.light[data-template]:root .vx-shell::before {
   background:
-    radial-gradient(58% 56% at 4% -10%, rgb(86 170 255 / 0.5), transparent 72%),
-    radial-gradient(44% 46% at 98% 0%, rgb(110 214 255 / 0.42), transparent 70%),
-    radial-gradient(52% 54% at 78% 66%, rgb(150 148 255 / 0.36), transparent 72%),
-    radial-gradient(60% 50% at 14% 108%, rgb(96 168 255 / 0.44), transparent 72%),
-    rgb(var(--ink-900));
+    radial-gradient(circle, rgb(0 0 0 / 0.14) 1.1px, transparent 1.7px) 0 0 / 22px 22px,
+    url('../../assets/backdrops/spheres-light.webp') center / cover no-repeat;
 }
-html.light[data-template] .vx-shell::before {
-  background:
-    radial-gradient(46% 40% at 46% 16%, var(--vx-song-a), transparent 72%),
-    linear-gradient(118deg, transparent 18%, rgb(255 255 255 / 0.5) 34%, transparent 46%, transparent 62%, rgb(255 255 255 / 0.35) 76%, transparent 88%);
+@media (max-width: 599px) {
+  html.light[data-template]:root .vx-shell::before { background: url('../../assets/backdrops/spheres-light.webp') center / cover no-repeat; filter: none; }
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -136,7 +135,7 @@ html.light[data-template] .vxh-tile:hover { background: rgb(255 255 255 / 0.5); 
 html.light[data-template] .vx-home .vxh-tile { border-radius: var(--radius-md); }
 @media (hover: hover) {
   html.light[data-template] .vx-media-card:hover { background: var(--vx-sheen), rgb(255 255 255 / 0.3); box-shadow: var(--vx-rim); }
-  html.light[data-template] .vx-media-card:hover .vx-media-art { box-shadow: 0 16px 30px -12px rgb(28 66 140 / 0.55); }
+  html.light[data-template] .vx-media-card:hover .vx-media-art { box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.55); }
 }
 html.light[data-template] .vx-media-card { border-radius: var(--radius-md); }
 html.light[data-template] .vx-track-row.is-current { background: rgb(255 255 255 / 0.4); box-shadow: var(--vx-pill-rim); }
@@ -156,7 +155,7 @@ html.light[data-template] .vx-nav-item.is-active { background: var(--vx-sheen), 
 /* Phone: the tab bar and the mini player are liquid glass over the page. */
 html.light[data-template] .vx-dock {
   background: var(--vx-sheen), var(--vx-mat-chrome);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 14px 22px -16px rgb(255 255 255 / 0.7), 0 -10px 30px -20px rgb(28 66 140 / 0.4);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 14px 22px -16px rgb(255 255 255 / 0.7), 0 -10px 30px -20px rgb(0 0 0 / 0.4);
 }
 html.light[data-template] .np-mini {
   background: var(--vx-sheen), linear-gradient(90deg, color-mix(in srgb, rgb(var(--art)) 12%, rgb(120 180 255) 22%), transparent 80%), var(--vx-mat-chrome);
@@ -169,16 +168,16 @@ html.light[data-template] .np-mini {
 /* Sheets and dialogs: liquid glass with the same rim and sheen, rounder, a soft
    blue shadow; the page behind dims to a hazy blue instead of going dark. */
 html.light[data-template] .vx-sheet {
-  --mat-lift: 0 -16px 48px -20px rgb(28 66 140 / 0.4);
+  --mat-lift: 0 -16px 48px -20px rgb(0 0 0 / 0.4);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background-image: var(--vx-sheen);
   box-shadow: var(--vx-rim), var(--mat-lift);
 }
 @media (min-width: 640px) {
-  html.light[data-template] .vx-sheet { --mat-lift: 0 30px 60px -24px rgb(28 66 140 / 0.5); border-radius: var(--radius-xl); }
+  html.light[data-template] .vx-sheet { --mat-lift: 0 30px 60px -24px rgb(0 0 0 / 0.5); border-radius: var(--radius-xl); }
 }
 html.light[data-template] .bg-black\/60:has(> .vx-sheet) {
-  background: rgb(20 44 96 / 0.28);
+  background: rgb(0 0 0 / 0.28);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
@@ -199,7 +198,7 @@ html.light[data-template] .bg-black\/60:has(> .vx-sheet) {
 }
 
 /* ------------------------------------------------------------- full player */
-html.light[data-template]:root .vx-np-bg-wash { background: radial-gradient(70% 50% at 12% 0%, rgb(86 170 255 / 0.4), transparent 70%), radial-gradient(60% 50% at 92% 88%, rgb(150 148 255 / 0.36), transparent 70%), linear-gradient(180deg, rgb(var(--ink-950) / 0.5), rgb(var(--ink-950) / 0.9) 78%); }
+html.light[data-template]:root .vx-np-bg-wash { background: linear-gradient(180deg, rgb(var(--ink-950) / 0.5), rgb(var(--ink-950) / 0.9) 78%); }
 html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) {
   background: var(--vx-sheen), rgb(255 255 255 / 0.3);
   box-shadow: var(--vx-pill-rim);
@@ -215,7 +214,7 @@ html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .
   html.light[data-template] .vx-topbar.is-scrolled {
     background-color: rgb(255 255 255 / clamp(0.66, calc(var(--glass-alpha) - 0.08), 1));
     background-image: var(--vx-sheen);
-    box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.7), 0 10px 26px -20px rgb(28 66 140 / 0.5);
+    box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.7), 0 10px 26px -20px rgb(0 0 0 / 0.5);
   }
   html.light[data-template] :is(.vx-langbtn, .vx-topbar-feedback, .vx-topbar-actions .vx-icon-btn) {
     min-height: 34px;
@@ -229,7 +228,7 @@ html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .
      sliding pill under the current tab is a brighter pane. */
   html.light[data-template] .vx-dock {
     background: var(--vx-sheen), var(--vx-mat-chrome);
-    box-shadow: var(--vx-rim), 0 18px 40px -18px rgb(28 66 140 / 0.55), 0 2px 8px -4px rgb(28 66 140 / 0.2);
+    box-shadow: var(--vx-rim), 0 18px 40px -18px rgb(0 0 0 / 0.55), 0 2px 8px -4px rgb(0 0 0 / 0.2);
   }
   html.light[data-template] .vx-dock-slider > i {
     background: var(--vx-sheen), rgb(255 255 255 / 0.62);
@@ -237,7 +236,7 @@ html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .
   }
 
   /* The mini player (its capsule shape is shell.css's): cool shadows. */
-  html.light[data-template] .np-mini-thumb { box-shadow: 0 6px 14px -6px rgb(28 66 140 / 0.55); }
+  html.light[data-template] .np-mini-thumb { box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.55); }
   html.light[data-template] .np-mini .np-mini-play { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 14px -6px rgb(30 100 230 / 0.6); }
   html.light[data-template] .np-mini-progress { background: rgb(var(--ink-100) / 0.14); }
 
@@ -247,7 +246,7 @@ html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .
     background: rgb(255 255 255 / 0.55);
     color: rgb(var(--ink-100));
     font-weight: 600;
-    box-shadow: var(--vx-pill-rim), 0 10px 24px -16px rgb(28 66 140 / 0.5);
+    box-shadow: var(--vx-pill-rim), 0 10px 24px -16px rgb(0 0 0 / 0.5);
   }
   html.light[data-template] .vx-browse .search-field input::placeholder { color: rgb(var(--ink-400)); font-weight: 600; }
   html.light[data-template] .vx-browse .search-field > svg:first-child,
@@ -258,7 +257,7 @@ html.light[data-template] :is(.vx-np-tools, .vx-np-top .vx-np-icon, .vx-np-top .
   /* The back button on a detail page. */
   html.light[data-template] .vx-backpill {
     background: rgb(255 255 255 / 0.5);
-    box-shadow: var(--vx-pill-rim), 0 8px 18px -12px rgb(28 66 140 / 0.5);
+    box-shadow: var(--vx-pill-rim), 0 8px 18px -12px rgb(0 0 0 / 0.5);
   }
 }
 

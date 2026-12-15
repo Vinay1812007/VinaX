@@ -12,21 +12,21 @@
    ========================================================================= */
 
 .vx-flow {
-  --ink-950: 5 11 28;
-  --ink-900: 10 19 42;
-  --ink-850: 15 27 56;
-  --ink-800: 20 35 70;
-  --ink-700: 31 50 94;
-  --ink-300: 194 208 235;
-  --ink-200: 222 232 249;
-  --ink-100: 245 249 255;
+  --ink-950: 10 10 12;
+  --ink-900: 18 18 21;
+  --ink-850: 26 26 30;
+  --ink-800: 34 34 39;
+  --ink-700: 50 50 56;
+  --ink-300: 202 202 208;
+  --ink-200: 228 228 232;
+  --ink-100: 247 247 249;
   --ember-500: 92 180 255;
   --ember-400: 132 203 255;
-  --vxf-disc: rgb(170 205 255 / 0.12);
-  --vxf-disc-hover: rgb(170 205 255 / 0.24);
-  --vxf-line: rgb(200 225 255 / 0.2);
-  --vxf-glass: linear-gradient(168deg, rgb(214 234 255 / 0.16), rgb(190 220 255 / 0.04) 40%, transparent 70%), rgb(9 20 48 / 0.56);
-  --vxf-rim: inset 0 1px 0 rgb(225 240 255 / 0.32), inset 0 0 0 1px rgb(200 226 255 / 0.1), 0 24px 50px -24px rgb(1 6 22 / 0.9);
+  --vxf-disc: rgb(255 255 255 / 0.12);
+  --vxf-disc-hover: rgb(255 255 255 / 0.24);
+  --vxf-line: rgb(255 255 255 / 0.2);
+  --vxf-glass: linear-gradient(168deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 40%, transparent 70%), rgb(18 18 21 / 0.56);
+  --vxf-rim: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 50px -24px rgb(0 0 0 / 0.9);
   /* The room the clip may take; it fills it at its own shape (--ar). */
   --vxf-w: calc(100vw - 24px);
   --vxf-h: calc(100dvh - 380px);
@@ -44,7 +44,7 @@
   /* The tab bar floats: 70px tall and 8px off the foot, so Flow stops 86px up
      and the window behind the bar goes as dark as Flow, in either theme. */
   .vx-flow { --vxf-h: calc(100dvh - 402px - var(--safe-bottom)); bottom: calc(86px + var(--safe-bottom)); }
-  html[data-template]:root:has(body > .vx-flow) .vx-shell { background: rgb(5 11 28); }
+  html[data-template]:root:has(body > .vx-flow) .vx-shell { background: rgb(10 10 12); }
   html[data-template]:root:has(body > .vx-flow) .vx-panels,
   html[data-template]:root:has(body > .vx-flow) .vx-shell::before { opacity: 0; }
 }

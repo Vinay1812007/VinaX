@@ -18,7 +18,7 @@ export const LOOK = 'liquid';
 /** The page canvas (= the look's --ink-950, the window behind the panels) per
  *  theme. The pre-paint script in index.html carries the same two colours:
  *  keep in sync (asserted in theme.test.ts). */
-export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#050b1c', light: '#f4f8ff' };
+export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#0a0a0c', light: '#f8f8f9' };
 
 /** Apply the theme class, the look and the browser chrome colour. Idempotent.
  * Mirrored by the inline pre-paint script in index.html — keep in sync. */

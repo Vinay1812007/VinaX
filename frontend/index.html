@@ -14,7 +14,7 @@
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#050b1c" />
+    <meta name="theme-color" content="#0a0a0c" />
     <meta name="description" content="VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription." />
     <meta name="application-name" content="VinaX Music" />
     <meta property="og:type" content="website" />
@@ -62,7 +62,7 @@
           document.documentElement.classList.toggle('light', !dark);
           document.documentElement.classList.toggle('dark', dark);
           // 1.28 — one look; its window colour per theme mirrors CANVAS in src/utils/theme.ts.
-          var bg = dark ? '#050b1c' : '#f4f8ff';
+          var bg = dark ? '#0a0a0c' : '#f8f8f9';
           document.documentElement.style.background = bg;
           document.documentElement.style.setProperty('--boot-bg', bg);
           var m = document.querySelector('meta[name="theme-color"]');
@@ -162,7 +162,7 @@
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
       /* 11.0 — the canvas is the look's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #050b1c); margin: 0; }
+      html, body { background: var(--boot-bg, #0a0a0c); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -184,7 +184,7 @@
          #boot id at mount (the recovery script below reads a missing #boot as
          "mounted"), waits for the reveal to finish, then fades it out. Styles
          key on .vxb, never #boot, so dropping the id keeps every animation. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #050b1c); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #0a0a0c); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
       .vxb.out { animation: vxb-out .35s ease-in forwards; pointer-events: none; }
       .vxb-sign { position: relative; width: 112px; height: 112px; }
       .vxb-sign svg { position: relative; display: block; width: 100%; height: 100%; }
@@ -220,7 +220,7 @@
       #seo-content nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
       #seo-content nav a { font-size: 12px; font-weight: 700; color: #eae3e2; background: rgba(255,245,236,0.06); border: 1px solid rgba(255,245,236,0.1); padding: 8px 14px; border-radius: 999px; text-decoration: none; }
       /* 1.15.1 — the light theme: the neon boot sign stays on navy; the content block reads dark on white. */
-      html.light .vxb { background: #050b1c; }
+      html.light .vxb { background: #0a0a0c; }
       html.light #root { color: #121212; }
       html.light #seo-content p, html.light #seo-content ol, html.light #seo-content ul, html.light #seo-content dl { color: #535353; }
       html.light #seo-content p strong { color: #0a50b4; }

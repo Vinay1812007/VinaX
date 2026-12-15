@@ -135,22 +135,22 @@
   --vx-space-12: 48px;
   --vx-space-16: 64px;
 
-  /* Surface scale — 1.28 Liquid glass: deep navy. ink-950 is the window
+  /* Surface scale — 1.28 Liquid glass, neutral since 2026-12-15 (plain near-black). ink-950 is the window
      behind the panels, ink-900 the panels' tint and the page, ink-850 the
      hover tier, ink-800 / ink-700 raised cards, menus and dialogs. */
-  --ink-950: 5 11 28;
-  --ink-900: 10 19 42;
-  --ink-850: 15 27 56;
-  --ink-800: 20 35 70;
-  --ink-700: 31 50 94;
-  --ink-600: 92 112 158;
+  --ink-950: 10 10 12;
+  --ink-900: 18 18 21;
+  --ink-850: 26 26 30;
+  --ink-800: 34 34 39;
+  --ink-700: 50 50 56;
+  --ink-600: 110 110 118;
   /* ink-300..500 are TEXT tiers (secondary copy, captions, counts), so they
      must clear AA on ink-900 and ink-800. Asserted in contrast.test.ts. */
-  --ink-500: 150 168 206;
-  --ink-400: 170 187 220;
-  --ink-300: 194 208 235;
-  --ink-200: 222 232 249;
-  --ink-100: 245 249 255;
+  --ink-500: 160 160 168;
+  --ink-400: 178 178 186;
+  --ink-300: 202 202 208;
+  --ink-200: 228 228 232;
+  --ink-100: 247 247 249;
 
   /* Brand ramps (palette channels — components read the semantic names in
      styles/tokens.css, not these). ember = the accent, azure

@@ -22,6 +22,7 @@
     "test": "vitest run",
     "gen:admin-tokens": "node scripts/admin-tokens.mjs",
     "gen:admin-motion": "node scripts/admin-motion.mjs",
+    "gen:backdrops": "node scripts/backdrops.mjs",
     "e2e": "node scripts/e2e-smoke.mjs && playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:report": "playwright show-report",

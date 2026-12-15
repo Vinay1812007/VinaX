@@ -1,21 +1,21 @@
 /* ============================================================================
    VinaX — 1.28 "Liquid glass".
 
-   A deep blue window with soft light in it: azure high on the left, cyan on
-   the right, indigo through the middle, and a little of the playing song's
-   colour. Everything on it is a pane of glass. A pane is four things, always
+   A neutral window with a picture in it (2026-12-15): by night dark crags
+   lit softly from above, by day soft white spheres on a dotted white page.
+   Everything on it is a pane of neutral frosted glass. A pane is four things, always
    the same four (the --lq-* tokens below):
-     1. a tint, clear enough for the light behind it to show;
+     1. a tint, clear enough for the picture to show through, frosted;
      2. a sheen, brighter along the top where the light falls;
      3. a rim, one lit pixel along the top edge and fainter ones round it;
-     4. a long, soft, blue-black shadow, so it floats.
-   What you press is glossy: azure, lit from above, with a deep navy label.
+     4. a long, soft, dark shadow, so it floats.
+   The main action is liquid glass; play is glossy azure with a navy label.
    Corners are large and continuous (28px panes, 22px cards, 18px covers).
 
-   Only what floats over the page blurs what is behind it (the player, the
-   phone's tab bar, menus, sheets). The panels do not need to: the light
-   behind them is already soft, and a blurred layer per panel costs every
-   frame. Nothing in the window moves on its own, for the same reason.
+   The panels frost the picture behind them (a blur per panel, over a
+   picture that never moves, so it is drawn once); what floats over the
+   page blurs too (the player, the phone's tab bar, menus, sheets). Nothing
+   in the window moves on its own.
 
    Settings › Glass effect (--glass-alpha) runs from solid to the clearest
    glass; --lq-k turns the light, the sheen and the rim down with it, so
@@ -25,17 +25,17 @@
 
 /* ----------------------------------------------------------------- colour */
 html[data-template='liquid']:root {
-  --ink-950: 5 11 28;
-  --ink-900: 10 19 42;
-  --ink-850: 15 27 56;
-  --ink-800: 20 35 70;
-  --ink-700: 31 50 94;
-  --ink-600: 92 112 158;
-  --ink-500: 150 168 206;
-  --ink-400: 170 187 220;
-  --ink-300: 194 208 235;
-  --ink-200: 222 232 249;
-  --ink-100: 245 249 255;
+  --ink-950: 10 10 12;
+  --ink-900: 18 18 21;
+  --ink-850: 26 26 30;
+  --ink-800: 34 34 39;
+  --ink-700: 50 50 56;
+  --ink-600: 110 110 118;
+  --ink-500: 160 160 168;
+  --ink-400: 178 178 186;
+  --ink-300: 202 202 208;
+  --ink-200: 228 228 232;
+  --ink-100: 247 247 249;
   /* Azure for fills, rings and the chosen state; lighter azures for accent
      text and hover; periwinkle as the second colour. */
   --ember-600: 43 120 245;
@@ -48,17 +48,17 @@ html[data-template='liquid']:root {
   --art: 60 110 190;
 }
 html.light[data-template='liquid']:root {
-  --ink-950: 244 248 255;
-  --ink-900: 234 241 253;
-  --ink-850: 224 234 251;
-  --ink-800: 212 225 247;
-  --ink-700: 194 211 240;
-  --ink-600: 112 132 172;
-  --ink-500: 70 89 128;
-  --ink-400: 46 62 98;
-  --ink-300: 36 51 84;
-  --ink-200: 22 36 66;
-  --ink-100: 8 18 42;
+  --ink-950: 248 248 249;
+  --ink-900: 241 241 243;
+  --ink-850: 232 232 235;
+  --ink-800: 222 222 226;
+  --ink-700: 206 206 211;
+  --ink-600: 120 120 128;
+  --ink-500: 82 82 90;
+  --ink-400: 60 60 68;
+  --ink-300: 48 48 56;
+  --ink-200: 30 30 36;
+  --ink-100: 12 12 16;
   --ember-600: 18 96 214;
   --ember-500: 38 124 240;
   --ember-400: 10 80 180;
@@ -66,6 +66,19 @@ html.light[data-template='liquid']:root {
   --tide-500: 104 104 240;
   --tide-400: 66 62 190;
   --art: 150 190 245;
+}
+/* By day the main action is clear white glass with a dark label, its lens
+   edge drawn in shade instead of light. */
+html.light[data-template='liquid'] {
+  --lq-liquid-fill: radial-gradient(120% 90% at 50% -24%, rgb(255 255 255 / calc(var(--lq-k) * 0.6)), rgb(255 255 255 / 0) 60%), linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2)), rgb(var(--ink-850) / var(--lq-liquid-a));
+  --lq-liquid-fill-hover: radial-gradient(120% 90% at 50% -24%, rgb(255 255 255 / calc(var(--lq-k) * 0.7)), rgb(255 255 255 / 0) 64%), linear-gradient(180deg, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.3)), rgb(var(--ink-850) / var(--lq-liquid-a));
+  --lq-liquid-ink: rgb(var(--ink-100));
+  --lq-liquid-edge:
+    0 0 6px rgb(0 0 0 / 0.03), 0 2px 6px rgb(0 0 0 / 0.08),
+    inset 3px 3px 0.5px -3px rgb(0 0 0 / 0.9), inset -3px -3px 0.5px -3px rgb(0 0 0 / 0.85),
+    inset 1px 1px 1px -0.5px rgb(0 0 0 / 0.6), inset -1px -1px 1px -0.5px rgb(0 0 0 / 0.6),
+    inset 0 0 6px 6px rgb(0 0 0 / 0.12), inset 0 0 2px 2px rgb(0 0 0 / 0.06),
+    0 0 12px rgb(255 255 255 / 0.15), 0 10px 24px -12px rgb(0 0 0 / 0.25);
 }
 
 /* ------------------------------------------------------------------ dials */
@@ -105,21 +118,34 @@ html[data-template='liquid'] {
 html[data-template='liquid'] {
   /* How much glass: 0 at Solid, 1 at the default, a little more at most. */
   --lq-k: clamp(0, calc((1 - var(--glass-alpha)) * 4.545), 1.15);
-  --lq-sheen: linear-gradient(168deg, rgb(214 234 255 / calc(var(--lq-k) * 0.13)) 0%, rgb(190 220 255 / calc(var(--lq-k) * 0.04)) 24%, transparent 48%, rgb(110 160 255 / calc(var(--lq-k) * 0.05)) 100%);
+  --lq-sheen: linear-gradient(168deg, rgb(255 255 255 / calc(var(--lq-k) * 0.13)) 0%, rgb(255 255 255 / calc(var(--lq-k) * 0.04)) 24%, transparent 48%, rgb(255 255 255 / calc(var(--lq-k) * 0.05)) 100%);
   --lq-rim:
-    inset 0 1px 0 rgb(225 240 255 / calc(0.06 + var(--lq-k) * 0.24)),
-    inset 1px 0 0 rgb(200 226 255 / calc(var(--lq-k) * 0.07)),
-    inset -1px 0 0 rgb(200 226 255 / calc(var(--lq-k) * 0.05)),
-    inset 0 -1px 0 rgb(120 170 255 / calc(0.03 + var(--lq-k) * 0.07));
-  --lq-lift: 0 34px 64px -34px rgb(1 6 22 / 0.85), 0 10px 26px -18px rgb(1 6 22 / 0.7);
+    inset 0 1px 0 rgb(255 255 255 / calc(0.06 + var(--lq-k) * 0.24)),
+    inset 1px 0 0 rgb(255 255 255 / calc(var(--lq-k) * 0.07)),
+    inset -1px 0 0 rgb(255 255 255 / calc(var(--lq-k) * 0.05)),
+    inset 0 -1px 0 rgb(255 255 255 / calc(0.03 + var(--lq-k) * 0.07));
+  --lq-lift: 0 34px 64px -34px rgb(0 0 0 / 0.85), 0 10px 26px -18px rgb(0 0 0 / 0.7);
   /* A small pane: a chip, a round button, a field. */
-  --lq-pill: rgb(190 216 255 / calc(0.06 + var(--lq-k) * 0.03));
-  --lq-pill-hover: rgb(190 216 255 / calc(0.12 + var(--lq-k) * 0.04));
-  --lq-pill-rim: inset 0 1px 0 rgb(225 240 255 / calc(0.08 + var(--lq-k) * 0.14)), inset 0 0 0 1px rgb(190 216 255 / 0.08);
+  --lq-pill: rgb(255 255 255 / calc(0.06 + var(--lq-k) * 0.03));
+  --lq-pill-hover: rgb(255 255 255 / calc(0.12 + var(--lq-k) * 0.04));
+  --lq-pill-rim: inset 0 1px 0 rgb(255 255 255 / calc(0.08 + var(--lq-k) * 0.14)), inset 0 0 0 1px rgb(255 255 255 / 0.08);
   /* Glossy azure: a highlight that falls from above onto a blue that deepens. */
   --vx-logo-fill: radial-gradient(110% 80% at 50% -14%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 62%), linear-gradient(180deg, rgb(128 206 255) 0%, rgb(74 160 255) 52%, rgb(52 130 250) 100%);
   --vx-logo-fill-hover: radial-gradient(110% 80% at 50% -14%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 66%), linear-gradient(180deg, rgb(150 217 255) 0%, rgb(98 176 255) 52%, rgb(72 146 255) 100%);
   --lq-gloss: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -8px 14px -8px rgb(6 40 130 / 0.45), 0 10px 26px -10px rgb(52 130 250 / 0.75);
+  /* Liquid glass, for the main action: clear, colourless glass (solid at
+     Solid), a light that falls on its top, and a lens edge: bright where the
+     light catches the rim, a soft glow inside it. */
+  --lq-liquid-a: clamp(0.55, calc(1 - var(--lq-k) * 0.4), 1);
+  --lq-liquid-fill: radial-gradient(120% 90% at 50% -24%, rgb(255 255 255 / calc(var(--lq-k) * 0.14)), rgb(255 255 255 / 0) 58%), linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)), rgb(var(--ink-800) / var(--lq-liquid-a));
+  --lq-liquid-fill-hover: radial-gradient(120% 90% at 50% -24%, rgb(255 255 255 / calc(var(--lq-k) * 0.2)), rgb(255 255 255 / 0) 62%), linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.07)), rgb(var(--ink-800) / var(--lq-liquid-a));
+  --lq-liquid-ink: rgb(var(--ink-100));
+  --lq-liquid-edge:
+    0 0 8px rgb(0 0 0 / 0.03), 0 2px 6px rgb(0 0 0 / 0.08),
+    inset 3px 3px 0.5px -3.5px rgb(255 255 255 / 0.09), inset -3px -3px 0.5px -3.5px rgb(255 255 255 / 0.85),
+    inset 1px 1px 1px -0.5px rgb(255 255 255 / 0.6), inset -1px -1px 1px -0.5px rgb(255 255 255 / 0.6),
+    inset 0 0 6px 6px rgb(255 255 255 / 0.12), inset 0 0 2px 2px rgb(255 255 255 / 0.06),
+    0 10px 26px -12px rgb(0 0 0 / 0.6);
   --vx-glow: linear-gradient(135deg, rgb(var(--ember-500)), rgb(var(--tide-500)));
 
   /* The app's material tokens, said in the same terms. */
@@ -129,43 +155,56 @@ html[data-template='liquid'] {
   --vx-mat-chrome: rgb(var(--ink-900) / clamp(0.82, calc(var(--glass-alpha) + 0.05), 1));
   --vx-mat-thick: rgb(var(--ink-850) / clamp(0.86, calc(var(--glass-alpha) + 0.1), 1));
   --vx-mat-sat: 170%;
-  --vx-mat-specular: rgb(225 240 255 / calc(0.06 + var(--lq-k) * 0.2));
-  --vx-mat-hairline: rgb(190 216 255 / calc(0.05 + var(--lq-k) * 0.06));
+  --vx-mat-specular: rgb(255 255 255 / calc(0.06 + var(--lq-k) * 0.2));
+  --vx-mat-hairline: rgb(255 255 255 / calc(0.05 + var(--lq-k) * 0.06));
   --vx-mat-art: calc((1 - var(--glass-alpha)) * 0.5);
   --rim: var(--lq-pill-rim);
-  --vx-hover: rgb(190 216 255 / 0.09);
-  --vx-pressed: rgb(190 216 255 / 0.15);
-  --vx-accent-wash: rgb(190 216 255 / 0.12);
-  --vx-art-shadow: 0 18px 38px -16px rgb(1 6 22 / 0.9), 0 4px 12px -6px rgb(1 6 22 / 0.5);
+  --vx-hover: rgb(255 255 255 / 0.09);
+  --vx-pressed: rgb(255 255 255 / 0.15);
+  --vx-accent-wash: rgb(255 255 255 / 0.12);
+  --vx-art-shadow: 0 18px 38px -16px rgb(0 0 0 / 0.9), 0 4px 12px -6px rgb(0 0 0 / 0.5);
 }
 
 /* ------------------------------------------------------------------ window */
 html[data-template='liquid']:root .vx-shell {
   isolation: isolate;
-  background:
-    radial-gradient(58% 56% at 6% -10%, rgb(40 112 240 / calc(var(--lq-k) * 0.5)), transparent 72%),
-    radial-gradient(44% 46% at 98% 2%, rgb(38 150 226 / calc(var(--lq-k) * 0.38)), transparent 70%),
-    radial-gradient(52% 52% at 74% 62%, rgb(76 72 220 / calc(var(--lq-k) * 0.36)), transparent 72%),
-    radial-gradient(60% 52% at 16% 108%, rgb(22 92 214 / calc(var(--lq-k) * 0.5)), transparent 72%),
-    radial-gradient(46% 40% at 44% 18%, rgb(var(--art) / calc(var(--lq-k) * 0.16)), transparent 72%),
-    linear-gradient(180deg, rgb(8 18 46), rgb(var(--ink-950)) 70%);
+  background: rgb(var(--ink-950));
   transition: background-color var(--dur-slow) var(--ease-standard);
 }
-/* A band of light across the window, from the upper left: what the panes catch. */
-html[data-template='liquid'] .vx-shell::before {
+/* What the glass shows: by night, dark crags lit softly from above; by day
+   (light.css), soft white spheres on a dotted white page. Rendered once by
+   scripts/backdrops.mjs, which caps the stone's light where text reads over
+   it (frosted by a panel, under the window bar, on a phone) and the
+   spheres' shade, so text keeps AA wherever it sits
+   (__tests__/glass.test.ts reads backdrops.json). It follows the Glass
+   effect dial: gone at Solid and with reduced transparency. */
+html[data-template='liquid']:root .vx-shell::before {
   content: '';
   position: fixed;
-  z-index: -1;
   inset: 0;
-  background: linear-gradient(118deg, transparent 18%, rgb(150 200 255 / calc(var(--lq-k) * 0.07)) 34%, transparent 46%, transparent 62%, rgb(150 180 255 / calc(var(--lq-k) * 0.05)) 76%, transparent 88%);
+  z-index: -1;
   pointer-events: none;
+  background: url('../../assets/backdrops/stone-dark.webp') center bottom / cover no-repeat;
+  opacity: clamp(0, var(--lq-k), 1);
+}
+@media (max-width: 599px) {
+  /* A phone has no panels: text lies on the picture, so it is softened and dimmed. */
+  html[data-template='liquid']:root .vx-shell::before { filter: blur(6px) brightness(0.55); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-template='liquid']:root .vx-shell::before { display: none; }
 }
 
 /* ------------------------------------------------------------------ panes */
 html[data-template='liquid']:root :is(.vx-shell, .vx-panels) { --vx-panel-gap: 12px; }
 html[data-template='liquid']:root :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { background: var(--lq-sheen), var(--vx-panel-fill); }
 @media (min-width: 600px) {
-  html[data-template='liquid'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) { box-shadow: var(--lq-rim), var(--lq-lift); }
+  /* Frosted: the picture behind the window shows through softened. */
+  html[data-template='liquid'] :is(.vx-workspace, .vx-sidebar > .vx-nav, .vx-sidebar > .vx-library, .vx-playing-rail) {
+    box-shadow: var(--lq-rim), var(--lq-lift);
+    -webkit-backdrop-filter: blur(calc(var(--lq-k) * 24px)) saturate(120%);
+    backdrop-filter: blur(calc(var(--lq-k) * 24px)) saturate(120%);
+  }
 }
 @media (max-width: 599px) {
   /* A phone is one pane: the page is the window, and the light shows all the way to its edges. */
@@ -187,14 +226,42 @@ html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play
   box-shadow: var(--lq-gloss);
 }
 html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play):hover { background: var(--vx-logo-fill-hover); transform: scale(1.05); }
-html[data-template='liquid'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-home .vxh-cta:not(.is-quiet)) {
+/* The main action is liquid glass (components/ui/liquid-glass-button.tsx):
+   a clear, colourless pane of frosted glass, its edge lit like the bevel of
+   a lens. Light label by night,
+   dark by day. At Solid, and with reduced transparency, the pane is solid;
+   the label keeps AA either way (components/ui/liquid-glass-button.test.tsx). */
+/* The ::before pane needs a positioned button; the sticky dock already is one. */
+html[data-template='liquid'] :where(.vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta) { position: relative; }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)) {
+  isolation: isolate;
   border-color: transparent;
-  background: var(--vx-logo-fill);
-  color: var(--vx-on-accent);
-  box-shadow: var(--lq-gloss);
+  background: transparent;
+  color: var(--lq-liquid-ink);
+  box-shadow: var(--lq-liquid-edge);
   font-weight: 650;
 }
-html[data-template='liquid'] :is(.btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* The pane: what is behind is frosted, then the tint lies on it. */
+  background: var(--lq-liquid-fill);
+  -webkit-backdrop-filter: blur(calc(var(--lq-k) * 3px)) saturate(150%);
+  backdrop-filter: blur(calc(var(--lq-k) * 3px)) saturate(150%);
+}
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled) { background: transparent; }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled)::before { background: var(--lq-liquid-fill-hover); }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):focus-visible { outline: none; box-shadow: var(--lq-liquid-edge), var(--focus-ring); }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):disabled { box-shadow: none; }
+html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet))[aria-busy='true'] > .vx-spinner { color: var(--lq-liquid-ink); }
+@media (prefers-reduced-transparency: reduce) {
+  html[data-template='liquid'] { --lq-liquid-a: 1; }
+  html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet))::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 html[data-template='liquid'] .vx-home .vxh-welcome-badge { border-color: transparent; background: rgb(var(--ember-500) / 0.18); color: rgb(var(--ember-300)); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] :is(.btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback, .vx-home .vxh-cta.is-quiet) {
   border-color: transparent;
@@ -256,7 +323,7 @@ html[data-template='liquid'] .vx-nav-item.is-active { background: var(--lq-sheen
 html[data-template='liquid'] .vx-home :is(h1, h2, h3, .vxh-hero-title, .vxh-feature-title, .vxh-free-title) { letter-spacing: -0.018em; word-spacing: 0.04em; }
 html[data-template='liquid'] .vx-np-title { letter-spacing: -0.018em; font-weight: 600; }
 /* Light is blue first; a song only tints it. */
-html[data-template='liquid'] .vx-home::before { background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--art)) 22%, rgb(52 124 246)), transparent); opacity: calc(var(--lq-k) * 0.26); }
+html[data-template='liquid'] .vx-home::before { background: none; }
 html[data-template='liquid'] .vx-home .vxh-hero-wash { opacity: 0.2; }
 html[data-template='liquid'] .vx-home .vxh-hero::before { background: radial-gradient(90% 110% at 100% 0%, rgb(var(--tide-500) / 0.2), transparent 62%), linear-gradient(120deg, rgb(var(--ember-600) / 0.22), rgb(var(--ink-950) / 0.3) 70%); }
 html[data-template='liquid'] .vx-topbar-nav { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
@@ -283,13 +350,13 @@ html[data-template='liquid'] .vx-deck { border-radius: 0; background: transparen
 /* --------------------------------------------------- phone: dock and mini */
 html[data-template='liquid'] .vx-dock {
   background: var(--lq-sheen), rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.04), 1));
-  box-shadow: var(--lq-rim), 0 24px 44px -18px rgb(1 6 22 / 0.95);
+  box-shadow: var(--lq-rim), 0 24px 44px -18px rgb(0 0 0 / 0.95);
 }
 html[data-template='liquid'] .vx-dock-slider > i { border-radius: 26px; background: var(--lq-sheen), rgb(var(--ember-500) / 0.2); box-shadow: var(--lq-pill-rim), 0 8px 20px -10px rgb(var(--ember-500) / 0.7); }
 html[data-template='liquid'] .np-mini {
   border-radius: var(--tpl-r-mini);
   background: var(--lq-sheen), linear-gradient(90deg, color-mix(in srgb, rgb(var(--art)) 30%, rgb(46 112 224) 24%), transparent 80%), rgb(var(--ink-850) / clamp(0.82, calc(var(--glass-alpha) + 0.04), 1));
-  box-shadow: var(--lq-rim), 0 22px 40px -20px rgb(1 6 22 / 0.95);
+  box-shadow: var(--lq-rim), 0 22px 40px -20px rgb(0 0 0 / 0.95);
 }
 
 /* -------------------------------------------------------- the full player */
@@ -299,11 +366,7 @@ html[data-template='liquid'] .vx-np-deck .vx-np-artist { color: rgb(var(--ink-20
 html[data-template='liquid'] .vx-playing-rail .vx-rail-bar { background: transparent; }
 html[data-template='liquid'] .vx-playing-rail .vx-rail.is-scrolled .vx-rail-bar { background: var(--vx-mat-chrome); }
 html[data-template='liquid']:root .vx-np-bg-wash {
-  background:
-    radial-gradient(80% 62% at 8% -6%, rgb(46 122 250 / 0.62), transparent 72%),
-    radial-gradient(70% 60% at 100% 84%, rgb(84 78 230 / 0.46), transparent 72%),
-    radial-gradient(50% 44% at 96% 4%, rgb(38 150 226 / 0.34), transparent 70%),
-    linear-gradient(180deg, rgb(10 26 66 / 0.6), rgb(var(--ink-950) / 0.84) 82%);
+  background: linear-gradient(180deg, rgb(var(--ink-950) / 0.6), rgb(var(--ink-950) / 0.84) 82%);
 }
 html[data-template='liquid'] :is(.vx-np-tools, .vx-np-tabs, .vx-np-top .vx-np-icon, .vx-np-top .vx-np-menu button[aria-haspopup='menu']) { border-color: transparent; background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-np-tabs [role='tab'][aria-selected='true'] { background: var(--lq-sheen), rgb(var(--ember-500) / 0.24); box-shadow: var(--lq-pill-rim); color: rgb(var(--ink-100)); }
@@ -326,8 +389,8 @@ html[data-template='liquid'] .vx-browse .search-field > svg:first-child,
 html[data-template='liquid'] .vx-browse .search-field .search-field-btn { z-index: 2; color: rgb(var(--ink-200)); }
 
 /* ---------------------------------------------------------------- overlays */
-html[data-template='liquid'] .vx-sheet { background-image: var(--lq-sheen); box-shadow: var(--lq-rim), 0 -20px 70px -24px rgb(1 6 22 / 0.95); }
-html[data-template='liquid'] .bg-black\/60:has(> .vx-sheet) { background: rgb(3 8 24 / 0.55); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
+html[data-template='liquid'] .vx-sheet { background-image: var(--lq-sheen); box-shadow: var(--lq-rim), 0 -20px 70px -24px rgb(0 0 0 / 0.95); }
+html[data-template='liquid'] .bg-black\/60:has(> .vx-sheet) { background: rgb(0 0 0 / 0.55); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); }
 html[data-template='liquid'] :is(.vx-pmenu, .vx-popover) { background-image: var(--lq-sheen); }
 
 /* No translucency: where backdrop blur is missing, or the listener asked for
