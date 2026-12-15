@@ -1,5 +1,4 @@
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { setRevealOrigin } from '@/utils/themeReveal';
 import { useT } from '@/i18n';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
@@ -413,23 +412,17 @@ export function Group({ title, icon, children }: { title?: string; icon?: ReactN
 /**
  * The theme choice as three small pictures of the app (a bar, tiles, the dock
  * and play) in each theme: System is half and half, split on the diagonal.
- * Pearl is light and Ink dark (2026-12-15 liquid glass). The same radio group
- * as Segmented (arrow keys move the choice, one tab stop). The new theme
- * grows in a circle from the option chosen (utils/themeReveal.ts).
+ * Light is white and Dark black (2026-12-15 Simple). The same radio group
+ * as Segmented (arrow keys move the choice, one tab stop).
  */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const THEME_OPTIONS: Array<{ value: ThemeChoice; label: string; hint: string }> = [
   { value: 'system', label: 'System', hint: 'Follows your device' },
-  { value: 'light', label: 'Pearl', hint: 'Light, warm white glass' },
-  { value: 'dark', label: 'Ink', hint: 'Dark, deep glass' },
+  { value: 'light', label: 'Light', hint: 'Black on white' },
+  { value: 'dark', label: 'Dark', hint: 'White on black' },
 ];
 export function ThemePicker({ value, onChange }: { value: ThemeChoice; onChange: (v: ThemeChoice) => void }) {
-  // The circle grows from the option chosen, by pointer or by arrow key.
-  const choose = (v: ThemeChoice) => {
-    const r = document.querySelector(`.vx-theme-opt.is-${v}`)?.getBoundingClientRect();
-    if (r) setRevealOrigin(r.left + r.width / 2, r.top + r.height / 2);
-    onChange(v);
-  };
+  const choose = (v: ThemeChoice) => onChange(v);
   const roving = useRovingChoice(THEME_OPTIONS.map((o) => o.value), value, choose);
   return (
     <div role="radiogroup" aria-label="Theme" className="vx-theme-pick">

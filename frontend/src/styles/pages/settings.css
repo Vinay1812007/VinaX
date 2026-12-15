@@ -108,8 +108,6 @@
 .vx-set-search.is-stuck {
   background: rgb(var(--ink-900) / 0.9);
   box-shadow: 0 1px 0 var(--set-line);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
 }
 .vx-set-search input {
   width: 100%;

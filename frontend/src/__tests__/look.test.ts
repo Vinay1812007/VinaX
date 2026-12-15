@@ -1,5 +1,5 @@
 /**
- * The look's contract (Liquid glass, 2026-12-15 brief) (README.md › The look), read from the REAL
+ * The look's contract (Simple, 2026-12-15) (README.md › The look), read from the REAL
  * stylesheets: there is one look, it keeps its text and accent tiers readable
  * in light and dark, its colour blocks keep their weight in the cascade, and
  * the window colour painted before first paint is the one the app paints.
@@ -10,8 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CANVAS, LOOK } from '../utils/theme';
 
 const read = (p: string): string => readFileSync(resolve(__dirname, p), 'utf8');
-const css = read('../styles/templates/liquid.css');
-const light = read('../styles/templates/light.css');
+const css = read('../styles/templates/simple.css');
 const base = read('../styles/templates/base.css');
 const root = read('../styles/index.css');
 const html = read('../../index.html');
@@ -38,12 +37,12 @@ const ratio = (a: RGB, b: RGB): number => {
 
 const dark = tokensOf(css, `html[data-template='${LOOK}']:root`);
 const day = { ...dark, ...tokensOf(css, `html.light[data-template='${LOOK}']:root`) };
-/** The label on the accent: near-black by night, white by day (utils/artTheme.ts ON_ACCENT). */
-const ON_ACCENT: Record<'dark' | 'light', RGB> = { dark: [34, 10, 6], light: [255, 255, 255] };
+/** The label on the pink: black by night, white by day. */
+const ON_ACCENT: Record<'dark' | 'light', RGB> = { dark: [0, 0, 0], light: [255, 255, 255] };
 
 describe('one look', () => {
   it('ships one stylesheet set and no picker', () => {
-    expect(readdirSync(resolve(__dirname, '../styles/templates')).sort()).toEqual(['base.css', 'index.css', 'light.css', 'liquid.css', 'shared.css']);
+    expect(readdirSync(resolve(__dirname, '../styles/templates')).sort()).toEqual(['base.css', 'index.css', 'shared.css', 'simple.css']);
     expect(existsSync(resolve(__dirname, '../constants/templates.ts'))).toBe(false);
     const settings = read('../pages/SettingsPage.tsx');
     expect(settings).not.toMatch(/App style|Snowfall/);
@@ -80,21 +79,20 @@ describe.each([['dark', dark], ['light', day]] as const)('%s: readable', (theme,
     expect(ratio(t['ember-500'], t['ink-900'])).toBeGreaterThanOrEqual(3);
     expect(ratio(ON_ACCENT[theme], t['ember-500'])).toBeGreaterThanOrEqual(4.5);
   });
-  it('2026-12-15 — never pure black or white, and not grey: Ink is plum, Pearl is warm', () => {
-    const [r, g, b] = t['ink-950'];
-    if (theme === 'dark') {
-      expect(hex(t['ink-950'])).toBe('#0b0b12');
-      expect(b).toBeGreaterThan(r);
-    } else {
-      expect(hex(t['ink-950'])).toBe('#f4f1ec');
-      expect(r).toBeGreaterThan(b);
+  it('2026-12-15 Simple — pure black by night, white by day, neutral greys', () => {
+    expect(hex(t['ink-950'])).toBe(theme === 'dark' ? '#000000' : '#ffffff');
+    for (const k of ['ink-900', 'ink-850', 'ink-800', 'ink-700', 'ink-500', 'ink-300', 'ink-100']) {
+      const [r, g, b] = t[k];
+      expect(r === g && g === b, k).toBe(true);
     }
-    expect([r, g, b]).not.toEqual(theme === 'dark' ? [0, 0, 0] : [255, 255, 255]);
   });
-  it('no green on black: the resting accent is coral', () => {
+  it('the pink from the logo is the one accent', () => {
     const [r, g, b] = t['ember-500'];
     expect(r).toBeGreaterThan(g);
-    expect(r).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(g);
+  });
+  it('the main button (type colour, window-colour label) holds 7:1', () => {
+    expect(ratio(t['ink-100'], t['ink-950'])).toBeGreaterThanOrEqual(7);
   });
   it('the surface ramp is ordered, so one tier up always means more contrast', () => {
     const l = ['ink-950', 'ink-900', 'ink-850', 'ink-800', 'ink-700'].map((k) => lum(t[k]));
@@ -102,29 +100,19 @@ describe.each([['dark', dark], ['light', day]] as const)('%s: readable', (theme,
   });
 });
 
-describe('the glossy fill', () => {
-  /** The accent tiers a fill's stops name, e.g. rgb(var(--ember-300)). */
-  const stopsOf = (sheet: string, sel: string): string[] => {
-    const block = sheet.slice(sheet.indexOf(`${sel} {`));
-    const fill = /--vx-logo-fill: radial-gradient\([^;]*linear-gradient\(180deg, ([^;]+)\);/.exec(block)?.[1] ?? '';
-    return [...fill.matchAll(/rgb\(var\(--(ember-\d+)\)\)/g)].map((m) => m[1]);
-  };
-  it.each([
-    ['dark', css, "html[data-template='liquid']", dark],
-    ['light', light, 'html.light[data-template]:root', day],
-  ] as const)('%s: its label holds 4.5:1 from the top stop to the bottom', (theme, sheet, sel, t) => {
-    const stops = stopsOf(sheet, sel);
-    expect(stops.length).toBe(2);
-    for (const s of stops) expect(ratio(ON_ACCENT[theme], t[s]), s).toBeGreaterThanOrEqual(4.5);
-    expect(css).toContain(`--vx-on-accent: rgb(${ON_ACCENT[theme].join(' ')});`);
+describe('no glass', () => {
+  it('every older material token is solid, unblurred and unsaturated', () => {
+    for (const k of ['--glass-alpha: 1;', '--glass-base-blur: 0px;', '--glass-raised-blur: 0px;', '--glass-floating-blur: 0px;', '--glass-floating-sat: 100%;', '--vx-mat-sat: 100%;']) expect(css).toContain(k);
+    expect(css).not.toMatch(/backdrop-filter:\s*blur\((?!0)/);
+    expect(css).toContain(`--vx-on-accent: rgb(${ON_ACCENT.dark.join(' ')});`);
+    expect(css).toContain(`--vx-on-accent: rgb(${ON_ACCENT.light.join(' ')});`);
   });
 });
 
 describe('the cascade', () => {
   const blocks = (sheet: string) => [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.replace(/@media[^{]*/, '').trim(), body] as const);
-  it('every rule of the look starts from its own hook, and daylight rules from html.light', () => {
-    for (const [sel] of blocks(css)) if (sel) expect(sel).toMatch(/^html(\.light)?\[data-template='liquid'\]/);
-    for (const [sel] of blocks(light)) if (sel && !sel.startsWith('@')) expect(sel).toMatch(/^html\.light\[data-template\]/);
+  it('every rule of the look starts from its own hook', () => {
+    for (const [sel] of blocks(css)) if (sel) expect(sel).toMatch(/^html(\.light|\.hc|\.hc\.light)?\[data-template='simple'\]/);
   });
   it('colour tokens and the window paint carry :root, for their weight', () => {
     for (const [sel, body] of blocks(css)) {

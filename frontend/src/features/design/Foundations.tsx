@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { GlassPanel } from '@/components/glass';
-import { ON_ACCENT, accentFor, contrast as rgbContrast, triplet, type RGB } from '@/utils/artTheme';
 
 /** One section of the style guide: an anchor, a title and a one-line purpose. */
 export function Section({ id, title, lead, children }: { id: string; title: string; lead: string; children: React.ReactNode }) {
@@ -101,7 +100,7 @@ function useMeasured(version: string) {
 export function ColorSection({ version }: { version: string }) {
   const { ref, ratios } = useMeasured(version);
   return (
-    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. A deep ink-plum window by night (Ink), warm pearl by day (Pearl), never pure black or white. The accent is the playing artwork's colour, moved along its hue until it keeps AA; coral when nothing plays.">
+    <Section id="colour" title="Colour" lead="Semantic tokens over palette channels. Pure black by night, white by day, neutral greys between. One accent, the pink from the logo, for what is on.">
       <Sub title="Surfaces">
         <div className="vx-ds-swatches">
           {SURFACES.map(([t, name]) => (
@@ -123,9 +122,6 @@ export function ColorSection({ version }: { version: string }) {
           ))}
         </div>
       </Sub>
-      <Sub title="The accent follows the artwork">
-        <ArtAccents />
-      </Sub>
       <Sub title="Accent and status">
         <div className="vx-ds-swatches">
           {[...ACCENTS, ...STATUS].map(([t, name]) => (
@@ -141,39 +137,6 @@ export function ColorSection({ version }: { version: string }) {
         </div>
       </Sub>
     </Section>
-  );
-}
-
-/** Sample cover colours: what utils/artTheme.ts makes of each, in both themes, with the label's measured contrast. */
-const SAMPLE_ART: Array<[string, RGB]> = [
-  ['Sunset', [236, 112, 52]],
-  ['Lagoon', [30, 150, 170]],
-  ['Neon', [190, 60, 220]],
-  ['Forest', [60, 140, 70]],
-  ['Lemon', [235, 210, 60]],
-  ['Navy', [30, 50, 120]],
-];
-
-function ArtAccents() {
-  return (
-    <div className="vx-ds-art-accents" role="list">
-      {SAMPLE_ART.map(([name, rgb]) => (
-        <div key={name} className="vx-ds-art-accent" role="listitem">
-          <span className="vx-ds-chip vx-ds-chip--round" style={{ background: `rgb(${triplet(rgb)})` }} aria-hidden />
-          <strong>{name}</strong>
-          {(['dark', 'light'] as const).map((theme) => {
-            const a = accentFor(rgb, theme);
-            if (!a) return <span key={theme} className="vx-ds-art-pill">coral</span>;
-            const r = rgbContrast(ON_ACCENT[theme], a.fill);
-            return (
-              <span key={theme} className="vx-ds-art-pill" style={{ background: `rgb(${triplet(a.fill)})`, color: `rgb(${triplet(ON_ACCENT[theme])})` }}>
-                {theme === 'dark' ? 'Ink' : 'Pearl'} {r.toFixed(1)}:1
-              </span>
-            );
-          })}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -196,7 +159,7 @@ const TYPE = [
 
 export function TypeSection() {
   return (
-    <Section id="type" title="Type" lead="Bricolage Grotesque for titles and display, set large and tight; DM Sans for everything you read. Numbers use tabular figures. One scale, fluid at the top.">
+    <Section id="type" title="Type" lead="DM Sans for everything: titles bold, words regular. Numbers use tabular figures. One scale, fluid at the top.">
       <div className="vx-ds-type">
         {TYPE.map(([t, name, face, sample]) => (
           <div key={t} className="vx-ds-type-row">

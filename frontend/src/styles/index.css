@@ -23,9 +23,10 @@
   initial-value: 0%;
 }
 
-/* Two faces (SIL OFL 1.1, self-hosted): DM Sans for what you
-   read (preloaded in index.html), Bricolage Grotesque for titles and display. Latin first;
-   the extended sets only download when a page needs them. */
+/* One face (SIL OFL 1.1, self-hosted, 2026-12-15 Simple): DM Sans for
+   everything, preloaded in index.html. Latin first; the extended set only
+   downloads when a page needs it. Never a system stack first: on Android a
+   theme font would win (constants/typography.test.ts). */
 @font-face {
   font-family: 'DM Sans';
   src: url('/fonts/dmsans-var.woff2') format('woff2-variations');
@@ -43,15 +44,6 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  /* Bricolage Grotesque (SIL OFL 1.1): the display face, set large and
-     tight for titles. One variable file, Latin and Latin Extended. */
-  font-family: 'Bricolage Grotesque';
-  src: url('/fonts/bricolage-var.woff2') format('woff2-variations');
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
   /* DM Sans's metrics on the system Arial while it loads, so the swap moves
      nothing (same face as the inline one in index.html). */
   font-family: 'DM Sans Fallback';
@@ -61,15 +53,6 @@
   descent-override: 31%;
   line-gap-override: 0%;
 }
-@font-face {
-  font-family: 'Bricolage Fallback';
-  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 98%;
-  ascent-override: 93%;
-  descent-override: 26%;
-  line-gap-override: 0%;
-}
-
 /* ============================================================================
    Tokens — dark theme defaults. Every downstream selector reads these.
    ========================================================================= */
@@ -106,7 +89,7 @@
   --vx-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.6);
   --vx-motion-fast: 140ms;
   --vx-motion-normal: 200ms;
-  --vx-font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'DM Sans', sans-serif;
+  --vx-font-display: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   /* Adaptive redesign: one fluid scale. The rem floor and ceiling follow
      Display size (html font-size) and browser zoom; the vw middle grows the
      larger steps with the window. Nothing goes under 12px. */
@@ -128,40 +111,40 @@
   --vx-space-12: 48px;
   --vx-space-16: 64px;
 
-  /* Surface scale — Liquid glass "Ink" (2026-12-15 brief): a deep ink-plum
-     window, never pure black. ink-950 is the window, ink-900 panels, ink-850
-     the hover tier, ink-800 / ink-700 raised cards, menus and dialogs. The
-     look (templates/liquid.css) restates these; light.css re-pitches them. */
-  --ink-950: 11 11 18;
-  --ink-900: 18 17 27;
-  --ink-850: 25 23 36;
-  --ink-800: 33 31 46;
-  --ink-700: 50 47 66;
-  --ink-600: 112 108 130;
+  /* Surface scale — Simple (2026-12-15): pure black window, neutral greys.
+     ink-950 is the window, ink-900 panels, ink-850 the hover tier, ink-800 /
+     ink-700 raised cards, menus and dialogs. templates/simple.css restates
+     these and re-pitches them by day. */
+  --ink-950: 0 0 0;
+  --ink-900: 12 12 12;
+  --ink-850: 22 22 22;
+  --ink-800: 30 30 30;
+  --ink-700: 48 48 48;
+  --ink-600: 112 112 112;
   /* ink-300..500 are TEXT tiers (secondary copy, captions, counts), so they
      must clear AA on ink-900 and ink-800. Asserted in contrast.test.ts. */
-  --ink-500: 160 156 178;
-  --ink-400: 182 178 198;
-  --ink-300: 205 202 218;
-  --ink-200: 229 227 238;
-  --ink-100: 247 246 251;
+  --ink-500: 156 156 156;
+  --ink-400: 178 178 178;
+  --ink-300: 204 204 204;
+  --ink-200: 230 230 230;
+  --ink-100: 255 255 255;
 
   /* Brand ramps (palette channels — components read the semantic names in
      styles/tokens.css, not these). ember = the accent (the name is
      historical): warm coral here, the playing artwork's colour once a song
      plays (utils/artTheme.ts, read by templates/liquid.css). tide = its
      partner, a soft violet. */
-  --ember-600: 240 96 78;
-  --ember-500: 255 122 104;
-  --ember-400: 255 150 134;
-  --ember-300: 255 178 164;
-  --tide-500: 168 132 255;
-  --tide-400: 190 166 255;
+  --ember-600: 240 74 110;
+  --ember-500: 255 99 132;
+  --ember-400: 255 128 156;
+  --ember-300: 255 160 180;
+  --tide-500: 255 164 46;
+  --tide-400: 255 186 102;
 
   /* --art: living accent extracted from the currently playing artwork.
      Set at runtime by src/layouts/AppLayout.tsx; defaults to the accent so
      the very first page load doesn't leak a stale hue. */
-  --art: 255 122 104;
+  --art: 255 99 132;
 
   /* Art-tint alphas — used by light-mode glass surfaces to wash the frost
      with the current artwork's dominant color. Kept as tokens so future
@@ -762,97 +745,6 @@ html.pointer-coarse .overflow-x-auto::-webkit-scrollbar { display: none; }
   animation: vxShimmer 1.6s infinite;
 }
 
-/* Artwork tiles: a see-through VinaX "V" sits in the middle and brightens as
-   the white stripe flashes past. Only opacity animates (compositor-friendly,
-   same as the stripe). */
-.skeleton-art::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  /* The real logo colours (orange V, pink-to-gold bolt), without its tile. */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='98' y1='26' x2='64' y2='102' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23ff6384'/%3E%3Cstop offset='1' stop-color='%23ffc066'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cline x1='30' y1='26' x2='64' y2='102' stroke='%23ffa42e' stroke-width='16' stroke-linecap='round'/%3E%3Cpolyline points='98,26 78,52 90,70 64,102' fill='none' stroke='url(%23a)' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / auto 38% no-repeat;
-  opacity: 0.35;
-  animation: vxLogoFlash 1.6s infinite;
-}
-
-/* ============================================================================
-   VinaX logo cursor (utils/logoCursor.ts) — desktop mouse only. The mouse is
-   a see-through "V"; a white stripe flashes across it, it glows over
-   clickable things and bursts on click.
-   ========================================================================= */
-html.vx-cursor-on,
-html.vx-cursor-on * { cursor: none !important; }
-/* The native cursor stays where it means something (keep in sync with
-   NATIVE in logoCursor.ts). */
-html.vx-cursor-on :is(
-  textarea,
-  input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="image"]),
-  [contenteditable]:not([contenteditable="false"]),
-  [contenteditable]:not([contenteditable="false"]) *
-) { cursor: text !important; }
-html.vx-cursor-on .vx-queue-grip { cursor: grab !important; }
-html.vx-cursor-on .vx-queue-grip:active { cursor: grabbing !important; }
-html.vx-cursor-on .vx-ai-artifact-resize { cursor: col-resize !important; }
-
-.vx-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 2147483647;
-  width: 30px;
-  height: 30px;
-  pointer-events: none;
-  will-change: transform;
-  /* A thin dark edge keeps the see-through logo readable on light pages. */
-  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.55));
-  transition: filter 0.2s ease;
-}
-.vx-cursor[data-hidden='true'] { visibility: hidden; }
-.vx-cursor[data-hover='true'] { filter: drop-shadow(0 0 6px rgb(255 99 132 / 0.8)); }
-.vx-cursor i { display: block; position: absolute; }
-/* The logo silhouette clips both the colour layer and the light stripe. */
-.vx-cursor-logo {
-  inset: 0;
-  overflow: hidden;
-  transform-origin: 23% 20%; /* the hotspot (V tip) */
-  transition: transform 0.18s ease;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cline x1='30' y1='26' x2='64' y2='102' stroke='%23000' stroke-width='16' stroke-linecap='round'/%3E%3Cpolyline points='98,26 78,52 90,70 64,102' fill='none' stroke='%23000' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cline x1='30' y1='26' x2='64' y2='102' stroke='%23000' stroke-width='16' stroke-linecap='round'/%3E%3Cpolyline points='98,26 78,52 90,70 64,102' fill='none' stroke='%23000' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-/* Real logo colours (orange V, pink-to-gold bolt), see-through at rest. */
-.vx-cursor-logo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='98' y1='26' x2='64' y2='102' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23ff6384'/%3E%3Cstop offset='1' stop-color='%23ffc066'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cline x1='30' y1='26' x2='64' y2='102' stroke='%23ffa42e' stroke-width='16' stroke-linecap='round'/%3E%3Cpolyline points='98,26 78,52 90,70 64,102' fill='none' stroke='url(%23a)' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  opacity: 0.6;
-  transition: opacity 0.18s ease;
-}
-.vx-cursor[data-hover='true'] .vx-cursor-logo { transform: scale(1.15); }
-.vx-cursor[data-hover='true'] .vx-cursor-logo::before { opacity: 0.95; }
-.vx-cursor[data-down='true'] .vx-cursor-logo { transform: scale(0.88); }
-/* The white light stripe that flashes across the logo. */
-.vx-cursor-shine {
-  inset: 0;
-  background: linear-gradient(105deg, transparent 28%, rgb(255 255 255 / 0.95) 50%, transparent 72%);
-  transform: translateX(-110%);
-  animation: vxCursorShine 2.4s ease-in-out infinite;
-}
-.vx-cursor[data-hover='true'] .vx-cursor-shine { animation-duration: 1.2s; }
-/* Click flash, played by logoCursor.ts (Web Animations). Centred on the hotspot. */
-.vx-cursor-burst {
-  left: -11px;
-  top: -12px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 255 255 / 0.9) 0 16%, rgb(255 99 132 / 0.55) 40%, rgb(255 164 46 / 0) 70%);
-  opacity: 0;
-}
-@keyframes vxCursorShine {
-  0% { transform: translateX(-110%); }
-  40%, 100% { transform: translateX(110%); }
-}
 
 /* ============================================================================
    Mini-player effects (the shell itself is styled in shell.css).
@@ -1162,11 +1054,6 @@ html.device-tv :focus-visible {
   100% { background-position: 400px 0; }
 }
 @keyframes vxShimmer { to { transform: translateX(100%); } }
-/* Peaks at ~29%: when the eased stripe (vxShimmer) crosses the tile centre. */
-@keyframes vxLogoFlash {
-  0%, 12%, 52%, 100% { opacity: 0.35; }
-  29% { opacity: 0.9; }
-}
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1232,8 +1119,7 @@ html.reduce-motion *::after {
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal, .hero-animated, .animate-marquee, .animate-fade-up, .skeleton,
-  .vx-stagger > *, .vx-eq i, .karaoke-fill, .skeleton::after, .skeleton-art::before,
-  .vx-cursor-shine,
+  .vx-stagger > *, .vx-eq i, .karaoke-fill, .skeleton::after,
   .np-mini.np-changed, .np-mini[data-buffering='true'] .np-mini-thumb::after,
   .vx-dock-active {
     animation: none !important;

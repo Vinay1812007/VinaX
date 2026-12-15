@@ -65,7 +65,7 @@ test('previews a theme and reduced motion, then gives the listener their own loo
   await open(page);
   const html = page.locator('html');
   const bar = page.getByRole('group', { name: 'Preview' });
-  await bar.getByRole('tablist', { name: 'Theme' }).getByRole('tab', { name: 'Pearl' }).click();
+  await bar.getByRole('tablist', { name: 'Theme' }).getByRole('tab', { name: 'Light' }).click();
   await expect(html).toHaveClass(/\blight\b/);
 
   await bar.getByRole('switch', { name: 'Reduce motion' }).click();
@@ -116,6 +116,6 @@ test('the v2 primitives take the look\'s shape (Phase 7)', async ({ page }) => {
   await seed(page);
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-  // The look's dials (styles/templates/liquid.css).
-  await expect.poll(() => radius('.vx-card')).toBe('24px');
+  // The look's dials (styles/templates/simple.css).
+  await expect.poll(() => radius('.vx-card')).toBe('10px');
 });

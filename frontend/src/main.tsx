@@ -12,7 +12,7 @@ import './styles/tokens.css';
 import './styles/shell.css';
 import './styles/features.css';
 import './styles/templates/index.css';
-// Liquid glass: the background, the three depths, glass buttons, refraction, the theme reveal.
+// Flat panels and pill buttons (GlassPanel, GlassButton).
 import './styles/glass.css';
 import { captureServerPage } from './services/seo/serverPage';
 import { initI18n } from './i18n';
@@ -117,11 +117,6 @@ function applyDeviceClass(): void {
   for (const d of ['phone', 'tablet', 'desktop', 'tv']) el.classList.toggle(`device-${d}`, device === d);
 }
 applyDeviceClass();
-// Desktop mouse: the pointer becomes the see-through VinaX logo (Settings can
-// turn it off). Loaded on its own so phones never download it.
-if (window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches && !navigator.webdriver) {
-  void import('./utils/logoCursor').then((m) => m.installLogoCursor()).catch(() => undefined);
-}
 // Coalesce burst resize events with a rAF-throttled scheduler so a
 // desktop drag doesn't fire tens of classList toggles per second and
 // force a style recalc each time (audit finding L4).

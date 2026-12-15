@@ -14,7 +14,7 @@
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b12" />
+    <meta name="theme-color" content="#000000" />
     <meta name="description" content="VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription." />
     <meta name="application-name" content="VinaX Music" />
     <meta property="og:type" content="website" />
@@ -52,23 +52,18 @@
           if (st.uiScale === 'sm') document.documentElement.style.fontSize = '15px';
           else if (st.uiScale === 'lg') document.documentElement.style.fontSize = '17.5px';
           if (st.highContrast) document.documentElement.classList.add('hc');
-          // Adjustable glass before first paint (mirrors src/utils/theme.ts).
-          var gl = typeof st.glassLevel === 'number' ? Math.min(100, Math.max(0, st.glassLevel)) : 40;
-          document.documentElement.style.setProperty('--glass-alpha', String(1 - 0.55 * (gl / 100)));
-          var gb = typeof st.glassBlur === 'number' ? Math.min(100, Math.max(0, st.glassBlur)) : 40;
-          document.documentElement.style.setProperty('--glass-blur-boost', String(gb / 100));
           var pref = st.theme === 'light' || st.theme === 'dark' ? st.theme : 'system';
           var dark = pref === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark';
           document.documentElement.classList.toggle('light', !dark);
           document.documentElement.classList.toggle('dark', dark);
           // 1.28 — one look; its window colour per theme mirrors CANVAS in src/utils/theme.ts.
-          var bg = dark ? '#0b0b12' : '#f4f1ec';
+          var bg = dark ? '#000000' : '#ffffff';
           document.documentElement.style.background = bg;
           document.documentElement.style.setProperty('--boot-bg', bg);
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', bg);
         } catch (e) { /* keep the static dark default */ }
-        document.documentElement.setAttribute('data-template', 'liquid');
+        document.documentElement.setAttribute('data-template', 'simple');
       })();
     </script>
     <script>
@@ -162,7 +157,7 @@
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
       /* 11.0 — the canvas is the look's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #0b0b12); margin: 0; }
+      html, body { background: var(--boot-bg, #000); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -174,56 +169,42 @@
       /* 1.23 — DM Sans's metrics on the system Arial until DM Sans arrives (same face as styles/index.css): the swap moves nothing. */
       @font-face { font-family: 'DM Sans Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); size-adjust: 100%; ascent-override: 99.2%; descent-override: 31%; line-gap-override: 0%; }
       body { font-family: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
-      #root { min-height: 100dvh; color: #f7f6fb; }
-      /* Neon boot sign (14.x, 2026-11-06): the logo lights up like a neon
-         sign — the glass tubes draw in, the V buzzes on, then the bolt, then
-         the wordmark — in about 1.3 s (halved on 2026-11-09 for the first
-         paint: the sign is what the eye waits on, so the shorter it plays the
-         sooner Home is complete; nothing in it loops). The sign sits ABOVE #root (not inside
-         it), so React mounts underneath while it plays; main.tsx drops the
+      #root { min-height: 100dvh; color: #fff; }
+      /* Boot logo (2026-12-15, Simple): the logo and the name on the window
+         colour, still, for the moment before the app mounts. It sits ABOVE
+         #root (not inside it), so React mounts underneath; main.tsx drops the
          #boot id at mount (the recovery script below reads a missing #boot as
-         "mounted"), waits for the reveal to finish, then fades it out. Styles
-         key on .vxb, never #boot, so dropping the id keeps every animation. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #0b0b12); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
-      .vxb.out { animation: vxb-out .35s ease-in forwards; pointer-events: none; }
-      .vxb-sign { position: relative; width: 112px; height: 112px; }
-      .vxb-sign svg { position: relative; display: block; width: 100%; height: 100%; }
-      .vxb-halo { position: absolute; inset: -46px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,140,90,.34), rgba(255,99,132,.14) 55%, transparent); animation: vxb-on .4s .75s ease-out both; }
-      .vxb-tile { animation: vxb-on .25s both; }
-      .vxb-glass { stroke: rgba(255,226,206,.1); stroke-dasharray: 100; animation: vxb-draw .4s .1s ease-out both; }
-      .vxb-t1 { animation: vxb-buzz1 .4s .35s linear both; }
-      .vxb-t2 { animation: vxb-buzz2 .4s .55s linear both; }
-      .vxb .bt { font-size: 32px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; margin-top: 26px; color: #fff4ea; text-shadow: 0 0 1px #fff, 0 0 8px rgba(255,164,46,.85), 0 0 20px rgba(255,99,132,.6), 0 0 42px rgba(255,99,132,.35); animation: vxb-buzz3 .4s .75s linear both; }
-      .vxb .bs { font-size: 13px; color: #c9bcc6; margin-top: 10px; max-width: 300px; animation: vxb-rise .35s 1s ease-out both; }
-      @keyframes vxb-on { from { opacity: 0; } to { opacity: 1; } }
+         "mounted") and fades it out. Styles key on .vxb, never #boot. */
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #000); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb.out { animation: vxb-out .2s ease-in forwards; pointer-events: none; }
+      .vxb-sign { width: 72px; height: 72px; }
+      .vxb-sign svg { display: block; width: 100%; height: 100%; }
+      .vxb .bt { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; margin-top: 16px; color: #fff; }
+      .vxb .bs { font-size: 13px; color: #9c9c9c; margin-top: 8px; max-width: 300px; }
       @keyframes vxb-out { to { opacity: 0; } }
-      @keyframes vxb-draw { from { stroke-dashoffset: 101; } to { stroke-dashoffset: 0; } }
-      @keyframes vxb-buzz1 { 0% { opacity: 0; } 10% { opacity: 1; } 20% { opacity: .1; } 32% { opacity: 1; } 40% { opacity: .25; } 52% { opacity: 1; } 60% { opacity: .6; } 70%, 100% { opacity: 1; } }
-      @keyframes vxb-buzz2 { 0% { opacity: 0; } 8% { opacity: .9; } 16% { opacity: 0; } 30% { opacity: 1; } 38% { opacity: .15; } 46% { opacity: .15; } 56% { opacity: 1; } 64% { opacity: .7; } 74%, 100% { opacity: 1; } }
-      @keyframes vxb-buzz3 { 0% { opacity: .12; } 12% { opacity: 1; } 22% { opacity: .12; } 36% { opacity: .9; } 44% { opacity: .3; } 60%, 100% { opacity: 1; } }
-      @keyframes vxb-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-      @media (prefers-reduced-motion: reduce) { .vxb, .vxb * { animation: none !important; } .vxb-glass { display: none; } }
+      @media (prefers-reduced-motion: reduce) { .vxb, .vxb * { animation: none !important; } }
       /* The prerendered / edge-rendered content block, styled as the hero. */
       #seo-content { padding: 14px 20px 32px; max-width: 720px; }
       #seo-content h1 { font-size: clamp(28px, 7vw, 40px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin: 14px 0 10px; }
-      #seo-content p { font-size: 16px; line-height: 1.55; color: #cbc2cb; max-width: 60ch; margin: 0 0 10px; }
-      #seo-content p strong { color: #ff968a; }
+      #seo-content p { font-size: 16px; line-height: 1.55; color: #b2b2b2; max-width: 60ch; margin: 0 0 10px; }
+      #seo-content p strong { color: #ff809c; }
       #seo-content img { width: 148px; height: 148px; border-radius: 14px; object-fit: cover; margin: 8px 0; }
-      #seo-content ol { padding-left: 20px; color: #cbc2cb; font-size: 14px; line-height: 1.7; }
+      #seo-content ol { padding-left: 20px; color: #b2b2b2; font-size: 14px; line-height: 1.7; }
       #seo-content h2 { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 26px 0 8px; }
       #seo-content h3 { font-size: 16px; font-weight: 700; line-height: 1.35; margin: 18px 0 6px; }
-      #seo-content ul, #seo-content dl { padding-left: 20px; color: #cbc2cb; font-size: 14px; line-height: 1.7; }
-      #seo-content dt { font-weight: 700; color: #eae3e2; }
+      #seo-content ul, #seo-content dl { padding-left: 20px; color: #b2b2b2; font-size: 14px; line-height: 1.7; }
+      #seo-content dt { font-weight: 700; color: #e6e6e6; }
       #seo-content dd { margin: 0 0 6px; }
       #seo-content button, #seo-content input, #seo-content textarea { display: none; }
-      #seo-content a { color: #eae3e2; }
+      #seo-content a { color: #e6e6e6; }
       #seo-content nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-      #seo-content nav a { font-size: 12px; font-weight: 700; color: #eae3e2; background: rgba(255,245,236,0.06); border: 1px solid rgba(255,245,236,0.1); padding: 8px 14px; border-radius: 999px; text-decoration: none; }
-      /* 1.15.1 — the light theme: the neon boot sign stays on navy; the content block reads dark on white. */
-      html.light .vxb { background: #0b0b12; }
-      html.light #root { color: #14110e; }
+      #seo-content nav a { font-size: 12px; font-weight: 700; color: #e6e6e6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 999px; text-decoration: none; }
+      /* The light theme: the boot logo and the content block read dark on white. */
+      html.light .vxb .bt { color: #111; }
+      html.light .vxb .bs { color: #666; }
+      html.light #root { color: #111; }
       html.light #seo-content p, html.light #seo-content ol, html.light #seo-content ul, html.light #seo-content dl { color: #535353; }
-      html.light #seo-content p strong { color: #962c1c; }
+      html.light #seo-content p strong { color: #b0163e; }
       html.light #seo-content a, html.light #seo-content dt { color: #14110e; }
       html.light #seo-content nav a { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1); }
     </style>
@@ -269,7 +250,7 @@
       <link rel="preload" href="/fonts/dmsans-var.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <div id="boot" class="vxb"><div class="vxb-sign"><i class="vxb-halo"></i><svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VinaX"><defs><linearGradient id="vxbGrad" x1="98" y1="26" x2="64" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff6384"/><stop offset="1" stop-color="#ffc066"/></linearGradient><filter id="vxbGlow" filterUnits="userSpaceOnUse" x="-16" y="-16" width="160" height="160"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect class="vxb-tile" width="128" height="128" rx="28" fill="#130e16"/><g class="vxb-glass" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="30" y1="26" x2="64" y2="102" stroke-width="16"/><polyline points="98,26 78,52 90,70 64,102" stroke-width="12"/></g><g class="vxb-t1" filter="url(#vxbGlow)" fill="none" stroke-linecap="round"><line x1="30" y1="26" x2="64" y2="102" stroke="#ffa42e" stroke-width="16"/><line x1="30" y1="26" x2="64" y2="102" stroke="#ffe7c4" stroke-opacity=".55" stroke-width="5"/></g><g class="vxb-t2" filter="url(#vxbGlow)" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="98,26 78,52 90,70 64,102" stroke="url(#vxbGrad)" stroke-width="12"/><polyline points="98,26 78,52 90,70 64,102" stroke="#ffe9e0" stroke-opacity=".55" stroke-width="4"/></g></svg></div><div class="bt">VinaX</div><div class="bs">Free music, for everyone.</div></div>
+    <div id="boot" class="vxb"><div class="vxb-sign"><svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VinaX"><defs><linearGradient id="vxbGrad" x1="98" y1="26" x2="64" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff6384"/><stop offset="1" stop-color="#ffc066"/></linearGradient></defs><rect width="128" height="128" rx="28" fill="#130e16"/><line x1="30" y1="26" x2="64" y2="102" stroke="#ffa42e" stroke-width="16" stroke-linecap="round"/><polyline points="98,26 78,52 90,70 64,102" fill="none" stroke="url(#vxbGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="bt">VinaX</div><div class="bs">Free music, for everyone.</div></div>
     <div id="root"><div id="seo-slot"></div></div>
     <script>
       // Boot self-healing (v4.13.2): if the entry chunk fails to load (mid-

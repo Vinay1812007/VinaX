@@ -19,8 +19,8 @@ import '@/styles/pages/design.css';
  */
 
 const THEMES = [
-  { id: 'dark', label: 'Ink' },
-  { id: 'light', label: 'Pearl' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
 ] as const;
 
 const NAV = [
@@ -52,10 +52,10 @@ export default function DesignPage() {
   return (
     <div className="vx-ds">
       <header className="vx-ds-hero">
-        <p className="vx-ds-overline">VinaX Music design system · Liquid glass</p>
-        <h1>Glass over a <em>living background.</em></h1>
+        <p className="vx-ds-overline">VinaX Music design system · Simple</p>
+        <h1>Simple. <em>Music first.</em></h1>
         <p className="vx-ds-hero-lead">
-          Floating glass at three depths over soft colour fields taken from the playing song, Ink by night and Pearl by day, an accent that follows the artwork (coral at rest), Bricolage Grotesque and DM Sans, and three shared springs. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
+          Flat surfaces on pure black by night and white by day, one pink accent from the logo, DM Sans for everything, and three shared springs. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
         </p>
         <nav aria-label="Style guide sections" className="vx-ds-nav">
           {NAV.map(([id, label]) => (

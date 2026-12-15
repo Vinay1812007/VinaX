@@ -1,7 +1,6 @@
 /* The look (README.md › The look). Imported by main.tsx after shell.css.
    The order is the cascade: the shared layer and the layout identity, then
-   Liquid glass by night, then what changes by day. */
+   Simple (night and day in one file). */
 @import './base.css';
 @import './shared.css';
-@import './liquid.css';
-@import './light.css';
+@import './simple.css';

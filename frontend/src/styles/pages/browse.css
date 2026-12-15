@@ -685,8 +685,6 @@
 .vx-browse .search-sticky.is-stuck {
   background: rgb(var(--ink-900) / 0.88);
   border-bottom-color: var(--vx-border);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
 }
 .vx-browse .search-field { max-width: 760px; }
 /* A large pill; focus draws a 2px white ring. */

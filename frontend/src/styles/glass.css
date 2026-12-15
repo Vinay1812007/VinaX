@@ -1,140 +1,19 @@
 /* ============================================================================
-   Liquid glass — the material (2026-12-15 brief).
-
-   1. The living background (components/glass/AmbientBackdrop.tsx).
-   2. The three glass depths as a component (GlassPanel), and GlassButton.
-   3. Refraction on the floating depth, where the browser can (Chromium).
-   4. The theme reveal: the new theme grows in a circle from the toggle.
-
-   Tokens live in templates/liquid.css (night) and light.css (day); this file
-   only puts them together. Performance contract: only transform and opacity
-   animate; no blur is ever animated; the background has no blur filter at
-   all (its fields are gradients, soft already).
+   Panels and buttons (2026-12-15, Simple). What was liquid glass is now a
+   flat surface a step off the window, and a plain pill button. The class
+   names stay so GlassPanel and GlassButton keep working.
    ========================================================================= */
-
-/* --------------------------------------------------- 1. the background */
-.vx-ambient {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-  background: rgb(var(--ink-950));
-  /* How long the colour takes to change between songs, and the drift's pace. */
-  --amb-fade: calc(var(--dur-page) * 4);
-  --amb-pace: 1s;
-}
-.vx-ambient-layer {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--amb-fade) var(--ease-standard);
-  /* Resting colours (no song, or grey artwork): coral, plum and a deep teal
-     by night; peach, lavender and mist by day. Within the caps that keep
-     text AA (utils/artTheme.ts AMBIENT_CAP, __tests__/glass.test.ts). */
-  --amb-1: var(--amb-d-1, 70 30 40);
-  --amb-2: var(--amb-d-2, 44 28 82);
-  --amb-3: var(--amb-d-3, 24 40 70);
-}
-html.light .vx-ambient-layer {
-  --amb-1: var(--amb-l-1, 255 214 200);
-  --amb-2: var(--amb-l-2, 230 214 250);
-  --amb-3: var(--amb-l-3, 210 232 230);
-}
-.vx-ambient-layer.is-on { opacity: 1; }
-.vx-ambient-field {
-  position: absolute;
-  width: 95vmax;
-  height: 95vmax;
-  border-radius: 50%;
-  will-change: transform;
-  animation: vx-amb-drift calc(var(--amb-pace) * 46) ease-in-out infinite alternate;
-}
-.vx-ambient-field.is-a { left: -32vmax; top: -38vmax; background: radial-gradient(closest-side, rgb(var(--amb-1)), rgb(var(--amb-1) / 0.6) 45%, rgb(var(--amb-1) / 0)); }
-.vx-ambient-field.is-b { right: -36vmax; top: 8vh; background: radial-gradient(closest-side, rgb(var(--amb-2)), rgb(var(--amb-2) / 0.55) 45%, rgb(var(--amb-2) / 0)); animation-duration: calc(var(--amb-pace) * 58); animation-delay: calc(var(--amb-pace) * -20); }
-.vx-ambient-field.is-c { left: 4vw; bottom: -52vmax; background: radial-gradient(closest-side, rgb(var(--amb-3)), rgb(var(--amb-3) / 0.5) 45%, rgb(var(--amb-3) / 0)); animation-duration: calc(var(--amb-pace) * 52); animation-delay: calc(var(--amb-pace) * -34); }
-@keyframes vx-amb-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6vmax, 4vmax, 0) scale(1.08); }
-  100% { transform: translate3d(-4vmax, 7vmax, 0) scale(0.96); }
-}
-/* Calmer: under reduced motion the fields hold still (the colour still
-   changes between songs, as a plain cross-fade); under reduced transparency
-   the window is plain. */
-@media (prefers-reduced-motion: reduce) {
-  .vx-ambient-field { animation: none; }
-}
-html.reduce-motion .vx-ambient-field { animation: none; }
-@media (prefers-reduced-transparency: reduce) {
-  .vx-ambient-layer { display: none; }
-}
-html.hc .vx-ambient-layer { display: none; }
-
-/* ------------------------------------------------ 2. glass, three depths */
 .vx-glass,
 .vx-gbtn.vx-gbtn--glass {
   position: relative;
-  isolation: isolate;
-  --g-bg: var(--glass-raised-bg);
-  --g-blur: var(--glass-raised-blur);
-  --g-sat: var(--glass-raised-sat);
-  --g-edge: var(--glass-raised-edge);
-  --g-glow: var(--glass-raised-glow);
-  --g-shadow: var(--glass-raised-shadow);
   border-radius: var(--vx-radius-card);
-  background: var(--lq-sheen), var(--g-bg);
-  box-shadow: var(--g-edge), var(--g-glow), var(--g-shadow);
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
-  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  background: rgb(var(--ink-850));
 }
-.vx-glass--base {
-  --g-bg: var(--glass-base-bg);
-  --g-blur: var(--glass-base-blur);
-  --g-sat: var(--glass-base-sat);
-  --g-edge: var(--glass-base-edge);
-  --g-glow: var(--glass-base-glow);
-  --g-shadow: var(--glass-base-shadow);
-  border-radius: var(--vx-radius-panel);
-}
-.vx-glass--floating {
-  --g-bg: var(--glass-floating-bg);
-  --g-blur: var(--glass-floating-blur);
-  --g-sat: var(--glass-floating-sat);
-  --g-edge: var(--glass-floating-edge);
-  --g-glow: var(--glass-floating-glow);
-  --g-shadow: var(--glass-floating-shadow);
-  border-radius: var(--radius-2xl);
-}
-/* Glass on glass: the inner pane shows the outer one's blur through it
-   instead of blurring again (a blurred layer per pane would be too many). */
-.vx-glass .vx-glass,
-.vx-glass .vx-gbtn.vx-gbtn--glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* A tint layer under the words, for a busy background. */
-.vx-glass.is-tinted { background: var(--lq-sheen), linear-gradient(rgb(var(--ink-950) / 0.35), rgb(var(--ink-950) / 0.35)), var(--g-bg); }
-html.light .vx-glass.is-tinted { background: var(--lq-sheen), linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.4)), var(--g-bg); }
+.vx-glass--base { background: rgb(var(--ink-900)); border-radius: var(--vx-radius-panel); }
+.vx-glass--floating { background: rgb(var(--ink-850)); border-radius: var(--radius-2xl); }
 
-/* The highlight follows the pointer (desktop): a soft light at --mx/--my,
-   faded in and out by opacity only. */
-.is-lit::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), var(--glass-highlight), transparent 70%);
-  transition: opacity var(--dur-base) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .is-lit:hover::after { opacity: 1; }
-}
-
-/* Buttons: pill-shaped, 44px to touch at least, a visible focus ring. */
 .vx-gbtn {
   position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -144,6 +23,7 @@ html.light .vx-glass.is-tinted { background: var(--lq-sheen), linear-gradient(rg
   padding: 0 20px;
   border: 0;
   border-radius: var(--radius-pill);
+  background: rgb(var(--ink-100) / 0.08);
   color: rgb(var(--ink-100));
   font: inherit;
   font-weight: 600;
@@ -152,51 +32,18 @@ html.light .vx-glass.is-tinted { background: var(--lq-sheen), linear-gradient(rg
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard);
+  transition: background-color var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard);
 }
-.vx-gbtn.vx-gbtn--glass { border-radius: var(--radius-pill); }
-.vx-gbtn--glass:hover:not(:disabled) { --g-bg: var(--glass-floating-bg); }
-.vx-gbtn--accent { background: var(--vx-logo-fill); color: var(--vx-on-accent); box-shadow: var(--lq-gloss); }
-.vx-gbtn--accent:hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
+.vx-gbtn.vx-gbtn--glass { border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.08); }
+.vx-gbtn:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); }
+.vx-gbtn--accent { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
+.vx-gbtn--accent:hover:not(:disabled) { background: rgb(var(--ink-200)); }
 .vx-gbtn--quiet { background: transparent; }
-.vx-gbtn--quiet:hover:not(:disabled) { background: var(--lq-pill-hover); }
 .vx-gbtn--sm { min-height: 36px; padding: 0 14px; font-size: var(--vx-type-meta); }
-.vx-gbtn--lg { min-height: 56px; padding: 0 28px; font-size: var(--vx-type-section); }
+.vx-gbtn--lg { min-height: 52px; padding: 0 28px; font-size: var(--vx-type-body); }
 .vx-gbtn--icon { padding: 0; width: var(--vx-tap); }
 /* Small buttons keep a 44px hit box past their edge. */
 .vx-gbtn--sm::before { content: ''; position: absolute; inset: -4px; }
-.vx-gbtn:focus-visible { outline: none; box-shadow: var(--g-edge, none), var(--focus-ring); }
-.vx-gbtn--accent:focus-visible { box-shadow: var(--lq-gloss), var(--focus-ring); }
+.vx-gbtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .vx-gbtn:disabled { opacity: 0.5; cursor: default; }
 .vx-gbtn svg { flex: none; }
-
-/* No translucency: solid fills, no blur (the depth tokens are solid there too). */
-@media (prefers-reduced-transparency: reduce) {
-  .vx-glass,
-  .vx-gbtn.vx-gbtn--glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .vx-glass,
-  .vx-gbtn.vx-gbtn--glass { --g-bg: rgb(var(--ink-900) / 0.96); }
-}
-
-/* ---------------------------------------------------------- 3. refraction */
-/* Chromium only (RefractionFilter sets the class): the floating glass bends
-   what passes underneath a little, then blurs it. Elsewhere: the blur alone. */
-.vx-refract-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-html.vx-refract :is(.vx-glass--floating, .vx-dock, .np-mini-glass) {
-  -webkit-backdrop-filter: url(#vx-refract) blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  backdrop-filter: url(#vx-refract) blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-}
-
-/* -------------------------------------------------------- 4. theme reveal */
-/* The new theme grows in a circle from the toggle (utils/themeReveal.ts);
-   the old one stays put underneath. The one animation in the app that is
-   not transform or opacity: it runs on the View Transition's snapshot,
-   once, when the listener asks for it. */
-html.vx-theme-reveal::view-transition-old(root) { animation: none; }
-html.vx-theme-reveal::view-transition-new(root) { animation: vx-theme-reveal var(--dur-page) var(--ease-enter) both; }
-@keyframes vx-theme-reveal {
-  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
-  to { clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y)); }
-}
