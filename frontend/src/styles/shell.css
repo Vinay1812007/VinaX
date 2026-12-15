@@ -66,8 +66,15 @@
   padding: 0 var(--vx-gutter) calc(var(--player-safe-offset) + 32px);
   background: transparent;
   scrollbar-gutter: stable;
+  /* Focus is never hidden under the floating top bar or the foot (the
+     capsule and the dock): scrolling an element into view, by Tab or by
+     script, stops clear of both (WCAG 2.4.11). */
+  scroll-padding-top: calc(var(--vx-topbar-h) + 8px);
+  scroll-padding-bottom: calc(var(--player-safe-offset) + 16px);
 }
 .vx-workspace > .vx-route { max-width: var(--content-max); margin-inline: auto; }
+/* VinaX AI is its own full-screen app: no page padding, no foot to clear. */
+.vx-workspace.is-chat { padding: 0; }
 @media (min-width: 1024px) { :root { --vx-gutter: 40px; } }
 
 /* ------------------------------------------------------------- the brand */
@@ -655,12 +662,7 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   padding: 0 12px;
   pointer-events: none;
 }
-@media (min-width: 600px) {
-  .vx-snackbar-region { bottom: calc(var(--mini-player-height) + var(--safe-bottom) + 14px); }
-}
-@media (min-width: 1024px) {
-  .vx-snackbar-region { bottom: calc(var(--vx-player-h) + 16px); }
-}
+/* Above the floating foot (the capsule and the dock, measured into --player-safe-offset) at every width. */
 /* 1.23 — an inverted pill: the text colour as its fill and the
    window colour as its type (near-white on black in dark, near-black on
    white in light, 15:1 either way), lifted off the page by one shadow. */

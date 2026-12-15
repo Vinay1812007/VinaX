@@ -184,3 +184,34 @@ test('expanded: Ideas & bugs stays in the top bar', async ({ browser, baseURL })
   await expect(page.locator('.vx-topbar .vx-topbar-feedback')).toBeVisible();
   await ctx.close();
 });
+
+test('a 360px phone at the largest display size: nothing scrolls sideways, the dock and the capsule fit', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await prepare(page, baseURL!.replace(/\/$/, ''));
+  await page.addInitScript(() => {
+    const raw = JSON.parse(localStorage.getItem('vinax.settings.v1') ?? '{"state":{}}');
+    raw.state.uiScale = 'lg';
+    localStorage.setItem('vinax.settings.v1', JSON.stringify(raw));
+  });
+  for (const route of ['/', '/search', '/library', '/settings']) {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    await page.locator('.vx-dock').waitFor();
+    await page.waitForTimeout(600);
+    const m = await page.evaluate(() => {
+      const main = document.getElementById('main-content')!;
+      const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect();
+      const dock = box('.vx-dock');
+      const mini = box('.np-mini');
+      return {
+        fontSize: getComputedStyle(document.documentElement).fontSize,
+        sideways: document.documentElement.scrollWidth > innerWidth + 1 || main.scrollWidth > main.clientWidth + 1,
+        dockFits: !!dock && dock.left >= 0 && dock.right <= innerWidth,
+        miniFits: !mini || (mini.left >= 0 && mini.right <= innerWidth && (!dock || mini.bottom <= dock.top + 1)),
+      };
+    });
+    expect(m.fontSize, route).toBe('17.5px');
+    expect(m, route).toEqual({ fontSize: '17.5px', sideways: false, dockFits: true, miniFits: true });
+  }
+  await ctx.close();
+});

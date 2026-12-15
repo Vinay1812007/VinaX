@@ -572,7 +572,7 @@ export function AppLayout() {
         tabIndex={-1}
         // Under Now Playing the page is shown, not used: no focus, no screen reader, no clicks.
         inert={npOpen || undefined}
-        className={isChat ? 'vx-workspace flex-1 min-h-0 overflow-hidden' : 'vx-workspace flex-1 min-h-0 overflow-y-auto'}
+        className={isChat ? 'vx-workspace is-chat flex-1 min-h-0 overflow-hidden' : 'vx-workspace flex-1 min-h-0 overflow-y-auto'}
       >
         {!isFullScreenPlayer && <TopBar onCommands={() => setPaletteOpen(true)} />}
         <DiagBanner />

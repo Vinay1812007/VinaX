@@ -34,9 +34,10 @@ export function ProfileSettings() {
     <>
       <Row stack label="Public profile" note="A page other listeners can follow: your name and picture, a line, your top artists and languages, and your recent likes. Off by default; switch it on and pick a handle." keywords="profile handle follow friends social public">
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
+          {/* Wraps on a narrow phone at the largest display size, so the row never runs off the screen. */}
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13px] text-ink-400">/u/</span>
-            <input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="your_handle" maxLength={20} aria-label="Handle" className="vx-set-input w-44 font-mono" spellCheck={false} autoCapitalize="none" />
+            <input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="your_handle" maxLength={20} aria-label="Handle" className="vx-set-input w-44 min-w-0 shrink font-mono" spellCheck={false} autoCapitalize="none" />
             <RowButton onClick={() => void save()} disabled={busy || !valid || !dirty}>{profile ? 'Save' : 'Create profile'}</RowButton>
           </div>
           {handle && !valid && <p className="text-[12.5px] text-ink-400">3–20 letters, digits or underscores.</p>}

@@ -308,12 +308,9 @@ html.reduce-motion .vx-lt-tap { animation: none; }
 }
 .vx-lt-pill[data-dragging] { cursor: grabbing; z-index: 95; }
 .vx-lt-pill[data-dragging] > * { transform: scale(1.05); box-shadow: inset 0 0 0 1px var(--glass-border-strong), 0 22px 40px -14px rgb(0 0 0 / 0.7); }
-/* Medium: clear of the floating mini player. Expanded: above the player bar. */
+/* From 600px: at the right, clear of the floating foot (the capsule and the dock, --player-safe-offset). */
 @media (min-width: 600px) {
-  .vx-lt-pill { left: auto; right: 24px; bottom: calc(var(--mini-player-height) + var(--vx-panel-gap) + var(--safe-bottom) + 20px); transform: none; }
-}
-@media (min-width: 1024px) {
-  .vx-lt-pill { bottom: calc(var(--vx-player-h, 76px) + 28px); }
+  .vx-lt-pill { left: auto; right: 24px; bottom: calc(var(--player-safe-offset) + 12px); transform: none; }
 }
 .vx-lt-pill-link,
 .vx-lt-pill-tap {

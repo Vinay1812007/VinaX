@@ -1085,16 +1085,16 @@ html:not(.light) .theme-ico-moon { transform: translateY(0) rotate(0deg); opacit
    taken over by the browser (ContextMenu.tsx swallows the touch menu on them).
    Everything else, lyrics and the Privacy, Terms and Help pages included,
    can be selected and copied. */
-:is([data-deter-context], .vx-bottom-chrome, .vx-sidebar) {
+:is([data-deter-context], .vx-bottom-chrome) {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-:is([data-deter-context], .vx-bottom-chrome, .vx-sidebar) :is(input, textarea, [contenteditable='true']) {
+:is([data-deter-context], .vx-bottom-chrome) :is(input, textarea, [contenteditable='true']) {
   -webkit-user-select: text;
   user-select: text;
 }
-:is([data-deter-context], .vx-bottom-chrome, .vx-sidebar) img { -webkit-user-drag: none; }
+:is([data-deter-context], .vx-bottom-chrome) img { -webkit-user-drag: none; }
 
 /* ============================================================================
    Device + capability layers.

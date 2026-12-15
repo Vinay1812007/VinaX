@@ -23,7 +23,7 @@ const code = (p: string) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g,
 const hex = (s: string) => (s.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length;
 const ms = (s: string) => (s.match(/\b\d{2,4}ms\b/g) ?? []).length;
 
-/** [raw hex colours, raw ms durations] per stylesheet, re-measured 2026-12-04 at the end of the
+/** [raw hex colours, raw ms durations] per stylesheet, lowered 2026-12-15 (liquid glass cleanup), re-measured 2026-12-04 at the end of the
  *  Aurora redesign (was 2026-11-13). Lower a number when you remove one; never raise one. */
 const BASELINE: Record<string, [number, number]> = {
   'index.css': [8, 9],
@@ -38,8 +38,8 @@ const BASELINE: Record<string, [number, number]> = {
   'pages/secondary.css': [0, 1],
   'pages/together.css': [5, 2],
   'pages/tracklist.css': [2, 5],
-  'pages/vinaxai.css': [27, 25],
-  'shell.css': [2, 3],
+  'pages/vinaxai.css': [27, 23],
+  'shell.css': [1, 0],
   'signin.css': [3, 0],
   'templates/base.css': [0, 1],
   'tokens.css': [6, 6],

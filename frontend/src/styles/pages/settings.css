@@ -782,3 +782,5 @@ html[data-template] .vx-settings .vx-set-rows {
   background-image: var(--lq-sheen);
   box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), 0 14px 30px -24px rgb(0 0 0 / 0.55);
 }
+/* A field beside a button shrinks to the row (it overflowed a 360px phone at the largest display size). */
+.vx-settings .vx-set-input { min-width: 0; }

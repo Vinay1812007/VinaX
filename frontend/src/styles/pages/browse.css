@@ -1442,14 +1442,6 @@ html.reduce-motion .vx-browse .search-field-btn.is-live::before { box-shadow: 0 
 
 /* 1.15 — from 768px Search's field sits in the window bar (pages/SearchPage.tsx
    InWindowBar): the bar's pill is the field, so the input itself is clear. */
-.vx-winbar-search-slot { flex: 1; align-self: stretch; min-width: 0; }
-.vx-winbar-search-slot .search-field { max-width: none; height: 100%; }
-.vx-winbar-search-slot .search-field input,
-.vx-winbar-search-slot .search-field input:focus,
-.vx-winbar-search-slot .search-field input:hover:not(:focus) { height: 48px; padding-left: 50px; border: 0; background: transparent; box-shadow: none; }
-.vx-winbar-search-slot .search-field > svg:first-child { left: 14px; width: 24px; height: 24px; color: rgb(var(--ink-300)); }
-.vx-winbar-search-slot .search-field:focus-within > svg:first-child { color: rgb(var(--ink-100)); }
-.vx-winbar-search-slot .search-panel { top: calc(100% + 8px); }
 /* Phones: a white field with black type. */
 @container page (max-width: 599px) {
   .vx-browse .search-field input { border-radius: var(--radius-sm, 4px); background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); font-weight: 700; }

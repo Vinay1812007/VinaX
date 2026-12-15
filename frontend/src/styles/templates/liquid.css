@@ -188,23 +188,19 @@ html[data-template='liquid']:root .vx-shell {
 html[data-template='liquid']:root .vx-workspace { background: transparent; }
 
 /* ------------------------------------------------------------- window bar */
-html[data-template='liquid'] .vx-winbar { --vx-winbar-h: 72px; height: 72px; padding: 12px 14px 12px 22px; background: transparent; }
-html[data-template='liquid'] :is(.vx-winbar-search, .vx-winbar-home) { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
-html[data-template='liquid'] :is(.vx-winbar-search, .vx-winbar-home):hover { background: var(--lq-sheen), var(--lq-pill-hover); }
-html[data-template='liquid'] :is(.vx-winbar-search.is-active, .vx-winbar-search:focus-within) { background: var(--lq-pill-hover); box-shadow: var(--lq-pill-rim), 0 0 0 2px rgb(var(--ember-500) / 0.9), 0 0 34px -6px rgb(var(--ember-500) / 0.45); }
 html[data-template='liquid'] .vx-wordmark { font-family: var(--vx-font-display); font-weight: 700; letter-spacing: -0.03em; }
 
 /* ---------------------------------------------------------- what you press */
 /* Play and every main action: the accent, glossy, with its label. */
-html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play, .np-mini .np-mini-play, .vx-home .vxh-disc, .vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)) {
+html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .vx-topbar-play, .np-mini .np-mini-play, .vx-home .vxh-disc, .vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)) {
   border-color: transparent;
   background: var(--vx-logo-fill);
   color: var(--vx-on-accent);
   box-shadow: var(--lq-gloss);
 }
 html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)) { font-weight: 650; }
-html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play, .vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
-html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .np-play-desktop, .vx-topbar-play):hover { transform: scale(1.05); }
+html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .vx-topbar-play, .vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-home .vxh-cta:not(.is-quiet)):hover:not(:disabled) { background: var(--vx-logo-fill-hover); }
+html[data-template='liquid'] :is(.vx-play-fab, .vx-np-play, .card-play, .vx-topbar-play):hover { transform: scale(1.05); }
 html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):focus-visible { outline: none; box-shadow: var(--lq-gloss), var(--focus-ring); }
 html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet)):disabled { box-shadow: none; }
 html[data-template='liquid'] :is(.vx-liquid, .btn-primary, .btn-premium, .vx-btn--primary, .vx-topbar-signin, .vx-email-submit, .vx-auth-submit, .vx-public-cta, .vx-public-dock, .vx-home .vxh-cta:not(.is-quiet))[aria-busy='true'] > .vx-spinner { color: var(--vx-on-accent); }
@@ -253,17 +249,14 @@ html[data-template='liquid'] .vx-home :is(.vxh-welcome, .vx-hero.vxh-hero) {
     var(--glass-raised-bg);
   box-shadow: var(--glass-raised-edge), var(--glass-raised-glow), var(--glass-raised-shadow);
 }
-html[data-template='liquid'] .vx-workspace :is(.glass-card, .glass-panel, .vxh-feature, .vxh-shortcut, .vxh-free, .vxh-guide, .vxh-guest-card, .vx-lp-tile, .vx-set-rows, .vx-account, .vx-rail-card),
-html[data-template='liquid'] .vx-playing-rail .vx-rail-card {
+html[data-template='liquid'] .vx-workspace :is(.glass-card, .glass-panel, .vxh-feature, .vxh-shortcut, .vxh-free, .vxh-guide, .vxh-guest-card, .vx-lp-tile, .vx-set-rows, .vx-account) {
   border-color: transparent;
   border-radius: var(--vx-radius-card);
   background-color: var(--lq-pill);
   background-image: var(--lq-sheen);
   box-shadow: var(--lq-rim);
 }
-html[data-template='liquid'] .vx-playing-rail .vx-rail-card.is-lyrics { background: linear-gradient(170deg, color-mix(in srgb, rgb(var(--art)) 30%, rgb(var(--ink-850))), rgb(var(--ink-850)) 84%); box-shadow: var(--lq-rim); }
 html[data-template='liquid'] .vx-workspace :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) { border-color: transparent; background-color: var(--lq-pill); box-shadow: var(--lq-pill-rim); }
-html[data-template='liquid'] .vx-nav-item.is-active { background: var(--lq-sheen), var(--lq-pill-hover); box-shadow: var(--lq-pill-rim); }
 
 /* Titles: the display face, large and tight. */
 html[data-template='liquid'] :is(.vx-home :is(h1, h2, h3, .vxh-hero-title, .vxh-feature-title, .vxh-free-title), .vx-np-title, .vx-ehead-title, .vx-page-title) { font-family: var(--vx-font-display); letter-spacing: var(--tpl-section-tracking); }
@@ -275,29 +268,11 @@ html[data-template='liquid'] .vx-home .vxh-hero::before { background: radial-gra
 html[data-template='liquid'] .vx-topbar-nav { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-topbar-nav:hover { background: var(--lq-sheen), var(--lq-pill-hover); }
 
-/* ---------------------------------------------------------- the player bar */
-/* From 1024px it floats: a capsule of glass over the window's foot. */
-html[data-template='liquid'] .vx-deck-wrap { background: transparent; box-shadow: none; }
-html[data-template='liquid'] .vx-deck { border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-@media (min-width: 1024px) {
-  html[data-template='liquid'] .vx-deck-wrap { padding: 0 12px 12px; }
-  html[data-template='liquid'] .vx-deck {
-    border-radius: var(--tpl-r-deck);
-    background: linear-gradient(90deg, rgb(var(--ember-500) / 0.16), transparent 40%), var(--lq-sheen), var(--glass-floating-bg);
-    box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
-  }
-  html[data-template='liquid'] .vx-pb-row { --vx-player-h: 84px; min-height: 84px; padding: 0 20px 0 10px; }
-  html[data-template='liquid'] .np-play-desktop { width: 44px; height: 44px; }
-  html[data-template='liquid'] .np-play-desktop svg { width: 19px; height: 19px; }
-  html[data-template='liquid']:root { --vx-player-h: 96px; }
-}
-
-/* --------------------------------------------------- phone: dock and mini */
+/* ------------------------------------------------- the dock and the capsule */
 html[data-template='liquid'] .vx-dock {
   background: var(--lq-sheen), var(--glass-floating-bg);
   box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
 }
-html[data-template='liquid'] .vx-dock-slider > i { border-radius: 26px; background: var(--lq-sheen), rgb(var(--ember-500) / 0.22); box-shadow: var(--lq-pill-rim), 0 8px 20px -10px rgb(var(--ember-500) / 0.6); }
 html[data-template='liquid'] .np-mini-glass {
   background: var(--lq-sheen), linear-gradient(90deg, rgb(var(--ember-500) / 0.18), transparent 80%), var(--glass-floating-bg);
   box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
@@ -307,8 +282,6 @@ html[data-template='liquid'] .np-mini-glass {
 html[data-template='liquid'] .vx-np-bg-art { opacity: 0.34; }
 html[data-template='liquid'] .vx-np-bg-art.is-echo { opacity: 0.22; }
 html[data-template='liquid'] .vx-np-deck .vx-np-artist { color: rgb(var(--ink-200)); }
-html[data-template='liquid'] .vx-playing-rail .vx-rail-bar { background: transparent; }
-html[data-template='liquid'] .vx-playing-rail .vx-rail.is-scrolled .vx-rail-bar { background: var(--vx-mat-chrome); }
 html[data-template='liquid']:root .vx-np-bg-wash {
   background: linear-gradient(180deg, rgb(var(--ink-950) / 0.6), rgb(var(--ink-950) / 0.84) 82%);
 }
@@ -327,7 +300,6 @@ html[data-template='liquid'] .vx-ehead-wash {
   -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 22%, rgb(0 0 0) 70%, rgb(0 0 0 / 0));
   mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0) 22%, rgb(0 0 0) 70%, rgb(0 0 0 / 0));
 }
-html[data-template='liquid'] .vx-backpill { background: var(--lq-sheen), rgb(var(--ink-900) / 0.6); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-queue-tab { background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-pill-rim); }
 html[data-template='liquid'] .vx-queue-tab.is-on { background: var(--vx-logo-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6); color: var(--vx-on-accent); }
 html[data-template='liquid'] :is(.vx-nowcard, .vx-queue-now) { border-radius: var(--vx-radius-card); background: var(--lq-sheen), var(--lq-pill); box-shadow: var(--lq-rim); }

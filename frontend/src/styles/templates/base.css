@@ -93,14 +93,13 @@ html[data-template] body { font-family: var(--tpl-font-body); }
 /* Shape. */
 html[data-template] .vx-media-art { border-radius: var(--tpl-r-art); }
 html[data-template] .vx-media-art.is-artist { border-radius: 50%; }
-html[data-template] :is(.vx-track-art, .vx-lib-art:not(.rounded-full), .vx-pb-art, .np-mini-thumb, .np-mini-thumb img) { border-radius: var(--tpl-r-art-sm); }
+html[data-template] :is(.vx-track-art, .vx-lib-art:not(.rounded-full), .np-mini-thumb, .np-mini-thumb img) { border-radius: var(--tpl-r-art-sm); }
 html[data-template] :is(.vx-nav-link, .vx-library-title, .vx-section-link, .vx-chip-idle, .vx-chip-on, .vxh-chip, .vxh-pill, .btn-primary, .btn-secondary, .btn-premium) { border-radius: var(--tpl-r-control); }
 html[data-template] :is(.vx-play-fab, .vx-np-play) { border-radius: var(--tpl-r-play); }
-html[data-template] :is(.card-play, .np-play-desktop, .np-mini .np-mini-play, .vx-np-play.is-compact) { border-radius: var(--tpl-r-play-sm); }
-html[data-template] :is(.vx-track-row, .vx-lib-row) { border-radius: var(--tpl-r-row); }
+html[data-template] :is(.card-play, .np-mini .np-mini-play, .vx-np-play.is-compact) { border-radius: var(--tpl-r-play-sm); }
+html[data-template] .vx-track-row { border-radius: var(--tpl-r-row); }
 html[data-template] :is(.vxh-tile, .vxh-card, .vxh-shortcut, .vxh-disclose, .glass-card, .glass-panel) { border-radius: var(--tpl-r-tile); }
 html[data-template] :is(.glass-input, .glass-search) { border-radius: var(--tpl-r-input); }
-html[data-template] .vx-deck { border-radius: var(--tpl-r-deck); }
 html[data-template] .np-mini { border-radius: var(--tpl-r-mini); }
 html[data-template] .vx-np-art-img { border-radius: var(--tpl-r-np-art); }
 
@@ -117,7 +116,7 @@ html[data-template] .vx-media-title { font-weight: var(--tpl-card-title-weight);
 
 /* Motion: every page arrives the template's way; a press sinks its depth. */
 html[data-template] .animate-fade-up { animation: var(--tpl-enter) var(--tpl-enter-dur) var(--ease-calm) backwards; }
-html[data-template] :is(.vx-play-fab, .np-play-desktop, .vx-np-play, .card-play):active { transform: scale(var(--tpl-press)); }
+html[data-template] :is(.vx-play-fab, .vx-np-play, .card-play):active { transform: scale(var(--tpl-press)); }
 @keyframes tplRise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes tplFade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

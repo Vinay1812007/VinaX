@@ -15,7 +15,7 @@ export interface ContextMenuState {
 
 /** Where a touch long-press belongs to the app (song rows, cards, artwork, the
  *  player, the nav: index.css), not to the browser's link or image menu. */
-const HOLD_SURFACES = '[data-deter-context], .vx-bottom-chrome, .vx-sidebar';
+const HOLD_SURFACES = '[data-deter-context], .vx-bottom-chrome';
 
 /**
  * App-wide custom right-click menu (v2.4.0). Desktop fine pointers only.
