@@ -144,10 +144,18 @@
   background:
     radial-gradient(40% 70% at 15% 30%, rgb(var(--ember-500)) 0, transparent 70%),
     radial-gradient(35% 60% at 70% 70%, rgb(var(--tide-500)) 0, transparent 70%),
-    radial-gradient(30% 50% at 90% 10%, rgb(56 189 248) 0, transparent 70%),
+    radial-gradient(30% 50% at 90% 10%, rgb(var(--ember-300)) 0, transparent 70%),
     var(--surface-1);
 }
 .vx-ds-mat { display: grid; gap: 4px; min-height: 120px; align-content: end; padding: var(--space-4); border-radius: var(--radius-lg); }
+/* The accent each sample cover gives, by night and by day (utils/artTheme.ts). */
+.vx-ds-art-accents { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3); }
+.vx-ds-art-accent { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: var(--glass-raised-bg); box-shadow: var(--glass-raised-edge), var(--glass-raised-glow); }
+.vx-ds-art-accent .vx-ds-chip { width: 32px; height: 32px; }
+.vx-ds-art-accent strong { flex: 1; color: var(--text-1); }
+.vx-ds-art-pill { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: var(--radius-pill); font-size: var(--type-meta); font-weight: 650; font-variant-numeric: tabular-nums; background: var(--lq-pill); color: var(--text-2); }
+/* Primitives on a busy patch, to show the glass. */
+.vx-ds-glass-stage { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-xl); overflow: hidden; isolation: isolate; }
 .vx-ds-mat strong { color: var(--text-1); }
 .vx-ds-mat span { font-size: var(--type-meta); color: var(--text-2); }
 

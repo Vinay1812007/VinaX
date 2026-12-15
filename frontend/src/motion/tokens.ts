@@ -18,15 +18,19 @@ import { DURATION } from '@/utils/motion';
 type Spring = { type: 'spring'; visualDuration: number; bounce: number };
 const spring = (visualDuration: number, bounce: number): Spring => ({ type: 'spring', visualDuration, bounce });
 
-export type SpringName = 'snappy' | 'gentle' | 'bouncy' | 'sheet' | 'layout' | 'scroll';
+export type SpringName = 'snappy' | 'smooth' | 'gentle' | 'bouncy' | 'sheet' | 'layout' | 'scroll';
 export type EaseName = 'standard' | 'enter' | 'exit';
 
 export interface MotionSet {
   /**
-   * snappy: presses, toggles, the active pill. gentle: panels, pages, popovers.
-   * bouncy: like, play, celebrations. sheet: sheets and the player opening.
-   * layout: shared elements and the frame between layout classes.
-   * scroll: lyrics and other scripted scrolls that follow a target.
+   * Three springs, reused everywhere (2026-12-15 liquid glass brief):
+   *   snappy — presses, toggles, the active pill, icon morphs;
+   *   smooth — sheets, drawers, pages, shared elements (mini player → Now
+   *            Playing, tile → album), popovers;
+   *   gentle — the slow, soft moves: parallax, lyrics following the song,
+   *            ambient changes.
+   * The older names are the same three by job: bouncy = snappy, sheet and
+   * layout = smooth, scroll = gentle.
    */
   spring: Record<SpringName, Spring>;
   /** Seconds, mirroring the CSS --dur-* tokens. */
@@ -45,14 +49,12 @@ export interface MotionSet {
 const s = (ms: number): number => ms / 1000;
 
 export const DEFAULT_MOTION: MotionSet = {
-  spring: {
-    snappy: spring(0.18, 0),
-    gentle: spring(0.32, 0.08),
-    bouncy: spring(0.35, 0.3),
-    sheet: spring(0.38, 0.05),
-    layout: spring(0.4, 0.1),
-    scroll: spring(0.5, 0),
-  },
+  spring: (() => {
+    const snappy = spring(0.22, 0.28);
+    const smooth = spring(0.4, 0.14);
+    const gentle = spring(0.6, 0.06);
+    return { snappy, smooth, gentle, bouncy: snappy, sheet: smooth, layout: smooth, scroll: gentle };
+  })(),
   duration: {
     instant: s(DURATION.instant),
     quick: s(DURATION.quick),

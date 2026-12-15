@@ -56,7 +56,7 @@
   --info: #3d91f4;
   --danger-solid: #e91429;
 
-  /* ---- Type — one scale, two faces: Outfit titles, DM Sans body. ---- */
+  /* ---- Type — one scale, two faces: Bricolage Grotesque titles, DM Sans body. ---- */
   --font-display: var(--vx-font-display);
   --font-body: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
   --type-hero: clamp(2.5rem, 5.2vw, 4.25rem);

@@ -162,7 +162,14 @@ const DIST = 'dist';
 // vite.config.ts so they don't ship as their own micro-chunk. Later frame
 // work (route changes, the mini player, the tab-bar pill) reuses the same
 // code. The feature bundle (domMax) stays a lazy chunk.
-const FIRST_LOAD_BUDGET = 210 * 1024; // gzipped
+// 2026-12-15: 210 -> 214 (+4 KB), owner-approved ("raise by what is
+// measured") for the liquid glass brief, Phase 0. Measured 209.3 -> 213.2 KB
+// gz, all of it Lucide (the brief's icon set): components/Icons is in the
+// always-loaded core group, so every icon the app uses ships there, and
+// Lucide's paths weigh more than the old hand-drawn ones (+3.9 KB). The
+// living background and the theme reveal add ~0.1 KB; the colour maths
+// (utils/artTheme.ts, color.ts's palette) loads after first paint.
+const FIRST_LOAD_BUDGET = 214 * 1024; // gzipped
 const CHUNK_BUDGET = 80 * 1024; // gzipped — chunks that ship in the first load
 const LAZY_CHUNK_BUDGET = 160 * 1024; // gzipped — on-demand chunks (routes, features)
 

@@ -1,8 +1,8 @@
 /**
  * Theme-contrast gate (delta audit P0-4). Parses the REAL token stylesheet —
  * no fixture drift — and asserts WCAG ratios for every text tier on every
- * surface it actually sits on. 1.15: one dark look (black and green), so
- * there is one set of tokens to check. If someone re-pitches a ramp and
+ * surface it actually sits on. index.css carries the Ink ramp and the
+ * resting coral accent (the look restates them; look.test.ts checks Pearl). If someone re-pitches a ramp and
  * breaks readability, this fails before a human ever squints at it.
  */
 import { readFileSync } from 'node:fs';
@@ -75,12 +75,12 @@ describe.each([['dark', dark]])('%s look contrast', (_name, t) => {
     }
   });
 
-  it('black labels read on the green (play buttons, the chosen chip)', () => {
-    expect(ratio([0, 0, 0], t['ember-500'])).toBeGreaterThanOrEqual(4.5);
-    expect(ratio([0, 0, 0], t['ember-400'])).toBeGreaterThanOrEqual(4.5);
+  it('the near-black label reads on the coral (play buttons, the chosen chip)', () => {
+    expect(ratio([34, 10, 6], t['ember-500'])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio([34, 10, 6], t['ember-400'])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('green text reads on the black window too', () => {
+  it('coral text reads on the ink window too', () => {
     expect(ratio(t['ember-500'], t['ink-950'])).toBeGreaterThanOrEqual(4.5);
   });
 

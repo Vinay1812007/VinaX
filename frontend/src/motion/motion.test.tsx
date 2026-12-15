@@ -37,6 +37,16 @@ describe('motion tokens', () => {
     }
   });
 
+  it('2026-12-15 — three springs, reused: snappy, smooth, gentle; the older names are them by job', () => {
+    const sp = DEFAULT_MOTION.spring;
+    expect(new Set(Object.values(sp)).size).toBe(3);
+    expect(sp.snappy.visualDuration).toBeLessThan(sp.smooth.visualDuration);
+    expect(sp.smooth.visualDuration).toBeLessThan(sp.gentle.visualDuration);
+    expect(sp.bouncy).toBe(sp.snappy);
+    expect([sp.sheet, sp.layout]).toEqual([sp.smooth, sp.smooth]);
+    expect(sp.scroll).toBe(sp.gentle);
+  });
+
   it('durations mirror the CSS tokens', () => {
     expect(DEFAULT_MOTION.duration.base).toBe(DURATION.base / 1000);
     expect(DEFAULT_MOTION.duration.page).toBe(DURATION.page / 1000);

@@ -2,7 +2,7 @@
    the server's text for the URL, the VinaX bar and a sign-in card.
    UI rebuild Phase 9: radii, shadows and hairlines read the design tokens.
    1.23 Aurora: the same aurora as the app (the logo's orange and pink from
-   the top), Outfit headings, the logo gradient on the main action. */
+   the top), Bricolage Grotesque headings, the logo gradient on the main action. */
 .vx-public {
   min-height: 100dvh;
   color: rgb(var(--ink-200));

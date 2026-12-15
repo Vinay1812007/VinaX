@@ -1551,7 +1551,7 @@ html.light .vx-ai-scrim::before { background: rgb(48 22 34 / 0.3); }
 
    One design system with the music app, tuned calm and text-first: the
    app's Aurora inks (OLED black in dark, the near-white window in light),
-   DM Sans for what you read, Outfit for the greeting and headings, solid
+   DM Sans for what you read, Bricolage Grotesque for the greeting and headings, solid
    surfaces (no glass, no aurora behind a chat), and the logo's orange only
    where it means something: send, the chosen state, focus. Every value is
    scoped to .vx-ai, the root of each VinaX AI page; high contrast (html.hc)

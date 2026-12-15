@@ -35,13 +35,13 @@ async function seed(page: Page, theme: 'dark' | 'light' = 'dark') {
 
 async function open(page: Page) {
   await page.goto('/design');
-  await expect(page.getByRole('heading', { level: 1, name: 'One system, three flavours.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Glass over a living background.' })).toBeVisible({ timeout: 15_000 });
 }
 
 test('renders every section, stays out of search', async ({ page }) => {
   await seed(page);
   await open(page);
-  for (const name of ['Colour', 'Type', 'Space, shape and depth', 'Motion', 'Components', 'Player', 'Three flavours']) {
+  for (const name of ['Colour', 'Type', 'Space, shape and glass', 'Motion', 'Components', 'Player', 'Three flavours']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
@@ -65,7 +65,7 @@ test('previews a theme and reduced motion, then gives the listener their own loo
   await open(page);
   const html = page.locator('html');
   const bar = page.getByRole('group', { name: 'Preview' });
-  await bar.getByRole('tablist', { name: 'Theme' }).getByRole('tab', { name: 'Light' }).click();
+  await bar.getByRole('tablist', { name: 'Theme' }).getByRole('tab', { name: 'Pearl' }).click();
   await expect(html).toHaveClass(/\blight\b/);
 
   await bar.getByRole('switch', { name: 'Reduce motion' }).click();
@@ -117,5 +117,5 @@ test('the v2 primitives take the look\'s shape (Phase 7)', async ({ page }) => {
   await open(page);
   const radius = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   // The look's dials (styles/templates/liquid.css).
-  await expect.poll(() => radius('.vx-card')).toBe('20px');
+  await expect.poll(() => radius('.vx-card')).toBe('24px');
 });

@@ -7,8 +7,8 @@ export function resolveTheme(pref: unknown, systemPrefersDark: boolean): Resolve
 }
 
 // ---------------------------------------------------------------------------
-// The look. 1.28: one, "Liquid glass" (styles/templates/liquid.css and
-// light.css), in light and dark. The choice of app styles (1.25–1.27) and
+// The look. One, "Liquid glass" (styles/templates/liquid.css and light.css),
+// in Ink (dark) and Pearl (light) since the 2026-12-15 brief. The choice of app styles (1.25–1.27) and
 // everything that went with it is gone; html[data-template] stays as the hook
 // the look's stylesheets are written against (README.md › The look).
 // ---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ export const LOOK = 'liquid';
 /** The page canvas (= the look's --ink-950, the window behind the panels) per
  *  theme. The pre-paint script in index.html carries the same two colours:
  *  keep in sync (asserted in theme.test.ts). */
-export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#0a0a0c', light: '#f8f8f9' };
+export const CANVAS: Readonly<Record<ResolvedTheme, string>> = { dark: '#0b0b12', light: '#f4f1ec' };
 
 /** Apply the theme class, the look and the browser chrome colour. Idempotent.
  * Mirrored by the inline pre-paint script in index.html — keep in sync. */

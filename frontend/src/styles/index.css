@@ -24,7 +24,7 @@
 }
 
 /* Two faces (SIL OFL 1.1, self-hosted): DM Sans for what you
-   read (preloaded in index.html), Outfit for titles and display. Latin first;
+   read (preloaded in index.html), Bricolage Grotesque for titles and display. Latin first;
    the extended sets only download when a page needs them. */
 @font-face {
   font-family: 'DM Sans';
@@ -43,20 +43,13 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Outfit';
-  src: url('/fonts/outfit-var.woff2') format('woff2-variations');
-  font-weight: 100 900;
+  /* Bricolage Grotesque (SIL OFL 1.1): the display face, set large and
+     tight for titles. One variable file, Latin and Latin Extended. */
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/bricolage-var.woff2') format('woff2-variations');
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Outfit';
-  src: url('/fonts/outfit-ext-var.woff2') format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   /* DM Sans's metrics on the system Arial while it loads, so the swap moves
@@ -69,11 +62,11 @@
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: 'Outfit Fallback';
+  font-family: 'Bricolage Fallback';
   src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  size-adjust: 96%;
-  ascent-override: 104%;
-  descent-override: 27%;
+  size-adjust: 98%;
+  ascent-override: 93%;
+  descent-override: 26%;
   line-gap-override: 0%;
 }
 
@@ -113,7 +106,7 @@
   --vx-shadow-overlay: 0 24px 64px -12px rgb(0 0 0 / 0.6);
   --vx-motion-fast: 140ms;
   --vx-motion-normal: 200ms;
-  --vx-font-display: 'Outfit', 'Outfit Fallback', system-ui, sans-serif;
+  --vx-font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'DM Sans', sans-serif;
   /* Adaptive redesign: one fluid scale. The rem floor and ceiling follow
      Display size (html font-size) and browser zoom; the vw middle grows the
      larger steps with the window. Nothing goes under 12px. */
@@ -135,39 +128,40 @@
   --vx-space-12: 48px;
   --vx-space-16: 64px;
 
-  /* Surface scale — 1.28 Liquid glass, neutral since 2026-12-15 (plain near-black). ink-950 is the window
-     behind the panels, ink-900 the panels' tint and the page, ink-850 the
-     hover tier, ink-800 / ink-700 raised cards, menus and dialogs. */
-  --ink-950: 10 10 12;
-  --ink-900: 18 18 21;
-  --ink-850: 26 26 30;
-  --ink-800: 34 34 39;
-  --ink-700: 50 50 56;
-  --ink-600: 110 110 118;
+  /* Surface scale — Liquid glass "Ink" (2026-12-15 brief): a deep ink-plum
+     window, never pure black. ink-950 is the window, ink-900 panels, ink-850
+     the hover tier, ink-800 / ink-700 raised cards, menus and dialogs. The
+     look (templates/liquid.css) restates these; light.css re-pitches them. */
+  --ink-950: 11 11 18;
+  --ink-900: 18 17 27;
+  --ink-850: 25 23 36;
+  --ink-800: 33 31 46;
+  --ink-700: 50 47 66;
+  --ink-600: 112 108 130;
   /* ink-300..500 are TEXT tiers (secondary copy, captions, counts), so they
      must clear AA on ink-900 and ink-800. Asserted in contrast.test.ts. */
-  --ink-500: 160 160 168;
-  --ink-400: 178 178 186;
-  --ink-300: 202 202 208;
-  --ink-200: 228 228 232;
-  --ink-100: 247 247 249;
+  --ink-500: 160 156 178;
+  --ink-400: 182 178 198;
+  --ink-300: 205 202 218;
+  --ink-200: 229 227 238;
+  --ink-100: 247 246 251;
 
   /* Brand ramps (palette channels — components read the semantic names in
-     styles/tokens.css, not these). ember = the accent, azure
-     (the names are historical): the playing row, switches, progress, the
-     chosen state. tide = its partner, periwinkle. The look restates these in
-     templates/liquid.css. */
-  --ember-600: 43 120 245;
-  --ember-500: 92 180 255;
-  --ember-400: 132 203 255;
-  --ember-300: 176 222 255;
-  --tide-500: 140 142 255;
-  --tide-400: 174 176 255;
+     styles/tokens.css, not these). ember = the accent (the name is
+     historical): warm coral here, the playing artwork's colour once a song
+     plays (utils/artTheme.ts, read by templates/liquid.css). tide = its
+     partner, a soft violet. */
+  --ember-600: 240 96 78;
+  --ember-500: 255 122 104;
+  --ember-400: 255 150 134;
+  --ember-300: 255 178 164;
+  --tide-500: 168 132 255;
+  --tide-400: 190 166 255;
 
   /* --art: living accent extracted from the currently playing artwork.
      Set at runtime by src/layouts/AppLayout.tsx; defaults to the accent so
      the very first page load doesn't leak a stale hue. */
-  --art: 60 110 190;
+  --art: 255 122 104;
 
   /* Art-tint alphas — used by light-mode glass surfaces to wash the frost
      with the current artwork's dominant color. Kept as tokens so future

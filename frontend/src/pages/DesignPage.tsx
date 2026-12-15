@@ -19,14 +19,14 @@ import '@/styles/pages/design.css';
  */
 
 const THEMES = [
-  { id: 'dark', label: 'Dark' },
-  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Ink' },
+  { id: 'light', label: 'Pearl' },
 ] as const;
 
 const NAV = [
   ['colour', 'Colour'],
   ['type', 'Type'],
-  ['shape', 'Shape'],
+  ['shape', 'Glass'],
   ['motion', 'Motion'],
   ['components', 'Components'],
   ['player', 'Player'],
@@ -52,10 +52,10 @@ export default function DesignPage() {
   return (
     <div className="vx-ds">
       <header className="vx-ds-hero">
-        <p className="vx-ds-overline">VinaX design system · Liquid glass</p>
-        <h1>One system, <em>three flavours.</em></h1>
+        <p className="vx-ds-overline">VinaX Music design system · Liquid glass</p>
+        <h1>Glass over a <em>living background.</em></h1>
         <p className="vx-ds-hero-lead">
-          Deep blue light behind frosted, glossy panes, azure for what you press, Outfit and DM Sans, and springy motion. One set of tokens for the music app, VinaX AI and the owner console. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
+          Floating glass at three depths over soft colour fields taken from the playing song, Ink by night and Pearl by day, an accent that follows the artwork (coral at rest), Bricolage Grotesque and DM Sans, and three shared springs. Use the bar below to preview each theme and reduced motion. Nothing here changes your settings.
         </p>
         <nav aria-label="Style guide sections" className="vx-ds-nav">
           {NAV.map(([id, label]) => (

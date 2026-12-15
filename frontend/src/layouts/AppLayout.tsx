@@ -38,6 +38,9 @@ import { applyUsageSharingDefault, initTelemetry } from '@/services/analytics/te
 import { initSessionInsights } from '@/services/analytics/sessionInsights';
 import { applyGlassLevel, applyThemeClasses, resolveTheme, type ResolvedTheme } from '@/utils/theme';
 import { reducedMotion } from '@/utils/motion';
+import { revealRadius, takeRevealOrigin } from '@/utils/themeReveal';
+import { AmbientBackdrop } from '@/components/glass/AmbientBackdrop';
+import { RefractionFilter } from '@/components/glass/RefractionFilter';
 import { closeTopOverlay } from '@/hooks/useDismissOnBack';
 import { recallScroll, rememberScroll, restoreWhenTall } from '@/features/nav/scrollMemory';
 import { shouldRescueTouch, shouldRescueWheel } from '@/features/nav/wheelRescue';
@@ -458,9 +461,17 @@ export function AppLayout() {
       // motion, keep the plain swap.
       const root = document.documentElement;
       const start = (document as { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+      const from = takeRevealOrigin();
       if (!was || was === next || typeof start !== 'function' || reducedMotion()) return paint();
-      root.classList.add('vx-theme-vt');
-      start.call(document, paint).finished.catch(() => undefined).finally(() => root.classList.remove('vx-theme-vt'));
+      // From a theme toggle: the new theme grows in a circle from the button (utils/themeReveal.ts).
+      const cls = from ? 'vx-theme-reveal' : 'vx-theme-vt';
+      if (from) {
+        root.style.setProperty('--reveal-x', `${Math.round(from.x)}px`);
+        root.style.setProperty('--reveal-y', `${Math.round(from.y)}px`);
+        root.style.setProperty('--reveal-r', `${revealRadius(from.x, from.y, window.innerWidth, window.innerHeight)}px`);
+      }
+      root.classList.add(cls);
+      start.call(document, paint).finished.catch(() => undefined).finally(() => root.classList.remove(cls));
     };
     apply();
     document.documentElement.dataset.density = density;
@@ -531,6 +542,8 @@ export function AppLayout() {
 
   return (
     <div className="vx-shell h-dvh flex flex-col overflow-hidden">
+      <AmbientBackdrop />
+      <RefractionFilter />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:z-[100] focus:top-3 focus:left-3 focus:px-4 focus:py-2 focus:rounded-full focus:bg-ember-500 focus:text-black focus:font-bold"

@@ -113,6 +113,63 @@ export function vibrantFromPixels(d: Uint8ClampedArray): string | null {
   return `${Math.round(r)} ${Math.round(g)} ${Math.round(b)}`;
 }
 
+/**
+ * Up to three colours of the artwork, strongest first, for the ambient
+ * background (utils/artTheme.ts). The same hue-family vote as
+ * vibrantFromPixels; the first is exactly vibrantFromPixels' answer, the
+ * next two are the strongest families at least two families (60°) away from
+ * any already picked, each averaged from its own pixels. Grey art: [].
+ */
+export function paletteFromPixels(d: Uint8ClampedArray): Array<[number, number, number]> {
+  const first = vibrantFromPixels(d);
+  if (!first) return [];
+  const out: Array<[number, number, number]> = [first.split(' ').map(Number) as [number, number, number]];
+  const BUCKETS = 12;
+  const sum = Array.from({ length: BUCKETS }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < d.length; i += 4) {
+    const pr = d[i], pg = d[i + 1], pb = d[i + 2];
+    const max = Math.max(pr, pg, pb), min = Math.min(pr, pg, pb);
+    const sat = max - min;
+    if (sat < 24) continue;
+    let h = max === pr ? (pg - pb) / sat : max === pg ? 2 + (pb - pr) / sat : 4 + (pr - pg) / sat;
+    if (h < 0) h += 6;
+    const s = sum[Math.floor((h / 6) * BUCKETS) % BUCKETS];
+    s[0] += pr * sat; s[1] += pg * sat; s[2] += pb * sat; s[3] += sat;
+  }
+  const hueOf = ([r, g, b]: number[]) => {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), sat = max - min || 1;
+    let h = max === r ? (g - b) / sat : max === g ? 2 + (b - r) / sat : 4 + (r - g) / sat;
+    if (h < 0) h += 6;
+    return Math.floor((h / 6) * BUCKETS) % BUCKETS;
+  };
+  const taken = [hueOf(out[0])];
+  const far = (k: number) => taken.every((t) => Math.min((k - t + BUCKETS) % BUCKETS, (t - k + BUCKETS) % BUCKETS) >= 2);
+  const total = sum.reduce((a, s) => a + s[3], 0) || 1;
+  const order = sum.map((s, k) => [k, s[3]] as const).sort((a, b) => b[1] - a[1]);
+  for (const [k, w] of order) {
+    if (out.length >= 3) break;
+    // A family needs a real share of the picture to count (5%), not a few stray pixels.
+    if (w / total < 0.05 || !far(k)) continue;
+    const s = sum[k];
+    out.push([Math.round(s[0] / s[3]), Math.round(s[1] / s[3]), Math.round(s[2] / s[3])]);
+    taken.push(k);
+  }
+  return out;
+}
+
+const paletteCache = new Map<string, Array<[number, number, number]>>();
+
+/** The artwork's palette (paletteFromPixels); [] when it is grey or unreadable. */
+export function extractArtPalette(url: string): Promise<Array<[number, number, number]>> {
+  const hit = paletteCache.get(url);
+  if (hit) return Promise.resolve(hit);
+  return loadPixels(url, 24).then((d) => {
+    const out = d ? paletteFromPixels(d) : [];
+    lruSet(paletteCache, url, out);
+    return out;
+  });
+}
+
 export function extractVibrantColor(url: string): Promise<string | null> {
   if (vibrantCache.has(url)) return Promise.resolve(vibrantCache.get(url) ?? null);
   return loadPixels(url, 24).then((d) => {

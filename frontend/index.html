@@ -14,7 +14,7 @@
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0a0c" />
+    <meta name="theme-color" content="#0b0b12" />
     <meta name="description" content="VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription." />
     <meta name="application-name" content="VinaX Music" />
     <meta property="og:type" content="website" />
@@ -62,7 +62,7 @@
           document.documentElement.classList.toggle('light', !dark);
           document.documentElement.classList.toggle('dark', dark);
           // 1.28 — one look; its window colour per theme mirrors CANVAS in src/utils/theme.ts.
-          var bg = dark ? '#0a0a0c' : '#f8f8f9';
+          var bg = dark ? '#0b0b12' : '#f4f1ec';
           document.documentElement.style.background = bg;
           document.documentElement.style.setProperty('--boot-bg', bg);
           var m = document.querySelector('meta[name="theme-color"]');
@@ -162,7 +162,7 @@
          until React replaces #root. Paint cost is unchanged: everything here
          is inline CSS, so FCP/LCP still land at HTML-parse time. */
       /* 11.0 — the canvas is the look's (--boot-bg, stamped by the pre-paint script above). */
-      html, body { background: var(--boot-bg, #0a0a0c); margin: 0; }
+      html, body { background: var(--boot-bg, #0b0b12); margin: 0; }
       /* 13.2 — the face is set on BODY, never on #root. #root used to carry a
          system-font stack for the boot splash, and the whole app mounts inside
          #root, so every element without its own font-family inherited the
@@ -174,7 +174,7 @@
       /* 1.23 — DM Sans's metrics on the system Arial until DM Sans arrives (same face as styles/index.css): the swap moves nothing. */
       @font-face { font-family: 'DM Sans Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); size-adjust: 100%; ascent-override: 99.2%; descent-override: 31%; line-gap-override: 0%; }
       body { font-family: 'DM Sans', 'DM Sans Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
-      #root { min-height: 100dvh; color: #eff2f8; }
+      #root { min-height: 100dvh; color: #f7f6fb; }
       /* Neon boot sign (14.x, 2026-11-06): the logo lights up like a neon
          sign — the glass tubes draw in, the V buzzes on, then the bolt, then
          the wordmark — in about 1.3 s (halved on 2026-11-09 for the first
@@ -184,7 +184,7 @@
          #boot id at mount (the recovery script below reads a missing #boot as
          "mounted"), waits for the reveal to finish, then fades it out. Styles
          key on .vxb, never #boot, so dropping the id keeps every animation. */
-      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #0a0a0c); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+      .vxb { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--boot-bg, #0b0b12); padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
       .vxb.out { animation: vxb-out .35s ease-in forwards; pointer-events: none; }
       .vxb-sign { position: relative; width: 112px; height: 112px; }
       .vxb-sign svg { position: relative; display: block; width: 100%; height: 100%; }
@@ -207,7 +207,7 @@
       #seo-content { padding: 14px 20px 32px; max-width: 720px; }
       #seo-content h1 { font-size: clamp(28px, 7vw, 40px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin: 14px 0 10px; }
       #seo-content p { font-size: 16px; line-height: 1.55; color: #cbc2cb; max-width: 60ch; margin: 0 0 10px; }
-      #seo-content p strong { color: #84cbff; }
+      #seo-content p strong { color: #ff968a; }
       #seo-content img { width: 148px; height: 148px; border-radius: 14px; object-fit: cover; margin: 8px 0; }
       #seo-content ol { padding-left: 20px; color: #cbc2cb; font-size: 14px; line-height: 1.7; }
       #seo-content h2 { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 26px 0 8px; }
@@ -220,11 +220,11 @@
       #seo-content nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
       #seo-content nav a { font-size: 12px; font-weight: 700; color: #eae3e2; background: rgba(255,245,236,0.06); border: 1px solid rgba(255,245,236,0.1); padding: 8px 14px; border-radius: 999px; text-decoration: none; }
       /* 1.15.1 — the light theme: the neon boot sign stays on navy; the content block reads dark on white. */
-      html.light .vxb { background: #0a0a0c; }
-      html.light #root { color: #121212; }
+      html.light .vxb { background: #0b0b12; }
+      html.light #root { color: #14110e; }
       html.light #seo-content p, html.light #seo-content ol, html.light #seo-content ul, html.light #seo-content dl { color: #535353; }
-      html.light #seo-content p strong { color: #0a50b4; }
-      html.light #seo-content a, html.light #seo-content dt { color: #121212; }
+      html.light #seo-content p strong { color: #962c1c; }
+      html.light #seo-content a, html.light #seo-content dt { color: #14110e; }
       html.light #seo-content nav a { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1); }
     </style>
     <script type="application/ld+json">

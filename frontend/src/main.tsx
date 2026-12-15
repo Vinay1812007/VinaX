@@ -12,6 +12,8 @@ import './styles/tokens.css';
 import './styles/shell.css';
 import './styles/features.css';
 import './styles/templates/index.css';
+// Liquid glass: the background, the three depths, glass buttons, refraction, the theme reveal.
+import './styles/glass.css';
 import { captureServerPage } from './services/seo/serverPage';
 import { initI18n } from './i18n';
 import { reloadPage } from './utils/pageReload';

@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { useCastStore } from '@/services/cast';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
-import { applyArtColor, extractVibrantColor } from '@/utils/color';
 import { cn } from '@/utils/cn';
 import { Seekbar } from './Seekbar';
 import { FavButton } from './FavButton';
@@ -125,18 +124,7 @@ export function PlayerBar() {
 
   const artUrl = song ? bestImage(song.images, 150) : null;
 
-  useEffect(() => {
-    let alive = true;
-    if (artUrl) {
-      // Living color: the artwork's vibrant tone drives the whole skin (--art).
-      void extractVibrantColor(artUrl).then((c) => alive && applyArtColor(c));
-    } else {
-      applyArtColor(null);
-    }
-    return () => {
-      alive = false;
-    };
-  }, [artUrl]);
+  // The artwork's colours (--art, the accent, the background) are AmbientBackdrop's.
 
   // Song-change bloom: toggle .np-changed for ~400ms whenever the current
   // song's id flips. Drops out under reduce-motion via the CSS keyframe guard.

@@ -5,7 +5,7 @@
    tokens (styles/tokens.css), so the pages follow both themes;
    the main action is the app's accent button, like <Button>.
    The window is plain, like the app's, the card is a lit panel on it, titles are
-   in Outfit, and the main action is liquid glass (templates/liquid.css). The card slides
+   in Bricolage Grotesque, and the main action is liquid glass (templates/liquid.css). The card slides
    up into place with Motion (pages/auth/AuthShell.tsx). */
 .vx-auth {
   min-height: 100dvh;

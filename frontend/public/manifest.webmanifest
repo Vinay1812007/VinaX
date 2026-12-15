@@ -9,8 +9,8 @@
   "dir": "ltr",
   "categories": ["music", "entertainment"],
   "display": "standalone",
-  "background_color": "#0a0a0c",
-  "theme_color": "#0a0a0c",
+  "background_color": "#0b0b12",
+  "theme_color": "#0b0b12",
   "icons": [
     {
       "src": "/icons/icon-192.png?v=14",

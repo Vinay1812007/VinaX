@@ -4,6 +4,7 @@ import { Chip } from '@/components/Chip';
 import { EmptyState, ErrorState, InlineError, OfflineState } from '@/components/States';
 import { toast } from '@/store/toastStore';
 import { DotsIcon, HeartIcon, PlayIcon, PlusIcon, ShareIcon, DownloadIcon, SearchIcon } from '@/components/Icons';
+import { GlassButton, GlassPanel, ThemeToggle } from '@/components/glass';
 import { Section, Sub } from './Foundations';
 
 const VARIANTS = ['primary', 'secondary', 'tonal', 'ghost', 'danger'] as const;
@@ -50,6 +51,23 @@ export function ComponentsSection() {
 
   return (
     <Section id="components" title="Components" lead="The primitives every page is rebuilt from (src/components/ui). Each one carries its states, its focus ring and its motion.">
+      <Sub title="Glass primitives">
+        <div className="vx-ds-glass-stage">
+          <div className="vx-ds-materials-art" aria-hidden />
+          <GlassButton variant="accent"><PlayIcon className="w-5 h-5" />Play</GlassButton>
+          <GlassButton>Shuffle</GlassButton>
+          <GlassButton variant="quiet">Quiet</GlassButton>
+          <GlassButton size="icon" label="Like"><HeartIcon className="w-5 h-5" /></GlassButton>
+          <GlassButton size="sm">Small</GlassButton>
+          <GlassButton size="lg" variant="accent">Large</GlassButton>
+          <GlassButton disabled>Disabled</GlassButton>
+          <ThemeToggle />
+          <GlassPanel depth="floating" className="vx-ds-mat">
+            <strong>GlassPanel</strong>
+            <span>Move the pointer over it: the light follows (desktop).</span>
+          </GlassPanel>
+        </div>
+      </Sub>
       <Sub title="Buttons">
         <div className="vx-ds-grid-rows">
           {VARIANTS.map((v) => (

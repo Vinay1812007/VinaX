@@ -3,13 +3,12 @@
  *
  * 1.28.x — from a component the owner supplied (a shadcn/21st.dev
  * "liquid-glass-button"), fitted to this app:
- *  - the liquid look is CSS, not markup: `.vx-liquid` shares its rules with
- *    every main-action button in the app (`<Button variant="primary">`,
- *    `.btn-primary`, Sign in, Home's call to action) in
- *    styles/templates/liquid.css, so they all look the same and none of them
- *    costs script. The SVG distortion filter is left out: over the app's
- *    plain light or dark window there is nothing behind a button to bend,
- *    and it only smudged the glass; the pane is frosted instead;
+ *  - the look is CSS, not markup: `.vx-liquid` shares its rule with every
+ *    main-action button in the app (`<Button variant="primary">`,
+ *    `.btn-primary`, Sign in, Home's call to action, play) in
+ *    styles/templates/liquid.css: since the 2026-12-15 liquid glass brief
+ *    that is the accent (the playing artwork's colour, coral at rest) with a
+ *    glossy light from above, so none of them costs script;
  *  - no new packages: the app's own `cn` and design tokens stand in for
  *    class-variance-authority and the shadcn colour names (bg-primary and
  *    friends do not exist here), and there is no `asChild` (Radix Slot);
@@ -44,10 +43,7 @@ export interface LiquidButtonProps extends React.ButtonHTMLAttributes<HTMLButton
   size?: LiquidButtonSize;
 }
 
-/**
- * A clear, colourless pane of frosted glass with a lit lens edge. At
- * Settings › Glass effect › Solid, and with reduced transparency, it is solid.
- */
+/** The main action: the accent, glossy, with its label (AA in both themes, look.test.ts). */
 export const LiquidButton = React.forwardRef<HTMLButtonElement, LiquidButtonProps>(function LiquidButton(
   { size = 'xl', type = 'button', className, children, ...rest },
   ref,

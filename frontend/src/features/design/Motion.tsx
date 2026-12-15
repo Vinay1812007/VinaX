@@ -8,12 +8,9 @@ import { SPRING, PRESS_SCALE, Stagger, StaggerItem, IconMorph, SkeletonSwap, mot
 import { Section, Sub } from './Foundations';
 
 const SPRINGS: { id: keyof typeof SPRING; use: string }[] = [
-  { id: 'snappy', use: 'Presses, toggles, the active pill' },
-  { id: 'gentle', use: 'Panels, pages, popovers' },
-  { id: 'bouncy', use: 'Likes, play, celebrations' },
-  { id: 'sheet', use: 'Sheets and the player opening' },
-  { id: 'layout', use: 'Shared elements, the frame between layouts' },
-  { id: 'scroll', use: 'Lyrics and other followed scrolls' },
+  { id: 'snappy', use: 'Presses, toggles, the active pill, icon morphs' },
+  { id: 'smooth', use: 'Sheets, drawers, pages, shared elements (mini player → Now Playing, tile → album)' },
+  { id: 'gentle', use: 'Parallax, lyrics following the song, slow soft moves' },
 ];
 
 const CLASSES = ['compact', 'medium', 'expanded', 'large'] as const;
@@ -32,13 +29,14 @@ export function MotionSection() {
   const tokens = useMotionTokens();
   const [playing, setPlaying] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [shuffled, setShuffled] = useState(false);
   const [loading, setLoading] = useState(false);
 
   return (
     <Section
       id="motion"
       title="Motion"
-      lead="Motion (formerly Framer Motion) on three springs, loaded after first paint. Animate transform and opacity only; things leave faster than they arrive; nothing loops on its own. Reduced motion, from the OS or Settings, turns movement off."
+      lead="Motion (formerly Framer Motion) on three shared springs (snappy, smooth, gentle), loaded after first paint. No linear easing. Animate transform and opacity only; things leave faster than they arrive; nothing loops on its own. Reduced motion, from the OS or Settings, turns movement off."
     >
       <Sub title="Springs">
         <div className="vx-ds-springs" ref={springsRef}>
@@ -91,6 +89,9 @@ export function MotionSection() {
           </IconButton>
           <IconButton label={liked ? 'Unlike' : 'Like'} pressed={liked} onClick={() => setLiked((l) => !l)}>
             <IconMorph state={liked ? 'liked' : 'like'}><HeartIcon filled={liked} /></IconMorph>
+          </IconButton>
+          <IconButton label="Shuffle" pressed={shuffled} onClick={() => setShuffled((v) => !v)}>
+            <IconMorph state={shuffled ? 'on' : 'off'}>{shuffled ? <ShuffleIcon filled /> : <ShuffleIcon />}</IconMorph>
           </IconButton>
           <Button variant="tonal" size="sm" onClick={() => setLoading((l) => !l)}>{loading ? 'Show content' : 'Show skeleton'}</Button>
         </div>
