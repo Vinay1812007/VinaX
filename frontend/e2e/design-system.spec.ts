@@ -35,7 +35,7 @@ async function seed(page: Page, theme: 'dark' | 'light' = 'dark') {
 
 async function open(page: Page) {
   await page.goto('/design');
-  await expect(page.getByRole('heading', { level: 1, name: 'Glass over a living background.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Simple. Music first.' })).toBeVisible({ timeout: 15_000 });
 }
 
 test('renders every section, stays out of search', async ({ page }) => {
