@@ -164,7 +164,11 @@ export default {
     settings: { enabled: true, welcome: true, newSignIn: true, consoleSignIn: true, adminInvite: true, weeklySummary: true, weeklyTo: [] },
     weekly: { to: ['owner@example.com'], owners: true, last: { week: '2026-11-02', at: new Date(Date.now() - 4 * 86400000).toISOString(), to: ['owner@example.com'] } },
   }),
-  'POST /api/admin/email': (url, b) => (b.action === 'test' || b.action === 'weekly-test' ? { ok: true, id: 'em_1', to: ['owner@example.com'] } : { __status: 400, error: 'unknown_action' }),
+  'POST /api/admin/email': (url, b) => (b.action === 'send'
+    ? b.dryRun
+      ? { dryRun: true, recipients: (b.users || []).map((id, i) => ({ id, email: `user${i + 1}@example.com`, name: `User ${i + 1}` })), missing: 0 }
+      : b.test ? { ok: true, test: true, to: ['owner@example.com'] } : { ok: true, sent: (b.users || []).length + (b.emails || []).length, to: [] }
+    : b.action === 'test' || b.action === 'weekly-test' ? { ok: true, id: 'em_1', to: ['owner@example.com'] } : { __status: 400, error: 'unknown_action' }),
   'GET /api/admin/admins': () => ({ configured: true, rows: admins, bootstrap: ['owner@example.com'], me: { email: 'owner@example.com', role: 'owner', via: 'google' } }),
   'POST /api/admin/admins': (url, b) => {
     if (b.action === 'invite') { if (admins.some((a) => a.email === b.email)) return { __status: 409, error: 'already_admin' }; admins = admins.concat([{ email: b.email, name: null, picture: null, role: b.role, invitedBy: 'owner@example.com', createdAt: new Date().toISOString(), lastSignIn: null }]); return { ok: true }; }

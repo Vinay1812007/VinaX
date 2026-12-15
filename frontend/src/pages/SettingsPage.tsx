@@ -594,6 +594,9 @@ export default function SettingsPage() {
                 <Toggle on={s.smartDownloads} onChange={s.setSmartDownloads} label="Smart downloads" />
               </Row>
             )}
+            <Row label="Dotted player" note="The full-screen player drawn in dots: the cover behind the song, and a line of dots that dances and scrubs." keywords="now playing look style equalizer visualizer dither">
+              <Toggle on={s.dottedPlayer} onChange={s.setDottedPlayer} label="Dotted player" />
+            </Row>
             <Row label="Keep screen on in player" note="While the full-screen player is open and playing." keywords="wake lock">
               <Toggle on={s.keepScreenOn} onChange={s.setKeepScreenOn} label="Keep screen on in player" />
             </Row>

@@ -52,6 +52,7 @@ const KN: Record<string, string> = {
   'All languages': 'ಎಲ್ಲಾ ಭಾಷೆಗಳು',
   'Already have a VinaX account with this address, Google too? The code sets its password and signs you in to it.': 'ಈ ವಿಳಾಸದಲ್ಲಿ ಈಗಾಗಲೇ VinaX ಖಾತೆ ಇದೆಯೇ, Google ಖಾತೆಯಾದರೂ? ಈ ಕೋಡ್ ಅದರ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ ನಿಮ್ಮನ್ನು ಅದಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡುತ್ತದೆ.',
   'Ambient mode off': 'ಆಂಬಿಯೆಂಟ್ ಮೋಡ್ ಆಫ್',
+  'Seek': 'ಹಾಡಿನಲ್ಲಿ ಸ್ಥಾನ', 'Dotted player': 'ಚುಕ್ಕಿ ಪ್ಲೇಯರ್', 'Dotted player on': 'ಚುಕ್ಕಿ ಪ್ಲೇಯರ್ ಆನ್', 'Dotted player off': 'ಚುಕ್ಕಿ ಪ್ಲೇಯರ್ ಆಫ್',
   'Ambient mode on': 'ಆಂಬಿಯೆಂಟ್ ಮೋಡ್ ಆನ್',
   Artist: 'ಕಲಾವಿದ',
   'At least {n} characters': 'ಕನಿಷ್ಠ {n} ಅಕ್ಷರಗಳು',

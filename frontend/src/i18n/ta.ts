@@ -48,6 +48,7 @@ const TA: Record<string, string> = {
   'All languages': 'எல்லா மொழிகளும்',
   'Already have a VinaX account with this address, Google too? The code sets its password and signs you in to it.': 'இந்த முகவரியில் ஏற்கனவே VinaX கணக்கு உள்ளதா, Google கணக்கானாலும்? இந்தக் குறியீடு அதன் கடவுச்சொல்லை அமைத்து உங்களை அதில் உள்நுழைக்கும்.',
   'Ambient mode off': 'ஆம்பியன்ட் பயன்முறை முடக்கம்',
+  'Seek': 'பாடலில் இடம்', 'Dotted player': 'புள்ளி பிளேயர்', 'Dotted player on': 'புள்ளி பிளேயர் இயக்கம்', 'Dotted player off': 'புள்ளி பிளேயர் நிறுத்தம்',
   'Ambient mode on': 'ஆம்பியன்ட் பயன்முறை இயக்கம்',
   Artist: 'கலைஞர்',
   'At least {n} characters': 'குறைந்தது {n} எழுத்துகள்',

@@ -288,6 +288,45 @@ test.describe('console pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Send Email: people from Users and typed addresses, a preview, a test to yourself, then a confirmed send', async ({ page }) => {
+    const errors = watchErrors(page);
+    const { sent } = await mockConsole(page);
+    await signedIn(page);
+    await page.goto('/admin/#/send-email?users=101,102');
+    await settle(page);
+    const form = page.locator('.compose-main');
+    await expect(form.getByText('User 2')).toBeVisible();
+    await form.getByRole('button', { name: 'Send email' }).click();
+    await expect(form.getByRole('alert')).toHaveText('Write a subject first.');
+    await form.getByLabel('Subject').fill('About your feedback');
+    await form.getByLabel('Message').fill('Hello,\n\nThe skipping you told us about is fixed.');
+    await form.getByLabel('Button opens').selectOption('/library');
+    const preview = page.getByRole('group', { name: 'How the email will look' });
+    await expect(preview).toContainText('About your feedback');
+    await expect(preview).toContainText('Open Library');
+    // A typo is named, never dropped in silence.
+    await form.getByLabel('Or type email addresses').fill('Third@Example.com, oops');
+    await expect(form.getByText('Goes to 3 people. Not an address: oops.')).toBeVisible();
+    await form.getByRole('button', { name: 'Send email' }).click();
+    await expect(form.getByRole('alert')).toContainText('Not an address: oops');
+    await form.getByLabel('Or type email addresses').fill('Third@Example.com');
+
+    const posts = () => sent.filter((s) => s.method === 'POST' && s.path === '/api/admin/email').map((s) => s.body as Record<string, unknown>).filter((b) => !b.dryRun);
+    await form.getByRole('button', { name: 'Send me a test' }).click();
+    await expect(page.getByText('Test sent to owner@example.com ✓')).toBeVisible();
+    expect(posts()).toEqual([expect.objectContaining({ test: true, users: [], emails: [] })]);
+
+    // Nothing goes out before the yes.
+    await form.getByRole('button', { name: 'Send email' }).click();
+    await expect(page.locator('.modal')).toContainText('Send this email to 3 people?');
+    expect(posts()).toHaveLength(1);
+    await page.locator('.modal').getByRole('button', { name: 'Send email' }).click();
+    await expect(page.getByText('Sent to 3 people ✓')).toBeVisible();
+    expect(posts()[1]).toMatchObject({ action: 'send', subject: 'About your feedback', users: ['101', '102'], emails: ['third@example.com'], button: { label: 'Open Library', link: '/library' }, dedupeKey: expect.any(String) });
+    await expect(form.getByLabel('Subject')).toHaveValue('');
+    expect(errors).toEqual([]);
+  });
+
   test('Users lists signed-in people only and opens a profile', async ({ page }) => {
     const errors = watchErrors(page);
     await mockConsole(page);

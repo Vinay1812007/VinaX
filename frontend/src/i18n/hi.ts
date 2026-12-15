@@ -48,6 +48,7 @@ const HI: Record<string, string> = {
   'All languages': 'सभी भाषाएँ',
   'Already have a VinaX account with this address, Google too? The code sets its password and signs you in to it.': 'इस पते से पहले से VinaX खाता है, Google वाला भी? यह कोड उसका पासवर्ड सेट करके आपको उसमें साइन इन कर देगा।',
   'Ambient mode off': 'एम्बिएंट मोड बंद',
+  'Seek': 'गाने में जगह', 'Dotted player': 'डॉट वाला प्लेयर', 'Dotted player on': 'डॉट वाला प्लेयर चालू', 'Dotted player off': 'डॉट वाला प्लेयर बंद',
   'Ambient mode on': 'एम्बिएंट मोड चालू',
   Artist: 'कलाकार',
   'At least {n} characters': 'कम से कम {n} अक्षर',

@@ -129,4 +129,11 @@ html.light {
   --ph-warn-text: #fcd679;
   --ph-info-bg: rgb(59 130 246 / 0.2);
   --ph-info-text: #a9c9fb;
+  /* The email preview (Send Email): the colours of backend/worker/functions/_lib/email.ts. */
+  --em-card: #141414;
+  --em-line: #2a2a2a;
+  --em-title: #ffffff;
+  --em-text: #e6e6e6;
+  --em-accent: #05d495;
+  --em-on-accent: #000000;
 }

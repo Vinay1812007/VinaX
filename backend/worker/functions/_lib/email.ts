@@ -10,6 +10,10 @@
  *                  owner (`weeklyTo`, or every Owner when empty); built and
  *                  sent by the `weekly-summary` job (_lib/weeklySummary.ts)
  *
+ * Plus `message`: one an owner writes by hand in the console (Notifications ›
+ * Send Email) to people they chose. It is not an automatic email, so the
+ * switches do not stop it, and it is never a mailing to every listener.
+ *
  * Off until the Worker has RESEND_API_KEY. EMAIL_FROM (default
  * `VinaX <notifications@vinaxmusic.online>`) must be on a domain verified in Resend;
  * EMAIL_REPLY_TO (default support@vinaxmusic.online) is where replies go.
@@ -36,13 +40,15 @@ export interface EmailEnv extends DbEnv {
 }
 
 export const RESEND_URL = 'https://api.resend.com/emails';
+/** Up to 100 separate emails in one request (one Worker subrequest). */
+export const RESEND_BATCH_URL = `${RESEND_URL}/batch`;
 export const DEFAULT_FROM = 'VinaX <notifications@vinaxmusic.online>';
 export const DEFAULT_REPLY_TO = 'support@vinaxmusic.online';
 export const SITE = 'https://www.vinaxmusic.online';
 export const CONSOLE = 'https://admin.vinaxmusic.online/admin/';
 
-export type EmailKind = 'welcome' | 'newSignIn' | 'adminInvite' | 'weeklySummary' | 'test' | 'code';
-export const EMAIL_KINDS: readonly Exclude<EmailKind, 'test'>[] = ['welcome', 'newSignIn', 'adminInvite', 'weeklySummary'];
+export type EmailKind = 'welcome' | 'newSignIn' | 'adminInvite' | 'weeklySummary' | 'message' | 'test' | 'code';
+export const EMAIL_KINDS: readonly Exclude<EmailKind, 'message' | 'test' | 'code'>[] = ['welcome', 'newSignIn', 'adminInvite', 'weeklySummary'];
 /** The VinaX mark the emails carry (hosted, so every mail app shows the same logo). */
 export const LOGO_URL = `${SITE}/icons/icon-192.png`;
 
@@ -84,7 +90,7 @@ export const emailConfigured = (env: EmailEnv): boolean => !!env.RESEND_API_KEY?
 /** May this kind of email go out now? Needs the key, and the setting not switched off. */
 export async function emailAllowed(env: EmailEnv, kind: EmailKind): Promise<boolean> {
   if (!emailConfigured(env)) return false;
-  if (kind === 'test' || kind === 'code') return true;
+  if (kind === 'message' || kind === 'test' || kind === 'code') return true;
   const s = emailSettingsOf(await setting(env, 'email'));
   return s.enabled && s[kind];
 }
@@ -101,39 +107,53 @@ export interface Email {
 
 export type SendResult = { ok: true; id: string | null } | { ok: false; error: string; status: number | null };
 
-/** Send one email through Resend. Never throws. */
-export async function sendEmail(env: EmailEnv, email: Email): Promise<SendResult> {
-  const key = env.RESEND_API_KEY?.trim();
-  if (!key) return { ok: false, error: 'not_configured', status: null };
-  const to = (Array.isArray(email.to) ? email.to : [email.to]).filter(Boolean).slice(0, 50);
-  if (!to.length) return { ok: false, error: 'no_recipient', status: null };
-  const headers: Record<string, string> = { authorization: `Bearer ${key}`, 'content-type': 'application/json' };
-  if (email.idempotencyKey) headers['idempotency-key'] = email.idempotencyKey.slice(0, 256);
+type ResendBody = { id?: string; data?: Array<{ id?: string }>; name?: string; message?: string };
+
+/** One email as Resend takes it. */
+const payloadOf = (env: EmailEnv, email: Email, to: string[]) => ({
+  from: env.EMAIL_FROM?.trim() || DEFAULT_FROM,
+  to,
+  reply_to: env.EMAIL_REPLY_TO?.trim() || DEFAULT_REPLY_TO,
+  subject: email.subject,
+  html: email.html,
+  text: email.text,
+  tags: [{ name: 'kind', value: email.kind }],
+});
+
+/** POST to Resend; a refusal or a network error is an answer, never a throw. */
+async function postResend(env: EmailEnv, url: string, kind: EmailKind, payload: unknown, idempotencyKey?: string): Promise<{ ok: true; body: ResendBody | null } | { ok: false; error: string; status: number | null }> {
+  const headers: Record<string, string> = { authorization: `Bearer ${env.RESEND_API_KEY?.trim()}`, 'content-type': 'application/json' };
+  if (idempotencyKey) headers['idempotency-key'] = idempotencyKey.slice(0, 256);
   try {
-    const res = await fetch(RESEND_URL, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        from: env.EMAIL_FROM?.trim() || DEFAULT_FROM,
-        to,
-        reply_to: env.EMAIL_REPLY_TO?.trim() || DEFAULT_REPLY_TO,
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
-        tags: [{ name: 'kind', value: email.kind }],
-      }),
-    });
-    const body = (await res.json().catch(() => null)) as { id?: string; name?: string; message?: string } | null;
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+    const body = (await res.json().catch(() => null)) as ResendBody | null;
     if (!res.ok) {
       const error = body?.name || `http_${res.status}`;
-      console.warn(`[email] ${email.kind} not sent (${res.status} ${error}${body?.message ? `: ${body.message}` : ''})`);
+      console.warn(`[email] ${kind} not sent (${res.status} ${error}${body?.message ? `: ${body.message}` : ''})`);
       return { ok: false, error, status: res.status };
     }
-    return { ok: true, id: body?.id ?? null };
+    return { ok: true, body };
   } catch (e) {
-    console.warn(`[email] ${email.kind} not sent (${e instanceof Error ? e.message : 'network'})`);
+    console.warn(`[email] ${kind} not sent (${e instanceof Error ? e.message : 'network'})`);
     return { ok: false, error: 'network', status: null };
   }
+}
+
+/** Send one email through Resend. Never throws. */
+export async function sendEmail(env: EmailEnv, email: Email): Promise<SendResult> {
+  if (!emailConfigured(env)) return { ok: false, error: 'not_configured', status: null };
+  const to = (Array.isArray(email.to) ? email.to : [email.to]).filter(Boolean).slice(0, 50);
+  if (!to.length) return { ok: false, error: 'no_recipient', status: null };
+  const r = await postResend(env, RESEND_URL, email.kind, payloadOf(env, email, to), email.idempotencyKey);
+  return r.ok ? { ok: true, id: r.body?.id ?? null } : r;
+}
+
+/** The same email to several people, each as their own email: nobody sees who else got it. Never throws. */
+export async function sendToEach(env: EmailEnv, to: string[], email: Omit<Email, 'to'>): Promise<{ ok: true; sent: number } | { ok: false; error: string; status: number | null }> {
+  if (!emailConfigured(env)) return { ok: false, error: 'not_configured', status: null };
+  if (!to.length || to.length > 100) return { ok: false, error: 'no_recipient', status: null };
+  const r = await postResend(env, RESEND_BATCH_URL, email.kind, to.map((one) => payloadOf(env, { ...email, to: one }, [one])), email.idempotencyKey);
+  return r.ok ? { ok: true, sent: to.length } : r;
 }
 
 /**
@@ -226,7 +246,7 @@ export interface Layout { title: string; lines: string[]; button?: { label: stri
  */
 export const C = {
   canvas: '#000000',
-  canvasGlow: '#07140b',
+  canvasGlow: '#07140f',
   card: '#141414',
   cardGlass: 'rgba(255,255,255,0.05)',
   cardBorder: '#2a2a2a',
@@ -235,7 +255,7 @@ export const C = {
   text: '#e6e6e6',
   muted: '#a7a7a7',
   title: '#ffffff',
-  accent: '#1ed760',
+  accent: '#05d495',
   accent2: '#19b6c9',
   onAccent: '#000000',
   danger: '#f3727f',
@@ -250,7 +270,7 @@ export const C = {
  */
 export function layout({ title, lines, button, footer, kicker }: Layout): string {
   const btn = button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 6px"><tr><td bgcolor="${C.accent}" style="background:${C.accent};border-radius:999px;box-shadow:0 8px 24px rgba(30,215,96,0.25)"><a href="${escapeHtml(button.href)}" style="display:inline-block;color:${C.onAccent};text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px;letter-spacing:-0.01em">${escapeHtml(button.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 6px"><tr><td bgcolor="${C.accent}" style="background:${C.accent};border-radius:999px;box-shadow:0 8px 24px rgba(5,212,149,0.25)"><a href="${escapeHtml(button.href)}" style="display:inline-block;color:${C.onAccent};text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px;letter-spacing:-0.01em">${escapeHtml(button.label)}</a></td></tr></table>`
     : '';
   const kick = kicker ? `<p style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.accent}">${escapeHtml(kicker)}</p>` : '';
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escapeHtml(title)}</title></head>
@@ -408,5 +428,32 @@ export function testEmail(to: string, by: string): Email {
       footer: 'Sent from the VinaX console.',
     }),
     text: `${by} sent this from the VinaX console to check that account emails go out through Resend.`,
+  };
+}
+
+export interface OwnerMessage { subject: string; message: string; button?: { label: string; href: string } | null }
+
+/** A blank line starts a paragraph, a line break stays one, a typed https:// address becomes a link. */
+function paragraphs(text: string): string[] {
+  return text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) =>
+    p.split(/(https:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/).map((part, i) => {
+      const safe = escapeHtml(part);
+      return i % 2 ? `<a href="${safe}" style="color:${C.accent}">${safe}</a>` : safe;
+    }).join('').replace(/\r?\n/g, '<br>'));
+}
+
+/** A message the owner wrote in the console, word for word, in the VinaX card. */
+export function messageEmail({ subject, message, button }: OwnerMessage): Omit<Email, 'to'> {
+  return {
+    kind: 'message',
+    subject,
+    html: layout({
+      kicker: 'From the VinaX team',
+      title: subject,
+      lines: paragraphs(message),
+      ...(button ? { button } : {}),
+      footer: `The VinaX team wrote this to you. Reply to this email to answer, or write to ${SUPPORT}.`,
+    }),
+    text: `${message}\n\n${button ? `${button.label}: ${button.href}\n\n` : ''}The VinaX team wrote this to you. Reply to this email to answer, or write to ${SUPPORT}.`,
   };
 }
