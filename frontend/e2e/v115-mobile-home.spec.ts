@@ -91,11 +91,14 @@ test('a thumb flicks Home all the way down, and never backwards', async ({ page,
     await page.waitForTimeout(800);
   }
 
+  // Flick until the page stops moving: Home is about 9,000px tall, and on a slow
+  // machine a flick carries less far, so a fixed count fell short of the end.
   const trail: number[] = [];
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 30; i += 1) {
     await swipe(page, [195, 700], [195, 220]);
     await page.waitForTimeout(400);
     trail.push(await scrollTop(page));
+    if (trail.length >= 3 && trail.slice(-3).every((v) => Math.abs(v - trail[trail.length - 1]) < 2)) break;
   }
   // Every flick moves the page forward or holds at the end — never back.
   trail.forEach((v, i) => expect(v).toBeGreaterThanOrEqual(i === 0 ? 1 : trail[i - 1] - 2));

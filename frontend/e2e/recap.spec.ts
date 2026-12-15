@@ -223,6 +223,8 @@ for (const size of [
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await setup(page, baseURL!, { plays: 60, theme: 'dark' });
     await page.goto('/recap/2026');
+    // An arrow pressed before the story is on screen goes nowhere.
+    await expect(screen(page)).toHaveAttribute('aria-label', /^1 of 10/);
     for (let n = 2; n <= 10; n += 1) {
       await page.keyboard.press('ArrowRight');
       await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of 10`));
