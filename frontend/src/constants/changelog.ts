@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.33.0': {
+    title: 'A player drawn in dots, and emails in VinaX green',
+    changes: [
+      { type: 'new', text: 'New look for the full-screen player: the Dotted player draws the cover in dots, with a line of dots that dances and lets you seek. Turn it on in Player tools or Settings.' },
+      { type: 'improved', text: 'Emails from VinaX now use the same emerald green as the app.' },
+      { type: 'improved', text: 'Admins who are Owners can write an email to people they choose from the admin dashboard (Notifications, Send Email).' },
+      { type: 'improved', text: 'The Privacy page now says that VinaX\'s owner may write to you personally, for example to answer feedback. There are still no marketing emails.' },
+    ],
+  },
   '1.32.0': {
     title: 'A new VinaX: your library beside the music, and a player bar that stays',
     changes: [
