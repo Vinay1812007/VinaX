@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.30.2': {
+    title: 'Liquid glass, finished: tidier styles, focus that never hides under the bars, and fixes…',
+    changes: [
+      { type: 'fixed', text: 'Moving through the page with the keyboard never leaves the focused item hidden under the top bar, the dock or the mini player.' },
+      { type: 'fixed', text: 'With the largest display size on a small phone, Settings no longer runs off the screen.' },
+      { type: 'fixed', text: 'Notices and the Listen Together pill sit above the dock and the mini player.' },
+      { type: 'fixed', text: 'VinaX AI fills the whole window again.' },
+    ],
+  },
   '1.30.1': {
     title: 'Search, Library, album pages and Settings in liquid glass, and themes named Ink and Pearl',
     changes: [
