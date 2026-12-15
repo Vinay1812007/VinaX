@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { artistPath, songPath } from '@/utils/slug';
 // 1.13 — the Together tab's panel (start, join, scan a QR): loaded when the tab is first opened.
@@ -12,11 +12,12 @@ import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { useReasonStore } from '@/store/reasonStore';
 import { beginArtSwipe, endArtSwipe, moveArtSwipe, swipeFollow, type ArtSwipe } from '@/features/player/artSwipe';
 import { CreditsPanel } from '@/features/player/CreditsPanel';
-import { UpNextRows } from '@/features/player/UpNextRows';
 import { SleepTimerButton, SleepTimerOptions, SleepTimerSheet } from '@/features/player/SleepTimer';
 import { StageLyrics } from '@/features/lyrics/StageLyrics';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
 import { Seekbar } from '@/components/Seekbar';
+import { Scrubber } from '@/components/Scrubber';
+import { QueueDrawer } from '@/features/player/QueueDrawer';
 import { FavButton, toggleLike } from '@/components/FavButton';
 import { isFavoriteIn } from '@/utils/favIndex';
 import { qualityBadge, qualityLabel } from '@/services/api/videos';
@@ -65,17 +66,13 @@ import { cn } from '@/utils/cn';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { Sheet, SheetHeader } from '@/components/Sheet';
-import { reducedMotion, scrollBehavior } from '@/utils/motion';
-// Motion's animate() (lazy: this page's chunk only) on the Aurora presets.
-import { animate } from 'motion/react';
-import { SPRING, TWEEN } from '@/motion/presets';
+import { scrollBehavior } from '@/utils/motion';
+import * as m from 'motion/react-m';
+import { useDragControls, type PanInfo } from 'motion/react';
+import { PRESS_SCALE, SPRING, TWEEN } from '@/motion/presets';
 import { IconMorph } from '@/motion/IconMorph';
-import { takeArtOrigin } from '@/utils/artOrigin';
 import { useT } from '@/i18n';
-import { DitherMusicPlayer } from '@/components/ui/dither-music-player';
-import { useDitherEngine } from '@/features/player/ditherEngine';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
-import { useIsLight } from '@/hooks/useIsLight';
 import '@/styles/pages/player.css';
 
 const fmtTime = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -145,7 +142,7 @@ function StageBackdrop({ artUrl, children }: { artUrl: string | null; children?:
   );
 }
 
-/** The play button of the full-screen lyrics (the deck has its own, in the dither player). */
+/** The play button of the full-screen lyrics. */
 function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () => void }) {
   const t = useT();
   return (
@@ -155,10 +152,11 @@ function PlayButton({ isPlaying, onClick }: { isPlaying: boolean; onClick: () =>
   );
 }
 
-type PanelTab = 'queue' | 'lyrics' | 'about' | 'together';
+type PanelTab = 'lyrics' | 'about' | 'together';
+// The glass sheet beside (or under) the player: lyrics first. Up next is a
+// drawer of its own (QueueDrawer), the 2026-12-15 liquid glass brief.
 // 1.13 — Together sits after Credits: Listen Together used to be one line in the ⋮ menu.
 const TABS: Array<[PanelTab, string]> = [
-  ['queue', 'Up next'],
   ['lyrics', 'Lyrics'],
   ['about', 'Credits'],
   ['together', 'Together'],
@@ -173,11 +171,10 @@ export default function NowPlayingPage() {
   const navigate = useNavigate();
   const sheetRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
-  // The finger's last two samples give the release velocity (px/s).
-  const drag = useRef<{ y: number; dy: number; t: number; v: number } | null>(null);
-  const engine = useDitherEngine();
-  const light = useIsLight();
+  // Drag down to close starts from the top bar and the grab handle (the rest of the sheet scrolls).
+  const dragControls = useDragControls();
   const stillness = useReducedMotionPref();
+  const [queueOpen, setQueueOpen] = useState(false);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const repeat = usePlayerStore((s) => s.repeat);
   const shuffle = usePlayerStore((s) => s.shuffle);
@@ -186,8 +183,6 @@ export default function NowPlayingPage() {
   const muted = usePlayerStore((s) => s.muted);
   const loopA = usePlayerStore((s) => s.loopA);
   const loopB = usePlayerStore((s) => s.loopB);
-  const queue = usePlayerStore((s) => s.queue);
-  const index = usePlayerStore((s) => s.index);
   const queueContext = usePlayerStore((s) => s.context);
   const streamKbps = usePlayerStore((s) => s.streamKbps);
   const { togglePlay, next, prev, cycleRepeat, toggleShuffle, setRate, setVolume, toggleMute, setLoopPoint, clearLoop } =
@@ -212,12 +207,10 @@ export default function NowPlayingPage() {
   // so nothing here claims it — the up/down fling used to fight the scroll.
   const artSwipe = useRef<(ArtSwipe & { el: HTMLElement }) | null>(null);
   const [swipeFx, setSwipeFx] = useState<'left' | 'right' | null>(null);
-  const [rightTab, setRightTab] = useState<PanelTab>('queue');
+  const [rightTab, setRightTab] = useState<PanelTab>('lyrics');
   const panelRef = useRef<HTMLElement>(null);
   // The artwork's own colour for the stage wash (an "R G B" triplet).
   const [wash, setWash] = useState<string | null>(null);
-  // 1.20 — Autoplay is looking for what follows the last song.
-  const autoplayLoading = usePlayerStore((st) => st.autoplayLoading);
   const [immersive, setImmersive] = useState(false);
   // Android back exits immersive lyrics before it leaves the player (P0-2).
   useDismissOnBack(immersive, () => setImmersive(false));
@@ -355,9 +348,6 @@ export default function NowPlayingPage() {
   // 1.14 — new chat lines in the room, shown on the tab until a chat is opened.
   const togetherUnread = useTogether((s) => s.unread);
   const lyrics = useSyncedLyrics(song);
-  useEffect(() => {
-    if (!tabTouched.current && lyrics.data?.synced) setRightTab('lyrics');
-  }, [lyrics.data]);
 
   // Keep the screen awake while this view is open and music plays.
   useEffect(() => {
@@ -376,35 +366,16 @@ export default function NowPlayingPage() {
         setChromeHidden(false);
         return;
       }
-      navigate(-1);
+      close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- close only navigates
   }, [navigate, chromeHidden]);
 
-  // 1.23 Aurora — the entrance, with Motion. Opened from the phone's mini
-  // player, the artwork grows out of the mini player's thumbnail (its box
-  // is remembered by PlayerBar, utils/artOrigin.ts) while the rest of the
-  // stage rises and fades in. Otherwise the sheet springs up from the
-  // bottom edge. Nothing moves when the listener asked for less motion.
-  useLayoutEffect(() => {
-    const el = sheetRef.current;
-    const origin = takeArtOrigin();
-    if (!el || reducedMotion()) return;
-    const art = artRef.current;
-    const box = art?.getBoundingClientRect();
-    const runs: { stop: () => void }[] = [];
-    if (origin && art && box && box.width > 0) {
-      art.style.transformOrigin = '0 0';
-      runs.push(
-        animate(art, { x: [origin.x - box.left, 0], y: [origin.y - box.top, 0], scale: [origin.w / box.width, 1] }, SPRING.gentle),
-        animate(el, { opacity: [0, 1] }, TWEEN.base),
-      );
-    } else {
-      runs.push(animate(el, { y: ['100%', '0%'] }, SPRING.gentle));
-    }
-    return () => runs.forEach((r) => r.stop());
-  }, []);
+  // The entrance and the exit are Motion's: the mini player's glass and cover
+  // grow into these (shared layoutIds np-shell and np-art, layouts/AppLayout.tsx
+  // mounts this inside AnimatePresence) while the rest fades in.
 
   const artUrl = song ? bestImage(song.images, 500) : null;
   // v5.7.11 — one canvas state for both surfaces (mobile backdrop / PC square).
@@ -482,8 +453,6 @@ export default function NowPlayingPage() {
     </>
   );
 
-  // Up next preview: the next six; the whole queue is one tap away (Open queue).
-  const upNext = queue.slice(index + 1, index + 7);
   // 1.15 — what the listener pressed play on (an album, a playlist, Liked songs, a search…).
   const playingFrom = queueContext?.label ?? song.album?.name ?? tx('Your queue');
   const filmTitle = song.album ? filmTitleFromAlbumName(song.album.name) : null;
@@ -494,6 +463,12 @@ export default function NowPlayingPage() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen unavailable'));
   };
+
+  /** Back to the page it opened from (or Home, opened straight from an address). */
+  function close() {
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/');
+  }
 
   const doubleSeek = (dir: 1 | -1) => {
     const p = usePlayerStore.getState();
@@ -553,83 +528,43 @@ export default function NowPlayingPage() {
     pickTab(TABS[to][0], true);
   };
 
-  // sheet: drag down to dismiss with the finger. 1.23 — on Motion springs:
-  // let go past 110px (or with a flick) and it carries on down at the
-  // finger's speed; otherwise it springs back.
-  const closeSheet = (velocity = 0) => {
-    const el = sheetRef.current;
-    if (!el || reducedMotion()) {
-      navigate(-1);
-      return;
-    }
-    let fired = false;
-    const go = () => {
-      if (fired) return;
-      fired = true;
-      navigate(-1);
-    };
-    const from = drag.current?.dy ?? 0;
-    void animate(el, { y: [from, window.innerHeight] }, { ...SPRING.gentle, velocity, restDelta: 40 }).finished.then(go);
-    window.setTimeout(go, 600);
+  // Drag down to close (Motion drag on the sheet, started from its top): let go
+  // past 110px, or with a flick, and it closes; otherwise it springs back.
+  const onDragEnd = (_e: unknown, info: PanInfo) => {
+    if (info.offset.y > 110 || (info.offset.y > 40 && info.velocity.y > 800)) close();
   };
-  const onSheetTouchStart = (e: React.TouchEvent) => {
-    // Only the upper area starts a dismiss-drag, so the lists/lyrics scroll freely.
-    const y = e.touches[0].clientY;
-    const scrolled = (document.getElementById('main-content')?.scrollTop ?? 0) > 4;
-    drag.current = !scrolled && y < window.innerHeight * 0.45 ? { y, dy: 0, t: performance.now(), v: 0 } : null;
-  };
-  const onSheetTouchMove = (e: React.TouchEvent) => {
-    const d = drag.current;
-    const el = sheetRef.current;
-    if (!d || !el) return;
-    const dy = e.touches[0].clientY - d.y;
-    const now = performance.now();
-    d.v = ((dy - d.dy) / Math.max(1, now - d.t)) * 1000;
-    d.t = now;
-    d.dy = dy;
-    if (dy > 0) el.style.transform = `translateY(${dy}px)`;
-  };
-  const onSheetTouchEnd = () => {
-    const d = drag.current;
-    const el = sheetRef.current;
-    if (!d || !el) {
-      drag.current = null;
-      return;
-    }
-    if (d.dy > 110 || (d.dy > 40 && d.v > 900)) {
-      closeSheet(d.v);
-      drag.current = null;
-    } else {
-      drag.current = null;
-      if (d.dy > 0) animate(el, { y: [Math.max(0, d.dy), 0] }, { ...SPRING.snappy, velocity: d.v });
-    }
+  const startDrag = (e: React.PointerEvent) => {
+    if (stillness || (e.target as HTMLElement).closest('button, a, input, [role="menu"]')) return;
+    dragControls.start(e);
   };
 
   const fadeWhenHidden = chromeHidden && 'is-hidden';
   const playingOn = castDeviceName || externalDevice;
 
   return (
-    <div
+    <div className="vx-np-layer">
+      {/* The glass: the mini player's capsule, grown to the whole window
+          (layoutId np-shell, components/MiniPlayer.tsx), and back on close. */}
+      <m.div layoutId="np-shell" transition={SPRING.smooth} className="vx-np-shell" style={{ borderRadius: 0 }} aria-hidden />
+      <m.div
       ref={sheetRef}
       className="vx-now-playing vx-np"
       style={washStyle}
-      onTouchStart={onSheetTouchStart}
-      onTouchMove={onSheetTouchMove}
-      onTouchEnd={onSheetTouchEnd}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: TWEEN.base }}
+      exit={{ opacity: 0, transition: TWEEN.exit }}
+      drag={stillness ? false : 'y'}
+      dragListener={false}
+      dragControls={dragControls}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.7 }}
+      onDragEnd={onDragEnd}
     >
-      {/* Backdrop: the artwork blurred under its own colour, darkened (or, in
-          the light theme, lightened) so every line of text keeps its contrast. */}
-      <StageBackdrop artUrl={artUrl}>
-        {/* 1.13 — the clip plays in the artwork card (SongCanvas), not behind
-            the controls, so the stage is the same blurred cover either way. */}
-        <div className="vx-np-bg-wash" />
-        <div className="vx-np-bg-scrim" />
-      </StageBackdrop>
-
       <div className="vx-np-inner">
-        {/* Top bar: close, where this is playing from, the song menu */}
-        <header className={cn('vx-np-top', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
-          <IconButton label={tx('Close player')} onClick={() => closeSheet()} className="vx-np-icon">
+        {/* Top bar: close, where this is playing from, the song menu. Drag it down to close. */}
+        <header className={cn('vx-np-top', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden} onPointerDown={startDrag}>
+          <span className="vx-np-grab" aria-hidden />
+          <IconButton label={tx('Close player')} onClick={close} className="vx-np-icon">
             <ChevronDownIcon className="w-6 h-6" />
           </IconButton>
           <button type="button" onClick={toggleFullscreen} className="vx-np-context" title={tx('Toggle fullscreen')}>
@@ -653,7 +588,7 @@ export default function NowPlayingPage() {
                 gesture. The full-screen view is a separate viewport-fixed
                 layer (see the portal below), so nothing here re-flows when it
                 comes and goes. */}
-            <div className="vx-np-art" ref={artRef}>
+            <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 32 }}>
               <div
                 className={cn(
                   'vx-np-art-pane touch-pan-y',
@@ -669,41 +604,38 @@ export default function NowPlayingPage() {
                 <SongCanvas canvas={canvas} isPlaying={isPlaying} artUrl={artUrl} hideToggle={chromeHidden} />
                 {tapZones}
               </div>
-            </div>
+            </m.div>
+            {/* The cover's reflection on a glass floor (a flipped copy that fades out). */}
+            {artUrl && (
+              <div className="vx-np-reflect" aria-hidden>
+                <img src={artUrl} alt="" decoding="async" />
+              </div>
+            )}
 
             {/* Everything under the clip fades out together in immersive mode. */}
             <div className={cn('vx-np-controls', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
-              {/* 1.28 — the deck: the cover in dots behind the title, the line and the transport. */}
-              <DitherMusicPlayer
-                className="vx-np-deck"
-                track={{ id: song.id, title: song.title, artist: song.subtitle, artwork: artUrl }}
-                engine={engine}
-                color={light ? '#14305f' : '#eaf4ff'}
-                playColor="#04122b"
-                cover={!dataSaver}
-                reducedMotion={stillness}
-                labels={{ play: tx('Play'), pause: tx('Pause'), prev: tx('Previous'), next: tx('Next') }}
-                header={
-                  <div className="vx-np-title-row">
-                    <div className="vx-np-title-block">
-                      <h1 className="vx-np-title">
-                        <Marquee text={song.title} />
-                      </h1>
-                      {leadArtist?.id ? (
-                        <Link to={artistPath(leadArtist)} className="vx-np-artist">
-                          {song.subtitle}
-                        </Link>
-                      ) : (
-                        <p className="vx-np-artist">{song.subtitle}</p>
-                      )}
-                      {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
-                    </div>
-                    <span className="vx-np-like">
-                      <FavButton song={song} />
-                    </span>
+              {/* The deck: the song, the liquid waveform scrubber and the transport. */}
+              <div className="vx-np-deck">
+                <div className="vx-np-title-row">
+                  <div className="vx-np-title-block">
+                    <h1 className="vx-np-title">
+                      <Marquee text={song.title} />
+                    </h1>
+                    {leadArtist?.id ? (
+                      <Link to={artistPath(leadArtist)} className="vx-np-artist">
+                        {song.subtitle}
+                      </Link>
+                    ) : (
+                      <p className="vx-np-artist">{song.subtitle}</p>
+                    )}
+                    {song.generated && <span className="vx-ai-badge vx-np-ai-badge">AI generated</span>}
                   </div>
-                }
-                start={
+                  <span className="vx-np-like">
+                    <FavButton song={song} />
+                  </span>
+                </div>
+                <Scrubber songId={song.id} className="vx-np-scrub" />
+                <div className="vx-np-transport">
                   <IconButton
                     label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
                     onClick={toggleShuffle}
@@ -712,11 +644,25 @@ export default function NowPlayingPage() {
                     size="lg"
                     className="vx-np-mode"
                   >
-                    <ShuffleIcon className="w-6 h-6" />
+                    <IconMorph state={shuffle ? 'on' : 'off'}>{shuffle ? <ShuffleIcon className="w-6 h-6" filled /> : <ShuffleIcon className="w-6 h-6" />}</IconMorph>
                     {shuffle && <span className="vx-np-dot" aria-hidden />}
                   </IconButton>
-                }
-                end={
+                  <IconButton label={tx('Previous')} onClick={prev} size="lg" className="vx-np-skip">
+                    <PrevIcon className="w-7 h-7" />
+                  </IconButton>
+                  <m.button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={tx(isPlaying ? 'Pause' : 'Play')}
+                    className="vx-np-play"
+                    whileTap={stillness ? undefined : { scale: PRESS_SCALE }}
+                    transition={SPRING.snappy}
+                  >
+                    <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-8 h-8" /> : <PlayIcon className="w-8 h-8 ml-1" />}</IconMorph>
+                  </m.button>
+                  <IconButton label={tx('Next')} onClick={() => next(true)} size="lg" className="vx-np-skip">
+                    <NextIcon className="w-7 h-7" />
+                  </IconButton>
                   <IconButton
                     label={tx(`Repeat: ${repeat}`)}
                     onClick={cycleRepeat}
@@ -733,8 +679,8 @@ export default function NowPlayingPage() {
                     )}
                     {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
                   </IconButton>
-                }
-              />
+                </div>
+              </div>
 
               {/* Lyrics · output · sleep · share · queue · playback options */}
               <div className="vx-np-tools">
@@ -773,9 +719,9 @@ export default function NowPlayingPage() {
                 >
                   <ShareIcon />
                 </IconButton>
-                <Link to="/queue" aria-label={tx('Queue')} title={tx('Queue')} className="vx-np-tool">
+                <IconButton label={tx('Up next')} onClick={() => setQueueOpen(true)} aria-expanded={queueOpen} className="vx-np-tool">
                   <QueueIcon />
-                </Link>
+                </IconButton>
                 {/* 10.1 — "Player tools", not "More options": the song's own ⋮ menu already carries that name, and two controls with one name confused screen readers and the guided tour. */}
                 <IconButton label={tx('Player tools')} onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} className="vx-np-tool">
                   <SlidersIcon />
@@ -793,7 +739,7 @@ export default function NowPlayingPage() {
 
           {/* Up next · lyrics · credits: a panel under the player on phones, the
               right-hand column on wide screens. */}
-          <section ref={panelRef} aria-label={tx('Up next, lyrics and credits')} className={cn('vx-np-panel', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
+          <section ref={panelRef} aria-label={tx('Lyrics, credits and Together')} className={cn('vx-np-panel', fadeWhenHidden)} aria-hidden={chromeHidden} inert={chromeHidden}>
             <div className="vx-np-tabbar">
               <div className="vx-np-tabs" role="tablist" aria-label={tx('Player panels')}>
                 {TABS.map(([tab, label], i) => (
@@ -822,11 +768,6 @@ export default function NowPlayingPage() {
                   </button>
                 ))}
               </div>
-              {rightTab === 'queue' && (
-                <Link to="/queue" className="vx-np-link">
-                  {tx('Open queue')}
-                </Link>
-              )}
               {rightTab === 'lyrics' && (
                 <Link to={`/lyrics/${song.id}`} className="vx-np-link">
                   {tx('Full lyrics')}
@@ -838,21 +779,6 @@ export default function NowPlayingPage() {
                 </Link>
               )}
             </div>
-
-            {rightTab === 'queue' && (
-              <div className="vx-np-tabpanel" role="tabpanel" id="vx-np-panel-queue" aria-labelledby="vx-np-tab-queue">
-                <h2 className="sr-only">{tx('Up next')}</h2>
-                {upNext.length === 0 ? (
-                  <p className="vx-np-empty" role="status">
-                    <SparkleIcon className={cn('w-4 h-4 shrink-0', autoplayLoading && 'animate-pulse')} />
-                    {tx(autoplayLoading ? 'Autoplay is picking your next songs…' : 'Add songs with Add to queue.')}
-                  </p>
-                ) : (
-                  <UpNextRows songs={upNext} start={index + 1} variant="stage" />
-                )}
-
-              </div>
-            )}
 
             {rightTab === 'lyrics' && (
               <div className="vx-np-tabpanel is-lyrics" role="tabpanel" id="vx-np-panel-lyrics" aria-labelledby="vx-np-tab-lyrics">
@@ -1185,7 +1111,9 @@ export default function NowPlayingPage() {
           document.body,
         )}
       <DeviceSheet open={showDevices} onClose={() => setShowDevices(false)} />
+      <QueueDrawer open={queueOpen} onClose={() => setQueueOpen(false)} />
       {ambientIdle && song && <AmbientOverlay song={song} onWake={wakeAmbient} />}
+    </m.div>
     </div>
   );
 }

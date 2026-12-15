@@ -250,6 +250,7 @@ const TE: Record<string, string> = {
   'Unpin {q}': '{q} అన్‌పిన్ చేయి',
   'Up next': 'తర్వాత',
   'Up next, lyrics and credits': 'తర్వాతి పాటలు, సాహిత్యం, క్రెడిట్స్',
+  'Lyrics, credits and Together': 'సాహిత్యం, క్రెడిట్స్, కలిసి',
   'Use a different email': 'వేరే ఈమెయిల్ వాడండి',
   'Use at least {n} characters.': 'కనీసం {n} అక్షరాలు వాడండి.',
   'VinaX home': 'VinaX హోమ్',

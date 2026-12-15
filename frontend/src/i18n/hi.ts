@@ -246,6 +246,7 @@ const HI: Record<string, string> = {
   'Unpin {q}': '{q} अनपिन करें',
   'Up next': 'आगे',
   'Up next, lyrics and credits': 'आगे के गाने, बोल और क्रेडिट',
+  'Lyrics, credits and Together': 'बोल, क्रेडिट और साथ',
   'Use a different email': 'दूसरा ईमेल इस्तेमाल करें',
   'Use at least {n} characters.': 'कम से कम {n} अक्षर रखें।',
   'VinaX home': 'VinaX होम',

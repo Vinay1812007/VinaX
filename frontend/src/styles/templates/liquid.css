@@ -298,8 +298,7 @@ html[data-template='liquid'] .vx-dock {
   box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
 }
 html[data-template='liquid'] .vx-dock-slider > i { border-radius: 26px; background: var(--lq-sheen), rgb(var(--ember-500) / 0.22); box-shadow: var(--lq-pill-rim), 0 8px 20px -10px rgb(var(--ember-500) / 0.6); }
-html[data-template='liquid'] .np-mini {
-  border-radius: var(--tpl-r-mini);
+html[data-template='liquid'] .np-mini-glass {
   background: var(--lq-sheen), linear-gradient(90deg, rgb(var(--ember-500) / 0.18), transparent 80%), var(--glass-floating-bg);
   box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
 }

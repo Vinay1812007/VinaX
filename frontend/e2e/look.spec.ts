@@ -51,12 +51,14 @@ test('a device on a retired style opens in the look, and Settings offers only th
   expect(Object.keys(stored)).not.toContain('template');
 });
 
-test('Now Playing is the dither player: its keys drive the app’s player and the cover is drawn', async ({ page }) => {
+test('Now Playing is the liquid player: a waveform scrubber, and its keys drive the app’s player', async ({ page }) => {
   await seed(page, { theme: 'dark' });
   await page.goto('/now-playing');
   const deck = page.locator('.vx-np-deck');
   await expect(deck.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(deck.getByRole('slider', { name: 'Seek' })).toBeVisible();
+  // The waveform: the same shape for the same song, bars drawn by transform.
+  expect(await deck.locator('.vx-scrub-bars.is-rest > i').count()).toBe(56);
   await expect(deck.getByRole('heading', { level: 1 })).toContainText('Song 1');
   await deck.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(deck.getByRole('heading', { level: 1 })).toContainText(/Song [23]/);

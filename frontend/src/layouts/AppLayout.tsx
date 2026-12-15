@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { toast } from '@/store/toastStore';
 import { setDisabledSources, setSourceOrder } from '@/constants/endpoints';
 import { setSearchSynonyms } from '@/services/search/synonyms';
@@ -12,6 +12,10 @@ import { useLiveCall } from '@/features/vinaxai/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
 const NextUpCard = lazy(() => import('@/components/NextUpCard').then(m => ({ default: m.NextUpCard })));
 import { RouteTransition } from '@/motion/RouteTransition';
+import { AnimatePresence } from 'motion/react';
+// Now Playing: an overlay over the page it opened from, so the mini player can morph into it (layoutId).
+import { loadNowPlaying, loadedNowPlaying } from '@/features/player/nowPlayingLoader';
+const NowPlayingLazy = lazy(() => loadNowPlaying().then((c) => ({ default: c })));
 import { TopBar } from '@/components/TopBar';
 import { GetAppSlot } from '@/components/GetAppSlot';
 import { useUiStore } from '@/store/uiStore';
@@ -113,6 +117,18 @@ const LiveHost = lazy(() => import('@/features/vinaxai/live/LiveHost'));
 // Read once: the debug view is opt-in (?debug=recs / localStorage flag) or a dev build.
 const recsDebugWanted = recsDebugEnabled();
 
+/** Straight from the loaded module when it is here (the morph needs the same commit), else lazily. */
+function NowPlayingOverlay() {
+  // A module-level component, the same every render (features/player/nowPlayingLoader.ts).
+  const page = loadedNowPlaying();
+  if (page) return createElement(page);
+  return (
+    <Suspense fallback={null}>
+      <NowPlayingLazy />
+    </Suspense>
+  );
+}
+
 export function AppLayout() {
   // The frame (2026-12-15 liquid glass brief), the same at every width: the
   // page over the living background, its floating top bar, and at the foot
@@ -185,7 +201,17 @@ export function AppLayout() {
   // VinaX AI is full screen too: its own header, no app chrome (the player keeps playing).
   const isChat = pathname === '/vinaxai' || pathname.startsWith('/vinaxai/');
   const liveOn = useLiveCall((s) => !!s.call);
-  const isFullScreenPlayer = pathname === '/now-playing' || isChat;
+  const npOpen = pathname === '/now-playing';
+  const isFullScreenPlayer = npOpen || isChat;
+  // Under Now Playing the page it was opened from stays as it was: same element, same scroll.
+  const underRef = useRef<{ outlet: typeof outlet; key: string }>({ outlet, key: pathname });
+  if (!npOpen) underRef.current = { outlet, key: pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname };
+  // Its chunk is fetched once something is queued, so opening it (and the morph) never waits on the network.
+  useEffect(() => {
+    if (!hasTrack) return;
+    const id = window.setTimeout(() => void loadNowPlaying().catch(() => undefined), 1500);
+    return () => window.clearTimeout(id);
+  }, [hasTrack]);
   useKeyboardShortcuts();
 
   // Android hardware back: close the topmost open overlay first (sheet, menu,
@@ -414,7 +440,8 @@ export function AppLayout() {
   const locationKey = location.key;
   useEffect(() => {
     const el = mainRef.current;
-    if (!el) return;
+    // Now Playing lies over the page: its scroll stays exactly where it was.
+    if (!el || window.location.pathname === '/now-playing') return;
     const save = () => rememberScroll(locationKey, el.scrollTop);
     el.addEventListener('scroll', save, { passive: true });
     let cancel: (() => void) | undefined;
@@ -543,6 +570,8 @@ export function AppLayout() {
         ref={mainRef}
         id="main-content"
         tabIndex={-1}
+        // Under Now Playing the page is shown, not used: no focus, no screen reader, no clicks.
+        inert={npOpen || undefined}
         className={isChat ? 'vx-workspace flex-1 min-h-0 overflow-hidden' : 'vx-workspace flex-1 min-h-0 overflow-y-auto'}
       >
         {!isFullScreenPlayer && <TopBar onCommands={() => setPaletteOpen(true)} />}
@@ -557,10 +586,10 @@ export function AppLayout() {
               loading shows its skeleton while the old one leaves (a shared boundary
               would hide the old page and hold it mounted). */}
           <RouteTransition
-            routeKey={pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname}
+            routeKey={underRef.current.key}
             className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
           >
-            <Suspense fallback={<PageSkeleton />}>{outlet}</Suspense>
+            <Suspense fallback={<PageSkeleton />}>{underRef.current.outlet}</Suspense>
           </RouteTransition>
         </ErrorBoundary>
       </main>
@@ -573,6 +602,12 @@ export function AppLayout() {
           <Dock />
         </div>
       )}
+      {/* Now Playing: over everything, its glass growing out of the mini player's (shared layoutIds). */}
+      <PlayerErrorBoundary>
+        <AnimatePresence>
+          {npOpen && <NowPlayingOverlay key="np" />}
+        </AnimatePresence>
+      </PlayerErrorBoundary>
       <Toasts />
       {liveOn && (
         <Suspense fallback={<div className="vx-ai-live" role="status" aria-label="Opening Live voice" />}>

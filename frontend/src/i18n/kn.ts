@@ -250,6 +250,7 @@ const KN: Record<string, string> = {
   'Unpin {q}': '{q} ಅನ್‌ಪಿನ್ ಮಾಡಿ',
   'Up next': 'ಮುಂದಿನವು',
   'Up next, lyrics and credits': 'ಮುಂದಿನ ಹಾಡುಗಳು, ಸಾಹಿತ್ಯ, ಕ್ರೆಡಿಟ್ಸ್',
+  'Lyrics, credits and Together': 'ಸಾಹಿತ್ಯ, ಕ್ರೆಡಿಟ್ಸ್, ಒಟ್ಟಿಗೆ',
   'Use a different email': 'ಬೇರೆ ಇಮೇಲ್ ಬಳಸಿ',
   'Use at least {n} characters.': 'ಕನಿಷ್ಠ {n} ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.',
   'VinaX home': 'VinaX ಮುಖಪುಟ',

@@ -250,6 +250,7 @@ const ML: Record<string, string> = {
   'Unpin {q}': '{q} അൺപിൻ ചെയ്യുക',
   'Up next': 'അടുത്തത്',
   'Up next, lyrics and credits': 'അടുത്ത പാട്ടുകൾ, വരികൾ, ക്രെഡിറ്റുകൾ',
+  'Lyrics, credits and Together': 'വരികൾ, ക്രെഡിറ്റുകൾ, ഒരുമിച്ച്',
   'Use a different email': 'മറ്റൊരു ഇമെയിൽ ഉപയോഗിക്കൂ',
   'Use at least {n} characters.': 'കുറഞ്ഞത് {n} അക്ഷരങ്ങൾ ഉപയോഗിക്കൂ.',
   'VinaX home': 'VinaX ഹോം',

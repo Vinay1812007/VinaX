@@ -1,7 +1,8 @@
 /**
- * Design system v2, Phase 3 — the player's motion (styles/pages/player.css ›
- * design system v2 motion, components/SongCanvas.tsx). Checks what moves,
- * when it moves, and that nothing moves under reduced motion.
+ * The player's motion (styles/pages/player.css, components/SongCanvas.tsx,
+ * 2026-12-15 liquid glass: the overlay's shared layout, drag to close, the
+ * queue drawer's swipe). Checks what moves, when it moves, and that nothing
+ * moves under reduced motion.
  */
 import { expect, test, type Page } from './support/test';
 import { latestNotesFingerprint } from '../src/constants/changelog';
@@ -35,7 +36,7 @@ async function seed(page: Page, baseURL: string, reduce = false) {
 // A row the Up next refill has just replaced reads empty styles, so a detached element answers null and every read is polled.
 const anim = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => (el.isConnected ? getComputedStyle(el).animationName : null));
 
-test('Now Playing: the cover eases in on a new song (not on open), panels cross-fade, rows stagger', async ({ page, baseURL }) => {
+test('Now Playing: the cover eases in on a new song (not on open), panels cross-fade, Up next is a drawer', async ({ page, baseURL }) => {
   await seed(page, baseURL!);
   await page.goto('/now-playing');
   const art = page.locator('.vx-np-art-img');
@@ -46,18 +47,71 @@ test('Now Playing: the cover eases in on a new song (not on open), panels cross-
   await page.getByRole('button', { name: 'Next' }).first().click();
   await expect(page.locator('.vx-np-art-img.is-swap')).toHaveCount(1);
   await expect.poll(() => anim(page, '.vx-np-art-img')).toBe('vx-art-in');
-
   await expect.poll(() => anim(page, '.vx-np-tabpanel')).toBe('vx-np-fade');
-  const rows = page.locator('.vx-upnext > li');
-  await expect(rows.first()).toBeVisible();
-  // Polled: the queue refill can replace the rows between the locate and the read, and a
-  // replaced (detached) row reads an empty animationName.
-  await expect.poll(() => anim(page, '.vx-upnext > li')).toBe('vx-np-rise');
-  // How many rows Up next holds depends on the queue refill timing; the first one always carries its index.
-  await expect.poll(() => rows.first().evaluate((el) => (el as HTMLElement).style.getPropertyValue('--i').trim())).toBe('0');
 
-  // Play ⇄ pause: the dots fly between the two glyphs on a canvas (components/ui/dither-music-player.tsx).
-  await expect(page.locator('.vx-dither-play canvas')).toBeVisible();
+  // 2026-12-15 — Up next slides up as a drawer of its own.
+  await page.getByRole('button', { name: 'Up next' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Up next' });
+  await expect(drawer.getByRole('listitem').first()).toBeVisible();
+});
+
+test('Now Playing grows out of the mini player and shrinks back into it (shared layout)', async ({ page, baseURL }) => {
+  await seed(page, baseURL!);
+  await page.goto('/library');
+  await expect(page.getByRole('button', { name: /Open full screen player/ })).toBeVisible({ timeout: 15_000 });
+  // Motion's layout features arrive just after first paint (motion/features.ts); before that it opens without the morph.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
+  // Sample the cover's scale for a few frames after the tap: it starts at the thumbnail's size.
+  const scales = await page.evaluate(async () => {
+    (document.querySelector('.np-mini-open') as HTMLElement).click();
+    const out: number[] = [];
+    for (let i = 0; i < 40 && out.length < 12; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const a = document.querySelector('.vx-np-art');
+      if (a) out.push(new DOMMatrix(getComputedStyle(a).transform).a);
+    }
+    return out;
+  });
+  expect(Math.min(...scales)).toBeLessThan(0.5);
+  await expect(page).toHaveURL(/\/now-playing$/);
+  await expect.poll(() => page.locator('.vx-np-art').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)).toBe(1);
+  // The page it opened from is still there underneath, but out of reach.
+  await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+  await page.getByRole('button', { name: 'Close player' }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(page.locator('.np-mini')).toBeVisible();
+  await expect(page.locator('.vx-np-layer')).toHaveCount(0);
+});
+
+test('Now Playing closes when dragged down from its top', async ({ page, baseURL }) => {
+  await seed(page, baseURL!);
+  await page.goto('/library');
+  await page.getByRole('button', { name: /Open full screen player/ }).click({ timeout: 15_000 });
+  const grab = page.locator('.vx-np-grab');
+  await expect(grab).toBeVisible();
+  const box = (await grab.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 320, { steps: 12 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/library$/);
+});
+
+test('a song swiped left in the Up next drawer leaves the queue; the song playing stays', async ({ page, baseURL }) => {
+  await seed(page, baseURL!);
+  await page.goto('/now-playing');
+  await page.getByRole('button', { name: 'Up next' }).click({ timeout: 15_000 });
+  const drawer = page.getByRole('dialog', { name: 'Up next' });
+  const row = drawer.locator('.vx-drawer-row', { hasText: 'Motion song 2' }).locator('.vx-drawer-slide');
+  await expect(row).toBeVisible();
+  const box = (await row.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 260, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(drawer.locator('.vx-drawer-row', { hasText: 'Motion song 2' })).toHaveCount(0);
+  await expect(page.locator('.vx-np-title')).toContainText('Motion song 0');
 });
 
 test('Queue: rows arrive in a stagger', async ({ page, baseURL }) => {
@@ -74,9 +128,9 @@ test('reduced motion: none of it moves', async ({ page, baseURL }) => {
   await expect(page.locator('.vx-np-art-img')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Next' }).first().click();
   await expect(page.locator('.vx-np-art-img.is-swap')).toHaveCount(1);
-  for (const sel of ['.vx-np-art-img', '.vx-np-tabpanel', '.vx-upnext > li']) {
+  for (const sel of ['.vx-np-art-img', '.vx-np-tabpanel']) {
     await expect.poll(() => anim(page, sel), { message: sel }).toBe('none');
   }
-  // The elapsed time changes without a slide.
-  expect(await page.locator('.vx-dither-digit').count()).toBe(0);
+  // Nothing can be dragged: Now Playing does not follow the pointer down.
+  expect(await page.locator('.vx-np-grab').count()).toBe(1);
 });

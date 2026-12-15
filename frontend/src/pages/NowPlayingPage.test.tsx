@@ -2,8 +2,8 @@
 /**
  * 9.0 "Encore" — the full-screen player's contracts: toggles say their state
  * (aria-pressed, the repeat-one marker), the panel tabs are a real tablist
- * driven by arrow keys, Up next lists what plays next (no Tune chips since
- * 1.20), the sleep timer's button names how long
+ * driven by arrow keys, Up next (a drawer since 2026-12-15) lists what plays
+ * next (no Tune chips since 1.20), the sleep timer's button names how long
  * is left, lyrics have an empty state,
  * and the two "More options" buttons keep their order (the song menu first,
  * the playback options last — tutorials and e2e specs rely on it).
@@ -69,7 +69,9 @@ describe('NowPlayingPage', { timeout: 20_000 }, () => {
     const repeat = screen.getByRole('button', { name: 'Repeat: one' });
     expect(repeat.getAttribute('aria-pressed')).toBe('true');
     expect(repeat.querySelector('.vx-np-repeat-one')?.textContent).toBe('1');
-    expect(screen.getByRole('button', { name: 'Play' }).className).toContain('vx-dither-play');
+    expect(screen.getByRole('button', { name: 'Play' }).className).toContain('vx-np-play');
+    // The liquid waveform scrubber is a slider with the time in words.
+    expect(screen.getByRole('slider', { name: 'Seek' })).toBeTruthy();
   });
 
   it('names its two menus apart: "More options" is the song menu, "Player tools" opens playback (10.1)', () => {
@@ -88,32 +90,34 @@ describe('NowPlayingPage', { timeout: 20_000 }, () => {
   it('panel tabs are a tablist: arrow keys move the selection and the focus', () => {
     mount();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Up next', 'Lyrics', 'Credits', 'Together']);
-    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
-    expect(tabs[0].getAttribute('aria-controls')).toBe('vx-np-panel-queue');
-    expect(tabs[1].getAttribute('tabindex')).toBe('-1');
-    tabs[0].focus();
-    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    // 2026-12-15 — lyrics lead the glass sheet; Up next is a drawer of its own.
+    expect(tabs.map((t) => t.textContent)).toEqual(['Lyrics', 'Credits', 'Together']);
     const lyricsTab = screen.getByRole('tab', { name: 'Lyrics' });
     expect(lyricsTab.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(lyricsTab);
+    expect(lyricsTab.getAttribute('aria-controls')).toBe('vx-np-panel-lyrics');
+    expect(tabs[1].getAttribute('tabindex')).toBe('-1');
     expect(screen.getByRole('tabpanel', { name: 'Lyrics' })).toBeTruthy();
     // No lyrics from any source: a calm empty state, not a blank panel.
     expect(screen.getByText('No lyrics for this song yet')).toBeTruthy();
+    lyricsTab.focus();
     fireEvent.keyDown(lyricsTab, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Credits' }));
     expect(screen.getByRole('tab', { name: 'Credits' }).getAttribute('aria-selected')).toBe('true');
     // 1.13 — Together is the last tab: Listen Together, from inside the player.
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Credits' }), { key: 'End' });
     expect(screen.getByRole('tab', { name: 'Together' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('Up next lists what plays next, a song you added first; there is no Tune this queue', () => {
+  it('Up next is a drawer: what plays next, a song you added first, each with a Remove button', () => {
     act(() => usePlayerStore.getState().enqueue(makeSong('hand', { title: 'Mine' })));
     mount();
-    const panel = screen.getByRole('tabpanel', { name: 'Up next' });
-    const rows = within(panel).getAllByRole('listitem').map((li) => li.textContent ?? '');
+    fireEvent.click(screen.getByRole('button', { name: 'Up next' }));
+    const drawer = screen.getByRole('dialog', { name: 'Up next' });
+    const rows = within(drawer).getAllByRole('listitem').map((li) => li.textContent ?? '');
     expect(rows[0]).toContain('Mine');
-    expect(within(panel).queryByRole('group', { name: 'Tune this queue' })).toBeNull();
+    expect(within(drawer).queryByRole('group', { name: 'Tune this queue' })).toBeNull();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Remove Mine from the queue' }));
+    expect(usePlayerStore.getState().queue.map((s) => s.title)).not.toContain('Mine');
   });
 
   it('the sleep timer button names how long is left, and opens its own sheet', () => {

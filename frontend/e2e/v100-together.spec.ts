@@ -630,7 +630,7 @@ test('new chat lines count up on the pill until the chat is opened, and the play
   await say('third');
   await expect(guest.locator('.vx-lt-pill').getByTestId('lt-unread')).toHaveText('1', { timeout: 10_000 });
   // In the app (a reload would start the count afresh): the Now playing rail's Full screen.
-  await guest.getByRole('link', { name: /Full screen/ }).first().click();
+  await guest.getByRole('button', { name: 'Full screen player', exact: true }).click();
   await expect(guest).toHaveURL(/\/now-playing/);
   const tab = guest.getByRole('tab', { name: 'Together' });
   await expect(tab.locator('.vx-np-tab-badge')).toHaveText('1', { timeout: 10_000 });

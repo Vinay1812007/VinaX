@@ -77,7 +77,6 @@ const ListenLaterPage = lazy(() => import('@/pages/ListenLaterPage'));
 const FollowingPage = lazy(() => import('@/pages/FollowingPage'));
 const HistoryPage = lazy(() => import('@/pages/HistoryPage'));
 const QueuePage = lazy(() => import('@/pages/QueuePage'));
-const NowPlayingPage = lazy(() => import('@/pages/NowPlayingPage'));
 const LanguagesPage = lazy(() => import('@/pages/LanguagesPage'));
 const LanguageHubPage = lazy(() => import('@/pages/LanguageHubPage'));
 const MoodHubPage = lazy(() => import('@/pages/MoodHubPage'));
@@ -206,7 +205,9 @@ export const router = createBrowserRouter([
       { path: 'queue', element: <QueuePage /> },
       { path: 'radio', element: <RadioPage /> },
       { path: 'flow', element: <FlowPage /> },
-      { path: 'now-playing', element: <NowPlayingPage /> },
+      // 2026-12-15 — Now Playing is an overlay (layouts/AppLayout.tsx), over the page it was opened from;
+      // the route keeps its address, Back and deep links, and renders nothing itself.
+      { path: 'now-playing', element: null },
       { path: 'languages', element: <LanguagesPage /> },
       // The Festivals page is retired; old links land on Discover.
       { path: 'festivals', element: <Navigate to="/discover" replace /> },

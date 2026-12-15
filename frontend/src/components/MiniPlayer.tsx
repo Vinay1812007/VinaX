@@ -12,8 +12,8 @@ import { IconMorph } from '@/motion/IconMorph';
 import { PRESS_SCALE, SPRING } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { useT } from '@/i18n';
-import { rememberArtOrigin } from '@/utils/artOrigin';
 import { usePointerLight } from './glass/usePointerLight';
+import { loadNowPlaying } from '@/features/player/nowPlayingLoader';
 import { ClockIcon, DevicesIcon, ExpandIcon, MicIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, QueueIcon } from './Icons';
 const DeviceSheet = lazy(() => import('./DeviceSheet').then((mod) => ({ default: mod.DeviceSheet })));
 
@@ -76,9 +76,11 @@ export function MiniPlayer() {
     setSleepSongs(0);
   };
 
-  const open = (from: Element | null) => {
-    rememberArtOrigin(from?.querySelector('.np-mini-thumb') ?? null);
-    navigate('/now-playing');
+  // Now Playing grows out of this capsule (shared layoutIds np-shell and
+  // np-art): its chunk must be there when the capsule goes, or the morph has
+  // nothing to grow into. AppLayout preloads it; this waits for it if not.
+  const open = () => {
+    void loadNowPlaying().catch(() => undefined).finally(() => navigate('/now-playing'));
   };
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
@@ -93,7 +95,7 @@ export function MiniPlayer() {
     if (Math.abs(dx) > 64 && Math.abs(dy) < 48) {
       if (dx < 0) next(true);
       else prev();
-    } else if (dy < -48 && Math.abs(dx) < 48) open(e.currentTarget);
+    } else if (dy < -48 && Math.abs(dx) < 48) open();
   };
 
   // A new song: the cover and the words slide in (.np-changed, CSS, still under reduced motion).
@@ -118,24 +120,26 @@ export function MiniPlayer() {
         onTouchEnd={onTouchEnd}
         {...pointer}
       >
+        {/* The capsule's glass: Now Playing's whole window grows out of it. */}
+        <m.span layoutId="np-shell" transition={SPRING.smooth} className="np-mini-glass" style={{ borderRadius: 28 }} aria-hidden />
         <div className="np-mini-row">
           <m.button
             type="button"
-            onClick={(e) => open(e.currentTarget)}
+            onClick={open}
             whileTap={reduced ? undefined : { scale: PRESS_SCALE }}
             transition={SPRING.snappy}
             className="np-mini-open"
           >
             {/* The name starts with what it does and holds the words on show (WCAG 2.5.3, label in name). */}
             <span className="sr-only">{t('Open full screen player')}: </span>
-            <span className="np-mini-thumb">
+            <m.span layoutId="np-art" transition={SPRING.smooth} className="np-mini-thumb" style={{ borderRadius: 14 }}>
               <img
                 src={artUrl ?? FALLBACK_ART}
                 onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)}
                 alt=""
                 className={cn(isBuffering && 'opacity-50')}
               />
-            </span>
+            </m.span>
             <span className="np-mini-words">
               <Marquee text={song.title} className="np-mini-title" />
               <span className="np-mini-sub">{song.subtitle}</span>
@@ -171,7 +175,7 @@ export function MiniPlayer() {
             <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}</IconMorph>
           </m.button>
           <IconButton size="sm" label={t('Next')} onClick={() => next(true)} className="np-mini-tool np-mini-skip"><NextIcon className="w-5 h-5" /></IconButton>
-          <Link to="/now-playing" aria-label={t('Full screen player')} title={t('Full screen player')} className="np-mini-link np-mini-wide-only" onClick={(e) => rememberArtOrigin(e.currentTarget.closest('.np-mini')?.querySelector('.np-mini-thumb') ?? null)}><ExpandIcon className="w-4 h-4" /></Link>
+          <button type="button" aria-label={t('Full screen player')} title={t('Full screen player')} className="np-mini-link np-mini-wide-only" onClick={open}><ExpandIcon className="w-4 h-4" /></button>
         </div>
         <ProgressLine />
       </div>

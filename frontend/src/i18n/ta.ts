@@ -246,6 +246,7 @@ const TA: Record<string, string> = {
   'Unpin {q}': '{q} பின்னை நீக்கு',
   'Up next': 'அடுத்து வருவது',
   'Up next, lyrics and credits': 'அடுத்த பாடல்கள், பாடல் வரிகள், கிரெடிட்ஸ்',
+  'Lyrics, credits and Together': 'பாடல் வரிகள், கிரெடிட்ஸ், சேர்ந்து',
   'Use a different email': 'வேறு மின்னஞ்சலைப் பயன்படுத்து',
   'Use at least {n} characters.': 'குறைந்தது {n} எழுத்துகளைப் பயன்படுத்துங்கள்.',
   'VinaX home': 'VinaX முகப்பு',

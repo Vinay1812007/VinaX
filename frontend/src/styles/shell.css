@@ -415,17 +415,25 @@ html.reduce-motion .vx-pmenu { animation: none; }
 .np-mini {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  border-radius: var(--tpl-r-mini, 28px);
+  animation: vx-mini-in var(--dur-slow) var(--ease-enter) backwards;
+}
+/* The capsule's glass is its own layer (the look paints it, liquid.css),
+   because Now Playing's whole window grows out of it (layoutId np-shell). */
+.np-mini-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-radius: var(--tpl-r-mini, 28px);
   -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
   backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
-  animation: vx-mini-in var(--dur-slow) var(--ease-enter) backwards;
+  pointer-events: none;
 }
 @keyframes vx-mini-in { from { opacity: 0; transform: translateY(12px); } }
 .np-mini-row { display: flex; align-items: center; gap: 4px; padding: 7px 8px 10px 7px; }
 .np-mini-open { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px; border-radius: 20px; text-align: left; }
 .np-mini-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.np-mini-thumb { position: relative; flex: none; width: 44px; height: 44px; overflow: hidden; border-radius: 14px; box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.55); }
+.np-mini-thumb { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; overflow: hidden; border-radius: 14px; box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.55); }
 .np-mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .np-mini-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .np-mini-title { color: rgb(var(--ink-100)); font-size: 14px; font-weight: 600; }
@@ -473,7 +481,7 @@ html.reduce-motion .vx-pmenu { animation: none; }
   .np-mini-wide { display: flex; gap: 2px; }
   .np-mini-wide-only { display: inline-flex; }
 }
-.np-mini-progress { position: absolute; left: 22px; right: 22px; bottom: 4px; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-100) / 0.16); }
+.np-mini-progress { position: absolute; left: 22px; right: 22px; bottom: 4px; overflow: hidden; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(var(--ink-100) / 0.16); }
 .np-mini-progress > i { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--vx-logo-fill, rgb(var(--ink-100))); transform-origin: left; transition: transform var(--dur-quick) var(--ease-standard); }
 
 /* --------------------------------------------- page and section headers */

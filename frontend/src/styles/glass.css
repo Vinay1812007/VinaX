@@ -184,7 +184,7 @@ html.light .vx-glass.is-tinted { background: var(--lq-sheen), linear-gradient(rg
 /* Chromium only (RefractionFilter sets the class): the floating glass bends
    what passes underneath a little, then blurs it. Elsewhere: the blur alone. */
 .vx-refract-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-html.vx-refract :is(.vx-glass--floating, .vx-dock, .np-mini) {
+html.vx-refract :is(.vx-glass--floating, .vx-dock, .np-mini-glass) {
   -webkit-backdrop-filter: url(#vx-refract) blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
   backdrop-filter: url(#vx-refract) blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
 }

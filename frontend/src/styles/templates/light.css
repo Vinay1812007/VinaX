@@ -129,7 +129,7 @@ html.light[data-template] .vx-dock {
   background: var(--vx-sheen), var(--glass-floating-bg);
   box-shadow: var(--glass-floating-edge), var(--glass-floating-glow), var(--glass-floating-shadow);
 }
-html.light[data-template] .np-mini {
+html.light[data-template] .np-mini-glass {
   background: var(--vx-sheen), linear-gradient(90deg, rgb(var(--ember-500) / 0.1), transparent 80%), var(--glass-floating-bg);
   -webkit-backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
   backdrop-filter: blur(var(--glass-floating-blur)) saturate(var(--glass-floating-sat));
