@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.34.0': {
+    title: 'The Dotted player is now the full-screen player',
+    changes: [
+      { type: 'improved', text: 'The full-screen player now opens as the Dotted player: your song\'s cover drawn in dots, with a line of dots that dances and lets you seek.' },
+      { type: 'improved', text: 'Swipe the Dotted player left or right to change songs.' },
+      { type: 'improved', text: 'Prefer the large cover, its video clips and double-tap? Turn off Dotted player in Player tools or Settings, and it stays off.' },
+      { type: 'improved', text: 'The help page explains the Dotted player in every app language.' },
+    ],
+  },
   '1.33.1': {
     title: 'The admin dashboard is easier to find your way around',
     changes: [
