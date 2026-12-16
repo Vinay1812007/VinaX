@@ -18,6 +18,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.2': {
+    title: 'Labels on the player\'s buttons, the next songs on the player, and faster Picks',
+    changes: [
+      { type: 'improved', text: 'Every button on the full-screen player now has a label under it.' },
+      { type: 'improved', text: 'The full-screen player shows the next three songs, with a link to the whole queue.' },
+      { type: 'improved', text: 'Picks by VinaX AI answers faster and keeps the picks a slow answer had already written.' },
+    ],
+  },
   '1.35.1': {
     title: 'Security fixes for the Android app and links',
     changes: [
