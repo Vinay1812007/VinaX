@@ -625,7 +625,7 @@ No key, upstream host or raw provider error reaches the browser; logs never carr
 | `GROQ_API_KEY` | Groq | GPT-OSS 120B (heads most ladders), Whisper dictation, Orpheus Read aloud |
 | `GEMINI_API_KEY` | Gemini | Flash Lite (long ladder, titles), hand-picked Gemini/Gemma, Live voice, voice fallbacks |
 | `OPENROUTER_API_KEY` | OpenRouter | `:free` models |
-| `NVIDIA_API_KEY` | NVIDIA NIM | Nemotron 3.5 Bolt/Lightning/Super VL, Mistral Large 4 |
+| `NVIDIA_API_KEY` | NVIDIA NIM | Nemotron 3.5 Bolt/Lightning/Super VL, Kimi K3.1 Pro, GLM 5.3 Flash, MiniMax M3.1 Flash |
 | `APINEX_API_KEY` | APInex (`api.apinex.bond/v1`, OpenAI-compatible) | 11 `free/*` models (GPT-6 Luna, Gemini 4 Hydrogen, DeepSeek V4 Pro, GLM 5.3, Qwen 3.8 Max…), own picker group, never in a ladder |
 | `AI` binding | Workers AI | Hand-picked chat models only (shared ~10,000 neurons/day), Create image |
 | `ANTHROPIC_API_KEY` | Anthropic | Every current Claude model except Fable (Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, 4.7, 4.6, Sonnet 4.6, Haiku 4.5; since 2026-12-05), owner-only, paid; Opus 5.5, Opus 5 and Sonnet 5.5 use server-side refusal fallback. Maths in `\( \)` and `\[ \]` renders too (`normalizeMathDelimiters`) |
@@ -663,8 +663,8 @@ Skills work the way Claude's do: a skill is a name, a one-line description and i
 | Extended/Maximum, or judged hard | deep: GPT-OSS 120B, high reasoning |
 | Code cues | code: GPT-OSS 120B, Nemotron 3 Ultra, Lightning |
 | Small talk | fast: Nemotron 3.5 Bolt |
-| Anything else | default: GPT-OSS 120B, Bolt, Flash Lite, Nemotron 3 Ultra, Lightning, Mistral Large 4 |
-| A connector is on | tools: GPT-OSS 120B, Lightning, Bolt, Nemotron 3 Ultra, Mistral Large 4 (models with `flags.tools`) |
+| Anything else | default: GPT-OSS 120B, Bolt, Flash Lite, Nemotron 3 Ultra, Lightning, Kimi K3.1 Pro |
+| A connector is on | tools: GPT-OSS 120B, Lightning, Bolt, Nemotron 3 Ultra, Kimi K3.1 Pro (models with `flags.tools`) |
 
 No ladder uses Workers AI, Claude or Gemini 3.6/3.8 Flash. `preferFit` puts models that can see the images and hold the thread first; `preferLevel` (`thinking.ts`) favours real thinking switches at Extended/Maximum.
 

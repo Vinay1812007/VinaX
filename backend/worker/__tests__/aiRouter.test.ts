@@ -91,7 +91,7 @@ describe('pickLadder', () => {
       expect(modelById(MODELS, x.id), x.id).toBeNull();
       for (const ids of Object.values(LADDERS)) expect(ids).not.toContain(x.id);
     }
-    expect(new Set(UTILITY_MODELS.map((x) => x.kind))).toEqual(new Set(['guard', 'embedding', 'parse', 'aqa']));
+    expect(new Set(UTILITY_MODELS.map((x) => x.kind))).toEqual(new Set(['guard', 'embedding', 'parse', 'aqa', 'pii']));
   });
 });
 

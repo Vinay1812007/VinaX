@@ -38,7 +38,6 @@ export const PICK_MODELS = [
   'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b',
   'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia:nvidia/nemotron-3-ultra-550b-a55b',
-  'nvidia:mistralai/mistral-large-4-1t-a52b',
 ] as const;
 
 /**

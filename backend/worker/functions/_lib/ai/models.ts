@@ -110,20 +110,18 @@ const gemini = (upstream: string, name: string, group: ModelGroup | null, tier: 
  * failed both times and were already paused were removed for good (Kimi
  * K3.1 Pro, Gemini 3.8 Flash, MiniMax M3.1 Flash, Particle 1, the Gemma 4
  * 31Bs, Gemma 3 12B, and on Workers AI DeepSeek V4.1 Flash, Inkling 2 Small,
- * Clairic, Clairic Flash and Clef Omni). Also here: models NVIDIA started
+ * Clairic, Clairic Flash and Clef Omni; Kimi K3.1 Pro and MiniMax M3.1 Flash
+ * came back on NVIDIA on 2026-12-16, approved by the owner). Also here: models NVIDIA started
  * listing, untested until the daily check runs. Move an id into
  * APPROVED_MODELS once it answers reliably.
  */
 export const PAUSED_MODELS: ReadonlySet<string> = new Set([
-  // Approved until the 2026-12-04 live check, when each failed twice (timeout; 503; 429)
-  'nvidia:z-ai/glm-5.3-flash',
+  // Approved until the 2026-12-04 live check, when each failed twice (503; 429)
   'gemini:gemma-4-26b-a4b-it',
   'openrouter:google/gemma-4-26b-a4b-it:free',
   // Newly listed by NVIDIA, added 2026-12-04, waiting for the daily check
   'nvidia:google/gemma-3-4b-it',
   'nvidia:nvidia/cosmos-reason2-8b',
-  'nvidia:poolside/laguna-xs-2.1',
-  'nvidia:thinkingmachines/inkling-2-small',
 ]);
 
 /**
@@ -137,8 +135,16 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   // NVIDIA (free, about 40 requests a minute per model)
   'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b',
   'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
-  'nvidia:mistralai/mistral-large-4-1t-a52b',
   'nvidia:nvidia/nemotron-3.5-bolt-e4b',
+  // The owner's list of NVIDIA models that answer, 2026-12-16 (all on NVIDIA's /v1/models that
+  // day). Mistral Large 4 left NVIDIA's list and answers "gone", so it was removed.
+  'nvidia:z-ai/glm-5.3-flash',
+  'nvidia:moonshotai/kimi-k3.1-pro',
+  'nvidia:minimaxai/minimax-m3.1-flash',
+  'nvidia:thinkingmachines/inkling-2-small',
+  'nvidia:thinkingmachines/inkling-2-mini',
+  'nvidia:poolside/laguna-xs-2.1',
+  'nvidia:nvidia/riva-translate-4b-instruct-v2',
   // Paused until they answered twice in the 2026-12-04 live check
   'nvidia:stepfun-ai/step-5-preview',
   'nvidia:nvidia/nemotron-3-ultra-550b-a55b',
@@ -272,13 +278,15 @@ export const MODELS: readonly ModelSpec[] = [
     flags: { reasoning: true, artifacts: true, tools: true, thinkFormat: 'field' },
   }),
   nvidia('z-ai/glm-5.3-flash', 'GLM 5.3 Flash', 'balanced', 'Quick model from Z.ai, good at looking things up'),
+  // MiniMax's M models write their thinking inline in <think> tags.
+  nvidia('minimaxai/minimax-m3.1-flash', 'MiniMax M3.1 Flash', 'balanced', 'MiniMax’s quick model, good with code and tools', { flags: { thinkFormat: 'tags' } }),
   nvidia('nvidia/nemotron-3.5-lightning-30b-a3b', 'Nemotron 3.5 Lightning', 'balanced', 'Thinks things through before answering', { flags: { thinkFormat: 'tags' } }),
   openrouter('nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning (OpenRouter)', 'balanced', 'The same model through OpenRouter'),
   openrouter('baidu/ernie-5.5-flash-preview:free', 'ERNIE 5.5 Flash', 'balanced', 'Baidu’s quick model with a very long memory', { maxContextChars: 400_000 }),
   openrouter('recursive/flint-v1.1:free', 'Flint 1.1', 'balanced', 'A new general model from Recursive'),
   cf('@cf/openai/gpt-oss-120b', 'GPT-OSS 120B (Cloudflare)', 'balanced', 'GPT-OSS 120B with a longer memory'),
   // ---- Smart (Gemini 3.6 Flash allows about 20 messages a day: picked by hand only)
-  nvidia('mistralai/mistral-large-4-1t-a52b', 'Mistral Large 4', 'smart', 'Mistral’s largest model, strong at writing'),
+  nvidia('moonshotai/kimi-k3.1-pro', 'Kimi K3.1 Pro', 'smart', 'Moonshot’s biggest Kimi, strong at long work and code'),
   nvidia('stepfun-ai/step-5-preview', 'Step 5 Preview', 'smart', 'StepFun’s newest model, in preview'),
   nvidia('nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra 550B', 'smart', 'NVIDIA’s biggest, careful and thorough'),
   gemini('gemini-3.6-flash', 'Gemini 3.6 Flash', 'smart', 'full', 'Careful answers, images and long documents'),
@@ -296,6 +304,9 @@ export const MODELS: readonly ModelSpec[] = [
   // ---- More models (never in a ladder)
   nvidia('google/gemma-3-4b-it', 'Gemma 3 4B', 'more', 'Google’s small open model, quick', { maxOutput: 4_096, flags: { reasoning: false, tools: false, thinkFormat: 'none' } }),
   nvidia('thinkingmachines/inkling-2-small', 'Inkling 2 Small', 'more', 'Thinking Machines’ small model with a huge memory'),
+  nvidia('thinkingmachines/inkling-2-mini', 'Inkling 2 Mini', 'more', 'The smallest Inkling, quick'),
+  // A translation model: it translates what it is given, so no tools and no thinking.
+  nvidia('nvidia/riva-translate-4b-instruct-v2', 'Riva Translate 4B', 'more', 'NVIDIA’s translator: send text and the language you want', { maxOutput: 4_096, flags: { reasoning: false, tools: false, artifacts: false, thinkFormat: 'none' } }),
   gemmaOnGemini('gemma-4-26b-a4b-it', 'Gemma 4 26B (Google AI)', 'Smaller Gemma 4 straight from Google'),
   openrouter('google/gemma-4-26b-a4b-it:free', 'Gemma 4 26B (OpenRouter)', 'more', 'Gemma 4 26B through OpenRouter', { maxOutput: 8_192, flags: { reasoning: false, thinkFormat: 'none' } }),
   // ---- Claude (Anthropic; picked by hand only, locked to the accounts in claudeAccess.ts). Every current model but Fable.
@@ -327,17 +338,17 @@ export const MODELS: readonly ModelSpec[] = [
   apinex('free/glm-5.3-flash', 'GLM 5.3 Flash (APInex)', 'Z.ai’s quick GLM, sees images', { flags: { vision: true } }),
   apinex('free/glm-5.3-flashx', 'GLM 5.3 FlashX', 'Z.ai’s quickest GLM', { flags: { vision: true } }),
   apinex('free/qwen-3.8-max', 'Qwen 3.8 Max', 'Alibaba’s biggest Qwen (text only)'),
-  apinex('free/minimax-m3.1-flash', 'MiniMax M3.1 Flash', 'MiniMax’s quick M3.1', { flags: { vision: true } }),
+  apinex('free/minimax-m3.1-flash', 'MiniMax M3.1 Flash (APInex)', 'MiniMax’s quick M3.1', { flags: { vision: true } }),
   apinex('free/muse-spark-1.3', 'Muse Spark 1.3', 'Muse Spark 1.3, sees images', { flags: { vision: true } }),
 ];
 
 /**
  * Models from the providers' lists that cannot hold a conversation: safety
- * and prompt guards, embeddings, document parsers and Gemini's attributed
- * question answering. Never in the picker or a ladder; the console lists
+ * and prompt guards, embeddings, document parsers, personal-data finders and
+ * Gemini's attributed question answering. Never in the picker or a ladder; the console lists
  * them so the owner can see they are known. Voice models live in ./voice.ts.
  */
-export type UtilityKind = 'guard' | 'embedding' | 'parse' | 'aqa';
+export type UtilityKind = 'guard' | 'embedding' | 'parse' | 'aqa' | 'pii';
 
 export interface UtilityModel {
   id: string;
@@ -362,6 +373,7 @@ export const UTILITY_MODELS: readonly UtilityModel[] = [
   u('nvidia', 'nvidia/nemotron-3.5-embed-8b', 'Nemotron 3.5 Embed 8B', 'embedding'),
   u('nvidia', 'nvidia/nv-embedqa-mistral-7b-v2', 'NV EmbedQA Mistral 7B v2', 'embedding'),
   u('nvidia', 'nvidia/nemotron-parse-2.0', 'Nemotron Parse 2.0', 'parse'),
+  u('nvidia', 'fastino/gliner2-pii', 'GLiNER2 PII', 'pii'),
   u('gemini', 'aqa', 'Gemini AQA', 'aqa'),
 ];
 
@@ -374,15 +386,15 @@ export type LadderName = 'vision' | 'long' | 'deep' | 'code' | 'visual' | 'fast'
  */
 export const LADDERS: Readonly<Record<LadderName, readonly string[]>> = {
   vision: ['nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b', 'openrouter:nvidia/nemotron-3.5-super-vl:free', 'gemini:gemini-3.1-flash-lite'],
-  long: ['gemini:gemini-3.1-flash-lite', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
-  deep: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'gemini:gemini-3.1-flash-lite', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
+  long: ['gemini:gemini-3.1-flash-lite', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:moonshotai/kimi-k3.1-pro'],
+  deep: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'gemini:gemini-3.1-flash-lite', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:moonshotai/kimi-k3.1-pro'],
   code: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b'],
   /**
    * Visuals to build (a 3-D scene, an animation, a diagram, a page, a game; router.ts VISUAL_CUES):
    * a whole file of code, so the strongest code writers with room for a long answer, and never
    * the small fast models (Bolt's 4,096-token answer cuts a page off half-way).
    */
-  visual: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
+  visual: ['groq:openai/gpt-oss-120b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:moonshotai/kimi-k3.1-pro'],
   fast: ['nvidia:nvidia/nemotron-3.5-bolt-e4b', 'groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'],
   /**
    * First word in about a second (live, 2026-11-12, "explain in two sentences",
@@ -390,11 +402,11 @@ export const LADDERS: Readonly<Record<LadderName, readonly string[]>> = {
    * per-minute allowance lasts (busy often: a 429 costs ~0.4 s and rests it),
    * then Nemotron 3.5 Bolt 0.9 s (no thinking, NVIDIA's generous limits),
    * Gemini 3.1 Flash Lite ~2 s, Nemotron 3 Ultra 2.7 s. Nemotron 3.5
-   * Lightning thinks 8-10 s first and Mistral Large 4 timed out at 60 s, so
-   * they are last. A hard question still goes to the models that can think
+   * Lightning thinks 8-10 s first, so it is near the end; Kimi K3.1 Pro (added
+   * 2026-12-16 in Mistral Large 4's place, its speed not measured) is last. A hard question still goes to the models that can think
    * longer first (thinking.ts preferLevel).
    */
-  default: ['groq:openai/gpt-oss-120b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b', 'gemini:gemini-3.1-flash-lite', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
+  default: ['groq:openai/gpt-oss-120b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b', 'gemini:gemini-3.1-flash-lite', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:moonshotai/kimi-k3.1-pro'],
   title: ['gemini:gemini-3.1-flash-lite', 'nvidia:nvidia/nemotron-3.5-bolt-e4b'],
   /**
    * Short backstage JSON tasks (VinaX AI's memory learning, after the title
@@ -406,7 +418,7 @@ export const LADDERS: Readonly<Record<LadderName, readonly string[]>> = {
    * calling, the ones best at it first. GPT-OSS 120B on Groq, then NVIDIA's
    * Lightning and Bolt, then Nemotron 3 Ultra through OpenRouter.
    */
-  tools: ['groq:openai/gpt-oss-120b', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:mistralai/mistral-large-4-1t-a52b'],
+  tools: ['groq:openai/gpt-oss-120b', 'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia:nvidia/nemotron-3.5-bolt-e4b', 'openrouter:nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia:moonshotai/kimi-k3.1-pro'],
   /** Put first in Auto's ladder when a reply searches the web: free Google Search grounding (none work now; see search.ts). */
   grounded: [],
 };
