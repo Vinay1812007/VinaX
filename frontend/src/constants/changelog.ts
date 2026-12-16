@@ -18,6 +18,13 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.1': {
+    title: 'Security fixes for the Android app and links',
+    changes: [
+      { type: 'fixed', text: 'The Android app has a security fix that keeps other websites\' content from posing as VinaX.' },
+      { type: 'fixed', text: 'Links in notifications, announcements and shared messages can only open VinaX pages, never another site.' },
+    ],
+  },
   '1.35.0': {
     title: 'Better search, more new songs, and fixed notifications',
     changes: [
