@@ -148,7 +148,7 @@ export default function ArtistPage() {
           <div className="vx-tracklist">
             {shown.map((song, i) => <SongRow key={song.id} song={song} songs={sorted} index={i} />)}
           </div>
-          {/* Spotify's artist page: 5 songs, See more shows 10, and every song is one tap away. */}
+          {/* 5 songs, See more shows 10, and every song is one tap away. */}
           <div className="vx-artist-more">
             {songs.length > POPULAR_PREVIEW && (
               <button type="button" className="vx-quiet-btn vx-show-more" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>

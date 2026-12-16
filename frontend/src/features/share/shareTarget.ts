@@ -6,8 +6,8 @@
  *
  *  - a VinaX link opens that page;
  *  - a list (two lines or more) goes to Import a playlist, for review;
- *  - a JioSaavn link with a name in it searches that name;
- *  - one line is a search (without "Check out … on Spotify" round it);
+ *  - a music site's link with a name in it searches that name;
+ *  - one line is a search (without another app's "Check out … on …" round it);
  *  - otherwise the share's title, if it has one, is the search.
  *
  * Pure (no DOM, no network), so it is tested as plain data.
@@ -33,7 +33,7 @@ const MAX_LINES = 100;
 const MAX_QUERY = 120;
 const SAAVN_HOSTS = new Set(['jiosaavn.com', 'www.jiosaavn.com']);
 
-/** The wrapper other music apps put round a shared song ("Check out X by Y on Spotify"). */
+/** The wrapper other music apps put round a shared song ("Check out X by Y on …"). */
 const LEAD_IN = /^(?:check out|listen to|i'?m listening to|now playing:?)\s+/i;
 const TAIL = /\s+(?:on|via)\s+(?:spotify|jiosaavn|youtube(?: music)?|apple music|gaana|wynk(?: music)?|amazon music)\s*[:.!]*$/i;
 
@@ -52,7 +52,7 @@ function vinaxPath(link: string): string | null {
   return path;
 }
 
-/** The name in a JioSaavn link (…/song/kesariya-from-brahmastra/<token>), or null. */
+/** The name in a music site's link (…/song/kesariya-from-brahmastra/<token>), or null. */
 function catalogueQuery(link: string): string | null {
   let url: URL;
   try {
@@ -89,7 +89,7 @@ export function shareAction({ title, text, url }: SharedFields): ShareAction {
     // A line of only punctuation or an emoji is not a song.
     .filter((l) => l.length >= 2 && /[\p{L}\p{N}]/u.test(l));
   if (lines.length >= 2) return { kind: 'import', text: lines.slice(0, MAX_LINES).join('\n') };
-  // A JioSaavn link's own name beats the chat line its app wraps round it.
+  // A link's own name beats the chat line its app wraps round it.
   for (const link of links) {
     const query = catalogueQuery(link);
     if (query) return { kind: 'search', query };

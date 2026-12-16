@@ -313,7 +313,7 @@
 
   /* ------------------------------------------------------- Music Sources */
 
-  var SOURCE_LABEL = { 'vinax-cat': 'VinaX music catalogue', direct: 'Backup source (JioSaavn)' };
+  var SOURCE_LABEL = { 'vinax-cat': 'VinaX music catalogue', direct: 'Backup source' };
   function renderSources(host) {
     var body = h('div');
     VX.mount(body, ui.emptyState('Not checked yet', 'Press “Check sources” to search each source for one song. It takes up to 10 seconds.'));

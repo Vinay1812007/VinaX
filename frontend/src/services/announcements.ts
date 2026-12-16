@@ -2,6 +2,7 @@
  *  the app checks on open/resume and shows a local notification instead.
  *  Anonymous by design: a plain GET for the latest broadcast, nothing sent. */
 import { KEYS } from '@/constants/storage-keys';
+import { PUSH_CHANNEL } from '@/services/push/channel';
 import { ensureNotificationPermission, getNotificationPermission, isNativePlatform } from '@/services/native';
 
 const SEEN_KEY = 'vinax.announce-seen.v1';
@@ -80,6 +81,10 @@ export async function checkAnnouncements(navigate: (to: string) => void): Promis
     const seen = Number(localStorage.getItem(SEEN_KEY) ?? '0');
     if (a.ts <= seen) return;
     localStorage.setItem(SEEN_KEY, String(a.ts));
+    // 1.35 — this phone gets announcements as pushes: drawing it here too showed it twice.
+    if ((await import('@/services/push/nativePush')).pushReachesPhone()) return;
+    // The channel the pushes use (services/push/nativePush.ts): without one Android files it under "Default", silently.
+    await LocalNotifications.createChannel({ ...PUSH_CHANNEL }).catch(() => undefined);
     await LocalNotifications.schedule({
       notifications: [
         {
@@ -91,6 +96,7 @@ export async function checkAnnouncements(navigate: (to: string) => void): Promis
           smallIcon: 'vinax_ic_notify',
           iconColor: '#FFA42E',
           largeIcon: 'vinax_ic_large',
+          channelId: PUSH_CHANNEL.id,
           extra: { link: typeof a.link === 'string' ? a.link : '/' },
         },
       ],

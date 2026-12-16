@@ -77,6 +77,6 @@ describe('HubMoodTiles', () => {
     inRouter(<HubMoodTiles language="telugu" exclude="romantic" />);
     expect(screen.getByRole('link', { name: 'Sad Telugu songs' }).getAttribute('href')).toBe('/telugu-sad-songs');
     expect(screen.queryByRole('link', { name: 'Romantic Telugu songs' })).toBeNull();
-    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(screen.getAllByRole('link')).toHaveLength(8);
   });
 });

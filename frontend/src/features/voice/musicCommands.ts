@@ -9,7 +9,7 @@
  * `say` receives the one-line confirmation. Resolves false when the text is
  * not a command, or when search is down.
  */
-import { searchSongs } from '@/services/api';
+import { findSongs } from '@/features/search/findSongs';
 import { UNKNOWN_LANGUAGE, normalizeLanguage } from '@/constants/languages';
 import { usePlayerStore } from '@/store/playerStore';
 
@@ -84,7 +84,7 @@ export async function tryMusicCommand(text: string, say: (line: string) => void)
 
     if (rest.length > 1) {
       try {
-        const rawResults = await searchSongs(rest, verb === 'shuffle' ? 15 : 8);
+        const rawResults = await findSongs(rest, verb === 'shuffle' ? 15 : 8);
         let results = rawResults;
         if (langFilter) {
           const matches = results.filter((s) =>

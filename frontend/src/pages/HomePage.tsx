@@ -123,7 +123,7 @@ const HOME_BLOCK_KEYS: HomeSection[] = ['quick', 'personal', 'discovery', 'chart
  */
 const PRIMARY_BLOCKS = 8;
 /**
- * JioSaavn-style catalogue rows (what's hot in the listener's city, radio and
+ * Catalogue rows (what's hot in the listener's city, radio and
  * artist stations, trending podcasts) sit after this many primary blocks; each
  * mounts as it scrolls near and hides when the catalogue has none.
  */

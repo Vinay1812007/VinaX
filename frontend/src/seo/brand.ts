@@ -33,6 +33,8 @@ export const BRAND = Object.freeze({
   email: 'hello@vinaxmusic.online',
   logo: `${ORIGIN}/icons/icon-512.png`,
   logoSize: 512,
+  /** 1200×630: what a shared link shows for a page with no artwork of its own (scripts: README.md (SEO and indexing)). */
+  card: `${ORIGIN}/icons/share-card.png`,
   /** Public profiles that are really VinaX's. */
   sameAs: ['https://github.com/Vinay1812007/VinaX'],
   /** The catalogue's languages, in the order the site names them. */

@@ -19,7 +19,7 @@ import { SPRING } from '@/motion/presets';
 import '@/styles/pages/player.css';
 
 /**
- * 1.20 — the Queue, rebuilt to read and work like Spotify's.
+ * 1.20 — the Queue page, rebuilt.
  *
  *   Now playing
  *   Next in queue        songs you added (Add to queue) · Clear queue
@@ -339,7 +339,7 @@ export default function QueuePage() {
     setAnnouncement(`Removed ${target.title}`);
   }, []);
 
-  // Spotify's "Clear queue": only the songs you added go.
+  // "Clear queue": only the songs you added go.
   const clearQueued = useCallback(() => {
     const { runs: r, index: at, clearUserQueue } = usePlayerStore.getState();
     const n = r.slice(at + 1).filter((x) => x === 'queued').length;
@@ -505,7 +505,7 @@ export default function QueuePage() {
               <h2 id="vx-queue-next-title" ref={headingRef} tabIndex={-1} className="vx-queue-title">
                 Up next
               </h2>
-              {/* Spotify keeps shuffle and repeat with the queue. A Listen Together guest's queue is the room's. */}
+              {/* Shuffle and repeat with the queue. A Listen Together guest's queue is the room's. */}
               {!following && (
                 <span className="vx-queue-modes">
                   <button type="button" onClick={() => usePlayerStore.getState().toggleShuffle()} aria-pressed={shuffle} aria-label="Shuffle" title="Shuffle" className={cn('vx-queue-mode', shuffle && 'is-on')}>
@@ -546,7 +546,7 @@ export default function QueuePage() {
             )}
           </section>
 
-          {/* Spotify's Autoplay switch: similar songs when the music ends. */}
+          {/* The Autoplay switch: similar songs when the music ends. */}
           {!following && (
             <section className="vx-queue-section vx-queue-autoplay" aria-label="Autoplay">
               <div className="min-w-0">

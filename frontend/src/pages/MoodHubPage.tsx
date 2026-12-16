@@ -11,7 +11,7 @@ import { SongRow } from '@/components/SongRow';
 import { ListSkeleton } from '@/components/Skeletons';
 import { EmptyState, ErrorState } from '@/components/States';
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
-import type { MoodHub } from '@/constants/hubs';
+import { hubName, type MoodHub } from '@/constants/hubs';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ChevronRightIcon, MusicIcon, ShuffleIcon } from '@/components/Icons';
 import { EntityAction, EntityHeader, EntityMeta, PlayFab, songsLabel } from '@/components/EntityHeader';
@@ -21,9 +21,8 @@ import '@/styles/pages/browse.css';
 
 /**
  * Mood × language landing page (/telugu-romantic-songs …): a real, playable
- * page for the exact queries people type into Google — 72 of them, all
- * sourced live from the catalog and edge-rendered for crawlers (see
- * functions/_lib/render.ts renderHub).
+ * page for the exact queries people type into a search engine, sourced
+ * live from the catalogue; the build writes the crawler's copy (seo/hubs.ts).
  */
 export default function MoodHubPage({ language, mood }: { language: string; mood: MoodHub }) {
   const label = languageLabel(language);
@@ -32,7 +31,8 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
   const playQueue = usePlayerStore((s) => s.playQueue);
   const path = `/${language}-${mood.slug}-songs`;
   const [tone, Icon] = HUB_TONE[mood.slug] ?? [1, MusicIcon];
-  const title = `${label} ${mood.label.toLowerCase()} songs`;
+  const plain = hubName(label, mood, true);
+  const title = plain.charAt(0).toUpperCase() + plain.slice(1);
 
   // The static page's words (src/seo/pages.ts).
   const seo = moodPageSeo(language, mood.slug);
@@ -41,7 +41,7 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
     songs.length > 0 && {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `${label} ${mood.label} Songs`,
+      name: hubName(label, mood),
       numberOfItems: Math.min(songs.length, 25),
       itemListElement: songs.slice(0, 25).map((s, i) => ({
         '@type': 'ListItem',
@@ -91,7 +91,7 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
         {!q.isLoading && !q.isError && songs.length === 0 && (
           <EmptyState
             title="Nothing here right now"
-            message={`No ${label} ${mood.label.toLowerCase()} songs surfaced from the catalog just now.`}
+            message={`No ${plain} surfaced from the catalog just now.`}
             action={
               <button type="button" onClick={() => void q.refetch()} className="btn-secondary min-h-touch">
                 Try again
@@ -116,7 +116,7 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
         <div className="vx-chip-row">
           {HUB_LANGUAGES.filter((l) => l !== language).slice(0, 8).map((l) => (
             <Link key={l} to={`/${l}-${mood.slug}-songs`} className="vx-link-chip">
-              {languageLabel(l)} {mood.label.toLowerCase()} songs
+              {hubName(languageLabel(l), mood, true)}
             </Link>
           ))}
         </div>

@@ -61,7 +61,7 @@ describe('the site pages', () => {
       expect(p.description.length, `${p.path} desc`).toBeLessThanOrEqual(160);
       expect(p.h1).toBeTruthy();
     }
-    expect(MOOD_PAGES).toHaveLength(72);
+    expect(MOOD_PAGES).toHaveLength(108);
     expect(LANGUAGE_PAGES).toHaveLength(12);
   });
 
@@ -198,7 +198,7 @@ describe('album, artist and playlist pages', () => {
 
 describe('mood pages', () => {
   it('builds all 72, each with its songs as an ItemList, and passes the crawler check', () => {
-    expect(MOOD_PATHS).toHaveLength(72);
+    expect(MOOD_PATHS).toHaveLength(108);
     const songs: SeoSong[] = [fromCatalogSong(RAAVANA)!];
     const p = moodPage('telugu', 'romantic', songs)!;
     expect(p.jsonLd[0]).toMatchObject({ '@type': 'CollectionPage', mainEntity: { numberOfItems: 1 } });
@@ -223,7 +223,7 @@ describe('sitemaps and llms.txt', () => {
     // Pages with no catalogue of their own (personal mixes, the radio and video players) are noindex and left out.
     expect(stat).toHaveLength(STATIC_PAGES.filter((p) => !p.noindex).length + 12);
     expect(stat).not.toContain('/made-for-you/');
-    expect(sitemapPaths(hubsSitemap())).toHaveLength(72);
+    expect(sitemapPaths(hubsSitemap())).toHaveLength(108);
     expect(sitemapPaths(hubsSitemap(['/songs/', '/songs/a']))).toEqual(expect.arrayContaining(['/songs/', '/songs/a']));
     const ent = entitySitemap(['/song/a-1', '/album/b-2'], new Map([['/song/a-1', 'https://img/x.jpg?a=1&b=2']]), new Map([['/song/a-1', '2026-12-07'], ['/album/b-2', 'junk']]));
     expect(ent).toContain('<image:loc>https://img/x.jpg?a=1&amp;b=2</image:loc>');

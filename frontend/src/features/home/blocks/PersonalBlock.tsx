@@ -15,6 +15,7 @@ import type { Mix } from '@/services/recommendation/types';
 import type { Song } from '@/types';
 import { onThisDay } from '../onThisDay';
 import { localDateKey, pickDailyFavorite, useBecauseYouLiked } from '../useBecauseYouLiked';
+import { AiPicksShelf } from '../AiPicks';
 import { SongOfTheDayCard } from '../DailyCards';
 import { DiscoverFiveCard } from '../DiscoverFive';
 import { useReleaseStore } from '@/features/releases/releaseWatch';
@@ -57,6 +58,7 @@ function MixCards({ mixes }: { mixes: Array<{ id: string; title: string; subtitl
  * repetition rule) before the cross-shelf ledger.
  *
  *   Made for you            the Daily mix and the on-device mixes, one card each
+ *   New songs picked by VinaX AI   when switched on (../AiPicks.tsx); a card that offers it until then
  *   Continue listening      resume: recent plays are the point
  *   Because you liked “X”   personal: catalogue suggestions for today's favourite
  *   Your playlists          the listener's own and saved playlists
@@ -90,6 +92,8 @@ export function PersonalBlock() {
   return (
     <>
       {(mixes.isLoading || daily.isLoading) && !mixCards.length ? <ShelfSkeleton /> : <MixCards mixes={mixCards} />}
+
+      <AiPicksShelf />
 
       <SongShelf title="Continue listening" songs={dedupe(lens(continueListening, 'resume'))} seeAllTo="/history" />
 

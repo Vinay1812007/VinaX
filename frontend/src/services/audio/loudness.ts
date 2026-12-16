@@ -16,7 +16,7 @@
  */
 import { localWritesFrozen } from '@/services/storage/local';
 
-/** Level every song is moved towards (about what Spotify and YouTube Music use). */
+/** Level every song is moved towards (about what streaming services use). */
 export const TARGET_LUFS = -14;
 /** Largest boost or cut the levelling applies. */
 export const MAX_LEVEL_DB = 9;

@@ -2,7 +2,7 @@
  * VinaX AI — music keeps playing: a compact now-playing pill in the header.
  * "Ask about this song" fills the composer with a question about it (never
  * sends), like the starter chips. It lives only here, inside /vinaxai: the
- * music side has no AI.
+ * music side asks no model about what is playing.
  */
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';

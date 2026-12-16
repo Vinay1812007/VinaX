@@ -148,7 +148,8 @@ export async function sendPush(
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
         ttl: String(ttl),
-        urgency: 'normal',
+        // A normal-urgency push waits until a sleeping phone wakes by itself.
+        urgency: 'high',
       },
       body: src(body),
       signal: controller.signal,

@@ -118,6 +118,46 @@ test('Flow is in the dock on a computer, with its label', async ({ browser, base
   await ctx.close();
 });
 
+test('Flow’s controls: the timeline drags, quick presses each move a reel, a like can be taken back, the menu closes by itself', async ({ browser, baseURL }) => {
+  const base = baseURL!;
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await setup(page, base);
+  await page.goto('/flow');
+  await expect.poll(async () => (await reelState(page, 0))?.paused, { timeout: 15_000 }).toBe(false);
+  const card = (i: number) => page.locator(`.vx-flow-card[data-flow-index="${i}"]`);
+
+  // Pause from the button, and from Space: the button always says the truth.
+  await card(0).getByRole('button', { name: 'Pause video' }).click();
+  await expect.poll(async () => (await reelState(page, 0))?.paused).toBe(true);
+  await page.locator('body').press('Space');
+  await expect.poll(async () => (await reelState(page, 0))?.paused).toBe(false);
+  await page.keyboard.press('Space');
+  await expect(card(0).getByRole('button', { name: 'Play video' })).toBeVisible();
+
+  // The timeline takes a click and the keyboard, and neither counts as a tap on the clip.
+  const line = card(0).getByRole('slider', { name: 'Video timeline' });
+  const box = (await line.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2);
+  await expect.poll(async () => (await reelState(page, 0))!.t).toBeGreaterThan(2);
+  expect((await reelState(page, 0))!.paused).toBe(true);
+  await line.press('Home');
+  await expect.poll(async () => (await reelState(page, 0))!.t).toBeLessThan(0.5);
+
+  // A like from the button can be taken back with it.
+  const likes = () => page.evaluate(() => (JSON.parse(localStorage.getItem('vinax.library.v1') ?? '{}')?.state?.favorites ?? []).length);
+  await card(0).getByRole('button', { name: /^Like / }).click();
+  await expect.poll(likes).toBe(1);
+  await card(0).getByRole('button', { name: /is in your favorites/ }).click();
+  await expect.poll(likes).toBe(0);
+
+  // Two quick presses are two reels.
+  await page.locator('body').press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => (await reelState(page, 2))?.paused, { timeout: 15_000 }).toBe(false);
+  await ctx.close();
+});
+
 test('Flow offers Try again when the video search keeps failing, instead of saying there are no videos', async ({ browser, baseURL }) => {
   const base = baseURL!;
   const ctx = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 844 } });

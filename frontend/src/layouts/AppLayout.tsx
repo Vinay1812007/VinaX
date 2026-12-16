@@ -207,12 +207,12 @@ export function AppLayout() {
   const outlet = useOutlet();
   const navigate = useNavigate();
   const { pathname } = location;
-  // VinaX AI is full screen too: its own header, no app chrome (the player keeps playing).
+  // VinaX AI is full screen too: its own header, no app chrome.
   const isChat = pathname === '/vinaxai' || pathname.startsWith('/vinaxai/');
   const liveOn = useLiveCall((s) => !!s.call);
   const npOpen = pathname === '/now-playing';
-  // VinaX AI has a composer at its foot: the player shows there only where there is room under it.
-  const showFoot = isChat ? rightPanel.available && hasTrack : !npOpen || !compact;
+  // VinaX AI has the whole window: the song keeps playing, and its pill in the header (NowPlayingPill) pauses it and opens the player.
+  const showFoot = isChat ? false : !npOpen || !compact;
   // Under Now Playing the page it was opened from stays as it was: same element, same scroll.
   const underRef = useRef<{ outlet: typeof outlet; key: string }>({ outlet, key: pathname });
   if (!npOpen) underRef.current = { outlet, key: pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname };

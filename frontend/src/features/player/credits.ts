@@ -3,7 +3,7 @@ import { albumPath, artistPath } from '@/utils/slug';
 import { isEpisode, podcastPath } from '@/features/podcasts/paths';
 
 /**
- * 1.20.1 — Credits the way Spotify lists them: one group per role (Singers,
+ * 1.20.1 — Credits: one group per role (Singers,
  * Music, Lyrics, Starring, then anyone credited without a role), then the
  * film, the label and the year. A person is listed under every role they
  * have, once per role, and every name opens their page (or a search when the

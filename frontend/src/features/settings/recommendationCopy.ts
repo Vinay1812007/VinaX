@@ -29,3 +29,6 @@ export function intensityWords(v: number): string {
   if (v >= 0.7) return 'Mostly your own listening';
   return 'A mix of what is trending and what you play';
 }
+
+/** What turning it on means, in the words the Privacy page uses. */
+export const AI_PICKS_NOTE = 'Sends your music languages, the artists you play most and a few song titles to an AI model hosted by NVIDIA. Never your name, account or device.';

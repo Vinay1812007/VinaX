@@ -51,7 +51,7 @@ function rows(native: boolean): RowDef[] {
       icon: <BellIcon className="w-5 h-5" />,
       title: 'Notifications',
       why: native
-        ? 'Play, pause and skip from your lock screen, and one new song a day picked for you.'
+        ? 'Play, pause and skip from your lock screen, and hear when your favourite artists release something.'
         : 'One new song a day picked for you, and a heads-up when new music lands.',
       fix: native
         ? 'Blocked. Turn it on in Android Settings → Apps → VinaX → Notifications.'

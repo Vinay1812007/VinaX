@@ -7,7 +7,8 @@
  * toggle that never touched the OS permission.
  *
  * One place now answers "can we ask, and how":
- *   - `notifyState()`  'askable' | 'on' | 'blocked' | 'unsupported'
+ *   - `notifyState()`  'askable' | 'on' | 'off' | 'blocked' | 'unsupported'
+ *     ('off': allowed, and switched off or muted here by the listener)
  *   - `turnOnNotifications()`  web push or Android push, whichever this is
  *   - `installNotifyAsk()`  after the listener's second song in a session, a
  *     snackbar offers "Turn on". The TAP is the user gesture browsers require
@@ -19,10 +20,12 @@
 import { isNativePlatform } from '@/services/native';
 import { enablePush, isPushSubscribed, pushSupported } from '@/services/push';
 import { enableNativePush, nativePushPermission } from './nativePush';
+import { pushOff } from './choice';
+import { pushSession } from './session';
 import { onPlaybackEvent } from '@/services/playback/session';
 import { toast } from '@/store/toastStore';
 
-export type NotifyState = 'askable' | 'on' | 'blocked' | 'unsupported';
+export type NotifyState = 'askable' | 'on' | 'off' | 'blocked' | 'unsupported';
 export type TurnOnResult = 'ok' | 'denied' | 'unsupported' | 'error';
 
 export const ASK_SNOOZE_KEY = 'vinax.notify-ask.snooze.v1';
@@ -33,10 +36,11 @@ export const ASK_AFTER_PLAYS = 2;
 export async function notifyState(): Promise<NotifyState> {
   if (isNativePlatform()) {
     const p = await nativePushPermission();
-    return p === 'granted' ? 'on' : p === 'prompt' ? 'askable' : p === 'denied' ? 'blocked' : 'unsupported';
+    return p === 'granted' ? (pushOff() ? 'off' : 'on') : p === 'prompt' ? 'askable' : p === 'denied' ? 'blocked' : 'unsupported';
   }
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
+  if (pushOff()) return 'off';
   // Granted but never confirmed by the server: turning on re-registers without a dialog.
   if (Notification.permission === 'granted') return (await isPushSubscribed()) ? 'on' : 'askable';
   return 'askable';
@@ -48,14 +52,22 @@ export function turnOnNotifications(): Promise<TurnOnResult> {
 
 /** What to tell the listener after a turn-on attempt. */
 export function turnOnMessage(r: TurnOnResult): string {
-  if (r === 'ok') return 'Notifications on — you’ll know when something new lands';
+  // The server sends to people who are signed in; saying only "on" left guests waiting for nothing.
+  if (r === 'ok') return pushSession() ? 'Notifications on — you’ll know when something new lands' : 'Notifications on. Sign in to get your song picks and new releases';
   if (r === 'denied') {
     return isNativePlatform()
       ? 'Notifications are blocked — turn them on in Android Settings → Apps → VinaX → Notifications'
       : 'Notifications are blocked — allow them from the lock icon next to the address';
   }
-  if (r === 'unsupported') return 'This browser can’t show notifications';
+  if (r === 'unsupported') return needsHomeScreen() ? 'Add VinaX to your Home Screen first, then turn notifications on there' : 'This browser can’t show notifications';
   return 'Couldn’t turn on notifications — try again from Settings';
+}
+
+/** iPhone and iPad give web push only to a site opened from the Home Screen. */
+export function needsHomeScreen(): boolean {
+  if (typeof navigator === 'undefined' || isNativePlatform() || pushSupported()) return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return ios && !window.matchMedia?.('(display-mode: standalone)').matches;
 }
 
 export function snoozeAsk(now = Date.now()): void {
@@ -89,7 +101,7 @@ export function installNotifyAsk(): () => void {
         if (state !== 'askable') return;
         // Shown means answered for this week, whether they tap or not.
         snoozeAsk();
-        toast('Get one new song a day, picked for you?', {
+        toast('Want to know when your favourite artists release a song?', {
           key: 'notify-ask',
           duration: 12_000,
           action: {

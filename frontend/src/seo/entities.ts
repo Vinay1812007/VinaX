@@ -12,7 +12,7 @@
  * album Jai Lava Kusa, was released in the year 2017."): the song, who sang
  * it, the film, the year, the length, the composer and the lyricist.
  */
-import { MOOD_HUBS } from '@/constants/hubs';
+import { MOOD_HUBS, hubName } from '@/constants/hubs';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { albumPath, artistPath, playlistPath, slugify, songPath } from '@/utils/slug';
 import { brandedTitles, IDS, ORIGIN } from './brand';
@@ -124,8 +124,8 @@ function songContext(name: string, album: string | undefined): string | undefine
 
 /**
  * "Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music": the song,
- * who sang it, its film (or its language), then the brand, like JioSaavn's
- * and Spotify's titles. Inside 70 characters the full brand gives way to
+ * who sang it, its film (or its language), then the brand.
+ * Inside 70 characters the full brand gives way to
  * "VinaX" first, then the second singer, then the language, then the singer;
  * a film stays longer than the singer.
  */
@@ -544,5 +544,5 @@ export const entityPathFor = (kind: EntityKind, id: string, name: string): strin
 export function moreLanguageLinks(language: string | undefined): { label: string; hub: string; moods: Array<{ href: string; label: string }> } | null {
   if (!language || !(HUB_LANGUAGES as readonly string[]).includes(language)) return null;
   const L = langLabel(language);
-  return { label: L, hub: `/${language}-songs/`, moods: MOOD_HUBS.map((m) => ({ href: `/${language}-${m.slug}-songs`, label: `${L} ${m.label.toLowerCase()} songs` })) };
+  return { label: L, hub: `/${language}-songs/`, moods: MOOD_HUBS.map((m) => ({ href: `/${language}-${m.slug}-songs`, label: hubName(L, m, true) })) };
 }

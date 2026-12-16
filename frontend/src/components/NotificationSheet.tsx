@@ -138,6 +138,7 @@ export function NotificationSheet({ open, onClose }: { open: boolean; onClose: (
             onClick={() => {
               if (snoozed) return;
               snoozeAlerts(7);
+              void import('@/services/push/nativePush').then((m) => m.disableNativePush(Date.now() + 7 * 86_400_000)).catch(() => undefined);
               setSnoozed(true);
               toast('Alerts muted for 7 days');
             }}

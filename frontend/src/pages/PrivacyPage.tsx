@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   usePageTitle('Privacy');
   return (
     <div className="vx-sec">
-      <PageHeader title="Privacy" subtitle="Last updated November 2026" />
+      <PageHeader title="Privacy" subtitle="Last updated December 2026" />
       <div className="vx-doc">
         <H>Your account and what syncs</H>
         <p>
@@ -89,19 +89,26 @@ export default function PrivacyPage() {
         <H>Push notifications</H>
         <p>
           If you turn notifications on, your browser gives us a delivery address (a push endpoint) — that&rsquo;s all
-          we store, and turning notifications off deletes it. At most one song suggestion per day, plus rare owner
+          we store, and turning notifications off deletes it. You may get new releases by your top artists (at most one a day), a weekly recap and rare owner
           announcements.
         </p>
         <H>AI</H>
         <p>
-          The music side of VinaX uses no AI. What plays next, Radio, Home&rsquo;s shelves, playlists, lyrics and
-          your taste profile are worked out on your device, and your listening is never sent to an AI service.
+          The music side of VinaX uses no AI unless you switch on Picks by VinaX AI. What plays next, Radio,
+          Home&rsquo;s shelves, playlists, lyrics and your taste profile are worked out on your device.
           Voice search and Drive mode&rsquo;s voice commands use your device&rsquo;s own speech engine — in
           supporting browsers and in the Android app, speech is recognised on your device — and VinaX never
           receives or stores audio.
         </p>
         <p>
-          VinaX AI, the chat assistant at /vinaxai, is the one exception, and only when you use it. What you type in
+          Picks by VinaX AI is off until you turn it on, from Home or Settings → Recommendations. While it is on, at
+          most a few times a day VinaX sends your music languages, the names of the artists you play most, up to 12
+          songs you finished or liked and up to 60 song titles to leave out, through our server to an AI model hosted
+          by NVIDIA, which answers with new songs. Your name, email, account, device and listening times are never sent,
+          and we don&rsquo;t store the request. Turn it off and nothing more is sent.
+        </p>
+        <p>
+          VinaX AI, the chat assistant at /vinaxai, is separate, and is used only when you open it. What you type in
           it is sent through VinaX&rsquo;s server to an AI provider to write the reply: Groq, Google (Gemini),
           OpenRouter, NVIDIA, Cloudflare Workers AI, Anthropic (Claude) or APInex, depending on the model. When a reply searches the web, the search
           words go to Google (through Gemini) or to the search service Tavily or Serper. VinaX AI never sees your listening

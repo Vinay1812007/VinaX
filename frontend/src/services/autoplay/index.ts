@@ -10,7 +10,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { isEpisode } from '@/features/podcasts/episode';
 import { getSessionIntent } from '@/services/personalization/sessionIntent';
 import { drawAnchors, readSitting, type SittingSong } from './sitting';
-import { artistRecord, leadOf, mix } from './mixer';
+import { artistRecord, leadOf, mix, type MixPlan } from './mixer';
 import type { CandidateSource } from '@/services/recommendation/types';
 
 /**
@@ -57,9 +57,23 @@ import type { CandidateSource } from '@/services/recommendation/types';
 export const AUTOPLAY_BATCH = 12;
 /** Starting points per stretch. */
 export const ANCHORS = 3;
-/** First choice: nothing from this many recent plays. */
-export const RECENT_PLAYS = 50;
+/**
+ * First choice: nothing from this many recent plays, which is everything the
+ * history keeps. It was 50 until 1.35: somebody who plays fifty songs a day
+ * heard yesterday's again today.
+ */
+export const RECENT_PLAYS = 150;
 /** Second choice: nothing from this many. */
+export const MID_RECENT = 50;
+/**
+ * Of a stretch, how many songs the listener has EVER heard here before
+ * (the lifetime heard-set) may come back, per discovery mode. The rest are
+ * new to them, as long as there are enough new ones.
+ */
+export const HEARD_SHARE = { familiar: 0.6, balanced: 0.25, discover: 0.1 } as const;
+/** How much VinaX AI's picks count beside the starting points' own lists, when the listener has them on. */
+const AI_WEIGHT = 0.75;
+/** Last choice: nothing from this many. */
 export const SHORT_RECENT = 10;
 /** Enough songs to stop widening. */
 const ENOUGH = 3;
@@ -146,9 +160,35 @@ export function baseTitle(song: Pick<Song, 'title'>): string {
 function pickWidening(candidates: readonly Song[], queue: readonly Song[]): Song[] {
   const strict = pickAutoplay(candidates, queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS });
   if (strict.length >= ENOUGH) return strict;
+  const mid = pickAutoplay(candidates, queue, AUTOPLAY_BATCH, { recent: MID_RECENT });
+  if (mid.length >= ENOUGH) return mid;
   const short = pickAutoplay(candidates, queue, AUTOPLAY_BATCH, { recent: SHORT_RECENT });
   if (short.length >= ENOUGH) return short;
   return pickAutoplay(candidates, queue, AUTOPLAY_BATCH, { recent: 0, avoid: queue.slice(-SHORT_RECENT) });
+}
+
+/**
+ * New songs first: keep every song never heard here, and of the heard ones
+ * only the best few (`share` of a stretch), across all the plans together.
+ * With too few new songs to fill a stretch, nothing is held back.
+ */
+export function mostlyNew(plans: readonly MixPlan[], heard: (s: Song) => boolean, share: number, need = AUTOPLAY_BATCH): MixPlan[] {
+  const fresh = new Set(plans.flatMap((p) => p.songs.filter((s) => !heard(s)).map(songKey)));
+  let left = Math.max(Math.round(need * share), need - fresh.size);
+  const kept = new Set<string>();
+  // Best first on every list in turn, so no one starting point takes all the room.
+  const longest = Math.max(0, ...plans.map((p) => p.songs.length));
+  for (let i = 0; i < longest && left > 0; i += 1) {
+    for (const p of plans) {
+      const s = p.songs[i];
+      if (!s || left <= 0) continue;
+      const k = songKey(s);
+      if (fresh.has(k) || kept.has(k)) continue;
+      kept.add(k);
+      left -= 1;
+    }
+  }
+  return plans.map((p) => ({ ...p, songs: p.songs.filter((s) => fresh.has(songKey(s)) || kept.has(songKey(s))) }));
 }
 
 const none = (): Song[] => [];
@@ -206,11 +246,14 @@ function focusArtist(sitting: readonly SittingSong[], chosen: readonly Song[]): 
  * own last check. Empty when the engine could not plan in time.
  */
 async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[], signal: AbortSignal | undefined, opts: BuildOptions): Promise<Song[]> {
-  const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }] = await Promise.all([
+  const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }, heardSet, picks] = await Promise.all([
     import('@/services/recommendation/engine'),
     import('@/services/recommendation/context'),
     import('@/services/recommendation/arms'),
     import('@/services/recommendation/walk'),
+    import('@/services/recommendation/heardSet').then(async (m) => { await m.initHeardSet().catch(() => undefined); return m; }),
+    // On the device already, or empty: never waited for.
+    useSettingsStore.getState().smartPicks ? import('@/services/recs/aiPicks').then((m) => m.aiPicks()).catch(none) : none(),
   ]);
   if (signal?.aborted) return [];
   plans += 1;
@@ -238,8 +281,11 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   if (signal?.aborted) return [];
   const ready = made.filter((m): m is typeof m & { plan: NonNullable<typeof m.plan> } => !!m.plan?.songs.length);
   if (!ready.length) return [];
+  const lists: MixPlan[] = ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs, queue, PLAN_ASK, { recent: RECENT_PLAYS }) }));
+  const named = pickAutoplay(picks, [...queue, ...(opts.removed ?? [])], AUTOPLAY_BATCH, { recent: RECENT_PLAYS });
+  if (named.length) lists.push({ weight: AI_WEIGHT, songs: named });
   const mixed = mix(
-    ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs, queue, PLAN_ASK, { recent: RECENT_PLAYS }) })),
+    mostlyNew(lists, heardSet.hasHeard, HEARD_SHARE[ready[0].ctx.discoveryMode ?? 'balanced']),
     {
       limit: AUTOPLAY_BATCH * 2,
       before: queue,

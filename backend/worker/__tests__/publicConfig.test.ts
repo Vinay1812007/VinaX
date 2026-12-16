@@ -125,7 +125,7 @@ describe('push registrations', () => {
   it('an Android token becomes an fcm row; unsubscribe is same-origin and switches a row off', async () => {
     const fake = fakeDb();
     const token = 't'.repeat(40);
-    expect(await (await fcm.onRequestPost({ request: req('/api/push/fcm-register', { method: 'POST', body: JSON.stringify({ token, platform: 'android', lang: 'hi', tzOffset: 9999 }) }), env: ENV })).json()).toEqual({ ok: true, linked: false }); // no session: saved, not linked to an account
+    expect(await (await fcm.onRequestPost({ request: req('/api/push/fcm-register', { method: 'POST', body: JSON.stringify({ token, platform: 'android', lang: 'hi', tzOffset: 9999 }) }), env: ENV })).json()).toEqual({ ok: true, linked: false, push: false }); // no session: saved, not linked to an account
     expect(fake.rows('push_devices')[0]).toMatchObject({ channel: 'fcm', target: token, platform: 'android', lang: 'hi', tz_offset: null, active: true });
     expect((await fcm.onRequestPost({ request: req('/api/push/fcm-register', { method: 'POST', body: JSON.stringify({ token: 'short' }) }), env: ENV })).status).toBe(400);
     expect((await fcm.onRequestOptions()).status).toBe(204);
@@ -136,5 +136,22 @@ describe('push registrations', () => {
     const own = await unsubscribe.onRequestPost({ request: req('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc' }) }, { origin: 'https://www.vinaxmusic.online' }), env: ENV });
     expect(await own.json()).toEqual({ ok: true });
     expect(fake.rows('push_devices').find((r) => r.channel === 'web')?.active).toBe(false);
+  });
+
+  it('1.35 — a phone switched off in the app is off here; a renewed browser subscription keeps its account', async () => {
+    const token = 't'.repeat(40);
+    const old = 'https://fcm.googleapis.com/fcm/send/old', fresh = 'https://fcm.googleapis.com/fcm/send/new';
+    const fake = fakeDb({ push_devices: [{ channel: 'fcm', target: token, active: true }, { channel: 'web', target: old, account_id: '42', lang: 'te', active: true }] });
+    const off = await fcm.onRequestPost({ request: req('/api/push/fcm-register', { method: 'POST', body: JSON.stringify({ token, off: true }) }), env: ENV });
+    expect(await off.json()).toEqual({ ok: true });
+    expect(fake.rows('push_devices')[0].active).toBe(false);
+
+    const renew = (endpoint: string, previous: string) => subscribe.onRequestPost({ request: req('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ endpoint, previous, keys: { p256dh: 'p'.repeat(20), auth: 'a'.repeat(10) } }) }), env: ENV });
+    expect(await (await renew(fresh, old)).json()).toEqual({ ok: true, linked: true });
+    expect(fake.rows('push_devices').find((r) => r.target === fresh)).toMatchObject({ account_id: '42', lang: 'te', active: true });
+    expect(fake.rows('push_devices').find((r) => r.target === old)?.active).toBe(false);
+    // Switched off before the browser replaced it: nothing comes back on.
+    expect(await (await renew('https://fcm.googleapis.com/fcm/send/third', old)).json()).toEqual({ ok: true, linked: false });
+    expect(fake.rows('push_devices').some((r) => String(r.target).endsWith('/third'))).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ import {
   type SettingsView,
 } from '@/features/settings/SettingsControls';
 import { useSearchStore } from '@/store/searchStore';
-import { DISCOVERY_OPTIONS, intensityWords } from '@/features/settings/recommendationCopy';
+import { AI_PICKS_NOTE, DISCOVERY_OPTIONS, intensityWords } from '@/features/settings/recommendationCopy';
 import { PersonalizationPreview } from '@/features/personalization/PersonalizationPreview';
 import { HomeSettings } from '@/features/home/HomeSettings';
 import { SoftMuteList } from '@/features/personalization/SoftMuteList';
@@ -50,6 +50,7 @@ import { DISPLAY_VERSION } from '@/constants/version';
 import { ensureNotificationPermission, getNotificationPermission, isNativePlatform } from '@/services/native';
 import { openPermissionsSheet } from '@/services/permissions/open';
 import { pushSupported, isPushSubscribed, enablePush, disablePush } from '@/services/push';
+import { needsHomeScreen } from '@/services/push/notifyAsk';
 import { appAlertsEnabled, setAppAlertsEnabled } from '@/services/announcements';
 import { useAlarmStore } from '@/store/alarmStore';
 import { checkForUpdate } from '@/services/update';
@@ -421,7 +422,7 @@ export default function SettingsPage() {
     if (pushSupported()) void isPushSubscribed().then(setPushOn);
   }, []);
   // 11.7.2 — the Android app's own push permission (the WebView has no Push API).
-  const [nativePush, setNativePush] = useState<'askable' | 'on' | 'blocked' | 'unsupported' | 'unknown'>('unknown');
+  const [nativePush, setNativePush] = useState<'askable' | 'on' | 'off' | 'blocked' | 'unsupported' | 'unknown'>('unknown');
   useEffect(() => {
     if (!isNativePlatform()) return;
     void import('@/services/push/notifyAsk').then((m) => m.notifyState()).then(setNativePush).catch(() => setNativePush('unsupported'));
@@ -429,10 +430,14 @@ export default function SettingsPage() {
   const toggleNativePush = async (v: boolean): Promise<void> => {
     const m = await import('@/services/push/notifyAsk');
     if (!v) {
-      toast('To turn them off, open Android Settings → Apps → VinaX → Notifications');
+      await (await import('@/services/push/nativePush')).disableNativePush();
+      setAppAlertsEnabled(false);
+      setNativePush(await m.notifyState());
+      toast('Notifications off');
       return;
     }
     const r = await m.turnOnNotifications();
+    if (r === 'ok') setAppAlertsEnabled(true);
     toast(m.turnOnMessage(r));
     setNativePush(await m.notifyState());
   };
@@ -441,7 +446,7 @@ export default function SettingsPage() {
       const r = await enablePush();
       if (r === 'ok') {
         setPushOn(true);
-        toast('Notifications enabled');
+        toast((await import('@/services/push/notifyAsk')).turnOnMessage(r));
       } else if (r === 'denied') {
         toast('Permission was denied in your browser');
       } else if (r === 'unsupported') {
@@ -477,7 +482,7 @@ export default function SettingsPage() {
   }, [hash, key, view]);
 
   const q = settingsQuery.trim();
-  const showNotifications = pushSupported() || isNativePlatform();
+  const showNotifications = pushSupported() || isNativePlatform() || needsHomeScreen();
   const sections = (showNotifications ? SECTIONS : SECTIONS.filter((x) => x.id !== 'notifications')).filter((x) =>
     sectionVisible(x.id, view, q),
   );
@@ -656,7 +661,7 @@ export default function SettingsPage() {
             {/* 7.2 — what the app believes about this listener, before the controls that change it. */}
             <Block
               label="What VinaX thinks you like"
-              note="From the taste profile on this device. Nothing here is uploaded."
+              note="From the taste profile on this device. The profile itself is never uploaded."
               keywords="personalization preview taste languages artists muted"
             >
               <PersonalizationPreview />
@@ -676,6 +681,20 @@ export default function SettingsPage() {
                 keywords="never repeat unheard new songs heard before no repeats"
               >
                 <Toggle on={!!s.neverRepeat} onChange={s.setNeverRepeat} label="Never repeat" />
+              </Row>
+              <Row
+                label="Picks by VinaX AI"
+                note={`New songs from your taste, on Home and in what plays next. ${AI_PICKS_NOTE}`}
+                keywords="ai artificial intelligence nvidia model new songs recommendations smart picks"
+              >
+                <Toggle
+                  on={s.smartPicks}
+                  onChange={(v) => {
+                    s.setSmartPicks(v);
+                    if (!v) void import('@/services/recs/aiPicks').then((m) => m.forgetAiPicks()).catch(() => undefined);
+                  }}
+                  label="Picks by VinaX AI"
+                />
               </Row>
               <Row
                 label="Time and day awareness"
@@ -790,20 +809,23 @@ export default function SettingsPage() {
           {showNotifications && (
             <Section title="Notifications" id="notifications" lede="New-music alerts on this device.">
               {pushSupported() ? (
-                <Row label="Push notifications" note="New song picks on this device. Turn off anytime.">
+                <Row label="Push notifications" note="New songs by your artists, your weekly recap and announcements. Turn off anytime.">
                   <Toggle on={pushOn} onChange={(v) => void togglePush(v)} label="Push notifications" />
                 </Row>
+              ) : !isNativePlatform() ? (
+                <Block label="Push notifications" note="On iPhone and iPad they work once VinaX is on your Home Screen: tap Share, then Add to Home Screen, open VinaX from there and come back here.">{null}</Block>
               ) : (
                 <>
-                {isNativePlatform() && nativePush !== 'unsupported' && nativePush !== 'unknown' && (
+                {nativePush !== 'unsupported' && nativePush !== 'unknown' && (
                   <Row
                     label="Push notifications"
-                    note={nativePush === 'blocked' ? 'Blocked for VinaX — turn them on in Android Settings → Apps → VinaX → Notifications.' : 'Today’s pick and new music, even when the app is closed.'}
+                    note={nativePush === 'blocked' ? 'Blocked for VinaX — turn them on in Android Settings → Apps → VinaX → Notifications.' : 'New songs by your artists, your weekly recap and announcements, even when the app is closed.'}
                   >
                     <Toggle on={nativePush === 'on'} onChange={(v) => void toggleNativePush(v)} label="Push notifications" />
                   </Row>
                 )}
-                <Row label="New-music alerts" note="New announcements appear as notifications when the app opens.">
+                {/* A phone without push: the app's own check on open is all there is. */}
+                {nativePush === 'unsupported' && <Row label="New-music alerts" note="New announcements appear as notifications when the app opens.">
                   <Toggle
                     on={appAlerts}
                     onChange={(v) => {
@@ -813,7 +835,7 @@ export default function SettingsPage() {
                     }}
                     label="New-music alerts"
                   />
-                </Row>
+                </Row>}
                 </>
               )}
             </Section>

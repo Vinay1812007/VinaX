@@ -26,7 +26,7 @@ vi.mock('@/services/recommendation/engine', () => ({
   planNextSongs: (seed: Song, ctx: unknown, opts?: unknown) => planNextSongs(seed, ctx, opts),
 }));
 
-import { AUTOPLAY_BATCH, findAutoplaySongs, pickAutoplay, resetAutoplay, sittingSoFar } from './index';
+import { AUTOPLAY_BATCH, findAutoplaySongs, mostlyNew, pickAutoplay, resetAutoplay, sittingSoFar } from './index';
 import { PULL, drawAnchors } from './sitting';
 import { ARTIST_GAP, artistRecord, leadOf, mix } from './mixer';
 import { noteSessionEvent, resetSessionIntent } from '@/services/personalization/sessionIntent';
@@ -277,5 +277,30 @@ describe('1.28 — the mixer', () => {
     expect(record('no')).toBeLessThan(-0.7);
     expect(record('once')).toBeCloseTo(-0.5);
     expect(record('nobody')).toBe(0);
+  });
+});
+
+describe('1.35 — new songs first', () => {
+  const list = (from: number, n: number) => Array.from({ length: n }, (_, i) => song(`s${from + i}`));
+
+  it('keeps every unheard song and only a few heard ones, shared between the starting points', () => {
+    const heard = new Set(list(0, 12).map((s) => s.id));
+    const out = mostlyNew([{ weight: 1, songs: list(0, 18) }, { weight: 1, songs: [...list(6, 6), ...list(30, 16)] }], (s) => heard.has(s.id), 0.25, 20);
+    const all = [...new Set(out.flatMap((p) => ids([...p.songs])))];
+    expect(all.filter((id) => heard.has(id)).length).toBe(5);
+    expect(all.filter((id) => !heard.has(id)).length).toBe(22);
+    expect(out[0].songs.some((s) => heard.has(s.id)) && out[1].songs.some((s) => heard.has(s.id))).toBe(true);
+  });
+
+  it('never leaves the queue short: with few new songs the heard ones come back', () => {
+    const songs = list(0, 20);
+    expect(mostlyNew([{ weight: 1, songs }], (s) => Number(s.id.slice(1)) < 17, 0.1, 20)[0].songs).toHaveLength(20);
+  });
+
+  it('a song from the last 150 plays is left out while enough others are there', () => {
+    const recent = list(0, 120);
+    played(...recent);
+    const out = pickAutoplay([...recent.slice(80, 100), ...list(500, 20)], [], 20);
+    expect(ids(out).some((id) => Number(id.slice(1)) < 120)).toBe(false);
   });
 });

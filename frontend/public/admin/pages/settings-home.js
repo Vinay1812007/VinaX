@@ -342,6 +342,17 @@
           return h('div.shelf-row', h('span', shelfName(i.key)), ui.toggle(i.shown ? 'Shown' : 'Hidden', i.shown, function (on, cb) { i.shown = on; cb.parentNode.querySelector('.switch-label').textContent = on ? 'Shown' : 'Hidden'; set(m); }, { 'aria-label': 'Show ' + shelfName(i.key), disabled: api.readOnly }));
         }
       });
+    },
+    // Home in the order above. People who arranged their own Home keep theirs.
+    preview: function (m) {
+      var shown = m.items.filter(function (i) { return i.shown; });
+      return ui.phone([
+        h('div.pv-title', m.title || 'Good evening'),
+        m.description ? h('p.pv-note', m.description) : null,
+        shown.length ? h('ol.pv-home', shown.map(function (i) {
+          return h('li', h('span', shelfName(i.key)), h('span.pv-row', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
+        })) : h('p.pv-muted', 'Every section is hidden.')
+      ], { label: 'Preview of Home: ' + (shown.map(function (i) { return shelfName(i.key); }).join(', ') || 'nothing shows') });
     }
   };
 

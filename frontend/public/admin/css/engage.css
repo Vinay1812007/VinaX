@@ -42,6 +42,11 @@
 .np-title { font-size: 13px; color: var(--ph-text); overflow-wrap: anywhere; }
 .np-body { font-size: 12.5px; color: var(--ph-note); overflow-wrap: anywhere; white-space: pre-wrap; }
 .np-img { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 10px; margin-top: 6px; }
+/* Android before it is opened: one line. iPhone: four lines, no picture. */
+.np-card.is-android .np-body, .np-card.is-android .np-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-card.is-iphone .np-body, .np-card.is-computer .np-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.np-desk { display: grid; align-content: end; min-height: 200px; padding: 14px; border-radius: 14px; background: var(--ph-screen); border: 1px solid var(--border); }
+.np-preview .seg { justify-self: center; }
 .np-tap { text-align: center; color: var(--ph-muted); margin-top: 4px; }
 .np-detail-img { max-width: 100%; border-radius: var(--r-md); margin-top: 12px; }
 

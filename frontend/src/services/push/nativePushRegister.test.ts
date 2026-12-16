@@ -54,6 +54,9 @@ vi.mock('@capacitor/local-notifications', () => ({
   },
 }));
 
+const kept = new Map<string, string>();
+vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k), clear: () => kept.clear() });
+
 const flush = () => new Promise((r) => setTimeout(r, 20));
 
 beforeEach(async () => {
@@ -111,7 +114,8 @@ describe('withNotificationPermission', () => {
 describe('registerNativePush', () => {
   it('creates the VinaX channel and uploads the token with the device language', async () => {
     os.state = 'granted';
-    const { registerNativePush, PUSH_CHANNEL } = await import('./nativePush');
+    const { registerNativePush } = await import('./nativePush');
+    const { PUSH_CHANNEL } = await import('./channel');
     await registerNativePush(() => undefined);
     await flush();
     expect(push.createChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'vinax_picks', importance: 4 }));
@@ -174,5 +178,38 @@ describe('refreshNativePush (resume)', () => {
     await flush();
     await refreshNativePush();
     expect(push.register).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('1.35 — the switch in Settings, and the app’s own copy of an announcement', () => {
+  const bodies = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('fcm-register')).map(([, i]) => JSON.parse(String(i?.body)) as { off?: boolean; token: string });
+
+  it('off: the server forgets this phone, and the next start does not register it again', async () => {
+    localStorage.clear();
+    os.state = 'granted';
+    const push1 = await import('./nativePush');
+    await push1.registerNativePush(() => undefined);
+    await flush();
+    expect(bodies().some((b) => !b.off)).toBe(true);
+    await push1.disableNativePush();
+    expect(bodies().slice(-1)[0]?.off).toBe(true);
+    vi.resetModules();
+    vi.mocked(fetch).mockClear();
+    await (await import('./nativePush')).registerNativePush(() => undefined);
+    await flush();
+    expect(bodies().filter((b) => !b.off)).toEqual([]);
+    localStorage.clear();
+  });
+
+  it('a phone that pushes reach is not shown the announcement twice', async () => {
+    localStorage.clear();
+    os.state = 'granted';
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok":true,"linked":true,"push":true}', { status: 200 })));
+    const m = await import('./nativePush');
+    expect(m.pushReachesPhone()).toBe(false);
+    await m.registerNativePush(() => undefined);
+    await flush();
+    expect(m.pushReachesPhone()).toBe(true);
+    localStorage.clear();
   });
 });

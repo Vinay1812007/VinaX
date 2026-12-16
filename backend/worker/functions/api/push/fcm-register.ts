@@ -1,6 +1,7 @@
 /**
- * POST /api/push/fcm-register { token, lang?, platform?, tzOffset? }
- *   → 200 { ok: true } | 400 bad_request | 503 not_configured
+ * POST /api/push/fcm-register { token, lang?, platform?, tzOffset?, off? }
+ *   → 200 { ok: true, linked, push } (push: the sender is set up, so a linked
+ *     phone needs no in-app copy of an announcement) | 400 bad_request | 503 not_configured
  *
  * Keeps an Android (Firebase Cloud Messaging) device token as a
  * `push_devices` row (channel `fcm`) so background push reaches a closed app.
@@ -9,8 +10,9 @@
  * Console rebuild — `Authorization: Bearer vx1…` (the signed-in listener's session)
  * links the device to that Google account; without it the link is cleared.
  */
-import { db, dbConfigured, type DbEnv } from '../../_lib/db';
+import { db, dbConfigured, q, type DbEnv } from '../../_lib/db';
 import { asObject, clip, edgeGeo, jsonResponse, platformOf } from '../../_lib/edge';
+import { fcmConfigured, type FcmEnv } from '../../_lib/fcm';
 import { rateLimit } from '../../_lib/ratelimit';
 import { accountOfRequest, cleanTzOffset } from './subscribe';
 import type { AuthEnv } from '../../_lib/googleAuth';
@@ -24,7 +26,7 @@ const CORS: Record<string, string> = {
 
 export const onRequestOptions = async (): Promise<Response> => new Response(null, { status: 204, headers: CORS });
 
-export const onRequestPost = async (context: { request: Request; env: DbEnv & AuthEnv }): Promise<Response> => {
+export const onRequestPost = async (context: { request: Request; env: DbEnv & AuthEnv & FcmEnv }): Promise<Response> => {
   const { request, env } = context;
   const limited = rateLimit(request, 'push-fcm', { capacity: 10, refillPerMinute: 10 }, env);
   if (limited) return limited;
@@ -32,6 +34,11 @@ export const onRequestPost = async (context: { request: Request; env: DbEnv & Au
   const token = typeof body?.token === 'string' ? body.token.trim() : '';
   if (token.length < 20 || token.length > 4096 || /\s/.test(token)) return jsonResponse({ error: 'bad_request' }, 400, CORS);
   if (!dbConfigured(env)) return jsonResponse({ error: 'not_configured' }, 503, CORS);
+  // 1.35 — switched off or muted in the app. Only the phone knows its own token.
+  if (body?.off === true) {
+    const r = await db.update(env, 'push_devices', q().eq('target', token).eq('channel', 'fcm'), { active: false, updated_at: new Date().toISOString() });
+    return jsonResponse({ ok: r.ok }, r.ok ? 200 : 503, CORS);
+  }
   const geo = edgeGeo(request);
   const platform = platformOf(body?.platform, request);
   const accountId = await accountOfRequest(request, env);
@@ -56,5 +63,5 @@ export const onRequestPost = async (context: { request: Request; env: DbEnv & Au
     void _linked;
     r = await db.upsert(env, 'push_devices', unlinked, 'target');
   }
-  return r.ok ? jsonResponse({ ok: true, linked: !!accountId }, 200, CORS) : jsonResponse({ error: 'unavailable' }, 503, CORS);
+  return r.ok ? jsonResponse({ ok: true, linked: !!accountId, push: fcmConfigured(env) }, 200, CORS) : jsonResponse({ error: 'unavailable' }, 503, CORS);
 };

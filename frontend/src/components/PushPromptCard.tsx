@@ -62,19 +62,19 @@ export function PushPromptCard() {
     }
   };
   return (
-    <div className="vxh-note">
-      <span className="vxh-note-icon" aria-hidden>
+    <div className="vxh-ask">
+      <span className="vxh-ask-icon" aria-hidden>
         <BellIcon />
       </span>
-      <span className="vxh-note-text">
-        <span className="vxh-note-title">One song a day, tuned to you</span>
-        <span className="vxh-note-sub">Today’s pick and the odd announcement. Never spam.</span>
+      <span className="vxh-ask-text">
+        <span className="vxh-ask-title">Know when your artists release something</span>
+        <span className="vxh-ask-sub">New songs by the artists you play most, your weekly recap and the odd announcement. Never spam.</span>
       </span>
-      <span className="vxh-note-actions">
-        <button type="button" onClick={dismiss} className="vxh-note-btn is-quiet">
+      <span className="vxh-ask-actions">
+        <button type="button" onClick={dismiss} className="vxh-ask-btn is-quiet">
           Not now
         </button>
-        <button type="button" onClick={() => void turnOn()} disabled={busy} className="vxh-note-btn">
+        <button type="button" onClick={() => void turnOn()} disabled={busy} className="vxh-ask-btn">
           {busy ? 'Turning on…' : 'Turn on'}
         </button>
       </span>

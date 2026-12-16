@@ -11,6 +11,7 @@ import type { RequestPriority } from '@/services/api/client';
 import { useSettingsStore } from '@/store/settingsStore';
 import { normalizeQuery, rankSongs, relaxedQuery, SEARCH_GC_MS, SEARCH_STALE_MS } from './useSearch';
 import { rerankSongs } from './rerank';
+import { withSecondLook } from './findSongs';
 import { recordingKey } from '@/services/recommendation/identityCore';
 import { primaryArtist } from '@/services/recommendation/songKey';
 
@@ -54,10 +55,10 @@ export async function fetchSongsPage(
   const raw = await fetchPage(q, page, 25, opts);
   if (raw.length > 0) {
     rescued.delete(q);
-    return raw;
+    return withSecondLook(raw, q, (v) => fetchPage(v, 1, 25, { signal, priority: 'standard' }));
   }
   const relaxed = relaxedQuery(q);
-  if (!relaxed) return raw;
+  if (!relaxed) return withSecondLook(raw, q, (v) => fetchPage(v, 1, 25, { signal, priority: 'standard' }));
   const retry = await fetchPage(relaxed, page, 25, opts);
   if (retry.length > 0) {
     rescued.delete(q);

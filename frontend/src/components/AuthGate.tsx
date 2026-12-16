@@ -56,7 +56,7 @@ const HUB_PATHS = new Set(HUB_LANGUAGES.flatMap((l) => [`/${l}-songs`, ...MOOD_H
 
 /** True for a path a signed-out visitor may open in the live app.
  *  1.11 — Home too: a signed-out visitor gets the catalogue Home
- *  (features/home/GuestHome.tsx) with a sign-in card, like JioSaavn.
+ *  (features/home/GuestHome.tsx) with a sign-in card.
  *  1.17.2 — a shared video (/flow?v=<id>; the old /video/<id> redirects
  *  there) opens signed out, as /video/<id> did; Flow without one stays personal. */
 export function browsableSignedOut(path: string, search = ''): boolean {

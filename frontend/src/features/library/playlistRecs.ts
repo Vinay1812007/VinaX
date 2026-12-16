@@ -2,7 +2,7 @@ import type { Song } from '@/types';
 import { recommendFromSeeds } from '@/services/recs/similar';
 
 /**
- * "Recommended songs" under one of your playlists, like Spotify's playlist
+ * "Recommended songs" under one of your playlists, like a playlist page's
  * footer. Plain catalogue lookups (the Worker's similar-song ranking through
  * services/recs/similar.ts), no AI: a few of the playlist's own songs are the
  * seeds, and what comes back is shown minus what the playlist already holds.

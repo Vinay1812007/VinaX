@@ -94,7 +94,7 @@ describe('artist catalogue paging', () => {
 describe('Songs tab typo rescue', () => {
   beforeEach(() => clearRescuedQueries());
 
-  const hit = { id: 'a' } as unknown as Song;
+  const hit = { id: 'a', title: 'Tum Hi Ho', subtitle: '', artists: [], album: null, playCount: 5_000_000 } as unknown as Song;
   const catalogue = (answers: Record<string, Song[]>) =>
     vi.fn((q: string, _page: number, _limit: number, _opts?: { signal?: AbortSignal }) =>
       Promise.resolve(answers[q] ?? []),
@@ -117,7 +117,7 @@ describe('Songs tab typo rescue', () => {
   it('does not retry when there is nothing to relax, results came back, or off the Search page', async () => {
     const empty = catalogue({});
     expect(await fetchSongsPage('clean query', 1, true, undefined, empty)).toEqual([]);
-    expect(empty).toHaveBeenCalledTimes(1);
+    expect(empty).toHaveBeenCalledTimes(3);
 
     const found = catalogue({ 'tum hi ho!': [hit] });
     await fetchSongsPage('tum hi ho!', 1, true, undefined, found);

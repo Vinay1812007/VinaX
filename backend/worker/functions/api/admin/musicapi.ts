@@ -3,7 +3,7 @@
  * /api/cat catalog (checked in-process — the exact handler the app uses,
  * wrappers and direct translation included), then each configured wrapper
  * on its own (CATALOG_UPSTREAMS, 14.0.4 — the list lives in a Worker
- * secret, nowhere in the code) and the direct JioSaavn web API. Server-side
+ * secret, nowhere in the code) and the direct upstream web API. Server-side
  * pings (no browser CORS variance) with status + latency + whether real
  * songs came back, so a silent-empty-home always has an obvious cause.
  * Admin-gated: this spends the upstreams' quota.
@@ -137,7 +137,7 @@ function pingDirect(request: Request, env: CatalogEnv): Promise<SourceHealth> {
   const url = new URL(request.url);
   const req = new Request(`${url.origin}/api/cat/${QUERY}`, { headers: { accept: 'application/json' } });
   const direct = env.CATALOG_DIRECT_URL?.trim() || 'https://www.jiosaavn.com/api.php';
-  return readHealth('direct', 'Direct (JioSaavn web API)', direct, () =>
+  return readHealth('direct', 'Direct (upstream web API)', direct, () =>
     Promise.resolve(catalogGet({ request: req, params: { path: ['search', 'songs'] }, env: { CATALOG_DIRECT_URL: env.CATALOG_DIRECT_URL } })),
   );
 }

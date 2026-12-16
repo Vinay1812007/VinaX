@@ -468,7 +468,7 @@ export default function CollectionPage() {
           />
         </div>
       )}
-      {/* Spotify-style footer: songs like these, with + to add. Hidden (kept mounted, so
+      {/* Footer: songs like these, with + to add. Hidden (kept mounted, so
           Refresh's round survives) while picking or searching. Keyed by playlist: the route
           keeps this page mounted from one playlist to the next. */}
       {songs.length > 0 && <RecommendedSongs key={collection.id} collectionId={collection.id} name={collection.name} songs={songs} hidden={selecting || filtering} />}

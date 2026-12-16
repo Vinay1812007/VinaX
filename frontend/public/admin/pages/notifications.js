@@ -132,14 +132,25 @@
       var lastReach = null;
 
       function touch() { dirty = true; drawPreview(); }
+      /* Where the preview is drawn: Android shows one line until it is opened,
+         an iPhone shows four lines and no picture, a computer a small card. */
+      var DEVICES = [{ value: 'android', label: 'Android' }, { value: 'open', label: 'Opened' }, { value: 'iphone', label: 'iPhone' }, { value: 'computer', label: 'Computer' }];
+      var device = 'open', stage = h('div.np-stage');
       function drawPreview() {
-        VX.mount(previewHost, h('div.preview-label.muted.small', 'Preview'), ui.phone([
+        var card = 'div.np-card.is-' + device;
+        // The device choice stays put; only the picture under it is redrawn.
+        if (!stage.parentNode) VX.mount(previewHost, h('div.preview-label.muted.small', 'Preview'),
+          ui.segmented(DEVICES, device, function (v) { device = v; drawPreview(); }, 'Preview on'), stage);
+        VX.mount(stage, device === 'computer' ? h('div.np-desk', h(card,
+            h('div.np-head', h('span.np-icon', { 'aria-hidden': 'true' }, 'V'), h('span', 'VinaX'), h('span.np-when', 'vinaxmusic.online')),
+            h('strong.np-title', st.title || 'VinaX'), h('p.np-body', st.body || 'Your message appears here.')),
+            h('p.np-tap.muted.small', 'A click opens: ' + tapLabel())) : ui.phone([
           h('div.np-lock-time', VX.time.nowHm()),
-          h('div.np-card',
+          h(card,
             h('div.np-head', h('span.np-icon', { 'aria-hidden': 'true' }, 'V'), h('span', 'VinaX'), h('span.np-when', 'now')),
             h('strong.np-title', st.title || 'VinaX'),
             h('p.np-body', st.body || 'Your message appears here.'),
-            st.image ? h('img.np-img', { src: st.image, alt: '', referrerpolicy: 'no-referrer' }) : null),
+            st.image && device === 'open' ? h('img.np-img', { src: st.image, alt: '', referrerpolicy: 'no-referrer' }) : null),
           h('p.np-tap.muted.small', 'A tap opens: ' + tapLabel())
         ], { label: 'How the notification will look on a phone' }));
       }

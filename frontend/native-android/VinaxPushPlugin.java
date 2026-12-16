@@ -17,9 +17,18 @@ import com.google.firebase.messaging.FirebaseMessaging;
  */
 @CapacitorPlugin(name = "VinaxPush")
 public class VinaxPushPlugin extends Plugin {
+    private static volatile VinaxPushPlugin live;
+
+    @Override
+    protected void handleOnDestroy() {
+        if (live == this) live = null;
+        super.handleOnDestroy();
+    }
+
     /** App start: the phone registers its address with the server, page or no page. */
     @Override
     public void load() {
+        live = this;
         VinaxPushService.refresh(getContext().getApplicationContext());
     }
 
@@ -51,6 +60,34 @@ public class VinaxPushPlugin extends Plugin {
         prefs.edit().putString(VinaxPushService.KEY_SESSION, session == null ? "" : session).apply();
         VinaxPushService.refresh(ctx);
         call.resolve();
+    }
+
+    /** { enabled } — the switch in VinaX's Settings. Off: no uploads and nothing drawn; on: registers at once. */
+    @PluginMethod
+    public void setEnabled(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        Context ctx = getContext().getApplicationContext();
+        SharedPreferences prefs = ctx.getSharedPreferences(VinaxPushService.PREFS, Context.MODE_PRIVATE);
+        boolean was = !prefs.getBoolean(VinaxPushService.KEY_OFF, false);
+        prefs.edit().putBoolean(VinaxPushService.KEY_OFF, !enabled).commit();
+        if (enabled && !was) VinaxPushService.refresh(ctx);
+        call.resolve();
+    }
+
+    /**
+     * A tap on a push VinaxPushService drew (MainActivity.maybeOpenPushLink):
+     * the page opens the link itself and counts the tap. Kept until the page
+     * listens, so a tap that starts the app is not lost. False when the
+     * plugin is not up yet.
+     */
+    static boolean opened(String link, String id) {
+        VinaxPushPlugin plugin = live;
+        if (plugin == null) return false;
+        JSObject data = new JSObject();
+        data.put("link", link);
+        if (id != null) data.put("id", id);
+        plugin.notifyListeners("pushOpened", data, true);
+        return true;
     }
 
     /** Register again now; resolves { token, result } with the last upload's answer. */

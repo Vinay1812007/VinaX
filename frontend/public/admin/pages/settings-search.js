@@ -65,6 +65,14 @@
             ui.button('', { kind: 'ghost', small: true, icon: 'trash', ariaLabel: 'Delete ' + r.from + ' to ' + r.to, title: 'Delete', onClick: function () { m.rows.splice(i, 1); set(m); api.rerender(); } }));
         })) : h('p.muted.small', 'No synonyms yet. Add the first pair above.')
       ];
+    },
+    preview: function (m) {
+      var r = m.rows[0];
+      return ui.phone([
+        h('div.pv-ask', r ? r.from : 'Search'),
+        r ? h('p.pv-note', 'Results for “' + r.from + '” and “' + r.to + '”') : h('p.pv-muted', 'People get results for exactly what they type.'),
+        h('div.pv-shelf.short'), h('div.pv-shelf.short'), h('div.pv-shelf.short')
+      ], { small: true, label: 'Preview of Search' });
     }
   };
 

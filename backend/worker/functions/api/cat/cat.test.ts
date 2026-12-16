@@ -109,6 +109,32 @@ describe('/api/cat with CATALOG_UPSTREAMS', () => {
     expect(calls.map((u) => new URL(u).host)).toEqual(['www.jiosaavn.com']);
   });
 
+  it('1.35 — a search one source has nothing for is asked of the next, and "nothing" is the answer only when all agree', async () => {
+    const env = { CATALOG_UPSTREAMS: 'https://thin.example/api,https://full.example/api' };
+    answer = (url) => jsonRes({ success: true, data: { results: url.startsWith('https://full.example/') ? [{ id: 'there' }] : [] } });
+    expect((await (await get('search/songs?query=rare&page=1', env)).json()).data.results[0].id).toBe('there');
+    // Page 2 and on: an empty list is the end of the results, not a reason to ask around.
+    calls.length = 0;
+    await get('search/songs?query=rare&page=2', env);
+    expect(calls).toHaveLength(1);
+    answer = (url) => (url.includes('api.php') ? new Response('down', { status: 503 }) : jsonRes({ success: true, data: { results: [] } }));
+    const none = await get('search/songs?query=zzz', env);
+    expect(none.status).toBe(200);
+    expect((await none.json()).data.results).toEqual([]);
+  });
+
+  it('1.35 — an artist’s songs come in pages past the first few, and page 1 is never repeated', async () => {
+    answer = (url) => {
+      if (url.includes('artist.getArtistMoreSong')) return jsonRes({ topSongs: { total: 120, songs: url.includes('page=3') ? [{ id: 'p3', title: 'Deep cut', more_info: {} }] : [] } });
+      return jsonRes({ artistId: '9', topSongs: [{ id: 'top', title: 'Hit', more_info: {} }] });
+    };
+    const third = (await (await get('artists/9/songs?page=3&sortBy=latest&sortOrder=desc')).json()).data;
+    expect(third).toMatchObject({ total: 120, songs: [{ id: 'p3', name: 'Deep cut' }] });
+    expect((await (await get('artists/9/songs?page=4&sortBy=popularity')).json()).data.songs).toEqual([]);
+    // The first page still answers when that list is empty.
+    expect((await (await get('artists/9/songs?page=0&sortBy=popularity')).json()).data.songs[0].id).toBe('top');
+  });
+
   it('a song without lyrics (a JSON 404) benches nobody: videos still come from the wrapper', async () => {
     const env = { CATALOG_UPSTREAMS: 'https://healthy.example/api' };
     answer = (url) => {

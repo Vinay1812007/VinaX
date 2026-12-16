@@ -48,7 +48,7 @@ export function usePageMeta(opts: {
     setMeta('property', 'og:description', desc);
     setMeta('property', 'og:type', type || 'website');
     setMeta('property', 'og:url', url);
-    setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', fullTitle);
     setMeta('name', 'twitter:description', desc);
     if (image) {

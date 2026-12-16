@@ -4,6 +4,7 @@ import { CheckIcon, DownloadIcon, GlobeIcon, MicIcon, PlayIcon, UsersIcon } from
 import { RadioGlyph } from '@/features/radio/RadioGlyph';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { greetingName } from '@/utils/greetingName';
+import { useSettingsStore } from '@/store/settingsStore';
 
 /** The welcome's backdrop: language names in their own scripts (decorative). */
 const SCRIPTS = ['తెలుగు', 'हिन्दी', 'தமிழ்', 'ਪੰਜਾਬੀ', 'ಕನ್ನಡ', 'മലയാളം', 'বাংলা', 'मराठी', 'ગુજરાતી', 'اردو', 'English', 'भोजपुरी'];
@@ -23,6 +24,7 @@ const LANGUAGE_COUNT = HUB_LANGUAGES.length;
  * page heading (first name only — utils/greetingName).
  */
 export function HomeWelcome({ name, onStart, ready }: { name?: string; onStart: () => void; ready: boolean }) {
+  const picksOn = useSettingsStore((s) => s.smartPicks);
   const first = greetingName(name);
   return (
     <section className="vxh-welcome" aria-labelledby="vxh-welcome-title">
@@ -48,7 +50,7 @@ export function HomeWelcome({ name, onStart, ready }: { name?: string; onStart: 
       <ul className="vxh-welcome-promise" aria-label="What you get">
         <li><CheckIcon /> No ads in the player</li>
         <li><CheckIcon /> {LANGUAGE_COUNT} languages</li>
-        <li><CheckIcon /> Your taste stays on this device</li>
+        {!picksOn && <li><CheckIcon /> Your taste stays on this device</li>}
       </ul>
     </section>
   );

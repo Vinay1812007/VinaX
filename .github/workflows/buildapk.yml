@@ -25,10 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Compute versionCode from a workflow-specific base to keep buildapk and
-      # release.yml on disjoint ranges. buildapk uses 1000 + run_number, release
-      # uses 1000000 + run_number, so their versionCodes never collide or
-      # regress (audit finding H-OPS-2).
+      # versionCode = 1000 + the run number: it only ever grows, which Android
+      # needs to install an update over the app (audit finding H-OPS-2).
       - name: Compute versionCode
         run: |
           BUILD_VERSION_CODE_BASE=1000

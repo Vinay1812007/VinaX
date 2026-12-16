@@ -13,7 +13,7 @@ import { ReelCard } from '@/features/flow/ReelCard';
 import { useFlowReels } from '@/features/flow/useFlowReels';
 import { flowVideoPath, markSeen } from '@/features/flow/reels';
 import { requireAccount } from '@/services/auth/gate';
-import { ChevronDownIcon, VolumeIcon, XIcon } from '@/components/Icons';
+import { ChevronDownIcon, ExpandIcon, VolumeIcon, XIcon } from '@/components/Icons';
 import { shareLink } from '@/utils/share';
 import { reducedMotion } from '@/utils/motion';
 import '@/styles/pages/flow.css';
@@ -28,6 +28,10 @@ const VISIBLE_RATIO = 0.6;
 const SEEN_MS = 3_000;
 /** Load more when the listener is this close to the end. */
 const NEAR_END = 4;
+/** Presses closer than this count from where the feed is heading, not from where it still is. */
+const AIM_MS = 700;
+/** ← and → move this far in the clip. */
+const SEEK_S = 5;
 
 function readFlag(key: string, fallback: boolean): boolean {
   try {
@@ -63,7 +67,8 @@ function songFor(video: Video): Promise<Song> {
  * 1.14.4 "Flow" — music videos, one per screen, like reels.
  *
  * Vertical scroll-snap with native momentum on phones; the wheel, ↑/↓,
- * PageUp/PageDown and j/k with a keyboard; M switches the sound. The reel on
+ * PageUp/PageDown and j/k with a keyboard; ←/→ move in the clip, Space
+ * pauses it, M switches the sound and F fills the screen. The reel on
  * screen plays from the start, with sound when the browser allows it (else
  * muted, with a "Tap for sound" button), and when it ends the feed moves to
  * the next one. The reel after it loads in the background.
@@ -150,7 +155,15 @@ export default function FlowPage() {
     const target = Math.min(count - 1, Math.max(0, index));
     root.scrollTo({ top: target * root.clientHeight, behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [reduceMotion]);
-  const go = useCallback((delta: number) => scrollToCard(activeRef.current + delta), [scrollToCard]);
+  // Two quick presses are two reels: the second one used to count from the reel still scrolling away.
+  const aim = useRef({ index: 0, at: -Infinity });
+  const go = useCallback((delta: number) => {
+    const now = performance.now();
+    const from = now - aim.current.at < AIM_MS ? aim.current.index : activeRef.current;
+    const index = Math.min(reelsRef.current.length - 1, Math.max(0, from + delta));
+    aim.current = { index, at: now };
+    scrollToCard(index);
+  }, [scrollToCard]);
 
   /* ------------------------------------------------------------ playback */
   const onPlaying = useCallback(() => {
@@ -179,7 +192,7 @@ export default function FlowPage() {
   }, []);
 
   /* ------------------------------------------------------------- actions */
-  const onLike = useCallback((v: Video) => {
+  const onLike = useCallback((v: Video, toggle = false) => {
     if (!v.songIds.length) return;
     void songFor(v).then(
       (song) => {
@@ -189,8 +202,14 @@ export default function FlowPage() {
           const l = useLibraryStore.getState();
           if (!l.isFavorite(song.id)) l.toggleFavorite(song);
         };
-        if (!lib.isFavorite(song.id) && !requireAccount('save', like)) return;
-        if (!lib.isFavorite(song.id)) lib.toggleFavorite(song);
+        if (lib.isFavorite(song.id)) {
+          if (!toggle) return;
+          lib.toggleFavorite(song);
+          setAnnounce(`Removed ${song.title} from your favorites`);
+          return;
+        }
+        if (!requireAccount('save', like)) return;
+        lib.toggleFavorite(song);
         setAnnounce(`Liked ${song.title}`);
       },
       () => toast('Could not like this song right now'),
@@ -233,6 +252,23 @@ export default function FlowPage() {
     else navigate('/');
   }, [location.key, navigate]);
 
+  /* --------------------------------------------------------- full screen */
+  const layerRef = useRef<HTMLDivElement>(null);
+  const [canFill] = useState(() => typeof document !== 'undefined' && !!document.fullscreenEnabled);
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    const on = () => setFilled(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => {
+      document.removeEventListener('fullscreenchange', on);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+  const toggleFill = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void layerRef.current?.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
   /* ------------------------------------------------- keyboard and wheel */
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -240,6 +276,10 @@ export default function FlowPage() {
       const t = e.target instanceof HTMLElement ? e.target : null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (t?.closest('[role="menu"], [role="dialog"]')) return;
+      // The quality menu closes on Escape first; the timeline takes its own arrows.
+      if (e.key === 'Escape' && feedRef.current?.querySelector('[role="menu"]')) return;
+      if (t?.closest('[role="slider"]') && /^(Arrow|Home|End|Page)/.test(e.key)) return;
+      const clip = feedRef.current?.querySelector<HTMLVideoElement>(`[data-flow-index="${activeRef.current}"] video`);
       let handled = true;
       switch (e.key) {
         case 'ArrowDown':
@@ -255,15 +295,21 @@ export default function FlowPage() {
         case 'm':
           toggleMute();
           break;
+        case 'f':
+          if (canFill) toggleFill();
+          break;
+        case 'ArrowLeft':
+        case 'ArrowRight':
+          if (clip && clip.duration > 0) clip.currentTime = Math.max(0, Math.min(clip.duration - 0.05, clip.currentTime + (e.key === 'ArrowRight' ? SEEK_S : -SEEK_S)));
+          break;
         case 'Escape':
           close();
           break;
         case ' ': {
           if (t?.closest('button, a')) return; // the focused control takes its own Space
-          const el = feedRef.current?.querySelector<HTMLVideoElement>(`[data-flow-index="${activeRef.current}"] video`);
-          if (el) {
-            if (el.paused) void el.play().catch(() => undefined);
-            else el.pause();
+          if (clip) {
+            if (clip.paused) void clip.play().catch(() => undefined);
+            else clip.pause();
           }
           break;
         }
@@ -277,7 +323,7 @@ export default function FlowPage() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [go, close, toggleMute]);
+  }, [go, close, toggleMute, toggleFill, canFill]);
 
   useEffect(() => {
     const root = feedRef.current;
@@ -303,13 +349,18 @@ export default function FlowPage() {
   const total = reels.length;
 
   const layer = (
-    <div className="vx-flow" role="region" aria-label="Flow">
+    <div ref={layerRef} className="vx-flow" role="region" aria-label="Flow">
       <header className="vx-flow-top">
         <button type="button" className="vx-flow-icon" aria-label="Close Flow" onClick={close}>
           <XIcon className="w-5 h-5" />
         </button>
         <h1 className="vx-flow-name">Flow</h1>
         <div className="vx-flow-step">
+          {canFill && (
+            <button type="button" className="vx-flow-icon vx-flow-fill" aria-label={filled ? 'Leave full screen' : 'Full screen'} aria-pressed={filled} onClick={toggleFill}>
+              <ExpandIcon className="w-5 h-5" />
+            </button>
+          )}
           <button type="button" className="vx-flow-icon" aria-label="Previous video" disabled={active === 0} onClick={() => go(-1)}>
             <ChevronDownIcon className="w-5 h-5 rotate-180" />
           </button>
