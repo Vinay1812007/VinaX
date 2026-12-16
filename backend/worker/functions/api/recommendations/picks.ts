@@ -27,13 +27,30 @@ import { providerConfigured } from '../../_lib/ai/adapters';
 import { rateLimited } from '../../_lib/ai/voiceGate';
 import type { AiEnv, ModelSpec } from '../../_lib/ai/types';
 
-/** NVIDIA's models in the order they are tried: well-read first, then the quick one, then the big ones. */
+/**
+ * NVIDIA's models in the order they are tried: the quick one first. On
+ * 2026-12-16 the log showed why the first version never answered: the
+ * Nemotron 3.5 pair spent their whole time thinking ("timeout", "empty"),
+ * Nemotron 3 Ultra sent nothing in 10 s and Mistral Large 4 is gone from
+ * NVIDIA. Picks now asks the thinking models not to think (noThinking).
+ */
 export const PICK_MODELS = [
-  'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia:nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia:mistralai/mistral-large-4-1t-a52b',
+  'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b',
   'nvidia:nvidia/nemotron-3-ultra-550b-a55b',
+  'nvidia:mistralai/mistral-large-4-1t-a52b',
 ] as const;
+
+/**
+ * A model that thinks in tags, asked to answer at once: NVIDIA's chat
+ * template switch, and "/no_think" in the system prompt. Picks only; the
+ * chat keeps its own thinking rules (ai/thinking.ts).
+ */
+export function noThinking(spec: ModelSpec): ModelSpec {
+  if (spec.flags.thinkFormat !== 'tags') return spec;
+  return { ...spec, offParams: { ...spec.offParams, chat_template_kwargs: { enable_thinking: false } } };
+}
+const systemFor = (spec: ModelSpec): string => (spec.flags.thinkFormat === 'tags' ? `/no_think\n${SYSTEM}` : SYSTEM);
 export const MAX_PICKS = 20;
 const MAX_BODY = 16_000;
 /**
@@ -133,9 +150,9 @@ async function askModel(env: AiEnv, spec: ModelSpec, ask: TasteAsk, ms: number, 
   let kind: string | null = null;
   try {
     for await (const ev of runChat(env, {
-      candidates: [spec],
+      candidates: [noThinking(spec)],
       picked: true,
-      build: (model) => ({ model, system: SYSTEM, messages: [{ role: 'user', text: userText(ask) }], maxOutputTokens: 2_000, temperature: 0.8, reasoning: 'off', webSearch: false }),
+      build: (model) => ({ model, system: systemFor(model), messages: [{ role: 'user', text: userText(ask) }], maxOutputTokens: 2_000, temperature: 0.8, reasoning: 'off', webSearch: false }),
       signal,
       firstEventMs: Math.min(FIRST_EVENT_MS, ms),
       budgetMs: ms,

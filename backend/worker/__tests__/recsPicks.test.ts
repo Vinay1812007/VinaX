@@ -33,6 +33,9 @@ describe('song picks from NVIDIA models', () => {
     expect(urls[0]).toContain('nvidia');
     expect(bodies[0]).toContain('Sid Sriram');
     expect(bodies[0]).not.toContain('acc-1');
+    // The first model thinks in tags: it is asked not to, so the answer comes at once.
+    expect(JSON.parse(bodies[0]).chat_template_kwargs).toEqual({ enable_thinking: false });
+    expect(JSON.parse(bodies[0]).messages[0].content).toMatch(/^\/no_think\n/);
   });
 
   it('needs a session, a key, the owner’s switch and a sensible body', async () => {
@@ -71,7 +74,7 @@ describe('song picks from NVIDIA models', () => {
 
   it('moves on to the next NVIDIA model when one fails, and logs why each try ended', async () => {
     const urls: string[] = [];
-    fakeDb({ settings: [{ key: 'vinax-ai', value: { enabled: true } }] }, (url, init) => {
+    fakeDb({ settings: [{ key: 'vinax-ai', value: { enabled: true } }] }, (_url, init) => {
       urls.push(String(JSON.parse(String(init?.body)).model));
       return urls.length === 1 ? new Response('busy', { status: 429 }) : sseResponse(openAiSse(answer(10)));
     });
