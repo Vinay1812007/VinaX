@@ -41,7 +41,7 @@ export interface SettingsState {
   glassBlur: number;
   autoplay: boolean;
   keepScreenOn: boolean;
-  /** Now Playing as the dotted player (features/player/DottedPlayer.tsx). */
+  /** Now Playing as the dotted player (features/player/DottedPlayer.tsx); off = the cover and the waveform deck. */
   dottedPlayer: boolean;
   lockScreenLyrics: boolean;
   crossfade: boolean;
@@ -197,7 +197,7 @@ const defaults = {
   glassBlur: 40,
   autoplay: true,
   keepScreenOn: true,
-  dottedPlayer: false,
+  dottedPlayer: true,
   lockScreenLyrics: true,
   // 1.19 — off by default: with it on, every song handed over five seconds
   // before its end, which listeners heard as "the last seconds are skipped".
@@ -389,7 +389,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: KEYS.settings,
-      version: 10,
+      version: 11,
       // One-time migrations: turn off artwork-tinting (v1) and reset to the
       // single brand accent (v2) when the old picker was removed. The picker
       // RETURNED in 4.7.0 with per-accent light ramps — v2 stays as-is so
@@ -430,6 +430,9 @@ export const useSettingsStore = create<SettingsState>()(
         // v8 (1.19) — crossfade is off unless the listener chose a length of
         // their own: the old default (on, 5 s) cut every song's ending short.
         if (version < 8 && state.crossfade !== false && (state.crossfadeSeconds === undefined || state.crossfadeSeconds === 5)) state.crossfade = false;
+        // v11 (1.34) — the dotted player is the default. It was off in every record
+        // before, chosen or not, so all start on it; turning it off now is kept.
+        if (version < 11) delete state.dottedPlayer;
         try {
           window.localStorage.removeItem('vinax.home.shown.v1');
           window.localStorage.removeItem('vinax.aihome.recent.v1');

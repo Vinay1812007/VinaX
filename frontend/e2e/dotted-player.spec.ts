@@ -1,5 +1,6 @@
 /**
- * The dotted player (Player tools › Dotted player): chosen once, kept, and
+ * The dotted player, Now Playing's default look (Player tools › Dotted player
+ * turns it off, and that is kept),
  * driving VinaX's own player: its dots are the scrubber, its buttons the
  * transport. Real audio (a silent wav), so the clock really moves.
  */
@@ -25,7 +26,7 @@ async function open(page: Page, base: string, theme: 'dark' | 'light' = 'dark') 
   }));
   await page.addInitScript(([fp, queue, look]) => {
     const put = (k: string, v: unknown) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); };
-    put('vinax.settings.v1', { state: { theme: look, pinnedLanguages: ['telugu'], autoplay: false }, version: 7 });
+    put('vinax.settings.v1', { state: { theme: look, pinnedLanguages: ['telugu'], autoplay: false, dottedPlayer: false }, version: 10 });
     put('vinax.onboarded.v1', true);
     put('vinax.analytics-consent', false);
     put('vinax.usage-sharing-default-on.v1', true);
@@ -49,20 +50,14 @@ async function open(page: Page, base: string, theme: 'dark' | 'light' = 'dark') 
   await page.goto('/now-playing');
 }
 const card = (page: Page) => page.getByRole('region', { name: 'Dotted player' });
-const turnOn = async (page: Page) => {
-  await page.getByRole('button', { name: 'Player tools' }).click();
-  await page.getByRole('button', { name: 'Dotted player off' }).click();
-  await expect(card(page)).toBeVisible();
-};
 const at = async (page: Page) => Number(await card(page).getByRole('slider', { name: 'Seek' }).getAttribute('aria-valuenow'));
 
-test('turned on in Player tools, it plays, seeks and skips on VinaX’s own player, and stays chosen', async ({ page, baseURL }) => {
+test('the default, also for a record from before it was: it plays, seeks and skips on VinaX’s own player, and turning it off is kept', async ({ page, baseURL }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page, baseURL!);
-  await expect(page.locator('.vx-np-art')).toBeVisible();
-  await turnOn(page);
+  await expect(card(page)).toBeVisible();
   // It takes the place of the cover and the deck: one play button, one scrubber.
   await expect(page.locator('.vx-np-art')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Seek' })).toHaveCount(1);
@@ -88,11 +83,12 @@ test('turned on in Player tools, it plays, seeks and skips on VinaX’s own play
   await page.getByRole('button', { name: 'Repeat: off' }).click();
   await expect(page.getByRole('button', { name: 'Repeat: all' })).toBeVisible();
 
-  await page.reload();
-  await expect(card(page)).toBeVisible();
   await page.getByRole('button', { name: 'Player tools' }).click();
   await page.getByRole('button', { name: 'Dotted player on' }).click();
   await expect(page.locator('.vx-np-art')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.vx-np-art')).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -101,7 +97,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 740 });
     await open(page, baseURL!, theme);
-    await turnOn(page);
+    await expect(card(page)).toBeVisible();
     const box = (await card(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);

@@ -38,7 +38,10 @@ const lyricsHook = vi.fn((_song: unknown) => ({ data: null as unknown, isLoading
 vi.mock('@/features/lyrics/useSyncedLyrics', () => ({ useSyncedLyrics: (song: unknown) => lyricsHook(song) }));
 
 import { usePlayerStore } from '@/store/playerStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { makeSong } from '@/__fixtures__/songs';
+// The dotted card has its own browser spec (e2e/dotted-player.spec.ts): WebGL and canvases don't draw here.
+vi.mock('@/features/player/DottedPlayer', () => ({ default: () => <div data-testid="dots"><i role="slider" aria-label="Seek" aria-valuenow={0} /></div> }));
 import NowPlayingPage from './NowPlayingPage';
 
 const now = makeSong('now', { title: 'Neeli Megham' });
@@ -56,6 +59,7 @@ const mount = () =>
 beforeEach(() => {
   lyricsHook.mockImplementation(() => ({ data: null, isLoading: false }));
   usePlayerStore.setState({ queue: [now, listed], index: 0, isPlaying: false, shuffle: false, repeat: 'off', sleepAt: null, sleepAfterTrack: false, sleepSongsLeft: 0 });
+  useSettingsStore.setState({ dottedPlayer: false });
 });
 afterEach(cleanup);
 
@@ -137,5 +141,21 @@ describe('NowPlayingPage', { timeout: 20_000 }, () => {
     mount();
     expect(screen.getByRole('tab', { name: 'Lyrics' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('second line')).toBeTruthy();
+  });
+
+  it('the dotted card: a sideways swipe changes the song, a drag along its scrubber does not', async () => {
+    useSettingsStore.setState({ dottedPlayer: true });
+    mount();
+    const dots = await screen.findByTestId('dots');
+    expect(document.querySelector('.vx-np-art')).toBeNull();
+    const drag = (el: Element) => {
+      fireEvent.touchStart(el, { touches: [{ clientX: 300, clientY: 100 }] });
+      fireEvent.touchMove(el, { touches: [{ clientX: 150, clientY: 104 }] });
+      fireEvent.touchEnd(el, { changedTouches: [{ clientX: 150, clientY: 104 }] });
+    };
+    drag(within(dots).getByRole('slider'));
+    expect(usePlayerStore.getState().index).toBe(0);
+    drag(dots);
+    expect(usePlayerStore.getState().index).toBe(1);
   });
 });

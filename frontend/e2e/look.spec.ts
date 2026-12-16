@@ -21,7 +21,7 @@ const song = (n: number) => ({
 async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript(
     ([settings, queue, fp]) => {
-      localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { pinnedLanguages: ['telugu'], ...(settings as object) }, version: 9 }));
+      localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { pinnedLanguages: ['telugu'], ...(settings as object) }, version: 'dottedPlayer' in (settings as object) ? 11 : 9 }));
       localStorage.setItem('vinax.onboarded.v1', 'true');
       localStorage.setItem('vinax.user-name', JSON.stringify('Tester'));
       localStorage.setItem('vinax.analytics-consent', 'false');
@@ -51,8 +51,8 @@ test('a device on a retired style opens in the look, and Settings offers only th
   expect(Object.keys(stored)).not.toContain('template');
 });
 
-test('Now Playing is the liquid player: a waveform scrubber, and its keys drive the app’s player', async ({ page }) => {
-  await seed(page, { theme: 'dark' });
+test('with the dotted player off, Now Playing is the liquid player: a waveform scrubber, and its keys drive the app’s player', async ({ page }) => {
+  await seed(page, { theme: 'dark', dottedPlayer: false });
   await page.goto('/now-playing');
   const deck = page.locator('.vx-np-deck');
   await expect(deck.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 15_000 });
