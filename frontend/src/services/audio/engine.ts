@@ -39,6 +39,10 @@ const NETWORK_NO_SOURCE = 3;
 /** HTMLMediaElement.HAVE_FUTURE_DATA — enough is buffered to keep playing. */
 const HAVE_FUTURE_DATA = 3;
 
+/** playStubborn: how long it keeps trying, and the waits between its tries. */
+const STUBBORN_MS = 30_000;
+const STUBBORN_STEPS_MS = [1_500, 3_000, 5_000, 8_000, 12_000];
+
 /** play() rejects with AbortError when a newer load()/pause() interrupted it. */
 function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === 'AbortError';
@@ -81,6 +85,10 @@ class AudioEngine {
   /** Set on element pauses we didn't request — call / audio-focus loss. */
   lastInterruptionAt = 0;
   private lastIntentionalPause = 0;
+  /** playStubborn: when its tries end (0 = not trying), the next try's timer and the tries made. */
+  private stubbornUntil = 0;
+  private stubbornTimer: ReturnType<typeof setTimeout> | null = null;
+  private stubbornTries = 0;
   private wantAutoplay = false;
   private lastTime = 0;
   private srcPlayedOk = false;
@@ -416,6 +424,7 @@ class AudioEngine {
     this.pref = pref;
     this.watchConnection();
     this.lastInterruptionAt = 0; // a new load supersedes any pending auto-resume
+    this.stopStubborn();
     const streaming = orderedSources(song, pref);
     // v5.6.0 — every offline source, best first (blob: → SW route → file
     // bridge), ahead of streaming: a saved song exhausts local copies before
@@ -608,12 +617,51 @@ class AudioEngine {
     }
     void el.play().catch((err: unknown) => {
       if (isAbortError(err)) return; // interrupted by a newer load / pause
+      // Refused while playStubborn is still trying (a call just ended): the
+      // phone took the audio, not the listener, so it counts as an interruption
+      // and Android's media service does not call its own resume off.
+      if (this.stubbornUntil) this.lastInterruptionAt = Date.now();
       this.cb?.onPlayState(false);
       if (err instanceof DOMException && err.name === 'NotAllowedError') this.cb?.onBlocked?.();
     });
   }
 
+  /**
+   * Play, and keep trying for a while if the phone refuses it or pauses it
+   * again. Android's media service presses play the moment a call ends, but
+   * the phone often still holds the audio for a second or two: that first
+   * play is refused and the song stayed paused until the app was opened.
+   * Any deliberate pause or a new song ends the tries.
+   */
+  playStubborn(): void {
+    this.stopStubborn();
+    this.stubbornUntil = Date.now() + STUBBORN_MS;
+    this.play();
+    this.nextStubbornTry();
+  }
+
+  private nextStubbornTry(): void {
+    const wait = STUBBORN_STEPS_MS[this.stubbornTries];
+    if (wait == null || !this.stubbornUntil) return this.stopStubborn();
+    this.stubbornTimer = setTimeout(() => {
+      this.stubbornTimer = null;
+      if (!this.stubbornUntil || Date.now() > this.stubbornUntil) return this.stopStubborn();
+      if (this.el && !this.el.paused) return this.stopStubborn(); // it stuck
+      this.stubbornTries += 1;
+      this.play();
+      this.nextStubbornTry();
+    }, wait);
+  }
+
+  private stopStubborn(): void {
+    if (this.stubbornTimer) clearTimeout(this.stubbornTimer);
+    this.stubbornTimer = null;
+    this.stubbornUntil = 0;
+    this.stubbornTries = 0;
+  }
+
   pause(): void {
+    this.stopStubborn();
     this.lastIntentionalPause = Date.now();
     this.wantAutoplay = false; // a recovery reload must not restart a paused track
     this.lastInterruptionAt = 0; // a deliberate pause outranks a pending auto-resume
@@ -793,6 +841,7 @@ class AudioEngine {
   }
 
   destroy(): void {
+    this.stopStubborn();
     this.cancelFade();
     this.endTail();
     this.handoff = false;

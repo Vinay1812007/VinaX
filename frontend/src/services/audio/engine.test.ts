@@ -389,6 +389,66 @@ describe('AudioEngine', () => {
     });
   });
 
+  describe('playStubborn (Android presses play as a call ends)', () => {
+    /** The song was playing, then the call paused it. */
+    const pausedByCall = (): ReturnType<typeof boot> => {
+      const b = boot();
+      audioEngine.load(track('a', ['u1']), 'high', true);
+      b.el.currentTime = 10;
+      vi.advanceTimersByTime(5000);
+      b.el.pause();
+      return b;
+    };
+
+    it('tries again while the phone still holds the audio, then stops once it plays', async () => {
+      const { el } = pausedByCall();
+      const before = el.plays.length;
+      audioEngine.playStubborn();
+      expect(el.plays.length).toBe(before + 1);
+      el.pause(); // the phone took the audio straight back
+      vi.advanceTimersByTime(1_500);
+      expect(el.plays.length).toBe(before + 2);
+      // This one sticks: no more tries.
+      vi.advanceTimersByTime(60_000);
+      expect(el.plays.length).toBe(before + 2);
+    });
+
+    it('a refused play while trying counts as an interruption, not a pause by the listener', async () => {
+      const { el, cb } = pausedByCall();
+      audioEngine.playStubborn();
+      cb.onPlayState.mockClear();
+      el.paused = true;
+      el.plays[el.plays.length - 1].reject(new DOMException('no focus', 'NotAllowedError'));
+      await flush();
+      expect(cb.onPlayState).toHaveBeenCalledWith(false);
+      expect(audioEngine.lastInterruptionAt).toBeGreaterThan(0);
+    });
+
+    it('a deliberate pause or a new song ends the tries', () => {
+      const { el } = pausedByCall();
+      audioEngine.playStubborn();
+      audioEngine.pause();
+      const n = el.plays.length;
+      vi.advanceTimersByTime(60_000);
+      expect(el.plays.length).toBe(n);
+      audioEngine.playStubborn();
+      audioEngine.load(track('b', ['u2']), 'high', false);
+      const m = el.plays.length;
+      vi.advanceTimersByTime(60_000);
+      expect(el.plays.length).toBe(m);
+    });
+
+    it('gives up after its last try', () => {
+      const { el } = pausedByCall();
+      const before = el.plays.length;
+      // The phone never gives the audio back: every play leaves it paused.
+      el.play = () => new Promise<void>((resolve, reject) => { el.plays.push({ resolve, reject }); });
+      audioEngine.playStubborn();
+      vi.advanceTimersByTime(120_000);
+      expect(el.plays.length).toBe(before + 6); // the first play and five tries
+    });
+  });
+
   describe('stale play() promises', () => {
     it('ignores a rejection from a superseded load', async () => {
       const { el, cb } = boot();

@@ -706,7 +706,10 @@ export const usePlayerStore = create<PlayerState>()(
           set({ isPlaying: true });
           return;
         }
-        audioEngine.play();
+        // Play from the notification, lock screen or headset, or Android
+        // pressing play when a call ends: keep trying while the phone still
+        // holds the audio (engine.playStubborn).
+        audioEngine.playStubborn();
       }
 
       function pauseCurrent(): void {

@@ -112,6 +112,23 @@ describe('VinaxMediaService', () => {
     expect(service).toContain('public static final String EXTRA_OPEN_PLAYER = "vinax.open.player";');
   });
 
+  it('after a call, presses play again until the page reports it playing; a pause calls it off', () => {
+    const tries = methodBody(service, 'private void tryResume()');
+    expect(tries).toContain('if (pagePlaying) { resumeTriesLeft = 0; return; }');
+    expect(tries).toContain('relay("play");');
+    expect(tries).toContain('main.postDelayed(resumeTry, RESUME_RETRY_MS[done]);');
+    expect(tries).toContain('isCallMode(audioManager.getMode())'); // a second call waits again
+    expect(service).toMatch(/RESUME_RETRY_MS = \{[\d, ]+\};/);
+    const cancel = methodBody(service, 'private void cancelResume()');
+    expect(cancel).toContain('resumeTriesLeft = 0;');
+    expect(cancel).toContain('main.removeCallbacks(resumeTry);');
+    expect(service).toContain('public void onPause()            { cancelResume(); relay("pause"); }');
+    const state = caseBody(service, 'ACTION_STATE');
+    expect(state).toContain('pagePlaying = playing;');
+    expect(state).toContain('cancelResume(); // the listener pressed pause in the app');
+    expect(methodBody(service, 'public void onDestroy()')).toContain('main.removeCallbacks(resumeTry);');
+  });
+
   it('pauses when the audio output becomes noisy (headphones unplugged)', () => {
     expect(service).toContain('AudioManager.ACTION_AUDIO_BECOMING_NOISY');
     const body = methodBody(service, 'private void registerNoisyReceiver()');

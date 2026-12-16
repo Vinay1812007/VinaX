@@ -136,6 +136,20 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     /** An interruption older than this cannot be the start of a call. */
     private static final long INTERRUPT_WINDOW_MS = 8000;
     private static final long RESUME_DELAY_MS = 700;
+    /* The phone often keeps the audio for a moment after the call ends, so
+     * the first play is refused (or paused again at once) and the song stayed
+     * silent until the app was opened. Play is pressed again after each of
+     * these waits until the page reports it playing, or the listener pauses. */
+    private static final long[] RESUME_RETRY_MS = {2000, 3000, 5000, 8000};
+    /** Presses of play still to come after a call (0 = not resuming). */
+    private int resumeTriesLeft = 0;
+    /** When play was last pressed for a call's end. */
+    private long lastResumeAt = 0;
+    /** Playing as the page last reported it (playing also flips when play is pressed). */
+    private boolean pagePlaying = false;
+    private final Runnable resumeTry = new Runnable() {
+        @Override public void run() { tryResume(); }
+    };
 
     /* Pending browse result from a trusted car / watch client. */
     public static final Map<String, Result<List<MediaBrowserCompat.MediaItem>>> pendingResults = new HashMap<>();
@@ -158,10 +172,10 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                 | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new MediaSessionCompat.Callback() {
             @Override public void onPlay()             { relay("play"); }
-            @Override public void onPause()            { relay("pause"); }
+            @Override public void onPause()            { cancelResume(); relay("pause"); }
             @Override public void onSkipToNext()       { relay("nexttrack"); }
             @Override public void onSkipToPrevious()   { relay("previoustrack"); }
-            @Override public void onStop()             { relay("stop"); }
+            @Override public void onStop()             { cancelResume(); relay("stop"); }
             @Override public void onSeekTo(long pos) {
                 if (plugin != null) plugin.emitSeek(pos / 1000.0);
             }
@@ -216,22 +230,34 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         resumeAfterCall = false;
         // Let the telephony stack finish releasing focus first, or the
         // WebView's own focus request is refused and the song stays silent.
-        main.postDelayed(() -> {
-            try {
-                if (audioManager != null && isCallMode(audioManager.getMode())) {
-                    resumeAfterCall = true; // another call began; wait for it
-                    inCallMode = true;
-                    return;
-                }
-            } catch (Exception ignored) { }
-            if (playing) return; // the WebView already came back on its own
-            Log.i(TAG, "call ended: resuming playback");
-            relay("play");
-            playing = true;
-            updateSession();
-            promote();
-            VinaxPlayerWidget.push(VinaxMediaService.this, title, artist, artwork, true);
-        }, RESUME_DELAY_MS);
+        main.removeCallbacks(resumeTry);
+        resumeTriesLeft = 1 + RESUME_RETRY_MS.length;
+        main.postDelayed(resumeTry, RESUME_DELAY_MS);
+    }
+
+    /** Press play for the page after a call, and again a little later if it
+     *  did not stick (RESUME_RETRY_MS). */
+    private void tryResume() {
+        if (resumeTriesLeft <= 0) return;
+        try {
+            if (audioManager != null && isCallMode(audioManager.getMode())) {
+                resumeTriesLeft = 0;
+                resumeAfterCall = true; // another call began; wait for it
+                inCallMode = true;
+                return;
+            }
+        } catch (Exception ignored) { }
+        if (pagePlaying) { resumeTriesLeft = 0; return; } // back on its own, or the last press stuck
+        int done = 1 + RESUME_RETRY_MS.length - resumeTriesLeft;
+        resumeTriesLeft--;
+        Log.i(TAG, "call ended: resuming playback (press " + (done + 1) + ")");
+        lastResumeAt = System.currentTimeMillis();
+        relay("play");
+        playing = true;
+        updateSession();
+        promote();
+        VinaxPlayerWidget.push(VinaxMediaService.this, title, artist, artwork, true);
+        if (resumeTriesLeft > 0) main.postDelayed(resumeTry, RESUME_RETRY_MS[done]);
     }
 
     /** The WebView paused without being asked (focus loss). Below Android 12
@@ -270,6 +296,8 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     private void cancelResume() {
         resumeAfterCall = false;
         interruptedAt = 0;
+        resumeTriesLeft = 0;
+        main.removeCallbacks(resumeTry);
     }
 
     private void relay(String action) {
@@ -350,10 +378,15 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                 break;
             case ACTION_STATE:
                 playing = intent.getBooleanExtra("playing", false);
+                pagePlaying = playing;
                 if (playing) {
                     interruptedAt = 0;
                 } else if (intent.getBooleanExtra("interrupted", false)) {
                     onInterruptedPause();
+                } else if (resumeTriesLeft > 0
+                        && System.currentTimeMillis() - lastResumeAt < RESUME_RETRY_MS[0]) {
+                    // The page could not start (the phone still held the
+                    // audio): the next press is already on its way.
                 } else {
                     cancelResume(); // the listener pressed pause in the app
                 }
@@ -597,6 +630,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
             noisyReceiver = null;
         }
         main.removeCallbacks(modePoll);
+        main.removeCallbacks(resumeTry);
         if (modeListener != null && audioManager != null
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
