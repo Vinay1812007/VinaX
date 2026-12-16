@@ -12,7 +12,7 @@ it('migrates retired queue and Home controls while preserving listener preferenc
   }));
   await useSettingsStore.persist.rehydrate();
   const saved = JSON.parse(localStorage.getItem(KEYS.settings) ?? '{}');
-  expect(saved.version).toBe(10);
+  expect(saved.version).toBe(11);
   expect(localStorage.getItem('vinax.home.shown.v1')).toBeNull();
   expect(localStorage.getItem('vinax.aihome.recent.v1')).toBeNull();
   // 1.15.1 — a record from before 1.15 keeps its theme choice.
@@ -78,4 +78,17 @@ it('loads a record that still has the removed weekly goals, and drops them', asy
   expect(state).not.toHaveProperty('weeklyGoalMinutes');
   expect(state).not.toHaveProperty('weeklyGoalArtists');
   expect(pickSettings({ weeklyGoalMinutes: 300 })).toEqual({});
+});
+
+it('1.34 — the dotted player is the default: an older record moves to it once, and turning it off is kept', async () => {
+  expect(useSettingsStore.getInitialState().dottedPlayer).toBe(true);
+  for (const dottedPlayer of [false, true, undefined]) {
+    localStorage.setItem(KEYS.settings, JSON.stringify({ version: 10, state: { uiScale: 'lg', dottedPlayer } }));
+    await useSettingsStore.persist.rehydrate();
+    expect(useSettingsStore.getState()).toMatchObject({ dottedPlayer: true, uiScale: 'lg' });
+  }
+  useSettingsStore.getState().setDottedPlayer(false);
+  await useSettingsStore.persist.rehydrate();
+  expect(useSettingsStore.getState().dottedPlayer).toBe(false);
+  useSettingsStore.getState().resetSettings();
 });

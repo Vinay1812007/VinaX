@@ -104,5 +104,5 @@ test('the mini player opens Now Playing', async ({ page, baseURL }) => {
   await expect(open).toBeVisible({ timeout: 15_000 });
   await open.click();
   await expect(page).toHaveURL(/\/now-playing$/);
-  await expect(page.locator('.vx-np-art')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Dotted player' })).toBeVisible();
 });

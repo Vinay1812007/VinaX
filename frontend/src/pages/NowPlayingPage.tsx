@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { artistPath, songPath } from '@/utils/slug';
 // 1.13 — the Together tab's panel (start, join, scan a QR): loaded when the tab is first opened.
 const TogetherPanel = lazy(() => import('@/features/together/TogetherPanel'));
-// The dotted player's WebGL and canvases: only for listeners who chose it.
+// The dotted player's WebGL and canvases: the default look, a chunk of its own (nowPlayingLoader.ts fetches it ahead).
 const DottedPlayer = lazy(() => import('@/features/player/DottedPlayer'));
 // 1.19.2 — the Sound settings inside the Playback sheet; loaded when the sheet opens.
 const SoundSettings = lazy(() => import('@/components/SoundSettings').then((m) => ({ default: m.SoundSettings })));
@@ -288,6 +288,8 @@ export default function NowPlayingPage() {
   };
   const tabTouched = useRef(false);
   const onArtTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    // On the dotted card a drag along its line of dots seeks; it never changes the song.
+    if ((e.target as Element).closest('[role="slider"]')) return;
     e.stopPropagation(); // the sheet's dismiss-drag never starts on the artwork
     const t = e.touches[0];
     artSwipe.current = { ...beginArtSwipe(t.clientX, t.clientY), el: e.currentTarget };
@@ -623,9 +625,21 @@ export default function NowPlayingPage() {
                 layer (see the portal below), so nothing here re-flows when it
                 comes and goes. */}
             {dotted ? (
-              <Suspense fallback={<div className="vx-np-dots is-loading" />}>
-                <DottedPlayer song={song} />
-              </Suspense>
+              <div
+                className={cn(
+                  'vx-np-dots-pane vx-np-art-pane touch-pan-y',
+                  swipeFx === 'left' && 'motion-safe:animate-[np-swipe-left_320ms_ease-out]',
+                  swipeFx === 'right' && 'motion-safe:animate-[np-swipe-right_320ms_ease-out]',
+                )}
+                onTouchStart={onArtTouchStart}
+                onTouchMove={onArtTouchMove}
+                onTouchEnd={onArtTouchEnd}
+                onTouchCancel={onArtTouchCancel}
+              >
+                <Suspense fallback={<div className="vx-np-dots is-loading" />}>
+                  <DottedPlayer song={song} />
+                </Suspense>
+              </div>
             ) : (
               <m.div layoutId="np-art" transition={SPRING.smooth} className="vx-np-art" ref={artRef} style={{ borderRadius: 12 }}>
                 <div
