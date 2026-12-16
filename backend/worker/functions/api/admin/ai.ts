@@ -7,7 +7,7 @@
  *         models: [{ id, name, provider, group, ownerEnabled, order, configured, restingUntil, restKind }],
  *         search: { api: { configured, provider, dailyLimit, usedToday }, grounding: { configured, dailyLimit, usedToday } },
  *         voice: { dictation, readAloud, live, resting: [{ model, until }] },
- *         utility: [{ id, name, provider, kind: guard|embedding|parse|aqa|pii, configured }],
+ *         utility: [{ id, name, provider, kind: guard|embedding|parse|aqa|pii|transcribe|translate|live|agent|decision, configured }],
  *         feedback: { days: 30, models: { "<model id>": { up, down } } } | null,
  *         checkedAt }
  *     `models` is the curated registry (models.ts); a model joins it only by

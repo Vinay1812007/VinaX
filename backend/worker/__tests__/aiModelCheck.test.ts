@@ -19,7 +19,7 @@ import type { AiEnv, ModelSpec } from '../functions/_lib/ai/types';
 const NOW = Date.UTC(2026, 10, 12, 12, 0);
 const DEEPSEEK = 'nvidia:google/gemma-3-4b-it';
 const GLM = 'nvidia:nvidia/cosmos-reason2-8b';
-const GEMINI38 = 'gemini:gemma-4-26b-a4b-it';
+const GEMINI38 = 'openrouter:google/gemma-4-26b-a4b-it:free';
 
 beforeEach(() => { resetSettingsMemo(); _resetRateLimitsForTests(); _resetOpenRouterList(); });
 
@@ -33,9 +33,9 @@ describe('the daily check', () => {
       if (spec.id === GLM) return { ok: true, ms: 15_500, firstTokenMs: CHECK_FIRST_TOKEN_MS + 3_000 };
       return { ok: false, ms: 25_000, firstTokenMs: null, kind: 'timeout' };
     });
-    const env = { ...DB_ENV, NVIDIA_API_KEY: 'nv', GEMINI_API_KEY: 'g' };
+    const env = { ...DB_ENV, NVIDIA_API_KEY: 'nv', GEMINI_API_KEY: 'g', OPENROUTER_API_KEY: 'or' };
     const r = await runModelCheck(env, NOW, probe);
-    const expected = [...PAUSED_MODELS].filter((id) => id.startsWith('nvidia:') || id.startsWith('gemini:'));
+    const expected = [...PAUSED_MODELS].filter((id) => id.startsWith('nvidia:') || id.startsWith('gemini:') || id.startsWith('openrouter:'));
     expect(asked.sort()).toEqual(expected.sort());
     expect(r).toMatchObject({ checked: expected.length, answered: [DEEPSEEK], stillPaused: expected.length - 1 });
     const row = fake.rows('settings').find((x) => x.key === MODEL_CHECK_KEY) as { value: Record<string, { ok: boolean; kind?: string; at: string }> };

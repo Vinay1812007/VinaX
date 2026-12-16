@@ -54,7 +54,8 @@ describe('pickLadder', () => {
     expect(MODELS).toHaveLength(APPROVED_MODELS.size + PAUSED_MODELS.size);
     expect(MODELS.filter((m) => m.provider === 'groq').map((m) => m.upstream)).toEqual(['openai/gpt-oss-120b']);
     // Never: paid on Workers AI, failed the 2026-11-12 check, or not listed by the provider.
-    for (const id of ['cloudflare:@cf/moonshotai/kimi-k2.6', 'cloudflare:@cf/zai-org/glm-5.3', 'cloudflare:@cf/deepseek-ai/deepseek-v4-pro-0813', 'groq:qwen/qwen3.8-27b', 'groq:openai/gpt-oss-20b', 'gemini:gemini-3.5-flash-lite', 'nvidia:openai/gpt-oss-20b', 'nvidia:meta/llama-3.2-90b-vision-instruct']) {
+    // (Gemini 3.5 Flash Lite failed that check but answered the owner's 2026-12-16 one: approved.)
+    for (const id of ['cloudflare:@cf/moonshotai/kimi-k2.6', 'cloudflare:@cf/zai-org/glm-5.3', 'cloudflare:@cf/deepseek-ai/deepseek-v4-pro-0813', 'groq:qwen/qwen3.8-27b', 'groq:openai/gpt-oss-20b', 'nvidia:openai/gpt-oss-20b', 'nvidia:meta/llama-3.2-90b-vision-instruct']) {
       expect(APPROVED_MODELS.has(id), id).toBe(false);
     }
   });
@@ -91,7 +92,7 @@ describe('pickLadder', () => {
       expect(modelById(MODELS, x.id), x.id).toBeNull();
       for (const ids of Object.values(LADDERS)) expect(ids).not.toContain(x.id);
     }
-    expect(new Set(UTILITY_MODELS.map((x) => x.kind))).toEqual(new Set(['guard', 'embedding', 'parse', 'aqa', 'pii']));
+    expect(new Set(UTILITY_MODELS.map((x) => x.kind))).toEqual(new Set(['guard', 'embedding', 'parse', 'aqa', 'pii', 'transcribe', 'translate', 'live', 'agent', 'decision']));
   });
 });
 

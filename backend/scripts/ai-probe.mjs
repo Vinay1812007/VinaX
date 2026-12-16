@@ -278,10 +278,10 @@ async function voiceChecks() {
       return { ok: !!uri, note: uri ? 'uploaded' : `HTTP ${done.status}` };
     }));
     if (uri) {
-      for (const model of ['gemini-3.5-transcribe', 'gemini-3.8-flash']) {
+      for (const model of ['gemini-3.5-transcribe', 'gemini-transcribe-1', 'gemini-3.8-flash']) {
         add('dictation', model, await timed(async () => {
           const parts = [{ fileData: { mimeType: 'audio/wav', fileUri: uri } }];
-          if (model !== 'gemini-3.5-transcribe') parts.push({ text: 'Transcribe this audio. Reply with the transcript only.' });
+          if (!model.includes('transcribe')) parts.push({ text: 'Transcribe this audio. Reply with the transcript only.' });
           const res = await fetch(`${GEMINI}/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { ...g, 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts }] }), signal: sig() });
           return { ok: res.ok, note: res.ok ? 'answered' : `HTTP ${res.status}` };
         }));
@@ -304,7 +304,7 @@ async function voiceChecks() {
       }));
     }
     // Live: which token body is accepted, then a real handshake per model.
-    const liveModels = ['gemini-3.8-live', 'gemini-3.8-live-extended-thinking', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-latest', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-2.5-flash-native-audio-preview-09-2025'];
+    const liveModels = ['gemini-3.8-live', 'gemini-3.8-live-extended-thinking', 'gemini-3.1-flash-live-preview', 'gemini-4-live', 'gemini-2.5-flash-native-audio-latest', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-2.5-flash-native-audio-preview-09-2025'];
     for (const model of liveModels) {
       const setup = { model: `models/${model}`, generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } }, systemInstruction: { parts: [{ text: 'You are a test. Say OK.' }] }, inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: { slidingWindow: {} } };
       const now = Date.now();

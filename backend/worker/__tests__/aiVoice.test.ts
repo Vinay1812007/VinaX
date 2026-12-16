@@ -167,7 +167,7 @@ describe('who reads a reply', () => {
     _resetVoiceRests();
     // No Gemini: no plan, even though Orpheus English is free.
     expect(planSpeech({ ...ENV, GEMINI_API_KEY: '' }, 'नमस्ते', voices)).toBeNull();
-    for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']) noteVoiceFailure(m, new ProviderError('quota'));
+    for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview']) noteVoiceFailure(m, new ProviderError('quota'));
     expect(planSpeech(ENV, 'నమస్కారం', voices)).toBeNull();
     expect(planSpeech(ENV, 'Hello.', voices)?.engine).toBe('orpheus');
     _resetVoiceRests();
@@ -400,7 +400,7 @@ describe('POST /api/ai/live-token', () => {
   it('Extended thinking puts the thinking Live model first; skipped models are left out', () => {
     expect(liveCandidates(true, [])[0].id).toBe('gemini-3.8-live-extended-thinking');
     expect(liveCandidates(false, ['gemini-3.8-live'])[0].id).toBe('gemini-3.1-flash-live-preview');
-    expect(liveCandidates(false, ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-latest', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-2.5-flash-native-audio-preview-09-2025'])).toEqual([]);
+    expect(liveCandidates(false, ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-4-live', 'gemini-2.5-flash-native-audio-latest', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-2.5-flash-native-audio-preview-09-2025'])).toEqual([]);
     // A model picked in settings goes first, once; the others stay as fallbacks.
     const picked = liveCandidates(true, [], Date.now(), 'gemini-2.5-flash-native-audio-latest').map((m) => m.id);
     expect(picked.slice(0, 3)).toEqual(['gemini-2.5-flash-native-audio-latest', 'gemini-3.8-live-extended-thinking', 'gemini-3.8-live']);

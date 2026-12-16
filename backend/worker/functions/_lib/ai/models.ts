@@ -15,7 +15,8 @@
  * the daily `ai-model-check` job tests each one and a model that answers
  * within 12 s is offered in the menu (hand-picked only) until a check fails;
  * move an id into APPROVED_MODELS to make it permanent and eligible for a
- * ladder. Groq's and Gemini's lists need a key and were not re-read.
+ * ladder. Groq's and Gemini's lists need a key and were not re-read; the
+ * Gemini chat models below are the owner's own checked list of 2026-12-16.
  * APInex's free/* models were checked against its /v1/models list and called
  * from the VM on 2026-12-08: the 11 that answer without a subscription.
  *
@@ -117,7 +118,6 @@ const gemini = (upstream: string, name: string, group: ModelGroup | null, tier: 
  */
 export const PAUSED_MODELS: ReadonlySet<string> = new Set([
   // Approved until the 2026-12-04 live check, when each failed twice (503; 429)
-  'gemini:gemma-4-26b-a4b-it',
   'openrouter:google/gemma-4-26b-a4b-it:free',
   // Newly listed by NVIDIA, added 2026-12-04, waiting for the daily check
   'nvidia:google/gemma-3-4b-it',
@@ -166,6 +166,18 @@ export const APPROVED_MODELS: ReadonlySet<string> = new Set([
   'groq:openai/gpt-oss-120b',
   // Google Gemini (free tier)
   'gemini:gemini-3.1-flash-lite',
+  // The owner's list of Gemini chat models that answer, 2026-12-16 (time to answer in brackets).
+  // Picked by hand only, never in a ladder: the free tier allows few requests a day per model.
+  'gemini:gemini-3-flash-preview', // 1.8 s
+  'gemini:gemini-3.5-flash-lite', // 2.8 s
+  'gemini:gemini-4-hydrogen', // 2.5 s, sometimes overloaded
+  'gemini:gemma-4-26b-a4b-it', // 2.4 s
+  'gemini:gemini-robotics-er-2-preview', // 2.5 s
+  'gemini:gemini-flash-lite-latest', // 5.6 s
+  'gemini:gemini-3.1-flash-lite-preview', // 7.3 s
+  'gemini:gemini-3.8-flash', // 20 s
+  'gemini:gemini-3.5-flash', // 21 s, timed out once
+  'gemini:gemini-3.7-flash', // 23 s, timed out once
   // OpenRouter (:free models rotate; one OpenRouter stops listing leaves the picker, see config.ts)
   'openrouter:nvidia/nemotron-3.5-super-vl:free',
   'openrouter:nvidia/nemotron-3.5-lightning:free',
@@ -270,6 +282,11 @@ export const MODELS: readonly ModelSpec[] = [
   nvidia('nvidia/nemotron-3.5-bolt-e4b', 'Nemotron 3.5 Bolt', 'fast', 'Quickest replies for everyday questions', { tier: 'fast', maxOutput: 4_096, flags: { thinkFormat: 'tags' } }),
   // Titles and memory notes ask with reasoning off: the least thinking this model allows.
   gemini('gemini-3.1-flash-lite', 'Gemini 3.1 Flash Lite', 'fast', 'fast', 'Light and quick, sees images', { offParams: { thinkingConfig: { thinkingLevel: 'minimal' } } }),
+  gemini('gemini-3-flash-preview', 'Gemini 3 Flash', 'fast', 'fast', 'The quickest Gemini, sees images'),
+  gemini('gemini-3.5-flash-lite', 'Gemini 3.5 Flash Lite', 'fast', 'fast', 'Light and quick, sees images', { offParams: { thinkingConfig: { thinkingLevel: 'minimal' } } }),
+  // "-latest" follows Google's newest Flash Lite; it is a Gemini 3 model, so it gets the low thinking level too.
+  gemini('gemini-flash-lite-latest', 'Gemini Flash Lite (latest)', 'fast', 'fast', 'Google’s newest Flash Lite', { params: gemini3Think, offParams: { thinkingConfig: { thinkingLevel: 'minimal' } } }),
+  gemini('gemini-3.1-flash-lite-preview', 'Gemini 3.1 Flash Lite Preview', 'fast', 'fast', 'The preview build of 3.1 Flash Lite', { offParams: { thinkingConfig: { thinkingLevel: 'minimal' } } }),
   openrouter('liquid/lfm-3-1.7b:free', 'LFM 3 1.7B', 'fast', 'Tiny and quick, from Liquid AI', { tier: 'fast', maxContextChars: 30_000, maxOutput: 4_096 }),
   // ---- Balanced
   m('groq', 'openai/gpt-oss-120b', 'GPT-OSS 120B', 'balanced', {
@@ -290,9 +307,14 @@ export const MODELS: readonly ModelSpec[] = [
   nvidia('stepfun-ai/step-5-preview', 'Step 5 Preview', 'smart', 'StepFun’s newest model, in preview'),
   nvidia('nvidia/nemotron-3-ultra-550b-a55b', 'Nemotron 3 Ultra 550B', 'smart', 'NVIDIA’s biggest, careful and thorough'),
   gemini('gemini-3.6-flash', 'Gemini 3.6 Flash', 'smart', 'full', 'Careful answers, images and long documents'),
+  gemini('gemini-4-hydrogen', 'Gemini 4 Hydrogen', 'smart', 'full', 'Google’s Gemini 4, quick; busy at times'),
+  gemini('gemini-3.8-flash', 'Gemini 3.8 Flash', 'smart', 'full', 'Thinks carefully first (about 20 s)'),
+  gemini('gemini-3.7-flash', 'Gemini 3.7 Flash', 'smart', 'full', 'Thinks carefully first (about 20 s)'),
+  gemini('gemini-3.5-flash', 'Gemini 3.5 Flash', 'smart', 'full', 'Thinks carefully first (about 20 s)'),
   openrouter('nvidia/nemotron-3-ultra-550b-a55b:free', 'Nemotron 3 Ultra 550B (OpenRouter)', 'smart', 'Big and careful, through OpenRouter'),
   cf('@cf/zai-org/glm-4.7-flash', 'GLM 4.7 Flash', 'smart', 'Reasons step by step (slower)'),
   // ---- Vision
+  gemini('gemini-robotics-er-2-preview', 'Gemini Robotics-ER 2', 'vision', 'full', 'Google’s robotics model: finds and points at things in pictures'),
   nvidia('nvidia/nemotron-3.5-super-vl-120b-a12b', 'Nemotron 3.5 Super VL', 'vision', 'Reads images and screenshots', { flags: { vision: true, artifacts: true, thinkFormat: 'tags' } }),
   openrouter('nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (OpenRouter)', 'vision', 'The same model through OpenRouter', { flags: { vision: true } }),
   openrouter('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano Omni (OpenRouter)', 'vision', 'Small model that sees images and reasons', { flags: { vision: true } }),
@@ -330,7 +352,7 @@ export const MODELS: readonly ModelSpec[] = [
   cf('@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B Fast', 'cloudflare', 'Meta’s Llama 3.3, quick on the edge network', { maxContextChars: 20_000, maxOutput: 4_096, flags: { reasoning: false, thinkFormat: 'none' } }),
   // ---- APInex (free/* models; picked by hand only, never in a ladder)
   apinex('free/gpt-6-luna', 'GPT-6 Luna', 'OpenAI’s GPT-6 Luna, free through APInex', { flags: { vision: true } }),
-  apinex('free/gemini-4-hydrogen', 'Gemini 4 Hydrogen', 'Google’s Gemini 4 Hydrogen', { flags: { vision: true } }),
+  apinex('free/gemini-4-hydrogen', 'Gemini 4 Hydrogen (APInex)', 'Google’s Gemini 4 Hydrogen', { flags: { vision: true } }),
   apinex('free/deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 'DeepSeek’s quick model, sees images', { flags: { vision: true } }),
   apinex('free/deepseek-v4-flash-0731', 'DeepSeek V4 Flash', 'DeepSeek V4 Flash (0731), text only'),
   apinex('free/deepseek-v4-pro-0813', 'DeepSeek V4 Pro', 'DeepSeek’s bigger V4 (0813), text only'),
@@ -344,11 +366,14 @@ export const MODELS: readonly ModelSpec[] = [
 
 /**
  * Models from the providers' lists that cannot hold a conversation: safety
- * and prompt guards, embeddings, document parsers, personal-data finders and
- * Gemini's attributed question answering. Never in the picker or a ladder; the console lists
+ * and prompt guards, embeddings, document parsers, personal-data finders,
+ * Gemini's attributed question answering, its live speech-to-text and speech
+ * translation (audio in only), its text-only Live model, its scorers
+ * ("decision") and its Antigravity agents (Interactions API: they take
+ * `agent` and `environment: { type: 'remote' }` instead of `model`). Never in the picker or a ladder; the console lists
  * them so the owner can see they are known. Voice models live in ./voice.ts.
  */
-export type UtilityKind = 'guard' | 'embedding' | 'parse' | 'aqa' | 'pii';
+export type UtilityKind = 'guard' | 'embedding' | 'parse' | 'aqa' | 'pii' | 'transcribe' | 'translate' | 'live' | 'agent' | 'decision';
 
 export interface UtilityModel {
   id: string;
@@ -369,12 +394,23 @@ export const UTILITY_MODELS: readonly UtilityModel[] = [
   u('cloudflare', '@cf/meta/llama-guard-3-8b', 'Llama Guard 3 8B', 'guard'),
   u('gemini', 'gemini-embedding-001', 'Gemini Embedding 001', 'embedding'),
   u('gemini', 'gemini-embedding-2', 'Gemini Embedding 2', 'embedding'),
+  u('gemini', 'gemini-embedding-2-preview', 'Gemini Embedding 2 Preview', 'embedding'),
   u('nvidia', 'nvidia/nemotron-3.5-embed-1b', 'Nemotron 3.5 Embed 1B', 'embedding'),
   u('nvidia', 'nvidia/nemotron-3.5-embed-8b', 'Nemotron 3.5 Embed 8B', 'embedding'),
   u('nvidia', 'nvidia/nv-embedqa-mistral-7b-v2', 'NV EmbedQA Mistral 7B v2', 'embedding'),
   u('nvidia', 'nvidia/nemotron-parse-2.0', 'Nemotron Parse 2.0', 'parse'),
   u('nvidia', 'fastino/gliner2-pii', 'GLiNER2 PII', 'pii'),
   u('gemini', 'aqa', 'Gemini AQA', 'aqa'),
+  u('gemini', 'gemini-decision-1', 'Gemini Decision 1', 'decision'),
+  u('gemini', 'gemini-decision-2', 'Gemini Decision 2', 'decision'),
+  u('gemini', 'gemini-3.5-transcribe-live', 'Gemini 3.5 Transcribe Live', 'transcribe'),
+  u('gemini', 'gemini-transcribe-live-1', 'Gemini Transcribe Live 1', 'transcribe'),
+  u('gemini', 'gemini-3.5-live-translate-preview', 'Gemini 3.5 Live Translate', 'translate'),
+  u('gemini', 'gemini-4-live-translate', 'Gemini 4 Live Translate', 'translate'),
+  u('gemini', 'gemini-robotics-er-2-streaming-preview', 'Gemini Robotics-ER 2 Streaming', 'live'),
+  u('gemini', 'antigravity-preview-latest', 'Antigravity (latest)', 'agent'),
+  u('gemini', 'antigravity-preview-05-2026', 'Antigravity (May 2026)', 'agent'),
+  u('gemini', 'antigravity-preview-09-2026', 'Antigravity (Sep 2026)', 'agent'),
 ];
 
 export type LadderName = 'vision' | 'long' | 'deep' | 'code' | 'visual' | 'fast' | 'default' | 'title' | 'grounded' | 'backstage' | 'tools';

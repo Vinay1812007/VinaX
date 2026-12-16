@@ -5,11 +5,11 @@
  * (README.md (VinaX AI), "Voice"):
  *
  *   Dictation   Groq whisper-large-v3-turbo → whisper-large-v3 → Gemini
- *               gemini-3.5-transcribe → gemini-3.8-flash (the audio reaches
+ *               gemini-3.5-transcribe → gemini-transcribe-1 → gemini-3.8-flash (the audio reaches
  *               Gemini through its Files API, so the Worker never base64s it).
  *   Read aloud  Groq Orpheus (English, or Arabic for Arabic text; 200
  *               characters a request, WAV) → Gemini TTS (3.8 Flash, 3.8
- *               Flash-Lite, 2.5 Flash preview). Text in an Indian script
+ *               Flash-Lite, 2.5 Flash preview, 3.1 Flash preview). Text in an Indian script
  *               goes straight to Gemini TTS.
  *   Live        Gemini Live over a WebSocket from the browser, with a
  *               one-use token from POST /v1beta/auth_tokens (never the key).
@@ -27,11 +27,14 @@ const GEMINI = 'https://generativelanguage.googleapis.com';
 // ---------- models and voices ----------
 
 export const STT_GROQ_MODELS = ['whisper-large-v3-turbo', 'whisper-large-v3'] as const;
-export const STT_GEMINI_MODELS = ['gemini-3.5-transcribe', 'gemini-3.8-flash'] as const;
+export const STT_GEMINI_MODELS = ['gemini-3.5-transcribe', 'gemini-transcribe-1', 'gemini-3.8-flash'] as const;
+/** Gemini's dedicated transcription models: they take the audio alone, no prompt. */
+const TRANSCRIBE_ONLY: ReadonlySet<string> = new Set(['gemini-3.5-transcribe', 'gemini-transcribe-1']);
 
 export const TTS_ENGLISH = 'canopylabs/orpheus-v1-english';
 export const TTS_ARABIC = 'canopylabs/orpheus-arabic-saudi';
-export const TTS_GEMINI_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'] as const;
+// 3.1 Flash TTS preview needs a voice; geminiSpeak always sends one.
+export const TTS_GEMINI_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview'] as const;
 
 /** Orpheus English voices (Groq's list); Troy is the default. */
 export const READ_VOICES = ['troy', 'autumn', 'diana', 'hannah', 'austin', 'daniel'] as const;
@@ -55,11 +58,13 @@ export const DEFAULT_LIVE_VOICE = 'Kore';
  * Live models in Auto's order; Extended thinking puts the thinking one
  * first, and a model picked in VinaX AI settings goes before them all. The
  * owner's probe (2026-10-31) connected to each of these. ("-latest" is not
- * in Google's docs but answered the probe.)
+ * in Google's docs but answered the probe.) Gemini 4 Live joined on
+ * 2026-12-16 from the owner's checked list, after the two fastest.
  */
 export const LIVE_MODELS = [
   { id: 'gemini-3.8-live', name: 'Gemini 3.8 Live' },
   { id: 'gemini-3.1-flash-live-preview', name: 'Gemini 3.1 Flash Live' },
+  { id: 'gemini-4-live', name: 'Gemini 4 Live' },
   { id: 'gemini-2.5-flash-native-audio-latest', name: 'Gemini 2.5 Flash Native Audio' },
   { id: 'gemini-2.5-flash-native-audio-preview-12-2025', name: 'Gemini 2.5 Flash Native Audio (Dec 2025)' },
   { id: 'gemini-2.5-flash-native-audio-preview-09-2025', name: 'Gemini 2.5 Flash Native Audio (Sep 2025)' },
@@ -407,7 +412,7 @@ export async function geminiTranscribe(env: AiEnv, clip: Uint8Array, mime: strin
     const sig = AbortSignal.timeout(STT_TIMEOUT_MS);
     try {
       const parts: unknown[] = [{ fileData: { mimeType: mime, fileUri: uri } }];
-      if (model !== 'gemini-3.5-transcribe') parts.push({ text: TRANSCRIBE_PROMPT });
+      if (!TRANSCRIBE_ONLY.has(model)) parts.push({ text: TRANSCRIBE_PROMPT });
       const res = await fetch(`${GEMINI}/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
@@ -416,8 +421,8 @@ export async function geminiTranscribe(env: AiEnv, clip: Uint8Array, mime: strin
       });
       if (!res.ok) throw classifyHttp(res.status, res.headers, await errorText(res));
       const text = replyText(await res.json().catch(() => null));
-      // An empty transcript from the dedicated model is a known hiccup: ask Flash.
-      if (!text && model === 'gemini-3.5-transcribe') { last = new ProviderError('empty'); continue; }
+      // An empty transcript from a dedicated model is a known hiccup: ask the next one.
+      if (!text && TRANSCRIBE_ONLY.has(model)) { last = new ProviderError('empty'); continue; }
       return { text, model };
     } catch (e) {
       last = asProviderError(e, sig);
