@@ -18,6 +18,13 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.5': {
+    title: 'Songs play again by themselves after a phone call',
+    changes: [
+      { type: 'improved', text: 'Android app: after a phone or WhatsApp call ends, your song now carries on playing by itself, without opening the app.' },
+      { type: 'improved', text: 'Play from the notification, lock screen or headphones keeps trying for a few seconds if the phone is still busy with the call.' },
+    ],
+  },
   '1.35.4': {
     title: 'More models to choose from in VinaX AI',
     changes: [
