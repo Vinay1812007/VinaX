@@ -16,6 +16,8 @@
 import { registerPlugin, Capacitor } from '@capacitor/core';
 import { isNativePlatform } from '@/services/native';
 import { withNotificationPermission } from '@/services/native/permissions';
+import { PUSH_CHANNEL } from '@/services/push/channel';
+import { pushOff, setPushChoice } from '@/services/push/choice';
 import { pushAuthHeaders, pushSession } from '@/services/push/session';
 
 /**
@@ -30,6 +32,10 @@ interface VinaxPushPlugin {
   getToken(): Promise<{ token: string }>;
   setSession(o: { session: string }): Promise<void>;
   register(): Promise<{ token: string; result: string }>;
+  /** 1.35 — off: the phone uploads nothing and draws nothing (absent on older APKs). */
+  setEnabled?(o: { enabled: boolean }): Promise<void>;
+  /** 1.35 — a tapped push: opened by the page's own router, so the music keeps playing. */
+  addListener?(name: 'pushOpened', fn: (e: { link?: string; id?: string }) => void): Promise<unknown>;
 }
 const VinaxPush = isNativePlatform() && Capacitor.isPluginAvailable('VinaxPush') ? registerPlugin<VinaxPushPlugin>('VinaxPush') : null;
 
@@ -44,23 +50,6 @@ let uploaded = false;
 let lastToken = '';
 /** The last thing that happened this launch (a failure, or the server's answer), shown in Settings › Notifications. */
 let lastReport = '';
-
-/**
- * 13.7.3 — the Android channel every VinaX push uses. The server names it in
- * each message and the manifest names it as FCM's default
- * (backend _lib/fcm.ts FCM_CHANNEL_ID, scripts/patch-android.js). Created on
- * every start (Android keeps the first settings, so this is idempotent);
- * importance 4 = high, so a pick pops up instead of sitting silently in the tray.
- */
-export const PUSH_CHANNEL = {
-  id: 'vinax_picks',
-  name: 'Song picks & news',
-  description: 'Your daily song picks and messages from VinaX',
-  importance: 4,
-  visibility: 1,
-  vibration: true,
-  lights: true,
-} as const;
 
 /** 1.12.8 — one line to the console's Setup Check (api/push/fcm-report): not consent-gated, no token, no id. */
 function sendReport(stage: string, result: string): void {
@@ -137,6 +126,26 @@ export function nativePushStatus(): NativePushStatus {
   return { token: tokenSeen && !!lastToken, uploaded, last: lastReport };
 }
 
+/** Set once the server says its pushes reach this phone (linked to an account, sender configured). */
+const REACHES_KEY = 'vinax.push.reaches.v1';
+
+/**
+ * True when announcements already arrive here as pushes. The app's own check
+ * on open (services/announcements.ts) then draws nothing: it used to show
+ * the same message a second time, hours later.
+ */
+export function pushReachesPhone(): boolean {
+  return safeStorage()?.getItem(REACHES_KEY) === '1' && !pushOff();
+}
+function noteReach(reaches: boolean): void {
+  try {
+    if (reaches) safeStorage()?.setItem(REACHES_KEY, '1');
+    else safeStorage()?.removeItem(REACHES_KEY);
+  } catch {
+    /* storage blocked: the app's own check stays on */
+  }
+}
+
 /** Upload the token; three tries with a growing pause. True once the server saved it. */
 export async function uploadFcmToken(
   token: string,
@@ -154,8 +163,9 @@ export async function uploadFcmToken(
         // console's language filter and the language-grouped song pick.
         body: JSON.stringify({ token, platform: 'android', lang: navigator.language || undefined, tzOffset: -new Date().getTimezoneOffset() }),
       });
-      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; linked?: boolean } | null;
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; linked?: boolean; push?: boolean } | null;
       if (res.ok && body?.ok) {
+        noteReach(body.linked === true && body.push === true);
         // Kept for Settings › Push setup: what the server answered, verbatim.
         lastReport = `fcm-register ${res.status} ok${body.linked ? ', linked to your account' : ', not linked (sign in to be reachable)'} · token ${token.slice(0, 6)}…${token.slice(-4)} · ${new Date().toLocaleTimeString()}`;
         return true;
@@ -169,6 +179,33 @@ export async function uploadFcmToken(
   }
   report(last || 'fcm-register failed');
   return false;
+}
+
+/** Take this phone's token off the server's list. Knowing the token is the proof that it is this phone. */
+async function forgetToken(token: string): Promise<void> {
+  noteReach(false);
+  if (!token) return;
+  await fetch(`${BASE}/api/push/fcm-register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, off: true }) }).catch(() => undefined);
+}
+
+/** The token Firebase holds for this phone, or ''. */
+async function currentToken(): Promise<string> {
+  if (lastToken || !VinaxPush) return lastToken;
+  return VinaxPush.getToken().then((r) => r.token ?? '').catch(() => '');
+}
+
+/**
+ * 1.35 — the switch in Settings and "Mute for 7 days", for pushes too. Off:
+ * the server forgets this phone and the phone stops uploading its address.
+ * Android's own permission stays as it is.
+ */
+export async function disableNativePush(until?: number): Promise<void> {
+  if (!isNativePlatform()) return;
+  setPushChoice(until ?? 'off');
+  const token = await currentToken();
+  if (VinaxPush) await Promise.resolve(VinaxPush.setEnabled?.({ enabled: false })).catch(() => undefined);
+  uploaded = false;
+  await forgetToken(token);
 }
 
 type PushPlugin = typeof import('@capacitor/push-notifications').PushNotifications;
@@ -205,6 +242,7 @@ async function wire(PushNotifications: PushPlugin): Promise<void> {
   await PushNotifications.addListener('registration', (t) => {
     tokenSeen = true;
     lastToken = t.value;
+    if (pushOff()) return;
     void uploadFcmToken(t.value).then((ok) => {
       if (ok) uploaded = true;
     });
@@ -213,14 +251,30 @@ async function wire(PushNotifications: PushPlugin): Promise<void> {
     tokenSeen = true;
     report(`registration error: ${String((err as { error?: unknown })?.error ?? err).slice(0, 160)}`);
   });
-  // Tap on a delivered notification -> deep-link into the app.
-  // Protocol-relative "//host/x" is refused: it would leave the app's origin.
-  await PushNotifications.addListener('pushNotificationActionPerformed', (e) => {
-    const data = e.notification.data as { link?: string; id?: string } | undefined;
+}
+
+let tapsWired = false;
+/**
+ * Tapped notifications -> the page they point to. 1.35 — wired before
+ * anything that waits on the network: the listeners used to be added after
+ * the token upload (three tries), so a tap that opened the app offline or on
+ * a slow line went nowhere for half a minute.
+ * Protocol-relative "//host/x" is refused: it would leave the app's origin.
+ */
+async function wireTaps(): Promise<void> {
+  if (tapsWired) return;
+  tapsWired = true;
+  const opened = (data: { link?: string; id?: string } | undefined): void => {
     reportOpened(data?.id);
-    const link = data?.link;
-    if (typeof link === 'string') openPushLink(link);
-  });
+    if (typeof data?.link === 'string') openPushLink(data.link);
+  };
+  // A push this app drew itself (VinaxPushService).
+  if (VinaxPush) await Promise.resolve(VinaxPush.addListener?.('pushOpened', opened)).catch(() => undefined);
+  if (!Capacitor.isPluginAvailable('PushNotifications')) return;
+  const loaded = await loadPlugin();
+  if (!loaded) return;
+  // A push Android drew while the app was closed.
+  await loaded.PushNotifications.addListener('pushNotificationActionPerformed', (e) => opened(e.notification.data as { link?: string; id?: string } | undefined)).catch(() => undefined);
 }
 
 /** Where a tapped notification's link goes. Owner-console links (Smart
@@ -247,14 +301,19 @@ export function reportOpened(id: unknown, fetchImpl: typeof fetch = fetch): void
 export async function relinkNativePush(): Promise<boolean> {
   if (!isNativePlatform()) return false;
   if (VinaxPush) void VinaxPush.setSession({ session: pushSession() }).catch(() => undefined);
-  if (!lastToken) return false;
+  if (!lastToken || pushOff()) return false;
   const ok = await uploadFcmToken(lastToken);
   if (ok) uploaded = true;
   return ok;
 }
 
+/** When the registration in flight began, so the answer to the permission dialog does not start a second one beside it. */
+let registeredAt = 0;
+const registering = (): boolean => !tokenSeen && registeredAt > 0 && Date.now() - registeredAt < 5_000;
+
 async function registerToken(PushNotifications: PushPlugin): Promise<void> {
   tokenSeen = false;
+  registeredAt = Date.now();
   await PushNotifications.register();
   setTimeout(() => {
     if (!tokenSeen) report('no FCM token within 20 s of register()');
@@ -288,6 +347,7 @@ export async function enableNativePush(): Promise<'ok' | 'denied' | 'unsupported
   if (!loaded) return 'unsupported';
   const { PushNotifications } = loaded;
   try {
+    await wireTaps();
     await wire(PushNotifications);
     const granted = await withNotificationPermission(async (ask) => {
       let perm = await PushNotifications.checkPermissions();
@@ -295,6 +355,8 @@ export async function enableNativePush(): Promise<'ok' | 'denied' | 'unsupported
       return perm.receive === 'granted';
     }, true);
     if (!granted) return 'denied';
+    setPushChoice('on');
+    if (VinaxPush) await Promise.resolve(VinaxPush.setEnabled?.({ enabled: true })).catch(() => undefined);
     await registerToken(PushNotifications);
     return 'ok';
   } catch (e) {
@@ -319,6 +381,18 @@ export async function enableNativePush(): Promise<'ok' | 'denied' | 'unsupported
 export async function registerNativePush(navigate: (to: string) => void): Promise<void> {
   if (!isNativePlatform()) return;
   navigateTo = navigate;
+  await wireTaps();
+  // Switched off or muted: tell the phone and the server, and stop. Asked
+  // again a little later because an older APK uploads its token by itself at
+  // every start.
+  if (pushOff()) {
+    if (VinaxPush) void Promise.resolve(VinaxPush.setEnabled?.({ enabled: false })).catch(() => undefined);
+    const token = await currentToken();
+    await forgetToken(token);
+    if (token) setTimeout(() => { if (pushOff()) void forgetToken(token); }, 8_000);
+    return;
+  }
+  if (VinaxPush) void Promise.resolve(VinaxPush.setEnabled?.({ enabled: true })).catch(() => undefined);
   // Native first: the phone already uploaded its token from Java at start;
   // read the same token here and upload it with the session, so the row is
   // linked to the account the console sends to.
@@ -367,8 +441,8 @@ export async function registerNativePush(navigate: (to: string) => void): Promis
  * yet (the upload failed offline, or the first registration produced no
  * token), register again. Never asks.
  */
-export async function refreshNativePush(): Promise<void> {
-  if (!isNativePlatform() || uploaded || !Capacitor.isPluginAvailable('PushNotifications')) return;
+export async function refreshNativePush(opts: { unlessRegistering?: boolean } = {}): Promise<void> {
+  if (!isNativePlatform() || uploaded || pushOff() || (opts.unlessRegistering && registering()) || !Capacitor.isPluginAvailable('PushNotifications')) return;
   const loaded = await loadPlugin();
   if (!loaded) return;
   const { PushNotifications } = loaded;

@@ -12,7 +12,7 @@ import { cn } from '@/utils/cn';
  * full-bleed version (SongCanvasBackdrop) is the full-screen view only.
  * (v5.9.0 – 1.12 filled the whole player with the clip behind the controls:
  * the title and buttons sat on moving video and a landscape clip left a
- * band across a phone. The owner asked for the JioSaavn / Spotify layout.)
+ * band across a phone. The owner asked for this layout.)
  * One sharp <video> decodes at a time: the card, or the full-screen view.
  * The Artwork / Video chip brings the still cover back any time and
  * remembers the choice per device.
@@ -193,7 +193,7 @@ const AMBIENT_OVERSCAN = 1.45;
 
 /**
  * 13.0.2 — the full-bleed canvas (1.13: the full-screen view's only), on
- * every viewport, with Spotify-style auto fit. A clip whose shape is close to
+ * every viewport, with auto fit. A clip whose shape is close to
  * the screen's fills it (object-cover, as before). A mismatched clip — a
  * landscape one on a phone, a portrait one on a PC — used to be
  * centre-cropped into a giant face; it now plays whole (object-contain)
@@ -265,7 +265,7 @@ export function SongCanvasBackdrop({ canvas, isPlaying, artUrl }: { canvas: Song
 
 /**
  * The artwork slot. 1.13 — the clip plays INSIDE the artwork's own card, the
- * way JioSaavn and Spotify show a music video: a rounded card in the clip's
+ * way music videos are usually shown: a rounded card in the clip's
  * real shape (16:9 for most, 9:16 for a vertical canvas), centred in the
  * square the cover normally fills, so the title, seek bar and controls sit
  * exactly where they do for a song without a video and nothing overlaps.

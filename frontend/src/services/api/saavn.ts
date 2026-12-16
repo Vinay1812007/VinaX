@@ -299,7 +299,8 @@ export function getAlbum(id: string, opts?: CatalogOpts): Promise<Album> {
   });
 }
 
-export function getPlaylist(id: string, limit = 100): Promise<Playlist> {
+/** 1.35 — up to 200 songs (it was 100, so long playlists lost their second half). */
+export function getPlaylist(id: string, limit = 200): Promise<Playlist> {
   return orchestratedRequest({
     paths: [
       `/playlists?id=${enc(id)}&limit=${limit}`,

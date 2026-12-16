@@ -52,18 +52,18 @@ export function PromoBanner({ className = '' }: { className?: string }) {
 
   const inner = (
     <>
-      {banner.img && <img src={banner.img} alt="" className="vxh-note-icon" width={40} height={40} loading="lazy" />}
-      <span className="vxh-note-text">
-        <span className="vxh-note-title">{banner.title}</span>
-        {banner.subtitle && <span className="vxh-note-sub">{banner.subtitle}</span>}
+      {banner.img && <img src={banner.img} alt="" className="vxh-ask-icon" width={40} height={40} loading="lazy" />}
+      <span className="vxh-ask-text">
+        <span className="vxh-ask-title">{banner.title}</span>
+        {banner.subtitle && <span className="vxh-ask-sub">{banner.subtitle}</span>}
       </span>
     </>
   );
 
   return (
-    <div className={`vxh-note ${className}`}>
+    <div className={`vxh-ask ${className}`}>
       {path ? (
-        <Link to={path} className="vxh-note-link">
+        <Link to={path} className="vxh-ask-link">
           {inner}
         </Link>
       ) : (

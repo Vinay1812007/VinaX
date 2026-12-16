@@ -2,7 +2,7 @@ import { test, expect, type Page } from './support/test';
 import { latestNotesFingerprint } from '../src/constants/changelog';
 
 /**
- * 1.20 — the Spotify-style Queue from the built bundle with a mocked
+ * 1.20 — the Queue from the built bundle with a mocked
  * catalogue: Now playing, Next in queue (Clear queue), Next from: <list>,
  * Autoplay, the Autoplay switch and the Recently played tab, at a phone and a
  * desktop width.
@@ -53,7 +53,7 @@ async function seed(page: Page, baseURL: string): Promise<void> {
 const queueIds = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('vinax.player.v1') ?? '{}').state?.queue ?? []).map((s: { id: string }) => s.id) as string[]);
 
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
-  test(`the Queue reads like Spotify's and Clear queue empties only Next in queue (${size.width}px)`, async ({ page, baseURL }) => {
+  test(`the Queue reads in order and Clear queue empties only Next in queue (${size.width}px)`, async ({ page, baseURL }) => {
     await page.setViewportSize(size);
     await seed(page, baseURL!);
     await page.goto('/queue');

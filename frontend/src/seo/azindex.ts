@@ -1,5 +1,5 @@
 /**
- * VinaX SEO — A–Z browse pages, like Spotify's and Gaana's "songs starting
+ * VinaX SEO — A–Z browse pages, the "songs starting
  * with A": /songs/, /albums/, /artists/ and one page per letter
  * (/songs/a … /songs/z, /songs/0-9), split into /songs/a-2, /songs/a-3 … when
  * a letter has more than AZ_PAGE_SIZE pages. Every built song, album and

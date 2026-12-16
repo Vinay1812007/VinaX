@@ -114,7 +114,7 @@ export interface PlayerState {
   clearLoop(): void;
   /**
    * Play a list (an album, a playlist, a page of songs) from `startIndex`,
-   * Spotify's way: the list becomes "Next from", the listener's own Next in
+   * The list becomes "Next from", the listener's own Next in
    * queue stays and plays right after the chosen song, and Autoplay follows
    * once the list ends. `asSeed` (a search hit) plays only that song.
    * `from` names what is playing ("Playing from"); left out, it is read from
@@ -136,7 +136,7 @@ export interface PlayerState {
   extendList(songs: Song[]): void;
   removeAt(index: number): void;
   moveInQueue(from: number, to: number): void;
-  /** 1.20 — Spotify's "Clear queue": only Next in queue goes. */
+  /** 1.20 — "Clear queue": only Next in queue goes. */
   clearUserQueue(): void;
   /** Stop and empty everything (sign out, Settings → Clear queue). */
   clearQueue(): void;
@@ -314,7 +314,7 @@ export const usePlayerStore = create<PlayerState>()(
       function clearSleepTimeout(): void {
         if (sleepTimer != null) { window.clearTimeout(sleepTimer); sleepTimer = null; }
       }
-      /** Spotify's Autoplay rule: the music goes on after the list only with Autoplay on (or a radio), repeat off, and not while following a host. */
+      /** The Autoplay rule: the music goes on after the list only with Autoplay on (or a radio), repeat off, and not while following a host. */
       const canAutoplay = (): boolean => (radio || useSettingsStore.getState().autoplay) && !get().followMode && get().repeat === 'off';
       function invalidateQueue(): void {
         queueVersion += 1;
@@ -725,7 +725,7 @@ export const usePlayerStore = create<PlayerState>()(
         audioEngine.pause();
       }
 
-      // Spotify: Autoplay switched off takes its songs out of what comes next.
+      // Autoplay switched off takes its songs out of what comes next.
       useSettingsStore.subscribe((now, before) => {
         if (before.autoplay && !now.autoplay && !radio) {
           invalidateQueue();
@@ -948,7 +948,7 @@ export const usePlayerStore = create<PlayerState>()(
           autoOrder = [];
           saveListOrder();
           const startAt = opts.startAt && Number.isFinite(opts.startAt) && opts.startAt > 0 ? opts.startAt : 0;
-          // Spotify: the listener's Next in queue stays through a new list (a
+          // The listener's Next in queue stays through a new list (a
           // Listen Together room's plays are the host's, not this listener's).
           const keepQueued = !opts.room && !get().followMode;
           const next = startList(snap(), list, list.indexOf(seed), { shuffle: get().shuffle, keepQueued, recent });
@@ -999,7 +999,7 @@ export const usePlayerStore = create<PlayerState>()(
             return;
           }
           recordQueueAdd(song);
-          // Spotify: Add to queue puts the song at the end of Next in queue,
+          // Add to queue puts the song at the end of Next in queue,
           // after the playing song and every song added before it.
           const before = get().index;
           apply(addToQueue(dropFromAutoplay(snap(), new Set([song.id])), [song]));
@@ -1276,7 +1276,7 @@ export const usePlayerStore = create<PlayerState>()(
           const order: RepeatMode[] = ['off', 'all', 'one'];
           const next = order[(order.indexOf(get().repeat) + 1) % order.length];
           set({ repeat: next });
-          // Spotify: with repeat on there is no Autoplay; off again, it comes back near the end.
+          // With repeat on there is no Autoplay; off again, it comes back near the end.
           if (next !== 'off') {
             invalidateQueue();
             apply(dropAutoplay(snap()));

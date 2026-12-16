@@ -11,6 +11,8 @@
  */
 import type { Album, Artist, SearchResults, Song } from '@/types';
 import { searchAll } from '@/services/api/saavn';
+import { useSettingsStore } from '@/store/settingsStore';
+import { rerankSongs } from './rerank';
 
 export const QUICK_LIMIT = 6;
 export const QUICK_ARTISTS = 3;
@@ -88,7 +90,7 @@ export async function fetchQuickResults(
   if (cached) return cached;
   const res = await search(key, { signal, priority: 'interactive' });
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const hits = trim(res);
+  const hits = trim({ ...res, songs: rerankSongs(res.songs ?? [], key, useSettingsStore.getState().pinnedLanguages) });
   putCachedQuick(key, hits);
   return hits;
 }

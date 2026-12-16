@@ -21,6 +21,8 @@ export const FCM_SMALL_ICON = 'vinax_ic_notify';
 export const FCM_ACCENT = '#FFA42E';
 /** The colour VinaX mark a push shows when the owner attached no picture. */
 export const FCM_LOGO_URL = 'https://www.vinaxmusic.online/icons/icon-512.png';
+/** About what one line of a collapsed notification holds. */
+const ONE_LINE = 44;
 export interface FcmEnv {
   FCM_SERVICE_ACCOUNT?: string;
 }
@@ -201,6 +203,8 @@ export async function sendFcm(env: FcmEnv, tokens: string[], msg: FcmMessage): P
   if (!at) return { sent: 0, dead, failed, error: 'google_refused_service_account' };
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
 
+  const picture = msg.image && /^https:\/\//.test(msg.image) ? msg.image : (msg.body || '').length <= ONE_LINE ? FCM_LOGO_URL : null;
+
   const sendOne = async (token: string): Promise<'ok' | 'dead' | string> => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10_000);
@@ -214,7 +218,9 @@ export async function sendFcm(env: FcmEnv, tokens: string[], msg: FcmMessage): P
             // 1.12 — a push with no picture of its own carries the VinaX logo:
             // Android shows it as the notification's large icon (and as the
             // picture when expanded), so every push is recognisably VinaX.
-            notification: { title: msg.title.slice(0, 120), body: (msg.body || '').slice(0, 240), image: msg.image && /^https:\/\//.test(msg.image) ? msg.image : FCM_LOGO_URL },
+            // 1.35 — not when the text is longer than one line: opened, the
+            // logo took the place of the rest of the message.
+            notification: { title: msg.title.slice(0, 120), body: (msg.body || '').slice(0, 240), ...(picture ? { image: picture } : {}) },
             // The title and body ride in `data` too, so a build that handles the
             // message itself (a data listener) can draw the same notification.
             data: { link: msg.link || '/', title: msg.title.slice(0, 120), body: (msg.body || '').slice(0, 240), ...(msg.image && /^https:\/\//.test(msg.image) ? { image: msg.image } : {}), ...(msg.id ? { id: String(msg.id) } : {}) },

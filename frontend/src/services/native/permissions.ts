@@ -58,7 +58,7 @@ export async function ensureNotificationPermission(force = false): Promise<'gran
       }
       const granted = status.display === 'granted';
       // Same Android permission as push: a yes here lets push register now, not at the next resume.
-      if (granted && asked) void import('@/services/push/nativePush').then((m) => m.refreshNativePush()).catch(() => undefined);
+      if (granted && asked) void import('@/services/push/nativePush').then((m) => m.refreshNativePush({ unlessRegistering: true })).catch(() => undefined);
       return granted ? 'granted' : 'denied';
     }, force);
   } catch {

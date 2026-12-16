@@ -36,7 +36,7 @@
  * it: the poll is the truth, the line is the shortcut. A poll that is older
  * than what the line just said is not allowed to undo it.
  *
- * 1.14 — a jam, like Spotify's. Everyone adds songs straight to the shared
+ * 1.14 — a jam: everyone adds songs straight to the shared
  * queue (no asking), and takes out what they added; guests play, pause and
  * skip for everyone unless the host turns that off; the host can remove
  * someone; and a guest can let only the host's speaker play, with this phone

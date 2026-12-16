@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 1.20 — the Queue page reads and works like Spotify's: Now playing, Next in
+ * 1.20 — the Queue page: Now playing, Next in
  * queue (with Clear queue), Next from: <what you played>, Autoplay, and a
  * Recently played tab. Rows are keyed without their index, so a keyboard move
  * re-orders the SAME DOM node (focus survives) and is announced; drag

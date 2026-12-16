@@ -7,12 +7,12 @@
  * share card and the search result all agree.
  *
  * Wording follows how people search ("new telugu songs 2026", "top charts
- * hindi"), the way JioSaavn's and Spotify's browse pages are worded. Titles
+ * hindi"). Titles
  * get " | VinaX Music" (" | VinaX" when there is no room; brand.ts
  * brandTitle) and stay within 70 characters;
  * descriptions stay within 50–160.
  */
-import { MOOD_HUBS } from '@/constants/hubs';
+import { MOOD_HUBS, hubName } from '@/constants/hubs';
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
 import { BRAND, IDS, ORIGIN, brandTitle } from './brand';
 import { fitDesc, fitTitle, TITLE_MAX } from './text';
@@ -48,8 +48,8 @@ const L3 = 'Hindi, Telugu & Tamil';
 export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/',
-    title: `${BRAND.fullName}: Free Music Streaming App for India`,
-    description: `${BRAND.fullName} is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi and 8 more languages, charts, new songs, lyrics and radio. No subscription.`,
+    title: `${BRAND.fullName} - Listen to Telugu, Hindi & Tamil Songs Free`,
+    description: `Listen to new and old Telugu, Hindi, Tamil and Punjabi songs online free on ${BRAND.fullName}: top charts, albums, artists, playlists, lyrics and radio.`,
     h1: `${BRAND.fullName}: free music streaming for India`,
     kind: 'home', changefreq: 'daily', priority: '1.0',
   },
@@ -240,7 +240,7 @@ export function languagePageSeo(language: string, year = SEO_YEAR): PageSeo {
       `Stream ${L} music free on VinaX Music, with no subscription.`,
     ]),
     h1: `${L} Songs`,
-    more: `Trending ${L} songs, new releases, top artists, albums and a short guide to ${L} music. By mood: ${MOOD_HUBS.map((m) => `${L} ${m.label.toLowerCase()} songs`).join(', ')}.`,
+    more: `Trending ${L} songs, new releases, top artists, albums and a short guide to ${L} music. By mood: ${MOOD_HUBS.map((m) => hubName(L, m, true)).join(', ')}.`,
     kind: 'collection', changefreq: 'daily', priority: '0.8',
   };
 }
@@ -253,9 +253,9 @@ export function moodPageSeo(language: string, moodSlug: string, year = SEO_YEAR)
   const M = mood.label;
   return {
     path: `/${language}-${mood.slug}-songs`,
-    title: fitTitle([`${L} ${M} Songs ${year} - Best ${L} ${M} Hits`, `${L} ${M} Songs ${year} - Best ${M} Hits`, `${L} ${M} Songs ${year}`], TITLE_ROOM),
-    description: fitDesc([`Listen to the best ${L} ${M.toLowerCase()} songs of ${year} online: ${mood.blurb}.`, 'Stream them free on VinaX Music, with no subscription.'], 1),
-    h1: `${L} ${M} Songs`,
+    title: mood.era ? fitTitle([`${hubName(L, mood)} - Best ${M} ${L} Hits Online`, `${hubName(L, mood)} - Best ${M} Hits`], TITLE_ROOM) : fitTitle([`${L} ${M} Songs ${year} - Best ${L} ${M} Hits`, `${L} ${M} Songs ${year} - Best ${M} Hits`, `${L} ${M} Songs ${year}`], TITLE_ROOM),
+    description: fitDesc([`Listen to the best ${hubName(L, mood, true)}${mood.era ? '' : ` of ${year}`} online: ${mood.blurb}.`, 'Stream them free on VinaX Music, with no subscription.'], 1),
+    h1: hubName(L, mood),
     more: `Tap any song to play it and VinaX keeps the music going with the songs that follow from it, in ${L} first. The ${L} songs page adds trending songs, new releases and top artists.`,
     kind: 'collection', changefreq: 'weekly', priority: '0.7',
   };
@@ -264,7 +264,7 @@ export function moodPageSeo(language: string, moodSlug: string, year = SEO_YEAR)
 /** Every language page. */
 export const LANGUAGE_PAGES: readonly PageSeo[] = HUB_LANGUAGES.map((l) => languagePageSeo(l));
 
-/** Every mood page: 12 languages × 6 moods. */
+/** Every mood page: 12 languages × the kinds in constants/hubs.ts. */
 export const MOOD_PAGES: readonly PageSeo[] = HUB_LANGUAGES.flatMap((l) => MOOD_HUBS.map((m) => moodPageSeo(l, m.slug)!));
 
 /** The page record for a route, static, language or mood; null for anything else. */
@@ -275,7 +275,7 @@ export function pageSeo(path: string): PageSeo | null {
 
 /** /telugu-romantic-songs → { language, mood } when it names a real mood page. */
 export function matchMoodPage(path: string): { language: string; mood: string } | null {
-  const m = /^\/([a-z]+)-([a-z]+)-songs\/?$/.exec(path);
+  const m = /^\/([a-z]+)-([a-z0-9]+)-songs\/?$/.exec(path);
   if (!m) return null;
   if (!(HUB_LANGUAGES as readonly string[]).includes(m[1]) || !MOOD_HUBS.some((x) => x.slug === m[2])) return null;
   return { language: m[1], mood: m[2] };

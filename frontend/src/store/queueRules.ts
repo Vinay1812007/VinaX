@@ -1,7 +1,7 @@
 import type { Song } from '@/types';
 
 /**
- * 1.20 — the queue, rebuilt to work the way Spotify's does.
+ * 1.20 — the queue's rules, rebuilt.
  *
  * The queue is one flat list, `queue`, with `index` on the song playing and a
  * parallel list, `runs`, saying where each entry came from. Everything before
@@ -25,7 +25,7 @@ import type { Song } from '@/types';
  *
  * Every function here is pure: it takes a snapshot and returns a new one.
  * Because runs are kept per entry (not per song id), the same song can be in
- * the queue twice, as on Spotify.
+ * the queue twice.
  */
 
 export type QueueRun = 'queued' | 'context' | 'autoplay';
@@ -267,7 +267,7 @@ export function moveEntry(s: QueueSnapshot, from: number, to: number): QueueSnap
   return normalize({ queue, runs, index: s.index });
 }
 
-/** Spotify's "Clear queue": only Next in queue goes; the list and Autoplay stay. */
+/** "Clear queue": only Next in queue goes; the list and Autoplay stay. */
 export function clearQueued(s: QueueSnapshot): QueueSnapshot {
   return withUpcoming(s, upcoming(s).filter((e) => e.run !== 'queued'));
 }

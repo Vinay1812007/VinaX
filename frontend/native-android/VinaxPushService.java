@@ -62,6 +62,8 @@ public class VinaxPushService extends FirebaseMessagingService {
     static final String KEY_SESSION = "session";
     static final String KEY_TOKEN = "token";
     static final String KEY_RESULT = "result";
+    /** 1.35 — the listener switched notifications off (or muted them) in VinaX. */
+    static final String KEY_OFF = "off";
     static final String REGISTER_URL = "https://www.vinaxmusic.online/api/push/fcm-register";
     static final String SITE = "https://www.vinaxmusic.online";
     static final String DEFAULT_IMAGE = SITE + "/icons/icon-512.png";
@@ -85,11 +87,16 @@ public class VinaxPushService extends FirebaseMessagingService {
         String link = data.get("link");
         String id = data.get("id");
         if (title == null && body == null) return;
+        if (isOff(getApplicationContext())) return;
         show(getApplicationContext(), title, body, link, image, id);
     }
 
     /** Ask Firebase for the current token and upload it (app start, "Register again"). */
     static void refresh(final Context ctx) {
+        // Before any push can arrive: one that Android draws itself names this channel,
+        // and without it lands in "Miscellaneous" with no sound.
+        ensureChannel(ctx);
+        if (isOff(ctx)) return;
         try {
             FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
                 if (!task.isSuccessful() || task.getResult() == null) {
@@ -112,6 +119,7 @@ public class VinaxPushService extends FirebaseMessagingService {
         if (token == null || token.length() < 20) return;
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         prefs.edit().putString(KEY_TOKEN, token).apply();
+        if (isOff(ctx)) return;
         HttpURLConnection conn = null;
         try {
             JSONObject json = new JSONObject();
@@ -142,6 +150,10 @@ public class VinaxPushService extends FirebaseMessagingService {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    static boolean isOff(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_OFF, false);
     }
 
     static void remember(Context ctx, String key, String value) {
@@ -229,7 +241,8 @@ public class VinaxPushService extends FirebaseMessagingService {
             try (InputStream in = conn.getInputStream()) {
                 return BitmapFactory.decodeStream(in);
             }
-        } catch (Exception e) {
+        } catch (Exception | OutOfMemoryError e) {
+            // A picture too large for the phone: the text still shows.
             return null;
         } finally {
             if (conn != null) conn.disconnect();

@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   search: vi.fn(),
   player: { queue: [] as unknown[], index: 0, isPlaying: false, playQueue: vi.fn(), togglePlay: vi.fn(), next: vi.fn(), prev: vi.fn() },
 }));
-vi.mock('@/services/api', () => ({ searchSongs: h.search }));
+vi.mock('@/features/search/findSongs', () => ({ findSongs: h.search }));
 vi.mock('@/store/playerStore', () => ({ usePlayerStore: { getState: () => h.player } }));
 
 import { MUSIC_TOOL_NAMES, runMusicTool } from './musicTools';

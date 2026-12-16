@@ -1,5 +1,5 @@
 /**
- * VinaX SEO — the brand in a page title, the way JioSaavn and Spotify end
+ * VinaX SEO — the brand in a page title, the way music sites end
  * theirs: " | VinaX Music", or " | VinaX" when the full name does not fit in
  * 70 characters. No imports, so the app's title hooks (first load) can use
  * it without pulling in the rest of the SEO engine.

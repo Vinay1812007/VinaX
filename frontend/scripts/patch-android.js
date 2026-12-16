@@ -198,6 +198,8 @@ public class MainActivity extends BridgeActivity {
             final String link = intent.getStringExtra("vinax_link");
             if (link == null || !link.startsWith("/") || link.startsWith("//")) return;
             intent.removeExtra("vinax_link");
+            final String pushId = intent.getStringExtra("vinax_push_id");
+            intent.removeExtra("vinax_push_id");
             if (link.equals("/admin") || link.startsWith("/admin/") || link.startsWith("/admin#") || link.startsWith("/admin?")) {
                 try {
                     final Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse("https://admin.vinaxmusic.online" + link));
@@ -208,6 +210,9 @@ public class MainActivity extends BridgeActivity {
                 }
                 return;
             }
+            // 1.35 — the page opens it: loading the address here reloaded the app
+            // and stopped the song that was playing.
+            if (VinaxPushPlugin.opened(link, pushId)) return;
             final Bridge bridge = getBridge();
             if (bridge == null || bridge.getWebView() == null) return;
             bridge.getWebView().post(() -> bridge.getWebView().loadUrl("https://www.vinaxmusic.online" + link));

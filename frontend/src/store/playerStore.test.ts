@@ -338,7 +338,7 @@ describe('repeat', () => {
   });
 });
 
-describe('1.15 — Spotify-style shuffle, queue order and Playing from', () => {
+describe('1.15 — shuffle, queue order and Playing from', () => {
   const ids = () => usePlayerStore.getState().queue.map((s) => s.id);
   const album = () => ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => song(id));
 

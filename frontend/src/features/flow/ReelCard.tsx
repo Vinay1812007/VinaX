@@ -5,9 +5,10 @@ import { autoTarget, availableRenditions, pickRendition, readPreference, writePr
 import { useLibraryStore } from '@/store/libraryStore';
 import { isFavoriteIn } from '@/utils/favIndex';
 import { languageLabel } from '@/constants/languages';
-import { HeartIcon, MusicIcon, PlayIcon, PlusIcon, ShareIcon, VolumeIcon } from '@/components/Icons';
+import { HeartIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon, ShareIcon, VolumeIcon } from '@/components/Icons';
 import { artistPath } from '@/utils/slug';
 import { reelSources } from './reels';
+import { ReelScrubber } from './ReelScrubber';
 import * as m from 'motion/react-m';
 import { SPRING, TWEEN } from '@/motion/presets';
 import { IconMorph } from '@/motion/IconMorph';
@@ -42,7 +43,8 @@ export interface ReelCardProps {
   onEnded: (video: Video) => void;
   onFailed: (video: Video) => void;
   onToggleMute: () => void;
-  onLike: (video: Video) => void;
+  /** A double tap only ever likes; the button also takes a like back. */
+  onLike: (video: Video, toggle?: boolean) => void;
   onPlaySong: (video: Video) => void;
   onAddToQueue: (video: Video) => void;
   onShare: (video: Video) => void;
@@ -51,8 +53,8 @@ export interface ReelCardProps {
 /**
  * 1.14.4 Flow — one music video, full height, like a reel: the clip in the
  * middle over its own thumbnail blurred, the title and the singers at the
- * bottom, the action rail on the right, a thin progress line along the
- * foot. A tap pauses or plays; a double tap likes the song (a heart blooms
+ * bottom, the action rail on the right, and along the foot a play button, a
+ * timeline that can be dragged and the time. A tap pauses or plays; a double tap likes the song (a heart blooms
  * where the finger was).
  *
  * 1.17.2 — the rail's Open (to the separate /video/<id> player) is gone:
@@ -92,7 +94,9 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
     setQualityOpen(false);
   };
   const [paused, setPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [time, setTime] = useState(0);
+  const [length, setLength] = useState(0);
+  const qualityRef = useRef<HTMLDivElement>(null);
   /** The clip's own shape, once known: most are 16:9, a few are upright. */
   const [shape, setShape] = useState<number | null>(null);
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
@@ -118,7 +122,8 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
       el.pause();
       if (el.currentTime > 0) el.currentTime = 0;
       setPaused(false);
-      setProgress(0);
+      setTime(0);
+      setQualityOpen(false);
       return;
     }
     if (paused) return;
@@ -134,7 +139,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
 
   const onPointerUp = (e: ReactPointerEvent<HTMLElement>): void => {
     if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button, a')) return;
+    if ((e.target as HTMLElement).closest('button, a, [role="slider"], [role="menu"]')) return;
     const now = performance.now();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -164,6 +169,29 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
     const el = ref.current;
     if (el && active && paused) el.pause();
   }, [active, paused]);
+
+  // The quality menu goes away on a tap elsewhere and on Escape (FlowPage leaves Escape to it).
+  useEffect(() => {
+    if (!qualityOpen) return;
+    const away = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key !== 'Escape' : qualityRef.current?.contains(e.target as Node)) return;
+      setQualityOpen(false);
+      if (e instanceof KeyboardEvent) qualityRef.current?.querySelector('button')?.focus();
+    };
+    window.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', away, true);
+    return () => {
+      window.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', away, true);
+    };
+  }, [qualityOpen]);
+
+  const seek = (to: number): void => {
+    const el = ref.current;
+    if (!el || !(el.duration > 0)) return;
+    el.currentTime = Math.max(0, Math.min(el.duration - 0.05, to));
+    setTime(el.currentTime);
+  };
 
   const meta = [video.language ? languageLabel(video.language.toLowerCase()) : null, video.year].filter(Boolean).join(' · ');
   const artist = video.artists[0];
@@ -198,6 +226,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
             onLoadedMetadata={(e) => {
               const { videoWidth, videoHeight } = e.currentTarget;
               if (videoWidth && videoHeight) setShape(videoWidth / videoHeight);
+              setLength(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0);
               // A quality change remounts the element: carry on where the clip was.
               if (resumeAt.current > 0) {
                 try {
@@ -213,8 +242,11 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
               props.onPlaying(video);
             }}
             onTimeUpdate={(e) => {
-              const el = e.currentTarget;
-              if (active && el.duration > 0) setProgress(el.currentTime / el.duration);
+              if (active) setTime(e.currentTarget.currentTime);
+            }}
+            // Space, a headset button or the system can pause the clip too: the button and the card follow it.
+            onPause={(e) => {
+              if (active && !e.currentTarget.ended) setPaused(true);
             }}
             onEnded={() => props.onEnded(video)}
             onError={() => {
@@ -256,7 +288,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
               className={liked ? 'vx-flow-action is-liked' : 'vx-flow-action'}
               aria-label={liked ? `${video.title} is in your favorites` : `Like ${video.title}`}
               aria-pressed={liked}
-              onClick={() => props.onLike(video)}
+              onClick={() => props.onLike(video, true)}
             >
               <IconMorph state={liked ? 'liked' : 'like'}><HeartIcon className="w-6 h-6" filled={liked} /></IconMorph>
               <span aria-hidden>{liked ? 'Liked' : 'Like'}</span>
@@ -277,7 +309,7 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
             <span aria-hidden>Share</span>
           </button>
           {pickable.length > 0 && (
-            <div className="vx-flow-quality">
+            <div className="vx-flow-quality" ref={qualityRef}>
               <button
                 type="button"
                 className="vx-flow-action"
@@ -307,8 +339,11 @@ export const ReelCard = memo(function ReelCard(props: ReelCardProps) {
       </m.div>
 
       {active && (
-        <div className="vx-flow-progress" role="progressbar" aria-label="Video progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <span style={{ transform: `scaleX(${progress})` }} />
+        <div className="vx-flow-foot">
+          <button type="button" className="vx-flow-play" aria-label={paused ? 'Play video' : 'Pause video'} onClick={() => setPaused((p) => !p)}>
+            {paused ? <PlayIcon className="w-5 h-5" /> : <PauseIcon className="w-5 h-5" />}
+          </button>
+          <ReelScrubber time={time} length={length} onSeek={seek} />
         </div>
       )}
       {hint && (

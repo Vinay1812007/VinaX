@@ -5,7 +5,7 @@
  * through Vite so it runs the same TypeScript the app imports):
  *
  *   dist/index.html, dist/<page>/index.html   the site's own pages and the language pages
- *   dist/<lang>-<mood>-songs.html             the 72 mood pages, with their songs
+ *   dist/<lang>-<mood>-songs.html             the mood pages (constants/hubs.ts), with their songs
  *   dist/songs|albums|artists/index.html, <letter>.html   the A–Z browse pages
  *   dist/song|album|artist|playlist/<slug>-<id>.html   the entity pages (static-host builds)
  *   dist/<dir>/404.html, login.html …         noindex app shells for addresses with no page
@@ -162,7 +162,7 @@ async function seedFromLive(seo, store, skip) {
 }
 
 /** The file a page path is served from: flat .html files answer with a 200 at the path itself. */
-const fileFor = (path) => (/^\/(song|album|artist|playlist)\/[\w-]+$/.test(path) || /^\/[a-z]+-[a-z]+-songs$/.test(path) ? join(DIST, `${path.slice(1)}.html`) : null);
+const fileFor = (path) => (/^\/(song|album|artist|playlist)\/[\w-]+$/.test(path) || /^\/[a-z]+-[a-z0-9]+-songs$/.test(path) ? join(DIST, `${path.slice(1)}.html`) : null);
 
 async function main() {
   const started = Date.now();
@@ -205,7 +205,7 @@ async function main() {
     const { HomeAbout } = await load('/src/features/home/HomeAbout.tsx');
     const { LanguageGuide } = await load('/src/features/discover/LanguageGuide.tsx');
     const { GUIDES, FAQ, SHORTCUTS } = await load('/src/features/help/helpContent.ts');
-    const { MOOD_HUBS } = await load('/src/constants/hubs.ts');
+    const { MOOD_HUBS, hubName } = await load('/src/constants/hubs.ts');
     const esc = seo.esc;
     const groups = [...new Set(GUIDES.map((g) => g.group))];
     const helpBody =
@@ -221,7 +221,7 @@ async function main() {
       'sign in with Google or your email and press play. Hindi, Telugu, Tamil, Punjabi and 8 more languages, with top charts, new releases, synced lyrics, Radio, ' +
       'Listen Together rooms and offline downloads in the Android app. People also write it as Vinax, Vinax Music or VinaxMusic; this is the only VinaX Music, at vinaxmusic.online.</p>';
     const LANGS_ALL = seo.LANGUAGE_PAGES.map((p) => p.path.slice(1).replace(/-songs$/, ''));
-    const moodsBody = MOOD_HUBS.map((m) => `<h2>${esc(m.label)} songs</h2><p>${esc(m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1))}. ${LANGS_ALL.map((l) => `<a href="/${l}-${m.slug}-songs">${esc(seo.langLabel(l))} ${esc(m.label.toLowerCase())} songs</a>`).join(' · ')}</p>`).join('');
+    const moodsBody = MOOD_HUBS.map((m) => `<h2>${esc(m.label)} songs</h2><p>${esc(m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1))}. ${LANGS_ALL.map((l) => `<a href="/${l}-${m.slug}-songs">${esc(hubName(seo.langLabel(l), m, true))}</a>`).join(' · ')}</p>`).join('');
     const languagesBody = seo.LANGUAGE_PAGES.map((p) => {
       const l = p.path.slice(1).replace(/-songs$/, '');
       const L = seo.langLabel(l);
@@ -236,7 +236,7 @@ async function main() {
       const lang = seo.matchLanguagePage(p.path);
       if (lang) {
         const label = seo.langLabel(lang);
-        return markup(createElement(LanguageGuide, { language: lang, label })) + `<h2>${esc(label)} songs by mood</h2><p>${MOOD_HUBS.map((m) => `<a href="/${lang}-${m.slug}-songs">${esc(label)} ${esc(m.label.toLowerCase())} songs</a>`).join(' · ')}</p>`;
+        return markup(createElement(LanguageGuide, { language: lang, label })) + `<h2>${esc(label)} songs by mood</h2><p>${MOOD_HUBS.map((m) => `<a href="/${lang}-${m.slug}-songs">${esc(hubName(label, m, true))}</a>`).join(' · ')}</p>`;
       }
       return '';
     };
@@ -443,7 +443,7 @@ async function main() {
           const file = route === '/' ? join(DIST, 'index.html') : join(DIST, route.slice(1), 'index.html');
           try {
             const html = readFileSync(file, 'utf8');
-            // Home: the catalogue first, like JioSaavn's home, then the About text.
+            // Home: the catalogue first, then the About text.
             const out = seo.injectSection(html, section, route === '/' ? '<section class="vx-section vxh-about"' : undefined);
             if (out !== html) { writeFileSync(file, out); injected++; }
           } catch {

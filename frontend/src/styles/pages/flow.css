@@ -1,9 +1,10 @@
 /* ============================================================================
    Flow: the full-screen, swipeable feed of music videos.
 
-   1.28 — the stage is liquid glass. One reel per screen: the clip is a framed
-   pane at its own shape, floating over its own picture, blurred and lit blue;
-   the actions are one frosted capsule; the title sits beside them on the foot.
+   1.35 — the one look: near-black, flat, green for what is on. One reel per
+   screen: the clip at its own shape over its own picture, blurred and dark;
+   the actions are one solid capsule; the title sits beside them, and a play
+   button, a timeline that can be dragged and the time run along the foot.
    The stage is dark in both themes, as a cinema is, so this file sets its own
    ink (the light theme's would turn the scrims to fog). Text always sits on a
    scrim or on glass, so the picture never decides whether it can be read.
@@ -20,16 +21,17 @@
   --ink-300: 202 202 208;
   --ink-200: 228 228 232;
   --ink-100: 247 247 249;
-  --ember-500: 92 180 255;
-  --ember-400: 132 203 255;
+  --ember-500: 5 212 149;
+  --ember-400: 0 227 164;
+  --vx-on-accent: rgb(10 10 12);
   --vxf-disc: rgb(255 255 255 / 0.12);
   --vxf-disc-hover: rgb(255 255 255 / 0.24);
   --vxf-line: rgb(255 255 255 / 0.2);
-  --vxf-glass: linear-gradient(168deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 40%, transparent 70%), rgb(18 18 21 / 0.56);
-  --vxf-rim: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 50px -24px rgb(0 0 0 / 0.9);
+  --vxf-glass: rgb(18 18 18 / 0.86);
+  --vxf-rim: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -24px rgb(0 0 0 / 0.9);
   /* The room the clip may take; it fills it at its own shape (--ar). */
   --vxf-w: calc(100vw - 24px);
-  --vxf-h: calc(100dvh - 380px);
+  --vxf-h: calc(100dvh - 416px);
   position: fixed;
   inset: 0;
   /* Above the player bar (40), under toasts (50) and menus/sheets (60+). */
@@ -42,13 +44,13 @@
    leads out). Flow is always dark, so behind the dock the window goes dark
    too and the living background steps aside. */
 @media (max-width: 599px) {
-  .vx-flow { --vxf-h: calc(100dvh - 402px - var(--safe-bottom)); bottom: calc(86px + var(--safe-bottom)); }
+  .vx-flow { --vxf-h: calc(100dvh - 432px - var(--safe-bottom)); bottom: calc(86px + var(--safe-bottom)); }
   html[data-template]:root:has(body > .vx-flow) .vx-shell { background: rgb(11 11 18); }
   html[data-template]:root:has(body > .vx-flow) .vx-ambient { opacity: 0; }
 }
 
 @media (min-width: 600px) {
-  .vx-flow { --vxf-w: calc(100vw - 300px); --vxf-h: calc(100dvh - 264px); }
+  .vx-flow { --vxf-w: calc(100vw - 300px); --vxf-h: calc(100dvh - 296px); }
 }
 
 /* ------------------------------------------------------------- the header */
@@ -153,15 +155,13 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(70% 50% at 10% 0%, rgb(46 122 250 / 0.5), transparent 70%),
-    radial-gradient(60% 50% at 96% 92%, rgb(84 78 230 / 0.46), transparent 70%),
-    linear-gradient(180deg, rgb(var(--ink-950) / 0.4) 0%, rgb(var(--ink-950) / 0.2) 40%, rgb(var(--ink-950) / 0.88) 100%);
+    linear-gradient(180deg, rgb(var(--ink-950) / 0.55) 0%, rgb(var(--ink-950) / 0.4) 40%, rgb(var(--ink-950) / 0.92) 100%);
 }
 
 /* --------------------------------------------------------------- the reel */
 .vx-reel-stage {
   position: absolute;
-  inset: calc(var(--safe-top) + 64px) 0 172px;
+  inset: calc(var(--safe-top) + 64px) 0 204px;
   display: grid;
   place-items: center;
 }
@@ -172,7 +172,7 @@
   border-radius: var(--radius-lg);
   object-fit: cover;
   background: rgb(var(--ink-900));
-  box-shadow: 0 0 0 1px rgb(200 226 255 / 0.14), 0 -1px 0 1px rgb(225 240 255 / 0.16), 0 40px 90px -34px rgb(1 6 22 / 1), 0 0 120px -30px rgb(60 140 255 / 0.5);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 90px -34px rgb(0 0 0);
   -webkit-user-drag: none;
 }
 .vx-reel-video.is-empty { background: rgb(var(--ink-900)); }
@@ -201,12 +201,12 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: var(--radius-pill);
-  background: var(--vx-logo-fill, rgb(var(--ember-500)));
-  color: var(--vx-on-accent);
+  background: rgb(var(--ember-500));
+  color: rgb(10 10 12);
   font-size: 14px;
   font-weight: 700;
   transform: translateX(-50%);
-  box-shadow: var(--lq-gloss, 0 10px 28px -8px rgb(0 0 0 / 0.5));
+  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.5);
 }
 
 /* ---------------------------------------------- title, controls, the rail */
@@ -221,7 +221,7 @@
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  padding: 64px 18px 26px;
+  padding: 64px 18px 64px;
   background: linear-gradient(180deg, transparent, rgb(var(--ink-950) / 0.82));
 }
 .vx-flow-meta {
@@ -384,25 +384,71 @@
 }
 .vx-flow-menu > button svg { width: 22px; height: 22px; }
 
-/* ----------------------------------------------------------- the progress */
-.vx-flow-progress {
+/* --------------------------------------------- the foot: play, timeline, time */
+.vx-flow-foot {
   position: absolute;
-  right: 18px;
-  bottom: 10px;
-  left: 18px;
+  right: 14px;
+  bottom: 8px;
+  left: 10px;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+}
+.vx-flow-play {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  color: rgb(var(--ink-100));
+}
+.vx-flow-play:hover { background: var(--vxf-disc); }
+.vx-flow-progress {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+}
+.vx-flow-track {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
   height: 4px;
+  margin-top: -2px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--vxf-line);
+  background: rgb(255 255 255 / 0.28);
+  transition: height var(--transition-fast), margin var(--transition-fast);
 }
-.vx-flow-progress > span {
+.vx-flow-track > span {
   display: block;
   height: 100%;
-  background: var(--vx-glow, rgb(var(--ember-500)));
+  background: rgb(var(--ink-100));
   transform-origin: left center;
   transition: transform 0.28s linear;
 }
+.vx-flow-knob {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: rgb(var(--ink-100));
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  transition: left 0.28s linear, scale var(--transition-fast);
+}
+.vx-flow-progress:is(:hover, :focus-visible, .is-dragging) .vx-flow-track { height: 6px; margin-top: -3px; }
+.vx-flow-progress:is(:hover, :focus-visible, .is-dragging) .vx-flow-track > span { background: rgb(var(--ember-500)); }
+.vx-flow-progress.is-dragging .vx-flow-track > span, .vx-flow-progress.is-dragging .vx-flow-knob { transition: none; }
+.vx-flow-progress.is-dragging .vx-flow-knob { scale: 1.3; }
+.vx-flow-time { flex-shrink: 0; min-width: 78px; color: rgb(var(--ink-200)); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ------------------------------------------------------ hint and heart burst */
 .vx-flow-hint {
@@ -462,8 +508,9 @@
 /* ------------------------------------------------------------------ phone */
 /* The rail lies down under the title, so nothing sits on the clip. */
 @media (max-width: 599px) {
-  .vx-reel-stage { bottom: 262px; }
-  .vx-reel-bottom { flex-direction: column; align-items: stretch; gap: 14px; padding: 48px 14px 30px; }
+  .vx-reel-stage { bottom: 292px; }
+  .vx-reel-bottom { flex-direction: column; align-items: stretch; gap: 14px; padding: 48px 14px 60px; }
+  .vx-flow-fill { display: none; }
   .vx-flow-meta { flex: none; padding-inline: 4px; }
   .vx-flow-controls { margin-top: 12px; }
   .vx-flow-rail { flex-direction: row; justify-content: space-around; gap: 4px; margin: 0; padding: 8px 6px 9px; border-radius: 28px; }
@@ -472,9 +519,9 @@
 
 /* ---------------------------------------------------------------- desktop */
 @media (min-width: 900px) {
-  .vx-reel-stage { bottom: 190px; }
-  .vx-reel-bottom { padding: 80px 32px 36px; }
-  .vx-flow-progress { right: 32px; left: 32px; bottom: 16px; }
+  .vx-reel-stage { bottom: 222px; }
+  .vx-reel-bottom { padding: 80px 32px 72px; }
+  .vx-flow-foot { right: 32px; left: 22px; bottom: 12px; }
   .vx-reel-bottom .vx-flow-meta { max-width: 720px; }
   .vx-reel-bottom .vx-flow-rail { margin-left: auto; }
   .vx-flow-top { padding-inline: 24px; }
@@ -484,7 +531,7 @@
 @media (prefers-reduced-motion: reduce) {
   .vx-flow-burst { display: none; }
   .vx-flow-hint-chev { animation: none; }
-  .vx-flow-progress > span { transition: none; }
+  .vx-flow-track > span, .vx-flow-knob { transition: none; }
 }
 html.reduce-motion .vx-flow-burst { display: none; }
 html.reduce-motion .vx-flow-hint-chev { animation: none; }
@@ -496,3 +543,21 @@ html.reduce-motion .vx-flow-hint-chev { animation: none; }
   .vx-flow-hint-touch { display: none; }
   .vx-flow-hint-keys { display: inline; }
 }
+
+/* A phone on its side, or a short window: the clip and its words sit side by side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .vx-flow { --vxf-w: calc(100vw - 340px); --vxf-h: calc(100dvh - 76px); bottom: 0; }
+  .vx-reel-stage { inset: calc(var(--safe-top) + 8px) 320px 60px 0; }
+  .vx-reel-bottom { top: 56px; left: auto; width: 320px; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 8px; padding: 0 14px 60px; background: none; }
+  .vx-flow-meta { flex: none; }
+  .vx-flow-title { font-size: 1.1rem; }
+  .vx-flow-controls { margin-top: 8px; }
+  .vx-flow-rail { flex-direction: row; justify-content: space-around; margin: 0; padding: 6px 4px; border-radius: 24px; }
+  .vx-flow-action > span:not(.vx-morph):not(.vx-flow-quality-badge) { display: none; }
+  .vx-flow-action { min-width: 44px; }
+  .vx-flow-quality-menu { right: 0; bottom: calc(100% + 10px); }
+}
+
+/* A message in Flow comes in under the top bar: at the foot, where it is
+   everywhere else, it lay over the timeline and the buttons. */
+body:has(.vx-flow) .vx-snackbar-region { top: calc(var(--safe-top) + 64px); bottom: auto; }

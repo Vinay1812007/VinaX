@@ -20,7 +20,7 @@ const ORDER: Record<ArtistSongSort, ArtistSongOrder> = { popular: 'popularity', 
 const MAX_PAGES = 200;
 
 /**
- * 1.20.1 — every song by an artist, the way Spotify's "See discography /
+ * 1.20.1 — every song by an artist, the "See discography /
  * All songs" works: the artist page shows the top ten, this page lists them
  * all, loading more as the listener scrolls. The catalogue sorts the whole
  * list (Popular, Newest, A–Z), not just the songs loaded so far.

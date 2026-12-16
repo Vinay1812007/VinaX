@@ -99,6 +99,19 @@
           typeof m.build === 'number' ? h('p.muted.small', 'An older rule also asks Android builds below ' + m.build + ' to update. It stays until you reset this setting.') : null);
       });
       return host;
+    },
+    // The strictest rule set, on its own platform, as someone on an older version meets it.
+    preview: function (m) {
+      var ruled = PLATFORMS.filter(function (p) { return m[p[0]].min; });
+      var p = ruled.filter(function (x) { return m[x[0]].mode === 'force'; })[0] || ruled[0];
+      if (!p) return ui.phone([h('div.pv-title', 'Good evening'), h('div.pv-shelf'), h('p.pv-muted', 'No rule, so nobody is asked to update.')], { small: true });
+      var r = m[p[0]], force = r.mode === 'force';
+      var text = m.message.trim() || 'This version of VinaX is out of date. Please update to ' + r.min + ' or newer.';
+      return h('div.pv-stack', ui.phone(force
+        ? [h('div.pv-pop.pv-middle', h('strong', 'Update needed'), h('p', text), h('div.pv-pop-btns', h('b', 'Update now')))]
+        : [h('div.pv-title', 'Good evening'), h('div.pv-shelf'), h('div.pv-pop', h('p', text), h('div.pv-pop-btns', h('span', 'Later'), h('b', 'Update now')))],
+      { small: true, label: 'Preview of the update message' }),
+      h('p.muted.small', p[1] + ', older than ' + r.min + (force ? '. VinaX stays closed until they update.' : '. They can choose Later.')));
     }
   };
 

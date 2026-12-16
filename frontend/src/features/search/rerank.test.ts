@@ -102,9 +102,33 @@ describe('title + credits queries', () => {
     expect(creditScore(s, ['kesariya'])).toBe(0); // single word: the tiers handle it
   });
 
-  it('never lifts a credits match above an exact title', () => {
-    const exact = credited('exact', 'Kesariya Arijit Singh', 'Tribute Band');
-    expect(ids(rerankSongs([original, exact], 'kesariya arijit singh', []))).toEqual(['exact', 'orig']);
+  it('1.35 — a title wearing the name of a singer who is not on it goes under the song it covers', () => {
+    const cover = credited('cover', 'Starboy The Weeknd', 'Blue Pink', { playCount: 900 });
+    const real = credited('real', 'Starboy', 'The Weeknd', { playCount: 40_000_000 });
+    expect(ids(rerankSongs([cover, real], 'starboy the weeknd', []))).toEqual(['real', 'cover']);
+    // On its own (nobody credited to The Weeknd in the list) it is still the exact title.
+    expect(ids(rerankSongs([song('x', 'Other'), cover], 'starboy the weeknd', []))).toEqual(['cover', 'x']);
+    // A title that names a singer who does sing on it loses nothing.
+    const own = credited('own', 'Kesariya Arijit Singh', 'Arijit Singh');
+    expect(ids(rerankSongs([original, own], 'kesariya arijit singh', []))[0]).toBe('own');
+    // Words that only sit in the album's name never outrank the exact title.
+    const kal = credited('kal', 'Kal', 'X', { album: { id: 'a', name: 'Kal Ho Naa Ho' } as unknown as Song['album'] });
+    expect(ids(rerankSongs([kal, credited('t', 'Kal Ho Naa Ho', 'Sonu Nigam')], 'kal ho naa ho', []))[0]).toBe('t');
+  });
+
+  it('1.35 — spaces and small slips do not hide the song', () => {
+    const real = credited('real', 'Starboy', 'The Weeknd', { playCount: 40_000_000 });
+    const noise = [credited('n1', 'Star', 'A'), credited('n2', 'Boy', 'B')];
+    for (const q of ['star boy', 'starboy wek', 'starboy wekend', 'starbo the weeknd']) expect(ids(rerankSongs([...noise, real], q, []))[0]).toBe('real');
+    expect(ids(rerankSongs([song('n', 'Nothing Alike'), song('s', 'Samajavaragamana')], 'samajavargamana', []))[0]).toBe('s');
+  });
+
+  it('1.35 — among songs of one name, a pinned language is a head start, not a win over a far better known one', () => {
+    const hit = credited('hit', 'Starboy', 'The Weeknd', { language: 'english', playCount: 40_000_000 });
+    const local = credited('local', 'Starboy', 'Somebody', { language: 'telugu', playCount: 12_000 });
+    const close = credited('close', 'Starboy', 'Other', { language: 'telugu', playCount: 9_000_000 });
+    expect(ids(rerankSongs([local, hit], 'starboy', ['telugu']))).toEqual(['hit', 'local']);
+    expect(ids(rerankSongs([hit, close], 'starboy', ['telugu']))).toEqual(['close', 'hit']);
   });
 });
 

@@ -1,7 +1,7 @@
 /**
  * Self-hosted catalog API (4.20.0) — /api/cat/* speaks the same route dialect
- * as the community JioSaavn wrappers the client already uses, but lives on
- * OUR origin and talks straight to JioSaavn's public web API.
+ * as the community wrappers the client already uses, but lives on
+ * OUR origin and talks straight to the upstream catalogue's public web API.
  *
  * Why: 2026-08-18 total catalog outage — saavn.sumit.co started answering
  * 429 (rate-limited) and nepotuneapi.vercel.app 402 (Vercel bill), taking
@@ -35,7 +35,7 @@ import { decryptMediaUrl } from '../../_lib/des';
  * list of wrapper base URLs that speak this same dialect (the owner's own
  * wrapper leads it); each request tries them in order, with a 6 s deadline
  * and a one-minute bench after a failure, and falls back to the built-in
- * translation against JioSaavn's web API (CATALOG_DIRECT_URL overrides that
+ * translation against the upstream web API (CATALOG_DIRECT_URL overrides that
  * one). Nothing here is visible to the browser: the bundle holds /api/cat.
  */
 export interface CatalogEnv {
@@ -128,6 +128,24 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * 1.35 — a search one source answers with an empty list may still be in the
+ * next one (their indexes differ, and a tired wrapper answers "nothing"
+ * rather than an error): it is kept only as the answer of last resort.
+ */
+async function isEmptySearch(res: Response, seg: string[]): Promise<boolean> {
+  if (seg[0] !== 'search') return false;
+  try {
+    const body = (await res.clone().json()) as any;
+    const d = body?.data ?? body;
+    if (seg[1]) return Array.isArray(d?.results) && d.results.length === 0;
+    const groups = ['topQuery', 'songs', 'albums', 'artists', 'playlists'].map((k) => d?.[k]?.results ?? d?.[k]?.data);
+    return groups.some(Array.isArray) && groups.every((g) => !Array.isArray(g) || g.length === 0);
+  } catch {
+    return false;
   }
 }
 
@@ -232,10 +250,14 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
 
   // The configured wrappers first, in order; /stream stays local (its DES
   // step needs no upstream and must stay deterministic for the edge cache).
+  // Only the first page: on a later one, an empty list is the end.
+  let empty: Response | null = null;
   if (seg[0] !== 'stream') {
     for (const base of upstreamBases(context.env)) {
       const res = await viaWrapper(base, seg, url.search);
-      if (res) return res;
+      if (!res) continue;
+      if (page > 1 || !(await isEmptySearch(res, seg))) return res;
+      empty ??= res;
     }
   }
 
@@ -368,6 +390,20 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
     if (seg[0] === 'artists' || seg[0] === 'artist') {
       const id = seg[1] ?? q('id');
       if (!id) return nf();
+      // 1.35 — the artist page holds only the first few songs; the list behind it has them all, in pages.
+      if (seg[2] === 'songs' && (url.searchParams.has('page') || q('sortBy'))) {
+        const at = Math.max(Number(q('page')) || 0, 0); // this route counts from 0
+        const by = ['latest', 'alphabetical'].includes(q('sortBy')) ? q('sortBy') : 'popularity';
+        const way = q('sortOrder') === 'asc' ? 'asc' : 'desc';
+        const more = await upstream(`__call=artist.getArtistMoreSong&artistId=${encodeURIComponent(id)}&page=${at}&category=${by}&sort_order=${way}`).catch(() => null);
+        const list = more?.topSongs?.songs;
+        if (Array.isArray(list) && (list.length || at > 0)) {
+          const total = Number(more.topSongs.total);
+          return json({ ...(Number.isFinite(total) && total > 0 ? { total } : {}), songs: mapList(list, origin) }, 1800);
+        }
+        // Nothing past the first page without that list: say so, never page 1 again.
+        if (at > 0) return json({ songs: [] }, 600);
+      }
       const j = await upstream(`__call=artist.getArtistPageDetails&artistId=${encodeURIComponent(id)}`);
       if (!j || typeof j !== 'object') return nf();
       const top = mapList(j.topSongs?.songs ?? j.topSongs, origin);
@@ -385,6 +421,7 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
 
     return nf();
   } catch {
+    if (empty) return empty;
     // Upstream failure → 502 so the client's orchestrator moves down its
     // fallback ladder instead of treating an empty 200 as a real answer.
     return new Response(JSON.stringify({ success: false, data: null }), {

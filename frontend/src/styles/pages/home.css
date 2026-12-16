@@ -457,6 +457,40 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-chip:hover { background: rgb(var(--ink-100) / 0.16); }
 .vx-home .vxh-asks { display: grid; gap: 16px; margin-bottom: var(--vxh-section); }
 .vx-home .vxh-asks:empty { display: none; }
+/* A card that asks or offers one thing: notifications (PushPromptCard), the
+   app (DownloadCta), the owner's banner (PromoBanner), Picks by VinaX AI
+   (features/home/AiPicks.tsx). Until 1.35 these had no styles at
+   all: the words and both buttons ran together as one line of grey text. */
+.vx-home .vxh-ask {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: var(--vxh-section);
+  padding: 16px 18px;
+  border: 1px solid var(--vx-border);
+  border-radius: 16px;
+  background: rgb(var(--ink-850));
+}
+.vx-home .vxh-ask-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(var(--ember-500) / 0.16); color: rgb(var(--ember-500)); }
+.vx-home .vxh-ask-icon svg { width: 20px; height: 20px; }
+.vx-home .vxh-ask-text { display: grid; gap: 3px; min-width: 0; }
+.vx-home .vxh-ask-title { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; }
+.vx-home .vxh-ask-sub { max-width: 68ch; color: rgb(var(--ink-300)); font-size: 13px; line-height: 1.5; }
+.vx-home .vxh-ask-actions { display: flex; gap: 8px; }
+.vx-home .vxh-ask-btn { min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.vx-home .vxh-ask-btn:disabled { opacity: 0.6; }
+.vx-home .vxh-ask-btn.is-quiet { background: transparent; color: rgb(var(--ink-200)); }
+.vx-home .vxh-ask-btn.is-quiet:hover { color: rgb(var(--ink-100)); }
+.vx-home a.vxh-ask-btn { display: inline-grid; place-items: center; }
+.vx-home img.vxh-ask-icon { border-radius: 10px; object-fit: cover; background: none; }
+.vx-home .vxh-ask-link { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.vx-home .vxh-asks .vxh-ask { margin-bottom: 0; }
+@media (max-width: 1023px) { .vx-home .vxh-ask.is-desktop-only { display: none; } }
+@media (max-width: 767px) {
+  .vx-home .vxh-ask { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .vx-home .vxh-ask-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
 .vx-home .vxh-note { padding: 16px 0; color: rgb(var(--ink-400)); font-size: 14px; }
 
 /* ----------------------------------------------------- category tiles */
@@ -926,7 +960,7 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-friend-play { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--tpl-r-play-sm, 8px); background: rgb(var(--ember-500)); color: var(--vx-on-accent); flex-shrink: 0; }
 .vx-home .vxh-friend-play svg { width: 16px; height: 16px; margin-left: 2px; }
 
-/* JioSaavn-style top: a short greeting, so Trending now sits right under it. */
+/* The top of Home: a short greeting, so Trending now sits right under it. */
 .vx-home .vxh-greet.is-compact { margin-bottom: 14px; }
 .vx-home .vxh-greet.is-compact h1 { font-size: clamp(22px, 3.2vw, 30px); }
 .vx-home .vxh-greet.is-compact .vxh-greet-sub { margin-top: 4px; }

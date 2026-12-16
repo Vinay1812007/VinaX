@@ -27,7 +27,7 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
   { name: 'EMAIL_FROM', group: 'Email', required: false, note: 'plain var: sender, on a domain verified in Resend (default VinaX <notifications@vinaxmusic.online>)' },
   { name: 'EMAIL_REPLY_TO', group: 'Email', required: false, note: 'plain var: where replies go (default support@vinaxmusic.online)' },
   { name: 'CATALOG_UPSTREAMS', group: 'Catalogue', required: false, note: 'comma-separated wrapper base URLs the catalogue tries first, in order (the app only ever sees /api/cat)' },
-  { name: 'CATALOG_DIRECT_URL', group: 'Catalogue', required: false, note: 'overrides the direct JioSaavn web API the catalogue falls back to' },
+  { name: 'CATALOG_DIRECT_URL', group: 'Catalogue', required: false, note: 'overrides the direct web API the catalogue falls back to' },
   { name: 'SUPABASE_URL', group: 'Database', required: true, note: 'database project URL' },
   { name: 'SUPABASE_SERVICE_ROLE_KEY', group: 'Database', required: true, note: 'database service-role key (server only)' },
   { name: 'DB_REST_URL', group: 'Database', required: false, note: 'our own PostgREST base URL (no /rest/v1); with DB_REST_KEY the tables are read from it instead of Supabase' },

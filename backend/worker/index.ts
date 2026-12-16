@@ -65,6 +65,7 @@ import * as m_api_feedback from './functions/api/feedback';
 import * as m_api_geo from './functions/api/geo';
 import * as m_api_handoff from './functions/api/handoff';
 import * as m_api_recommendations from './functions/api/recommendations';
+import * as m_api_recs_picks from './functions/api/recommendations/picks';
 import * as m_api_auth_google from './functions/api/auth/google';
 import * as m_api_auth_me from './functions/api/auth/me';
 import * as m_api_auth_password from './functions/api/auth/password';
@@ -200,6 +201,7 @@ const EXACT: Record<string, Mod> = {
   '/api/geo': m_api_geo,
   '/api/handoff': m_api_handoff,
   '/api/recommendations': m_api_recommendations,
+  '/api/recommendations/picks': m_api_recs_picks,
   '/api/auth/google': m_api_auth_google,
   '/api/auth/me': m_api_auth_me,
   '/api/auth/password': m_api_auth_password,

@@ -1,6 +1,6 @@
 /**
  * Admin-only catalog search proxy. The admin panel's notification composer
- * (and future song/album pickers) needs to search the jiosaavn catalog for
+ * (and future song/album pickers) needs to search the catalogue for
  * a target when composing a push. Previously the admin JS called the saavn
  * mirrors directly from the browser — which was fragile:
  *

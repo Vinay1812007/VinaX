@@ -20,7 +20,7 @@ import { useShelfDedupe } from './shelfLedger';
 import { SongShelf, useShelfLens } from './blocks/shared';
 
 /**
- * JioSaavn-style catalogue rows for Home (signed in and signed out): Trending
+ * Catalogue rows for Home (signed in and signed out): Trending
  * now, chart cards, editorial picks, Best of 90s, radio and artist stations,
  * trending podcasts and "What's hot in {city}". Every row is optional: it
  * shows nothing while it loads (except Trending now) and hides quietly when

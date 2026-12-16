@@ -1,5 +1,6 @@
 /* App Settings › Features & AI — feature switches and VinaX AI (who may use
- * it, models, limits, instructions). The music side has no AI.
+ * it, models, limits, instructions). The music side asks an AI model only for
+ * listeners who turn on Picks by VinaX AI (POST /api/recommendations/picks).
  * Stored shapes and who reads them: README.md (Owner console) → "Features & AI". */
 (function () {
   'use strict';
@@ -28,6 +29,13 @@
     },
     render: function (m, set) {
       return h('div', FLAGS.map(function (f) { return st.toggle(m, f.key, set, f.title, f.desc); }));
+    },
+    preview: function (m) {
+      return ui.phone([
+        h('div.pv-title', 'More'),
+        h('ul.pv-menu', h('li', 'Library'), h('li', 'Radio'), FLAGS.filter(function (f) { return m[f.key]; }).map(function (f) { return h('li.on', f.title); }), h('li', 'Settings')),
+        FLAGS.some(function (f) { return !m[f.key]; }) ? h('p.pv-muted', 'Hidden: ' + FLAGS.filter(function (f) { return !m[f.key]; }).map(function (f) { return f.title; }).join(', ')) : null
+      ], { small: true, label: 'Preview of the app’s menu' });
     }
   };
 
@@ -187,6 +195,20 @@
           limitsHost),
         h('div', ui.heading('Images', 'Making pictures in the chat. Off until you switch it on.'), imagesHost),
         ui.field('Instructions for every VinaX AI model', instr, h('span', 'Added to every reply’s instructions, after VinaX AI’s own; they can shape tone and behaviour but don’t override its safety rules. ', counter)));
+    },
+    preview: function (m) {
+      var can = [m.search && m.searchesPerDay !== '0' ? 'Search the web' : null, m.imagesOn ? 'Create image' : null, m.memory ? 'Remembers' : null].filter(Boolean);
+      var who = m.enabled ? 'Everyone signed in sees this.' : m.testers.length ? 'Only ' + fmt.plural(m.testers.length, 'tester') + ' can open it.' : 'Nobody can open it.';
+      var open = m.enabled || m.testers.length;
+      return h('div.pv-stack', ui.phone(open ? [
+        h('div.pv-title', 'VinaX AI'),
+        h('p.pv-bubble', 'Songs like the ones I played today?'),
+        h('p.pv-note', 'Here are a few that fit…'),
+        can.length ? h('div.b-lang-chips', can.map(function (c) { return h('span', c); })) : null,
+        h('div.pv-ask', 'Ask VinaX AI'),
+        h('p.pv-muted', m.dailyLimit ? m.dailyLimit + ' messages a day each' : 'No daily limit')
+      ] : [h('div.pv-title', 'VinaX AI'), h('p.pv-muted', 'VinaX AI is switched off.')], { small: true, label: 'Preview of VinaX AI' }),
+      h('p.muted.small', who));
     }
   };
 

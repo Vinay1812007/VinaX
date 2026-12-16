@@ -28,8 +28,7 @@ export interface Head {
 
 /** The <head> tags of a page, ready to go before `</head>`. */
 export function headTags(h: Head): string {
-  const img = h.image ?? BRAND.logo;
-  const large = !!h.image;
+  const img = h.image ?? BRAND.card;
   return (
     `<link rel="canonical" href="${esc(h.url)}"/>` +
     (h.noindex ? '<meta name="robots" content="noindex,follow"/>' : '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"/>') +
@@ -40,9 +39,9 @@ export function headTags(h: Head): string {
     `<meta property="og:description" content="${esc(h.description)}"/>` +
     `<meta property="og:url" content="${esc(h.url)}"/>` +
     `<meta property="og:image" content="${esc(img)}"/>` +
-    (large ? '<meta property="og:image:width" content="500"/><meta property="og:image:height" content="500"/>' : `<meta property="og:image:width" content="${BRAND.logoSize}"/><meta property="og:image:height" content="${BRAND.logoSize}"/>`) +
+    (h.image ? '<meta property="og:image:width" content="500"/><meta property="og:image:height" content="500"/>' : '<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/>') +
     (h.og ?? []).map(([k, v]) => `<meta property="${esc(k)}" content="${esc(v)}"/>`).join('') +
-    `<meta name="twitter:card" content="${large ? 'summary_large_image' : 'summary'}"/>` +
+    '<meta name="twitter:card" content="summary_large_image"/>' +
     `<meta name="twitter:title" content="${esc(h.title)}"/>` +
     `<meta name="twitter:description" content="${esc(h.description)}"/>` +
     `<meta name="twitter:image" content="${esc(img)}"/>` +

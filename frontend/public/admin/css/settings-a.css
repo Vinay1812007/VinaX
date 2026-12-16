@@ -48,3 +48,16 @@
 .phone-screen .pv-pop p { color: var(--ph-note); font-size: 12px; }
 .phone-screen .pv-pop-btns { display: flex; justify-content: flex-end; gap: 12px; align-items: center; font-size: 12px; }
 .phone-screen .pv-pop-btns b { padding: 5px 12px; border-radius: 999em; background: var(--ph-brand); color: var(--ph-on-brand); }
+/* 1.35: previews for Home Layout, App Updates, Features & AI and Search */
+.pv-stack { display: grid; gap: 10px; text-align: center; }
+.phone-screen .pv-home { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.phone-screen .pv-home li { display: grid; gap: 5px; font-weight: 700; font-size: 12px; }
+.phone-screen .pv-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.phone-screen .pv-row i { height: 22px; border-radius: 6px; background: var(--ph-tile); }
+.phone-screen .pv-middle { margin-top: 90px; }
+.phone-screen .pv-pop strong { font-size: 14px; }
+.phone-screen .pv-menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.phone-screen .pv-menu li { padding: 10px 12px; border-radius: 10px; background: var(--ph-tile); }
+.phone-screen .pv-menu li.on { box-shadow: inset 0 0 0 1px var(--ph-brand); }
+.phone-screen .pv-bubble { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 14px; background: var(--ph-tile-2); font-size: 12px; }
+.phone-screen .pv-ask { padding: 10px 14px; border-radius: 999em; background: var(--ph-tile); color: var(--ph-sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

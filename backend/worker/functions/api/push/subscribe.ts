@@ -1,5 +1,5 @@
 /**
- * POST /api/push/subscribe { endpoint, keys: { p256dh, auth }, lang?, tzOffset? }
+ * POST /api/push/subscribe { endpoint, keys: { p256dh, auth }, lang?, tzOffset?, previous? }
  *   (Authorization: Bearer vx1… when the listener is signed in with Google)
  *   → 200 { ok: true }
  *   → 400 bad_request | endpoint_rejected
@@ -13,8 +13,13 @@
  * Console rebuild — a request that carries the listener's VinaX session links the
  * device to that Google account (`account_id`); without one the link is
  * cleared (signed out). The console only sends to linked devices.
+ *
+ * 1.35 — `previous` is the endpoint this one replaces (the service worker's
+ * `pushsubscriptionchange`, which has no session): the new row takes over its
+ * account and language and the old one is switched off. An endpoint is a
+ * secret only that browser and this server hold.
  */
-import { db, dbConfigured, type DbEnv } from '../../_lib/db';
+import { db, dbConfigured, q, type DbEnv } from '../../_lib/db';
 import { bearer, readSession, type AuthEnv } from '../../_lib/googleAuth';
 import { asObject, clip, edgeGeo, intIn, jsonResponse } from '../../_lib/edge';
 import { rateLimit } from '../../_lib/ratelimit';
@@ -67,14 +72,25 @@ export const onRequestPost = async (context: { request: Request; env: DbEnv & Au
   if (!isAllowedPushEndpoint(endpoint)) return jsonResponse({ error: 'endpoint_rejected' }, 400);
   if (!dbConfigured(env)) return jsonResponse({ error: 'not_configured' }, 503);
   const geo = edgeGeo(request);
-  const accountId = await accountOfRequest(request, env);
+  let accountId = await accountOfRequest(request, env);
+  let lang = clip(body?.lang, 8)?.toLowerCase() ?? null;
+  const previous = clip(body?.previous, 2048);
+  if (previous && previous !== endpoint && isAllowedPushEndpoint(previous)) {
+    const was = q().eq('target', previous).eq('channel', 'web');
+    const old = await db.select<{ account_id: string | null; lang: string | null }>(env, 'push_devices', q().eq('target', previous).eq('channel', 'web').eq('active', 'true').select('account_id,lang').limit(1));
+    // Switched off meanwhile (or never known): nothing to carry on.
+    if (old.ok && !old.rows.length && !accountId) return jsonResponse({ ok: true, linked: false });
+    accountId ??= old.rows[0]?.account_id ?? null;
+    lang ??= old.rows[0]?.lang ?? null;
+    await db.update(env, 'push_devices', was, { active: false, updated_at: new Date().toISOString() });
+  }
   const row = {
     channel: 'web',
     target: endpoint,
     p256dh,
     auth,
     platform: 'web',
-    lang: clip(body?.lang, 8)?.toLowerCase() ?? null,
+    lang,
     country: geo.country,
     region: geo.region,
     city: geo.city,

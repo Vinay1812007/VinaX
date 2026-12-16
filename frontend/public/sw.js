@@ -279,7 +279,9 @@ self.addEventListener('push', (event) => {
   const options = {
     body: data.body || '',
     icon: data.icon || '/icons/icon-192.png?v=14',
-    badge: '/icons/icon-192.png?v=14',
+    // 1.35 — white on transparent. Android draws only the shape of a badge, so
+    // the full-colour icon showed as a blank white square in the status bar.
+    badge: '/icons/badge-96.png',
     // 11.7.2 — a tag of its own per message. One shared 'vinax' tag made every
     // new notification silently REPLACE the one before it (no sound, no
     // banner), so a second send looked like it never arrived.
@@ -291,24 +293,72 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+/**
+ * 1.35 — open a link in a window that is already open without reloading it:
+ * the page's router does it and answers on the port, so the song that is
+ * playing goes on. `client.navigate()` (the only way until now) reloads the
+ * page and stopped the music. A page from before this build does not answer:
+ * after a second it is navigated as before.
+ */
+function handOver(client, url) {
+  return new Promise((resolve) => {
+    const ch = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), 1000);
+    ch.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    client.postMessage({ type: 'OPEN_LINK', url: url }, [ch.port2]);
+  }).then((done) => {
+    if (done) return undefined;
+    return 'navigate' in client ? client.navigate(url).catch(() => self.clients.openWindow(url)) : self.clients.openWindow(url);
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
-  const id = event.notification.data && event.notification.data.id;
+  const data = event.notification.data || {};
+  // Our own pages only.
+  const url = typeof data.url === 'string' && /^\/(?!\/)/.test(data.url) ? data.url : '/';
+  const id = data.id;
   // Console rebuild — count the tap for the console's open rate (the id only).
   const counted = typeof id === 'number' && id > 0
     ? fetch('/api/push/opened', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: id }), keepalive: true }).catch(() => undefined)
     : Promise.resolve();
   // The tap is counted alongside opening the app, never before it: opening a
   // window must not wait on the network.
+  const app = isAppRoute(new URL(url, self.location.origin).pathname);
   const open = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const client of list) {
-      if ('focus' in client) {
-        if ('navigate' in client) client.navigate(url);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(url);
+    // The music app's own window, never the console's or the status page's; an
+    // owner alert (an /admin link) gets a window of its own.
+    const client = app ? list.find((c) => 'focus' in c && isAppRoute(new URL(c.url).pathname)) : null;
+    if (!client) return self.clients.openWindow(url);
+    return client.focus().catch(() => client).then(() => handOver(client, url));
   });
   event.waitUntil(Promise.all([open, counted]));
+});
+
+/**
+ * 1.35 — the browser replaced or expired this device's subscription. Without
+ * this the old address went dead on the server and the device heard nothing
+ * until VinaX was next opened. The old endpoint goes along so the server
+ * keeps the account it was linked to (a worker cannot read the session).
+ */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const old = event.oldSubscription;
+  const renew = async () => {
+    let sub = event.newSubscription;
+    if (!sub) {
+      const key = old && old.options && old.options.applicationServerKey;
+      if (!key) return;
+      sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    const json = sub.toJSON();
+    await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, previous: old ? old.endpoint : undefined, tzOffset: -new Date().getTimezoneOffset() }),
+    });
+  };
+  event.waitUntil(renew().catch(() => undefined));
 });

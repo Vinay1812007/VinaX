@@ -80,7 +80,7 @@ export function QuickBlock() {
 /** Top 50 Global / Top 50 in your country / Viral 50 — tiles into /charts. */
 export function ChartsBlock() {
   const region = useRegion();
-  // JioSaavn-style: the catalogue's chart playlists as playable cards. The
+  // The catalogue's chart playlists as playable cards. The
   // three link tiles stay only as the fallback while that feed is down.
   const charts = useCatalogueCharts();
   if (charts.isPending) return <ShelfSkeleton />;

@@ -90,6 +90,8 @@ export interface SettingsState {
    * queued songs and an explicit "Play again" are never held back.
    */
   neverRepeat: boolean;
+  /** 1.35 — new songs named by an AI model from a short taste summary (services/recs/aiPicks.ts). Off until chosen. */
+  smartPicks: boolean;
   /** 1.12 — Home knows the time of day and weekday/weekend, from the listener's own history. */
   momentAware: boolean;
   /** Package C2 — Kid mode: hides explicit-flagged songs and switches to a
@@ -151,6 +153,7 @@ export interface SettingsState {
   setDiscoveryMode(v: DiscoveryMode): void;
   setQueueLanguages(v: QueueLanguages): void;
   setNeverRepeat(v: boolean): void;
+  setSmartPicks(v: boolean): void;
   setMomentAware(v: boolean): void;
   setKidMode(v: boolean): void;
   setAllowRegionInference(v: boolean): void;
@@ -221,6 +224,7 @@ const defaults = {
   discoveryMode: 'balanced' as DiscoveryMode,
   queueLanguages: 'mix' as QueueLanguages,
   neverRepeat: false,
+  smartPicks: false,
   momentAware: true,
   kidMode: false,
   allowRegionInference: true,
@@ -347,6 +351,7 @@ export const useSettingsStore = create<SettingsState>()(
       setExploreMode: (exploreMode) => set({ exploreMode, discoveryMode: exploreMode ? 'discover' : 'balanced' }),
       setQueueLanguages: (queueLanguages) => set({ queueLanguages: queueLanguages === 'one' ? 'one' : 'mix' }),
       setNeverRepeat: (neverRepeat) => set({ neverRepeat: !!neverRepeat }),
+      setSmartPicks: (smartPicks) => set({ smartPicks: !!smartPicks }),
       setMomentAware: (momentAware) => set({ momentAware: !!momentAware }),
       setDiscoveryMode: (mode) => {
         const discoveryMode = isDiscoveryMode(mode) ? mode : 'balanced';

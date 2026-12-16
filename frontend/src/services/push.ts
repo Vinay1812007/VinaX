@@ -22,6 +22,7 @@
  * notifies signed-in people). A confirmation remembers which account it was
  * for: signing in or out re-sends at once (`relinkPush`).
  */
+import { pushOff, setPushChoice } from '@/services/push/choice';
 import { pushAuthHeaders, sessionTag } from '@/services/push/session';
 
 export function pushSupported(): boolean {
@@ -180,6 +181,7 @@ export async function enablePush(lang?: string): Promise<EnablePushResult> {
     return 'error';
   }
   if (permission !== 'granted') return 'denied';
+  setPushChoice('on');
   const reg = await registration();
   if (!reg) {
     report('no service worker registration');
@@ -199,11 +201,12 @@ export async function enablePush(lang?: string): Promise<EnablePushResult> {
 /**
  * On app open: a device whose listener already said yes re-sends its
  * subscription — at once when the server never confirmed it, otherwise at most
- * once a day. Never asks for permission; never throws.
+ * once a day. Never asks for permission; never throws. 1.35 — never after the
+ * listener turned notifications off: it used to switch them back on.
  */
 export async function syncPush(now = Date.now()): Promise<'skipped' | 'ok' | 'error'> {
   try {
-    if (!pushSupported() || Notification.permission !== 'granted') return 'skipped';
+    if (!pushSupported() || Notification.permission !== 'granted' || pushOff()) return 'skipped';
     const reg = await registration();
     if (!reg) return 'skipped';
     const current = await reg.pushManager.getSubscription().catch(() => null);
@@ -230,6 +233,7 @@ export function relinkPush(): Promise<'skipped' | 'ok' | 'error'> {
 }
 
 export async function disablePush(): Promise<void> {
+  setPushChoice('off');
   writeConfirmation(null);
   const reg = await registration();
   if (!reg) return;

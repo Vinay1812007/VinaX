@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Song } from '@/types';
-import { searchSongs } from '@/services/api';
+import { findSongs } from '@/features/search/findSongs';
 import { rankSongs } from '@/features/search/useSearch';
 import { recordSearchPlay } from '@/services/personalization/updater';
 import { usePlayerStore } from '@/store/playerStore';
@@ -83,10 +83,12 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       return undefined;
     }
     const controller = new AbortController();
-    searchSongs(q, 8, { signal: controller.signal, priority: 'interactive' })
+    findSongs(q, 8, { signal: controller.signal, priority: 'interactive' })
       .then((r) => {
         if (controller.signal.aborted) return;
-        setSongs(rankSongs(r, { query: q, searchMode: true }).slice(0, 5));
+        // Already in the best order for the words; the pass only drops what this listener hides.
+        const kept = new Set(rankSongs(r, { query: q, searchMode: true }));
+        setSongs(r.filter((s) => kept.has(s)).slice(0, 5));
       })
       .catch(() => {
         if (!controller.signal.aborted) setSongs([]);

@@ -37,12 +37,13 @@ This README is the only document in the repository. Version source of truth: `fr
 ## What a listener gets
 
 - **Account.** Google or email and password sign-in. Library, history, taste and settings live on the device and sync to the account. Discover, Charts, Search and entity pages work signed out.
-- **Spotify-style queue.** Now playing, then Next in queue (songs you added, each plays once and stays through a new album), then Next from: <the list you played>, then Autoplay (off with repeat on or the Autoplay switch off). Rules in `store/queueRules.ts`. Shuffle (1.28) mixes what has not been heard yet, keeps one artist's songs apart, brings songs played lately later, and switching it off restores the list's own order; Repeat all plays the list again.
+- **The queue.** Now playing, then Next in queue (songs you added, each plays once and stays through a new album), then Next from: <the list you played>, then Autoplay (off with repeat on or the Autoplay switch off). Rules in `store/queueRules.ts`. Shuffle (1.28) mixes what has not been heard yet, keeps one artist's songs apart, brings songs played lately later, and switching it off restores the list's own order; Repeat all plays the list again.
 - **Autoplay chosen for the listener (1.28).** When the list ends, the next songs come from the on-device engine, read from the whole sitting: liked and finished songs pull hardest, skipped ones not at all, and one artist has at most two turns in any twenty songs ([Recommendations on the device](#recommendations-on-the-device)). **New picks** on the queue's Autoplay section replaces the waiting picks with a fresh plan (`refreshAutoplay` in `store/playerStore.ts`). Album and playlist pages end with **You might also like**.
-- **Player.** Synced lyrics, sleep timer, crossfade (off by default since 1.19: on, it handed every song over five seconds early), loudness normalisation, casting, drive mode, disco lights, karaoke, video clips, and **Flow** (music videos one per screen, in the listener's languages, with a quality picker: Auto or any rendition the clip CDN has, 4K down to 360p).
+- **Player.** Synced lyrics, sleep timer, crossfade (off by default since 1.19: on, it handed every song over five seconds early), loudness normalisation, casting, drive mode, disco lights, karaoke, video clips, and **Flow** (music videos one per screen, in the listener's languages, with a quality picker: Auto or any rendition the clip CDN has, 4K down to 360p; `features/flow/`: a play button and a draggable timeline on every reel, arrow keys to seek and to change reel, F for full screen).
 - **Library.** Favourites, playlists, Listen Later, smart collections, Your VinaX stats, and one-file backup with merge, replace and Undo.
 - **VinaX Recap** at `/recap/<year>` (`/recap` opens the year in season): a full-screen story of the year's listening (top songs, artists, languages, busiest month and day, streak, time of day, a rule-based listener type) with a share picture and Play my top songs. It opens on the year's covers (`components/ui/scroll-morph-hero.tsx`): they fly in, close into a ring round the year, then open into an arc and turn from the most played on; a wheel or a drag takes that over, Pause holds it, and reduced motion shows the finished ring. Every later screen has its own entrance and picture (`slides.tsx`, `visuals.tsx`: a drifting wall of covers, the first song as a record, a countdown of top songs, sound rings, a 24-hour clock, covers bursting round the listener type), on the beats in `motion/story.ts`. Two layouts in `recap.css`: stacked edge to edge on phones (one tall card on tablets), and from 1024px a wide two-column stage with arrows; a phone on its side gets two compact columns. Computed on the device from History merged with the play log (`features/recap/`), no AI and no server call. Home shows its card from 1 December to 15 January once the year has 20 plays.
-- **VinaX AI** at `/vinaxai`: an opt-in chat assistant, and the only place with AI ([VinaX AI](#vinax-ai)). Autoplay, Radio, Home, playlists and lyrics run on the device or through plain catalogue lookups; no listening data goes to an AI service.
+- **VinaX AI** at `/vinaxai`: an opt-in chat assistant ([VinaX AI](#vinax-ai)). Autoplay, Radio, Home, playlists and lyrics run on the device or through plain catalogue lookups. The one exception is **Picks by VinaX AI**, off until the listener turns it on ([Recommendations on the device](#recommendations-on-the-device)).
+- **Search** forgives slips and joined or split words ("star boy", "wekend"). When the catalogue's first answer does not plainly hold the song meant, the words are asked again in other forms, and a cover that borrows a famous singer's name ranks under the original (`features/search/rerank.ts`, `fuzzy.ts`, `findSongs.ts`; voice search, VinaX AI and the command palette use the same).
 - **Friends.** Public profiles `/u/<handle>`, follows, Blend, shared playlists, and **Listen Together** jam rooms (a shared queue; mutual followers can **Join**).
 - **Discovery.** Discover 5, Your Week, the weekly VinaX chart, podcasts, release alerts, focus sounds, playlist import.
 - **Removed.** Badges, streaks, quiz, the old recap, song reactions, the app styles (Paper, Indigo, Moss, Rosewood, Aurora, Christmas) and Snowfall. Old routes redirect, and old API calls answer empty or 410.
@@ -71,7 +72,7 @@ This README is the only document in the repository. Version source of truth: `fr
 | API server | `backend/server/` runs the Worker code under Node behind a Cloudflare Tunnel, with no daily request limit | [Operations](#operations) › Running the API on a server |
 | Worker `vinax-api` | `backend/worker/`; routes in `wrangler.toml`, the rest falls to `ASSETS_HOST`; free plan, 100,000 requests/day | **Deploy Worker** (push touching `backend/**`) |
 | Database | `backend/supabase/schema.sql`, with deny-all row-level security; the API is its only client | **Schema** workflow |
-| Android | the same bundle in a Capacitor wrapper | **Build Android APK**, **Release APK** |
+| Android | the same bundle in a Capacitor wrapper | **Build Android APK** |
 | AI sandbox | `sandbox/`, its own origin | static project `vinax-sandbox` |
 
 **API routing.** `frontend/src/apiHost.ts` is imported first by `main.tsx`. On the real site it sends every `/api/*` call to the API host, except `/api/apk` and `/api/push/unsubscribe`. If that host is unreachable, calls go to the Worker for one minute.
@@ -213,9 +214,8 @@ All are in `.github/workflows/`. Times are UTC.
 | `worker-deploy.yml` | push touching `backend/**`; manual `dry_run` | gates, deploy, poll `/api/status` |
 | `schema.yml` | changes in `backend/supabase/**`; manual `apply` | proves `schema.sql`; on `main` applies it when `SUPABASE_DB_URL` is set |
 | `auto-release.yml` | push to `main` | version, card, APK dispatch |
-| `buildapk.yml` / `release.yml` | dispatch (manual `strict`) / `v*` tag | debug APK, signed when secrets exist / signed release, refuses without the keystore |
+| `buildapk.yml` | dispatch (manual `strict`) | debug APK, and the signed release when the keystore secrets exist |
 | `seo-pages.yml` | daily 20:30 | grows pages ([SEO and indexing](#seo-and-indexing)) |
-| `diagnose.yml` | manual | live assets load, app mounts, catalogue probe |
 | `synthetic-uptime.yml` | every 30 min | probes the shell and `/api/geo` (must be JSON), runs `edge-integrity.mjs`; opens one de-duplicated issue |
 
 Data jobs run on the Worker's Cron Trigger ([Operations](#operations)).
@@ -238,7 +238,7 @@ Static project `vinax` (`vinax.pages.dev`), Git-connected: branch `main`, root `
 
 **Routes:** `www.vinaxmusic.online/api/*`, `/img`, `/apk`, `update.vinaxmusic.online/*`, `admin.vinaxmusic.online/` and `admin.vinaxmusic.online/api/*`.
 
-**Must NOT be Worker routes** (every routed request costs [daily quota](#the-daily-request-quota)): song/album/artist/playlist pages, the 72 hubs, `/vinaxai`, sitemaps (all static), the apex (`_redirects` 301s to `www`), retired `/ai-playlist*` and `/ai/shared/*` (301 Home; `hostRouting.test.ts`). Never route a page family to the Worker again.
+**Must NOT be Worker routes** (every routed request costs [daily quota](#the-daily-request-quota)): song/album/artist/playlist pages, the mood hubs, `/vinaxai`, sitemaps (all static), the apex (`_redirects` 301s to `www`), retired `/ai-playlist*` and `/ai/shared/*` (301 Home; `hostRouting.test.ts`). Never route a page family to the Worker again.
 
 ```sh
 cd backend
@@ -343,7 +343,7 @@ Welcome, sign-in alert (time, browser, IP, place), admin invite, Monday weekly s
 | Frontend | Static project `vinax` | Git, every push to `main` |
 | API server | Oracle VM, `api.vinaxmusic.online` | `backend/server/deploy/deploy.sh` |
 | Worker `vinax-api` | Edge routes | **Deploy Worker** workflow or `npm run deploy` |
-| Android | GitHub release | Build Android APK / Release APK |
+| Android | GitHub release | Build Android APK |
 | Database | One Supabase project | `schema.sql` (Schema workflow) |
 
 - The Worker owns `admin.` (to `/admin/`) and `update.` (package download).
@@ -543,6 +543,7 @@ The Worker checks the role on every request (re-read from `admins` each minute).
 - **The Dashboard answers in pieces.** `overview` asks for the key numbers, the timeline, platforms and the schema row side by side. When some fail it still answers 200 with the rest and `partial: ['kpis' | 'timeline' | 'platforms' | 'schema']`; `pages/dashboard.js` shows every card it has data for and a "did not load this time" notice with Retry on the others (and never "All clear" without the numbers). Only when all three data pieces fail is the answer the old 502 / 503.
 - **Database pages:** `/api/admin/database`, Scheduled Jobs (`job_setting`, `run_job`), Change Log `/api/admin/audit`, Maintenance (typed CONFIRM).
 - **App Settings** pages (`#/app-settings/<page>`, `VX.settingsPage`) write one `settings` key each via `POST /api/admin/settings { key, value }` (null = built-in; live within a minute; last 20 kept, **Restore this version**). Maintenance mode and forced updates need typed CONFIRM. Keys are `SETTING_KEYS` in `_lib/settings.ts`: Home Screen (`banners`, `greeting`, `broadcast`, `announcement`, `home-layout`), Features & AI (`flags`, `vinax-ai`), App Updates (`min-version`, which feeds `/api/version`'s `minVersion`/`updateMode`), Maintenance (`site-mode` `readonly`/`maintenance`, `maintenance-window`, `status-note`), Search & Music Sources, Help Center (`support-faq`), Data & Privacy (`retention`), and `push`, `push-audiences`, `outreach`, `email`, `alert-rules`, `jobs`, `robots`.
+- **Previews.** A section with a `preview(model)` shows the app beside its form before anything is saved (`kit/settings.js`, `ui.phone`): banners, greeting, message bar, pop-up, Home Layout, feature switches, VinaX AI, App Updates, maintenance, status note, help, search and languages. Send Notification previews Android, opened, iPhone and computer; Send Email previews the email.
 - **SEO:** robots.txt stays a **static file** (written by `scripts/seo/build.mjs` from `GET /api/robots`); saving bots calls `POST /api/admin/seo { action: 'publish_robots' }`, which fires `PAGES_DEPLOY_HOOK`. Page Check reads 40 pages per request to stay under the 50-subrequest limit.
 - **Tests:** `frontend/src/__tests__/adminConsole.test.ts` (every page renders, unique ids, every old address redirects), `adminStyle.test.ts`, `frontend/e2e/console-*.spec.ts`, `backend/worker/__tests__/console*.test.ts`, `requestMeter.test.ts`.
 
@@ -552,19 +553,20 @@ Capacitor shell (`frontend/capacitor.config.ts`: `app.Vinax.music`, `server.url`
 
 ### How a package is built and released
 
-| | Build Android APK (`buildapk.yml`) | Release APK (`release.yml`) |
-| --- | --- | --- |
-| Trigger | Every merge to `main`, or manual | Tag `v*` |
-| `versionCode` | `1000 + run` | `1000000 + run` |
-| Signed | Only with keystore secrets | Always (fails without) |
-| Publishes | `v<version>-build<code>` with `vinax.apk` + `.sha256` | Release on the tag |
+One workflow, **Build Android APK** (`buildapk.yml`): after every merge to `main` (Auto release dispatches it), or by hand.
+
+| | |
+| --- | --- |
+| `versionCode` | `1000 + run` |
+| Signed | With the keystore secrets; without them nothing is published |
+| Publishes | `v<version>-build<code>` with `vinax.apk` + `.sha256` |
 
 Steps (in `frontend/`): `npm run build` with `VITE_BUILD_NUMBER`; Java 21 + Android SDK; `npx cap add android`, `npx cap sync android`, `node scripts/patch-android.js`; write `versionCode`/`versionName` (from `package.json`) into `android/app/build.gradle`; sign from the decoded keystore; publish `vinax.apk` + SHA-256. Build Android APK also uploads artifact `vinax-debug-apk` (2 days).
 
 - **Do not remove the release body's `VersionCode:` line**; `/api/version` reads it.
 - A debug-signed package is never published; never sign a release with the public `frontend/ci/debug-keystore.b64`.
 - Without a keystore a push skips the release (green); a manual run or a `[release]` commit fails.
-- The update check compares build numbers only, so a phone on a tag build (> 1,000,000) is never offered `main` builds; once listeners have one, ship them from tags.
+- The update check compares build numbers only. A phone on the one tag build ever made (2026-09-01, above 1,000,000) is never offered these builds and has to install once by hand.
 - No workflow sets `VINAX_PLAY_STORE_BUILD`: every CI package is the sideload variant.
 
 ### Building locally
@@ -594,7 +596,9 @@ Closed-app notifications start once `FCM_SERVICE_ACCOUNT` is set; until then tok
 
 The API key inside `google-services.json` is public: keep it restricted to Android apps (`app.Vinax.music` + release SHA-1) and to the Firebase Installations, FCM Registration and Firebase Cloud Messaging APIs. Rotating it cuts push until apps update.
 
-**How it works:** `VinaxPushService.java` (a `FirebaseMessagingService`) posts the token to `/api/push/fcm-register` on `onNewToken` and every start, with the session when the page provides one; `services/push/nativePush.ts` uploads it linked to the account and routes taps. Tokens are stored in `push_devices` (channel `fcm`) and sent by `_lib/fcm.ts` with `android.priority: high`, `ttl: 86400s`, channel `vinax_picks`, title and body also in `data`. If pushes arrive only when the app opens, check console Rules & Setup > Setup Check (`/api/admin/fcmcheck`). The old project `apptarangmusic` (`app.tarang.music`) is retired; delete its keys.
+**How it works:** `VinaxPushService.java` (a `FirebaseMessagingService`) posts the token to `/api/push/fcm-register` on `onNewToken` and every start, with the session when the page provides one; `services/push/nativePush.ts` uploads it linked to the account and routes taps. The switch in Settings and **Mute alerts for 7 days** reach pushes too (1.35, `services/push/choice.ts`): the server forgets the token (`{ token, off: true }`) and the service uploads and draws nothing. A tapped push is opened by the page (`pushOpened`), so the song goes on. When the server says its pushes reach the phone (`push: true`), the app's own copy of an announcement is not drawn a second time. Tokens are stored in `push_devices` (channel `fcm`) and sent by `_lib/fcm.ts` with `android.priority: high`, `ttl: 86400s`, channel `vinax_picks`, title and body also in `data`. If pushes arrive only when the app opens, check console Rules & Setup > Setup Check (`/api/admin/fcmcheck`). The old project `apptarangmusic` (`app.tarang.music`) is retired; delete its keys.
+
+**In the browser:** `services/push.ts` subscribes, `public/sw.js` draws. A browser that replaces its subscription tells the server itself (`pushsubscriptionchange`, with the old endpoint so the account link carries over); a tap is handed to the open page; `icons/badge-96.png` is the one-colour badge Android needs. iPhone and iPad allow web push only from the Home Screen, and Settings says so.
 
 **Test delivery:** install the newest package, allow notifications, swipe the app closed, send a push from the console; it should arrive and open the target.
 
@@ -762,7 +766,7 @@ Everything runs on the device, so listening history never goes to a server. Path
 
 ### The pipeline
 
-`planNextSongs(seed, ctx)` in `services/recommendation/engine.ts` (lazy chunk) plans what follows a song; `buildRecommendations(ctx)` runs the same pipeline without a seed for Home. The queue keeps Spotify's rules (`store/queueRules.ts`); its Autoplay (`services/autoplay/`) is several plans from this engine mixed into one order, with the 1.20 catalogue ladder (`/api/recommendations?seeds=`, the catalogue's suggestions, the artist's songs, popular in the language) only as the safety net when a plan comes back short or late. Nothing queued, played in the last 50 plays, hidden, in a muted language, or explicit under Kid mode is ever picked. Hard rules never relax.
+`planNextSongs(seed, ctx)` in `services/recommendation/engine.ts` (lazy chunk) plans what follows a song; `buildRecommendations(ctx)` runs the same pipeline without a seed for Home. The queue keeps its own rules (`store/queueRules.ts`); its Autoplay (`services/autoplay/`) is several plans from this engine mixed into one order, with the 1.20 catalogue ladder (`/api/recommendations?seeds=`, the catalogue's suggestions, the artist's songs, popular in the language) only as the safety net when a plan comes back short or late. Nothing queued, played in the last 150 plays (all the history keeps; 50, then 10, only when too little is left), hidden, in a muted language, or explicit under Kid mode is ever picked. Hard rules never relax.
 
 **Why 1.27 changed it.** The catalogue answers "songs like this one" with the same sixteen songs on every call, and an artist's radio with the same seventeen (checked on the live catalogue, 2026-12-11). Autoplay read only that list and knew nothing about the listener, so it circled one small neighbourhood: in a three-day simulation (`eval/live/`) every one of day three's 39 songs had already played on an earlier day. With the taste plan the same three days repeat nothing.
 
@@ -774,6 +778,8 @@ Everything runs on the device, so listening history never goes to a server. Path
 - **The queue builder (1.28, `services/autoplay/`).** It replaced "seed from the last five songs, take ten".
   - **The whole sitting** (`sitting.ts`): every song of the sitting has a pull by how it went (liked 1.8, finished or playing 1, chosen by hand 0.5, left half-way 0.45, skipped 0), fading by a tenth per song further back. Three starting points (`ANCHORS`) are drawn by pull, never two by one artist when there is a choice.
   - **The mixer** (`mixer.ts`): each starting point gets its own taste plan, and the mixer picks 12 songs (`AUTOPLAY_BATCH`) one at a time: high on a list or on more than one, following on from the song before it in energy and language, and by an artist who has had a rest (`ARTIST_GAP` 6 songs, `ARTIST_TURNS` 2 in any 20, counted over everything heard and waiting). How an artist's songs have gone over with the listener counts too; two early skips and that artist is out for the sitting.
+  - **New songs first (1.35, `mostlyNew`).** Before the mixer, the songs in the lifetime heard-set are held to a share of the stretch (`HEARD_SHARE`: Familiar 60%, Balanced 25%, Discover 10%); with too few new songs they come back, so the queue is never short. Until then Autoplay knew only the last 50 plays, so somebody who plays fifty songs a day heard yesterday's again.
+  - **Picks by VinaX AI (1.35, `services/recs/aiPicks.ts`, `smartPicks`, off until chosen).** `POST /api/recommendations/picks` (`PICK_MODELS`, NVIDIA-hosted only; needs `NVIDIA_API_KEY`, a signed-in listener and VinaX AI switched on in the console) gets the languages, up to 15 artists, 12 songs and 60 titles to leave out, and answers titles. The app looks each one up in the catalogue, drops what is missing or already heard, keeps the set on the device (`vinax.recs.ai-picks.v1`, asked again after 12 hours or when fewer than 6 are left), shows it as a Home shelf and gives it to the mixer as one more list (`AI_WEIGHT` 0.75). Nothing waits for it.
   - **It adapts.** A skip drops the waiting picks by that artist, a second in a row keeps two songs and plans again; at least two songs always stay, and a station is left alone. A like plans the picks after the next two again. A pick the listener takes out is not picked again this sitting, and Kid mode, a muted language or a hidden song or artist clears what is already waiting (`recheckWaiting` in `store/playerStore.ts`). The player tops up when fewer than 8 songs wait (`REFILL_BELOW`, `store/queueRules.ts`).
   - **Measured** on the live catalogue with `eval/live/autoplay-live.sim.ts` (351 songs, two runs, against 1.27): the same artist within four songs fell from about 100 times to 0, songs by an artist already skipped twice from 10 to 1, lead artists rose from 143 to 190. Skips by the simulated listener stayed the same (about 62), so this is variety and manners, not proof of better taste.
 
@@ -819,10 +825,11 @@ Candidate gathering keeps at most six catalogue requests in flight, reuses answe
 | Per-source record | `localStorage` `vinax.recs.arms.v1` (one row; counts fade, 30-day half-life) |
 | The session's bank | memory only (600 songs, 3 hours) |
 | Lifetime heard-set | IndexedDB `vinax-heard`, Bloom filter in memory (`bloom.ts`); in the backup, never account sync |
+| Picks by VinaX AI | `localStorage` `vinax.recs.ai-picks.v1`; the card's "Not now" `vinax.ai-picks-card.v1` |
 | Outcomes, seed memory | `recMemory.ts` (60 days; seeds 12 h) |
 | Your Week | `localStorage` `vinax.weekly.v1` |
 
-The ledger records shown, queued, played, completed, skipped and disliked (penalties 0.14-0.80, decaying over 3-60 days) and reaches the scorer as `ctx.exposurePenaltyOf`; it never admits a song the filter rejects. **Never repeat** (`neverRepeat`) makes `heard-before` a hard rule in `filters.ts` and `admission.ts` (mixes; the queue's Autoplay does not read it); a thin pool widens the sources (`RecommendationContext.widen`, `planWideLookups`), then the plan says `exhausted`.
+The ledger records shown, queued, played, completed, skipped and disliked (penalties 0.14-0.80, decaying over 3-60 days) and reaches the scorer as `ctx.exposurePenaltyOf`; it never admits a song the filter rejects. **Never repeat** (`neverRepeat`) makes `heard-before` a hard rule in `filters.ts` and `admission.ts` (mixes; the queue's Autoplay holds heard songs to a share instead); a thin pool widens the sources (`RecommendationContext.widen`, `planWideLookups`), then the plan says `exhausted`.
 
 ### Home and catalogue routes
 
@@ -872,7 +879,7 @@ One design system in three flavours. The music app is expressive ([Stage](#the-l
   - **The top bar** (`components/TopBar.tsx`, `shell/topbar.css`): back and forward; a search field on the destinations, a round search button elsewhere; the page's play button and name once its header has scrolled away; the page's own actions (`<TopBarActions>`), the theme toggle, Ideas & bugs, the language, ⌘K and the avatar. Clear at the top; once content scrolls under it, it takes the page's colour. It sizes itself by its own width (`@container topbar`). On a phone it carries the mark, and Search is in the tab bar.
   - **The sidebar** (`shell/Sidebar.tsx`, `LibraryPanel.tsx`): `SIDEBAR_NAV` (Home, Search, Discover, Radio, Podcasts, Flow, VinaX AI), then Your Library: Playlists / Albums / Artists / Podcasts filters, find, Recents or A to Z, Liked songs, Listen later, Recently played, Downloads, the listener's playlists and all they saved; the list that is playing is green. The button beside the logo folds it to a 72px rail (remembered: `sidebarCollapsed`); on a tablet it is always the rail.
   - **The tab bar** (`shell/BottomNav.tsx`, `DOCK_NAV`: Home, Search, Flow, Library, VinaX AI): phones only.
-  - **The player.** From 1024px `shell/PlayerBar.tsx`: the song, like, shuffle, previous, play, next, repeat, the timeline, then the Now playing view, lyrics, the queue, devices, volume and full screen. Under that `shell/MiniPlayer.tsx`, tinted with the cover's colour (`--art`, set by `shell/useArtTint.ts`): tap or swipe up opens Now Playing, swipe sideways skips; previous and next show from 600px. One of the two is mounted, never both. Its room is kept while Now Playing is open, so the page under it does not move.
+  - **The player.** From 1024px `shell/PlayerBar.tsx`: the song, like, shuffle, previous, play, next, repeat, the timeline, then the Now playing view, lyrics, the queue, devices, volume and full screen. Under that `shell/MiniPlayer.tsx`, tinted with the cover's colour (`--art`, set by `shell/useArtTint.ts`): tap or swipe up opens Now Playing, swipe sideways skips; previous and next show from 600px. One of the two is mounted, never both; on VinaX AI neither is (1.35): its header's pill has play, pause and the way to the player. Its room is kept while Now Playing is open, so the page under it does not move.
   - **The Now playing panel** (`shell/NowPanel.tsx`, `hooks/useRightPanel.ts`): the cover, artists, the line being sung, credits and what is next, or the whole queue in its sections. Open by default from 1440px (remembered: `nowPlayingView`), on demand from 1024px for the session. Mounted only while it shows, so a phone never fetches its lyrics or its large cover.
   - **Focus never hides under the bars:** `#main-content` has `scroll-padding-top` (the top bar) and, on a phone, `scroll-padding-bottom` (the measured foot, `--player-safe-offset`), so Tab and scripted scrolls stop clear of both (WCAG 2.4.11). Notices and the Listen Together pill sit above the foot at every width.
   - **Page changes** are Motion's: `AnimatePresence` (`motion/RouteTransition.tsx`, `mode="popLayout"`) slides the new page in the direction of travel while the old one fades out; the first page and reduced motion don't move. Search keeps one mount across queries; VinaX AI is one screen. View Transitions are only for the theme change.
@@ -964,7 +971,7 @@ This section is written from the code. Any change to what is collected (or addin
 
 - Library, history, settings and the taste profile live on the device. A signed-in listener's data also syncs to the account as one copy.
 - The heard-set never leaves the device, except in an exported backup.
-- Nothing about listening goes to an AI service. Voice search uses the device's own speech recognition.
+- Nothing about listening goes to an AI service unless the listener turns on Picks by VinaX AI. Then languages, artist names and song titles go to a model hosted by NVIDIA, through the API, with no name, account, device or time, and the request is not stored. Voice search uses the device's own speech recognition.
 - Usage statistics are on by default and off with one switch (Settings > Region & privacy). The welcome checkbox starts ticked and says so. While it is off, nothing is sent.
 - Session insights (third-party masked replays) are opt-in.
 - There is no advertising, and the CSP allows no advertising hosts.
@@ -1047,9 +1054,9 @@ One engine, `frontend/src/seo/`, writes everything a search engine reads about V
 | File | Holds |
 | --- | --- |
 | `brand.ts`, `title.ts` | The brand: one name, `VinaX Music`, on the WebSite, Organization and app nodes, `og:site_name`, the manifest and every title, with the ways people type it (`VinaX`, `Vinax`, `Vinax Music`, `VinaxMusic`, `vinaxmusic`) as `alternateName`; the description, logo, contact, SearchAction and free SoftwareApplication. Home carries the whole graph. `title.ts` (no imports, so the app's title hooks use it too) ends every title with ` | VinaX Music`, or ` | VinaX` when 70 characters leave no room. |
-| `pages.ts` | The site's own pages, the 12 language pages and the 72 mood pages: path, title (worded as people search, the brand added once, within 70 characters), description (50–160), heading, intro paragraphs, sitemap hints, JSON-LD kind. `noindex` marks Made for you, Podcasts, Radio and Videos (no catalogue of their own): noindex,follow and out of the sitemap. |
+| `pages.ts` | The site's own pages, the 12 language pages and the mood pages (12 languages × the kinds in `constants/hubs.ts`, which also holds Old, 90s and Wedding since 1.35): path, title (worded as people search, the brand added once, within 70 characters), description (50–160), heading, intro paragraphs, sitemap hints, JSON-LD kind. `noindex` marks Made for you, Podcasts, Radio and Videos (no catalogue of their own): noindex,follow and out of the sitemap. |
 | `catalog.ts` | The catalogue shapes (`SeoSong`, `SeoAlbum`, `SeoArtist`, `SeoPlaylist`) from either mirror shape or the app's own types, and `CatalogClient` (VinaX's catalogue API first, then the public mirrors, never this site's `/api`). |
-| `entities.ts` | Song, album, artist and playlist page models: JioSaavn-style title and description (`Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music`), paragraph, Track/Album/Artist details, FAQs, song lists, breadcrumbs, and the JSON-LD (`MusicRecording` with `recordingOf`, `MusicAlbum` with its track list, `MusicGroup`+`Person`, `MusicPlaylist`, `BreadcrumbList`, `FAQPage`, a free `ListenAction`). |
+| `entities.ts` | Song, album, artist and playlist page models: title and description (`Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX Music`), paragraph, Track/Album/Artist details, FAQs, song lists, breadcrumbs, and the JSON-LD (`MusicRecording` with `recordingOf`, `MusicAlbum` with its track list, `MusicGroup`+`Person`, `MusicPlaylist`, `BreadcrumbList`, `FAQPage`, a free `ListenAction`). |
 | `hubs.ts`, `sections.ts` | The mood pages with their songs as an `ItemList`; the song lists Top Charts, Top Songs, Trending, New Releases and the language pages carry; `browseSections`: Home's catalogue (Trending now, new releases, top films, albums, artists, playlists, charts by language, A–Z), and the lists on Most Searched, Top Artists, Top Playlists, Movies and Discover, ranked by how many built pages link to each page. |
 | `azindex.ts` | The A–Z pages: `/songs/`, `/albums/`, `/artists/` and one page per letter (`/songs/a` … `/songs/0-9`, then `/songs/a-2` past 500), linking every built song, album and artist page once, so each is a few clicks from Home. The app shows them through `pages/AzBrowsePage.tsx` (the page's own static text). |
 | `html.ts` | The head (canonical, robots, Open Graph, Twitter, JSON-LD) and the `<main id="seo-content">` body from the app shell, with a visible breadcrumb trail and the brand line (`VinaX Music (VinaxMusic …) · vinaxmusic.online`) on every page; `withTrending` (re)places the "Trending now" block on every entity page each build; `refreshEntityHtml` brings a kept page's title, description and nav up to today's wording without fetching it again; `shellOnly` is the noindex shell for addresses with no page. |
@@ -1062,6 +1069,7 @@ One engine, `frontend/src/seo/`, writes everything a search engine reads about V
 - **Nightly growth:** `.github/workflows/seo-pages.yml` (02:00 IST) keeps the store in the Actions cache, rebuilds the charts' pages, re-renders the `ENTITY_REFRESH` (4,000) oldest, adds up to `ENTITY_MAX_LINKED` (3,000) new pages (first the ones Search Console reports as 404, `scripts/seo/wanted.txt`, then the most-linked), up to `ENTITY_MAX_TOTAL` (18,800; the Pages Free plan allows 20,000 files). `scripts/seo/priority.txt` lists pages Google already ranks, built every time. A wording change in `entities.ts` reaches every stored page after about five nights; the brand suffix and the nav reach them at once through `refreshEntityHtml`. Entity URLs in `entity-pages.xml` carry `<lastmod>` = the day a build rendered them (none for pages copied from the live site).
 - **Brand searches ("vinax", "vinax music", "vinaxmusic", "vinax <song>").** Checked 2026-12-07: "vinax music" was #1 with sitelinks; "vinax" about #5 (behind the Vanguard fund VINAX); "vinaxmusic" was rewritten by Google to "veena music"; "vinax raavana song" did not show the site because only 824 of ~22.6k pages were indexed (15.9k Discovered – not indexed). The name is one name everywhere (`VinaX Music`: graph, `og:site_name`, `application-name`, manifest, title suffix), the guest Home's H1 is `VinaX Music` (Google renders it; it was "Hi there"), and every page says `VinaxMusic` and `vinaxmusic.online` in its brand line. `robots.txt` has no `Crawl-delay` (it capped Bing at ~17k pages a day); AI crawlers stay blocked (owner's choice).
 - **Redirects:** host redirects are Cloudflare Redirect Rules, not `_redirects`. IndexNow (`_lib/indexnow.ts`, every 6 h) tells Bing and Yandex about new sitemap URLs. Song ids are dashed (`<slug>-<id>`, `extractSongId`).
+- **Link previews:** a page with no artwork of its own shares `public/icons/share-card.png` (1200×630, `BRAND.card`); entity pages share their cover. Home's title and description say what people search for ("listen to Telugu, Hindi & Tamil songs"), brand first.
 - **Owner checklist (off-site; code cannot do these):** submit `https://www.vinaxmusic.online/sitemap.xml` in Search Console and Bing Webmaster Tools (Bing can import the Search Console property); request indexing for `/`, `/about/`, `/songs/`, `/most-searched/` and a few top songs after a brand change; start "Validate fix" again on Soft 404. Brand signals Google weighs most come from outside the site: open profiles named **VinaX Music** with the handle `vinaxmusic` (Instagram, X, YouTube, Facebook) linking to the site, add each URL to `BRAND.sameAs` in `brand.ts`, and get the site listed where apps are listed (AlternativeTo, Product Hunt, the GitHub README). Google sets its own crawl pace; nothing in code makes it index 20k pages a day.
 
 ## Legal and copyright
@@ -1173,5 +1181,5 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
 
 - Release notes are in `frontend/src/constants/changelog.ts` / `changelog.json` and appear in the What's New card.
 - Versions restarted at 1.0.0 after 15.0.1. Older audits and write-ups are in git history.
-- 1.14 removed all AI from the music side.
+- 1.14 removed all AI from the music side; 1.35 added Picks by VinaX AI, opt-in.
 - 2026-11-18: release 1.17.3 moved the app's API calls to its own server at `api.vinaxmusic.online` (Oracle Cloud Always Free VM), with the Worker as fallback.

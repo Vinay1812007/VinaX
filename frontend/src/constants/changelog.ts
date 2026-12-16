@@ -332,7 +332,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     ],
   },
   '1.21.4': {
-    title: 'Song, album and chart pages worded like JioSaavn\'s for search',
+    title: 'Song, album and chart pages worded for search',
     changes: [
       { type: 'improved', text: 'Song titles: "Raavana - Song by Divya Kumar | Jai Lava Kusa | VinaX".' },
       { type: 'improved', text: 'Song descriptions: "Raavana is a Telugu language song and is sung by Divya Kumar. Raavana, from the album Jai Lava Kusa, was released in the year 2017. The duration of the song is 4:18.".' },
@@ -379,13 +379,13 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     title: 'Autoplay keeps playing, the player bar is plain black, every artist song and full credits',
     changes: [
       { type: 'fixed', text: 'Autoplay no longer stops when you have played every similar song lately: it looks further (the artist\'s songs, popular songs in your language) and never plays two versions of one song.' },
-      { type: 'improved', text: 'The player bar is plain black like Spotify\'s, and pages end above it instead of being cut off under it.' },
+      { type: 'improved', text: 'The player bar is plain black, and pages end above it instead of being cut off under it.' },
       { type: 'improved', text: 'Artist pages show 5 popular songs, See more shows 10, and See all songs lists every song by the artist, sorted by Popular, Newest or A–Z.' },
       { type: 'improved', text: 'Credits now list Singers, Music, Lyrics and Starring, then the film, label, year and copyright, each name opening the artist.' },
     ],
   },
   '1.20.0': {
-    title: 'The queue is rebuilt to work like Spotify\'s: Next in queue, Next from, Autoplay',
+    title: 'The queue is rebuilt: Next in queue, Next from, Autoplay',
     changes: [
       { type: 'improved', text: 'The Queue page now reads Now playing, Next in queue, Next from and Autoplay, with shuffle, repeat and an Autoplay switch, plus a Recently played tab.' },
       { type: 'new', text: 'Songs you add with Add to queue play right after the current song, in the order you added them, and stay when you start another album or playlist.' },
@@ -541,7 +541,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     ],
   },
   '1.14.6': {
-    title: 'The queue works like Spotify: your added songs play next, and shuffle shows the real order',
+    title: 'Your added songs play next, and shuffle shows the real order',
     changes: [
       { type: 'new', text: 'Songs you add to the queue now play right after the current song, in the order you added them, before the rest of the album or playlist.' },
       { type: 'improved', text: 'Shuffle now reorders the queue you see, so Up next always shows what plays next and Back goes to the song before; turning it off puts the list back in order.' },
@@ -1445,7 +1445,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     title: 'Hide the music provider\'s links from the browser',
     changes: [
       { type: 'fixed', text: 'Song, album and artist answers no longer carry links to the music provider\'s own pages.' },
-      { type: 'improved', text: '/api/cat now passes every music API answer through cleanWrapperBody (in functions/api/cat/[[path]].ts). JioSaavn page links (the url fields of songs, albums and artists) become empty strings. The app never reads them, but they showed…' },
+      { type: 'improved', text: '/api/cat now passes every music API answer through cleanWrapperBody (in functions/api/cat/[[path]].ts). The source\'s page links (the url fields of songs, albums and artists) become empty strings. The app never reads them, but they showed…' },
       { type: 'new', text: 'New optional Worker var CATALOG_MEDIA_BASE (commented out in wrangler.toml). When it is set, /api/cat moves the music API\'s media links from its own host (https://musicapi.vinaxmusic.online/media/…) to that origin, so the API\'s host never…' },
       { type: 'new', text: 'The env check and docs/operations.md list the new var.' },
     ],

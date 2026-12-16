@@ -36,7 +36,20 @@ export function AnnouncementBridge(): null {
       const timer = window.setTimeout(() => {
         void import('@/services/push').then((m) => m.syncPush()).catch(() => undefined);
       }, 5_000);
-      return () => window.clearTimeout(timer);
+      // 1.35 — a tapped notification whose page is already open: the worker
+      // hands the link over and the router opens it, so the music plays on.
+      const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+      const onMessage = (e: MessageEvent): void => {
+        const data = e.data as { type?: string; url?: unknown } | null;
+        if (data?.type !== 'OPEN_LINK' || typeof data.url !== 'string' || !/^\/(?!\/)/.test(data.url)) return;
+        e.ports[0]?.postMessage('ok');
+        navigate(data.url);
+      };
+      sw?.addEventListener('message', onMessage);
+      return () => {
+        window.clearTimeout(timer);
+        sw?.removeEventListener('message', onMessage);
+      };
     }
     const nav = (to: string): void => {
       navigate(to);

@@ -1,4 +1,4 @@
-import { HeartIcon, MusicIcon, SparkleIcon, SunIcon, WaveIcon, WaveformIcon } from '@/components/Icons';
+import { ClockIcon, HeartIcon, MusicIcon, SparkleIcon, SunIcon, WaveIcon, WaveformIcon } from '@/components/Icons';
 import { MOOD_HUBS } from '@/constants/hubs';
 import { languageLabel } from '@/constants/languages';
 import { BrowseTile, TileGlyph } from './BrowseTile';
@@ -12,6 +12,9 @@ export const HUB_TONE: Record<string, [number, typeof HeartIcon]> = {
   devotional: [11, SunIcon],
   melody: [8, MusicIcon],
   workout: [5, WaveformIcon],
+  old: [6, ClockIcon],
+  '90s': [2, MusicIcon],
+  wedding: [10, SparkleIcon],
 };
 
 /** The language × mood hub pages for one language, as category tiles. */
