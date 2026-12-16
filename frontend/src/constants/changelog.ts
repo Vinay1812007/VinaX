@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.4': {
+    title: 'More models to choose from in VinaX AI',
+    changes: [
+      { type: 'new', text: '12 new Gemini models to pick in VinaX AI, from the quick Gemini 3 Flash to Gemini 4 Hydrogen.' },
+      { type: 'new', text: 'New NVIDIA models: Kimi K3.1 Pro, MiniMax M3.1 Flash, GLM 5.3 Flash, Inkling 2 and more.' },
+      { type: 'improved', text: 'Gemini 4 Live joins Live voice.' },
+      { type: 'improved', text: 'Read aloud and dictation have one more Gemini model to fall back on.' },
+    ],
+  },
   '1.35.3': {
     title: 'Picks by VinaX AI now finds new songs for you',
     changes: [
