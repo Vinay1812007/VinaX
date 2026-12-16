@@ -444,5 +444,7 @@ const TA: Record<string, string> = {
   'Cleared 1 upcoming song': 'வரவிருந்த 1 பாடல் அழிக்கப்பட்டது',
   'Cleared 1 played song': 'கேட்ட 1 பாடல் அழிக்கப்பட்டது',
   View: 'பார்',
+  // 1.35.2 — the words under Now Playing's tools.
+  Repeat: 'ரிப்பீட்', Shuffle: 'ஷஃபிள்', Connect: 'கனெக்ட்', Sleep: 'ஸ்லீப்', Tools: 'கருவிகள்', Cast: 'காஸ்ட்',
 };
 export default TA;

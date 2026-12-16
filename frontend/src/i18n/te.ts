@@ -448,5 +448,7 @@ const TE: Record<string, string> = {
   'Cleared 1 upcoming song': 'రాబోయే 1 పాట తొలగించాం',
   'Cleared 1 played song': 'విన్న 1 పాట తొలగించాం',
   View: 'చూడు',
+  // 1.35.2 — the words under Now Playing's tools.
+  Repeat: 'రిపీట్', Shuffle: 'షఫుల్', Connect: 'కనెక్ట్', Sleep: 'స్లీప్', Tools: 'టూల్స్', Cast: 'కాస్ట్',
 };
 export default TE;

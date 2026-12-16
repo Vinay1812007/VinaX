@@ -63,7 +63,8 @@ function useSleepSummary(): SleepSummary {
  * The tool-row button. Off, it is a clock; on, it turns Iris and says how
  * long is left, so the listener never has to open the sheet to find out.
  */
-export function SleepTimerButton({ onOpen, open }: { onOpen: () => void; open: boolean }) {
+/** `caption`: the word under the clock in Now Playing's tool row; while a timer runs, what is left shows there instead of a badge. */
+export function SleepTimerButton({ onOpen, open, caption }: { onOpen: () => void; open: boolean; caption?: string }) {
   const { active, short, spoken } = useSleepSummary();
   return (
     <button
@@ -76,10 +77,16 @@ export function SleepTimerButton({ onOpen, open }: { onOpen: () => void; open: b
       className={cn('vx-np-tool', active && 'is-on')}
     >
       <ClockIcon />
-      {active && (
-        <span className="vx-np-tool-badge tabular-nums" aria-hidden>
-          {short}
+      {caption ? (
+        <span className={cn('vx-np-tool-label', active && 'tabular-nums')} aria-hidden>
+          {active ? short : caption}
         </span>
+      ) : (
+        active && (
+          <span className="vx-np-tool-badge tabular-nums" aria-hidden>
+            {short}
+          </span>
+        )
       )}
     </button>
   );

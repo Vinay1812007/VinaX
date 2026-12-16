@@ -444,5 +444,7 @@ const HI: Record<string, string> = {
   'Cleared 1 upcoming song': 'आने वाला 1 गाना हटाया',
   'Cleared 1 played song': 'चल चुका 1 गाना हटाया',
   View: 'देखें',
+  // 1.35.2 — the words under Now Playing's tools.
+  Repeat: 'रिपीट', Shuffle: 'शफ़ल', Connect: 'कनेक्ट', Sleep: 'स्लीप', Tools: 'टूल्स', Cast: 'कास्ट',
 };
 export default HI;

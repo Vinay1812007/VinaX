@@ -20,6 +20,7 @@ import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
 import { Seekbar } from '@/components/Seekbar';
 import { Scrubber } from '@/components/Scrubber';
 import { QueueDrawer } from '@/features/player/QueueDrawer';
+import { NextSongsCard } from '@/features/player/NextSongsCard';
 import { FavButton, toggleLike } from '@/components/FavButton';
 import { isFavoriteIn } from '@/utils/favIndex';
 import { qualityBadge, qualityLabel } from '@/services/api/videos';
@@ -121,6 +122,15 @@ function BookmarkNowButton({ songId }: { songId: string }) {
 }
 
 /** "Sliders" glyph for the playback options (speed, sleep, loops, marks). */
+/** The word under a player tool: shown, not read out (the button's name already says it). */
+function ToolCaption({ text }: { text: string }) {
+  return (
+    <span className="vx-np-tool-label" aria-hidden>
+      {text}
+    </span>
+  );
+}
+
 function SlidersIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" className={className} aria-hidden>
@@ -545,7 +555,8 @@ export default function NowPlayingPage() {
 
   const fadeWhenHidden = chromeHidden && 'is-hidden';
   const playingOn = castDeviceName || externalDevice;
-  const shuffleButton = (
+  // `captioned`: the dotted player's row puts a word under each (1.35.2); the word replaces the "on" dot.
+  const shuffleButtonOf = (captioned: boolean) => (
     <IconButton
       label={tx(shuffle ? 'Shuffle on' : 'Shuffle off')}
       onClick={toggleShuffle}
@@ -555,10 +566,10 @@ export default function NowPlayingPage() {
       className="vx-np-mode"
     >
       <IconMorph state={shuffle ? 'on' : 'off'}>{shuffle ? <ShuffleIcon className="w-6 h-6" filled /> : <ShuffleIcon className="w-6 h-6" />}</IconMorph>
-      {shuffle && <span className="vx-np-dot" aria-hidden />}
+      {captioned ? <ToolCaption text={tx('Shuffle')} /> : shuffle && <span className="vx-np-dot" aria-hidden />}
     </IconButton>
   );
-  const repeatButton = (
+  const repeatButtonOf = (captioned: boolean) => (
     <IconButton
       label={tx(`Repeat: ${repeat}`)}
       onClick={cycleRepeat}
@@ -573,9 +584,11 @@ export default function NowPlayingPage() {
           1
         </span>
       )}
-      {repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
+      {captioned ? <ToolCaption text={tx('Repeat')} /> : repeat !== 'off' && <span className="vx-np-dot" aria-hidden />}
     </IconButton>
   );
+  const shuffleButton = shuffleButtonOf(false);
+  const repeatButton = repeatButtonOf(false);
 
   return (
     <div className="vx-np-layer">
@@ -664,8 +677,8 @@ export default function NowPlayingPage() {
               {/* The deck: the song, the liquid waveform scrubber and the transport. */}
               {dotted ? (
                 <div className="vx-np-dots-modes">
-                  {shuffleButton}
-                  {repeatButton}
+                  {shuffleButtonOf(true)}
+                  {repeatButtonOf(true)}
                 </div>
               ) : (
                 <div className="vx-np-deck">
@@ -711,10 +724,12 @@ export default function NowPlayingPage() {
                 </div>
               )}
 
-              {/* Lyrics · output · sleep · share · queue · playback options */}
+              {/* Lyrics · output · sleep · share · queue · playback options. Each has
+                  a word under it (1.35.2), a word its spoken name contains. */}
               <div className="vx-np-tools">
                 <IconButton label={tx('Lyrics')} onClick={() => setImmersive(true)} className="vx-np-tool">
                   <MicIcon />
+                  <ToolCaption text={tx('Lyrics')} />
                 </IconButton>
                 <span className="vx-np-tool-group">
                   <IconButton
@@ -723,6 +738,7 @@ export default function NowPlayingPage() {
                     className={cn('vx-np-tool', playingOn && 'is-live')}
                   >
                     <DevicesIcon />
+                    <ToolCaption text={tx('Connect')} />
                   </IconButton>
                   {castAvailable && castNative && (castNearby || castDeviceName) && (
                     <IconButton
@@ -731,6 +747,7 @@ export default function NowPlayingPage() {
                       className={cn('vx-np-tool', castDeviceName && 'is-live')}
                     >
                       <TvIcon />
+                      <ToolCaption text={tx('Cast')} />
                     </IconButton>
                   )}
                   {castAvailable && !castNative && (
@@ -740,20 +757,23 @@ export default function NowPlayingPage() {
                     </span>
                   )}
                 </span>
-                <SleepTimerButton open={showSleep} onOpen={() => setShowSleep(true)} />
+                <SleepTimerButton open={showSleep} onOpen={() => setShowSleep(true)} caption={tx('Sleep')} />
                 <IconButton
                   label={tx('Share link')}
                   className="vx-np-tool"
                   onClick={() => void shareLink(songPath(song), song.title).then((r) => r === 'copied' && toast('Link copied'))}
                 >
                   <ShareIcon />
+                  <ToolCaption text={tx('Share')} />
                 </IconButton>
                 <IconButton label={tx('Up next')} onClick={() => setQueueOpen(true)} aria-expanded={queueOpen} className="vx-np-tool">
                   <QueueIcon />
+                  <ToolCaption text={tx('Up next')} />
                 </IconButton>
                 {/* 10.1 — "Player tools", not "More options": the song's own ⋮ menu already carries that name, and two controls with one name confused screen readers and the guided tour. */}
                 <IconButton label={tx('Player tools')} onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} className="vx-np-tool">
                   <SlidersIcon />
+                  <ToolCaption text={tx('Tools')} />
                 </IconButton>
               </div>
 
@@ -763,6 +783,9 @@ export default function NowPlayingPage() {
                   {tx('Playing on {device}', { device: playingOn })}
                 </p>
               )}
+
+              {/* 1.35.2 — the next few songs fill the room under the tools on a phone. */}
+              <NextSongsCard onOpenQueue={() => setQueueOpen(true)} />
             </div>
           </div>
 

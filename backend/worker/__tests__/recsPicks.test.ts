@@ -1,7 +1,7 @@
 /** 1.35 — POST /api/recommendations/picks: what is asked of NVIDIA's models, what is kept of the answer, and who may ask. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { issueSession } from '../functions/_lib/googleAuth';
-import { onRequestPost, parseAsk, readPicks, userText, type TasteAsk } from '../functions/api/recommendations/picks';
+import { MODEL_MS, PICK_MODELS, TOTAL_MS, onRequestPost, parseAsk, pickRows, readPicks, userText, type TasteAsk } from '../functions/api/recommendations/picks';
 import { _resetCooldowns } from '../functions/_lib/ai/cooldown';
 import { _resetRateLimitsForTests } from '../functions/_lib/ratelimit';
 import { resetSettingsMemo } from '../functions/_lib/settings';
@@ -57,6 +57,38 @@ describe('song picks from NVIDIA models', () => {
     expect(picks[4].why.length).toBeLessThanOrEqual(90);
     expect(readPicks({ picks: rows.slice(0, 4) }, want)).toBeNull();
     expect(readPicks('nope', want)).toBeNull();
+  });
+
+  it('keeps the picks written out in full when an answer is cut off', async () => {
+    const whole = answer(12);
+    const cut = whole.slice(0, whole.indexOf('New 8') + 3); // mid-way through the ninth row
+    fakeDb({ settings: [{ key: 'vinax-ai', value: { enabled: true } }] }, () => sseResponse(openAiSse(cut)));
+    const res = await ask(ASK);
+    expect(res.status).toBe(200);
+    expect((await res.json()).picks.map((p: { title: string }) => p.title)).toEqual(['New 0', 'New 1', 'New 2', 'New 3', 'New 4', 'New 5', 'New 6', 'New 7']);
+    expect(pickRows('<think>{"title":"no"}</think>{"picks":[{"title":"A","artist":"B"},{"title":"C"')).toEqual([{ title: 'A', artist: 'B' }]);
+  });
+
+  it('moves on to the next NVIDIA model when one fails, and logs why each try ended', async () => {
+    const urls: string[] = [];
+    fakeDb({ settings: [{ key: 'vinax-ai', value: { enabled: true } }] }, (url, init) => {
+      urls.push(String(JSON.parse(String(init?.body)).model));
+      return urls.length === 1 ? new Response('busy', { status: 429 }) : sseResponse(openAiSse(answer(10)));
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const res = await ask(ASK);
+    expect(res.status).toBe(200);
+    expect(urls).toEqual([PICK_MODELS[0].replace('nvidia:', ''), PICK_MODELS[1].replace('nvidia:', '')]);
+    const line = JSON.parse(String(log.mock.calls.at(-1)?.[0]));
+    expect(line).toMatchObject({ route: 'recs-picks', ok: true, model: PICK_MODELS[1], picks: 10 });
+    expect(line.tries).toHaveLength(2);
+    expect(line.tries[0]).toMatchObject({ model: PICK_MODELS[0], ok: false, kind: 'rate', picks: 0 });
+    expect(JSON.stringify(line)).not.toContain('Sid Sriram');
+  });
+
+  it('answers within the time the app waits for', () => {
+    expect(TOTAL_MS).toBeLessThan(50_000);
+    expect(MODEL_MS * 2).toBeLessThanOrEqual(TOTAL_MS);
   });
 
   it('sends names as data: no line breaks or tags survive, and lists are capped', () => {

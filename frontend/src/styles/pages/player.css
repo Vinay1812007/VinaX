@@ -396,6 +396,42 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   transform: translateX(-50%);
 }
 .vx-np-cast { display: inline-grid; place-items: center; width: 36px; height: 44px; }
+/* 1.35.2 — a word under each tool: the icon over it, the pair one tap target. */
+.vx-np-tools .vx-np-tool:has(.vx-np-tool-label) {
+  grid-template-rows: 22px auto;
+  gap: 4px;
+  width: auto;
+  min-width: 52px;
+  height: auto;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: 16px;
+}
+.vx-np-tool-label {
+  max-width: 64px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 1.35.2 — the next songs, under the tools on a phone (features/player/NextSongsCard.tsx). */
+.vx-np-next {
+  width: 100%;
+  max-width: 560px;
+  margin: 20px auto 0;
+  padding: 12px 16px 8px;
+  border-radius: var(--vx-radius-panel, 28px);
+  background: rgb(var(--ink-100) / 0.06);
+}
+.vx-np-next-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.vx-np-next-title { color: rgb(var(--ink-100)); font-size: 16px; font-weight: 700; }
+.vx-np-next .vx-upnext-row img { width: 44px; height: 44px; }
+.vx-np-next .vx-np-empty { margin: 4px 0 8px; }
+@media (min-width: 1024px) { .vx-np-next { display: none; } }
+/* A phone on its side has no room under the tools. */
+@media (orientation: landscape) and (max-height: 560px) { .vx-np-next { display: none; } }
 .vx-np-device-line {
   display: flex;
   align-items: center;
@@ -1439,6 +1475,20 @@ html.light .vx-lyrics-page .vx-np-tabs { background: rgb(255 255 255 / 0.45); }
 html.light .vx-np-dots { --ember-500: 5 212 149; --ember-400: 0 227 164; }
 .vx-np-dots.is-loading { width: 100%; max-width: 440px; height: 312px; border-radius: 40px; background: rgb(11 11 11); }
 .vx-np-dots-modes { display: flex; justify-content: center; gap: 24px; padding-top: 16px; }
+/* 1.35.2 — shuffle and repeat with their word under them, like the tool row. */
+.vx-np-dots-modes .vx-np-mode:has(.vx-np-tool-label) {
+  position: relative;
+  display: inline-grid;
+  grid-template-rows: 24px auto;
+  place-items: center;
+  gap: 4px;
+  width: auto;
+  min-width: 60px;
+  height: auto;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: 16px;
+}
 @media (min-width: 1024px) {
   .vx-np-main:has(> .vx-np-dots-pane) { align-self: stretch; justify-content: center; }
   .vx-np-main > .vx-np-dots-pane { width: min(100%, 440px); }

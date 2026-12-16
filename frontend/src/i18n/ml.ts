@@ -448,5 +448,7 @@ const ML: Record<string, string> = {
   'Cleared 1 upcoming song': 'വരാനിരുന്ന 1 പാട്ട് നീക്കി',
   'Cleared 1 played song': 'കേട്ട 1 പാട്ട് നീക്കി',
   View: 'കാണുക',
+  // 1.35.2 — the words under Now Playing's tools.
+  Repeat: 'റിപ്പീറ്റ്', Shuffle: 'ഷഫിൾ', Connect: 'കണക്റ്റ്', Sleep: 'സ്ലീപ്', Tools: 'ടൂളുകൾ', Cast: 'കാസ്റ്റ്',
 };
 export default ML;

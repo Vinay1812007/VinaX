@@ -100,7 +100,8 @@ async function ask(): Promise<void> {
   const body = tasteAsk();
   if (!account || !body || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45_000);
+  // The server answers within 40 s (TOTAL_MS in recommendations/picks.ts).
+  const timer = setTimeout(() => ctl.abort(), 50_000);
   try {
     const r = await fetch(URL_PICKS, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${account.session}` }, body: JSON.stringify(body) });
     if (!r.ok) return;

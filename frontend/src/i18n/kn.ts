@@ -448,5 +448,7 @@ const KN: Record<string, string> = {
   'Cleared 1 upcoming song': 'ಮುಂದಿನ 1 ಹಾಡನ್ನು ತೆಗೆಯಲಾಗಿದೆ',
   'Cleared 1 played song': 'ಕೇಳಿದ 1 ಹಾಡನ್ನು ತೆಗೆಯಲಾಗಿದೆ',
   View: 'ನೋಡಿ',
+  // 1.35.2 — the words under Now Playing's tools.
+  Repeat: 'ರಿಪೀಟ್', Shuffle: 'ಶಫಲ್', Connect: 'ಕನೆಕ್ಟ್', Sleep: 'ಸ್ಲೀಪ್', Tools: 'ಟೂಲ್ಸ್', Cast: 'ಕಾಸ್ಟ್',
 };
 export default KN;
