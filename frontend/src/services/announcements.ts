@@ -2,6 +2,7 @@
  *  the app checks on open/resume and shows a local notification instead.
  *  Anonymous by design: a plain GET for the latest broadcast, nothing sent. */
 import { KEYS } from '@/constants/storage-keys';
+import { isAppPath } from '@/utils/appPath';
 import { PUSH_CHANNEL } from '@/services/push/channel';
 import { ensureNotificationPermission, getNotificationPermission, isNativePlatform } from '@/services/native';
 
@@ -66,9 +67,8 @@ export async function checkAnnouncements(navigate: (to: string) => void): Promis
       listenerWired = true;
       void LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
         const link = (e.notification.extra as { link?: string } | undefined)?.link;
-        // Reject protocol-relative "//attacker.com/x" — startsWith('/') alone
-        // would accept it and navigate() would send the WebView off-origin.
-        if (typeof link === 'string' && /^\/[^/]/.test(link)) navigate(link);
+        // "//attacker.com/x" would send the WebView off-origin (utils/appPath.ts).
+        if (isAppPath(link)) navigate(link);
       }).catch(() => undefined);
     }
     // Never asks: the "Allow access" sheet asks at start-up, after saying why.

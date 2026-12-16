@@ -193,6 +193,16 @@ public class VinaxPushService extends FirebaseMessagingService {
         nm.createNotificationChannel(ch);
     }
 
+    /** A page of ours: one leading slash, no backslash or control character (src/utils/appPath.ts). */
+    static boolean isAppPath(String link) {
+        if (link == null || !link.startsWith("/") || link.startsWith("//") || link.length() > 2000) return false;
+        for (int i = 0; i < link.length(); i++) {
+            char c = link.charAt(i);
+            if (c == '\\' || c < 0x20 || c == 0x7f) return false;
+        }
+        return true;
+    }
+
     /** Draw one push with the VinaX mark. */
     static void show(Context ctx, String title, String body, String link, String image, String id) {
         ensureChannel(ctx);
@@ -200,7 +210,7 @@ public class VinaxPushService extends FirebaseMessagingService {
         open.setAction(Intent.ACTION_MAIN);
         open.addCategory(Intent.CATEGORY_LAUNCHER);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (link != null && link.startsWith("/") && !link.startsWith("//")) open.putExtra("vinax_link", link);
+        if (isAppPath(link)) open.putExtra("vinax_link", link);
         if (id != null) open.putExtra("vinax_push_id", id);
         int code = (int) (System.currentTimeMillis() & 0x7fffffff);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
