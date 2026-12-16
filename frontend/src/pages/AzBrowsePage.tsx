@@ -6,6 +6,7 @@
  * the static file fetched for it (a link inside the app). Links stay inside
  * the app.
  */
+import { isAppPath } from '@/utils/appPath';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -62,7 +63,7 @@ export default function AzBrowsePage() {
   const onClick = (e: MouseEvent<HTMLElement>) => {
     const a = (e.target as HTMLElement).closest('a');
     const href = a?.getAttribute('href');
-    if (!a || !href || !href.startsWith('/') || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (!a || !isAppPath(href) || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     navigate(href);
   };

@@ -315,11 +315,14 @@ function handOver(client, url) {
   });
 }
 
+/** A page of ours: one leading slash, no backslash or control character (src/utils/appPath.ts). */
+const APP_PATH = /^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/;
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   // Our own pages only.
-  const url = typeof data.url === 'string' && /^\/(?!\/)/.test(data.url) ? data.url : '/';
+  const url = typeof data.url === 'string' && APP_PATH.test(data.url) ? data.url : '/';
   const id = data.id;
   // Console rebuild — count the tap for the console's open rate (the id only).
   const counted = typeof id === 'number' && id > 0

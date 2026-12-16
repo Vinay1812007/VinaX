@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isNativePlatform } from '@/services/native';
 import { alertsSnoozedUntil, snoozeAlerts } from '@/services/announcements';
+import { isAppPath } from '@/utils/appPath';
 import { toast } from '@/store/toastStore';
 import { MegaphoneIcon, MusicIcon } from '@/components/Icons';
 import { Sheet, SheetHeader } from './Sheet';
@@ -89,7 +90,7 @@ export function NotificationSheet({ open, onClose }: { open: boolean; onClose: (
                       type="button"
                       onClick={() => {
                         onClose();
-                        if (typeof ann.link === 'string' && ann.link.startsWith('/')) navigate(ann.link);
+                        if (isAppPath(ann.link)) navigate(ann.link);
                       }}
                       className="vx-inbox-row"
                     >

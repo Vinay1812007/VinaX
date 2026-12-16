@@ -196,7 +196,7 @@ public class MainActivity extends BridgeActivity {
         try {
             if (intent == null) return;
             final String link = intent.getStringExtra("vinax_link");
-            if (link == null || !link.startsWith("/") || link.startsWith("//")) return;
+            if (!VinaxPushService.isAppPath(link)) return;
             intent.removeExtra("vinax_link");
             final String pushId = intent.getStringExtra("vinax_push_id");
             intent.removeExtra("vinax_push_id");

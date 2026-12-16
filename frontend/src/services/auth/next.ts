@@ -1,3 +1,5 @@
+import { isAppPath } from '@/utils/appPath';
+
 /**
  * The log-in, sign-up and forgot-password pages (/login, /signup,
  * /forgot-password) send the listener back where they came from: `?next=`
@@ -21,9 +23,7 @@ const isAuthPath = (raw: string): boolean => {
  * (a loop).
  */
 export function safeNext(raw: string | null | undefined): string {
-  if (!raw || raw.length > 2000) return '/';
-  // eslint-disable-next-line no-control-regex
-  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\') || /[\u0000-\u001f\u007f\\]/.test(raw)) return '/';
+  if (!isAppPath(raw)) return '/';
   if (isAuthPath(raw)) return '/';
   return raw;
 }

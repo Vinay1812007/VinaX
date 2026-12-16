@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checkAnnouncements } from '@/services/announcements';
 import { isNativePlatform } from '@/services/native';
+import { isAppPath } from '@/utils/appPath';
 
 /** App-only: checks admin announcements on open/resume, shows them as
  *  notifications, and routes taps to the linked page. Renders nothing. */
@@ -41,7 +42,7 @@ export function AnnouncementBridge(): null {
       const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
       const onMessage = (e: MessageEvent): void => {
         const data = e.data as { type?: string; url?: unknown } | null;
-        if (data?.type !== 'OPEN_LINK' || typeof data.url !== 'string' || !/^\/(?!\/)/.test(data.url)) return;
+        if (data?.type !== 'OPEN_LINK' || !isAppPath(data.url)) return;
         e.ports[0]?.postMessage('ok');
         navigate(data.url);
       };

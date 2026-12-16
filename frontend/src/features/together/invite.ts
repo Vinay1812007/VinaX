@@ -3,6 +3,8 @@
  * means, and the hand-off between the website and the Android app. Pure
  * functions (no DOM, no network) so they are tested as plain data.
  */
+import { isAppPath } from '@/utils/appPath';
+
 export const INVITE_ORIGIN = 'https://www.vinaxmusic.online';
 const HOSTS = new Set(['www.vinaxmusic.online', 'vinaxmusic.online']);
 const ANDROID_PACKAGE = 'app.Vinax.music';
@@ -41,7 +43,7 @@ export function codeFromScan(text: string): string | null {
  * starts with "/".
  */
 export function appIntentUrl(path: string): string {
-  const safe = path.startsWith('/') && !path.startsWith('//') ? path : '/';
+  const safe = isAppPath(path) ? path : '/';
   const fallback = encodeURIComponent(`${INVITE_ORIGIN}/download`);
   return `intent://www.vinaxmusic.online${safe}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
 }
@@ -61,5 +63,6 @@ export function deepLinkPath(link: string): string | null {
   if (url.protocol !== 'https:' || !HOSTS.has(url.hostname.toLowerCase())) return null;
   if (url.searchParams.has('widget')) return null;
   const path = `${url.pathname}${url.search}${url.hash}`;
-  return path === '/' || path === '' ? null : path;
+  // "https://www.vinaxmusic.online//host" has the path "//host", which is another site.
+  return path === '/' || !isAppPath(path) ? null : path;
 }

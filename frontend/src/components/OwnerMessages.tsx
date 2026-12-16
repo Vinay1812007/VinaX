@@ -17,6 +17,7 @@ import { isNativePlatform, platformName } from '@/services/native';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { STORAGE_PREFIX } from '@/constants/storage-keys';
 import { announcementDue, versionVerdict, type PopupAnnouncement } from '@/services/appRules';
+import { isAppPath } from '@/utils/appPath';
 import { checkForUpdate } from '@/services/update';
 import { useUpdateStore } from '@/store/updateStore';
 import { Sheet, SheetHeader } from './Sheet';
@@ -63,7 +64,7 @@ export function BroadcastBar() {
       style={{ background: tone.bg, borderLeft: `3px solid ${tone.edge}` }}
     >
       <p className="min-w-0 flex-1">{b.text}</p>
-      {link && (
+      {isAppPath(link) && (
         <button type="button" className="shrink-0 min-h-[36px] px-3 rounded-full text-[13px] font-semibold underline-offset-2 hover:underline" onClick={() => navigate(link)}>
           Open
         </button>
@@ -115,7 +116,7 @@ export function AnnouncementPopup() {
   }, [data]);
   if (!data || !open) return null;
   const close = () => setOpen(false);
-  const go = () => { close(); if (data.link && data.link !== '/') navigate(data.link); };
+  const go = () => { close(); if (isAppPath(data.link) && data.link !== '/') navigate(data.link); };
   return (
     <Sheet open onClose={close} labelledBy="owner-popup-title" size="sm">
       <SheetHeader id="owner-popup-title" title={data.title} onClose={close} />

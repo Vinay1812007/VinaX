@@ -16,6 +16,7 @@
 import { registerPlugin, Capacitor } from '@capacitor/core';
 import { isNativePlatform } from '@/services/native';
 import { withNotificationPermission } from '@/services/native/permissions';
+import { isAppPath } from '@/utils/appPath';
 import { PUSH_CHANNEL } from '@/services/push/channel';
 import { pushOff, setPushChoice } from '@/services/push/choice';
 import { pushAuthHeaders, pushSession } from '@/services/push/session';
@@ -285,7 +286,7 @@ async function wireTaps(): Promise<void> {
  *  window shares www's host, so Android kept www/admin inside the app and the
  *  console replaced the music app; another host goes to the browser. */
 export function openPushLink(link: string, navigate: (to: string) => void = navigateTo, open: (url: string) => void = (u) => { window.open(u, '_blank', 'noopener,noreferrer'); }): void {
-  if (!/^\/(?!\/)/.test(link)) return;
+  if (!isAppPath(link)) return;
   if (/^\/admin(\/|$|#|\?)/.test(link)) { open(`https://admin.vinaxmusic.online${link}`); return; }
   navigate(link);
 }
