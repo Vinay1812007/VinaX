@@ -18,6 +18,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.3': {
+    title: 'Picks by VinaX AI now finds new songs for you',
+    changes: [
+      { type: 'new', text: 'Picks by VinaX AI works again: new songs from your taste show on Home within seconds.' },
+    ],
+  },
   '1.35.2': {
     title: 'Labels on the player\'s buttons, the next songs on the player, and faster Picks',
     changes: [
