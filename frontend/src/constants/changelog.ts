@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.0': {
+    title: 'Better search, more new songs, and fixed notifications',
+    changes: [
+      { type: 'fixed', text: 'Search finds the song you mean, even with spelling slips or split words, and puts the original above covers.' },
+      { type: 'new', text: 'The queue plays more songs you have never heard. You can also turn on Picks by VinaX AI for new songs from your taste.' },
+      { type: 'fixed', text: 'Flow has a play button and a timeline you can drag, and its controls fit every screen.' },
+      { type: 'fixed', text: 'Notifications stay off when you turn them off, and tapping one no longer stops your music.' },
+    ],
+  },
   '1.34.0': {
     title: 'The Dotted player is now the full-screen player',
     changes: [
