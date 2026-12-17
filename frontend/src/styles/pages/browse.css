@@ -796,6 +796,10 @@
 /* Any touch input (a touch laptop too) shows the play button: nothing is hover-only. */
 @media (any-pointer: coarse) { .vx-browse .search-option-play { opacity: 1; transform: none; background: rgb(var(--ink-100) / 0.16); color: rgb(var(--ember-400)); } }
 .vx-browse .search-panel-loading { padding: 4px 10px; }
+/* 1.35.6 — the top result, as JioSaavn's card: bigger art, bigger title. */
+.vx-browse .search-option.is-top { padding-block: 10px; }
+.vx-browse .search-option.is-top img { width: 64px; height: 64px; }
+.vx-browse .search-option.is-top .search-quick-title { font-size: 16.5px; font-weight: 700; }
 
 /* Filter chips under the field. */
 .vx-browse .search-filters {

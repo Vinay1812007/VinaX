@@ -116,7 +116,13 @@ export interface SearchResults {
   playlists: Playlist[];
   /** 13.7 — the catalogue's own best-match artist for the query, when it named one. */
   topArtistId?: string;
+  /** The catalogue's top result (its `topQuery`): which group and which item. */
+  top?: { group: SearchGroup; id: string };
+  /** The catalogue's own order of the groups for this query (best first), as JioSaavn shows them. */
+  order?: SearchGroup[];
 }
+
+export type SearchGroup = 'songs' | 'albums' | 'artists' | 'playlists';
 
 export type MediaEntity = Song | Album | Playlist | Artist;
 

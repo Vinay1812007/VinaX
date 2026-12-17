@@ -86,6 +86,26 @@ it('leads each group with its topQuery item and remembers the top artist', async
   expect(out.topArtistId).toBe('459320');
 });
 
+// 1.35.6 — like JioSaavn's panel: the top result named, and the groups in the catalogue's order.
+it('names the top result and keeps the catalogue order of the groups', async () => {
+  request.mockImplementation(({ validate }) =>
+    Promise.resolve(
+      validate({
+        data: {
+          topQuery: { position: 0, results: [{ id: 'al9', title: 'Pushpa 2 The Rule', type: 'album', image: [] }] },
+          songs: { position: 2, results: [] },
+          albums: { position: 1, results: [{ id: 'al9', title: 'Pushpa 2 The Rule', type: 'album', image: [] }] },
+          artists: { position: 4, results: [] },
+          playlists: { position: 3, results: [] },
+        },
+      }),
+    ),
+  );
+  const out = await searchAll('pushpa 2');
+  expect(out.top).toEqual({ group: 'albums', id: 'al9' });
+  expect(out.order).toEqual(['albums', 'songs', 'playlists', 'artists']);
+});
+
 it('a topQuery item already in its group moves to the front, once', async () => {
   request.mockImplementation(({ validate }) =>
     Promise.resolve(

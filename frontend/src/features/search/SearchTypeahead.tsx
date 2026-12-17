@@ -1,8 +1,11 @@
 /**
- * 10.1 — the typeahead panel under the search field: query completions
- * (recent, trending, titles already returned) with the typed part in bold,
- * then quick hits for songs (tap plays), artists, albums and podcasts, and
- * "View all" links that open the full results on that tab.
+ * 10.1 — the typeahead panel under the search field. 1.35.6 — shaped like
+ * JioSaavn's: the catalogue's top result first, as a card, then songs (tap
+ * plays), albums, artists and playlists in the order the catalogue ranks them
+ * for these words (a film's album leads for "pushpa 2", the singer for
+ * "arijit"), podcasts, and last a few searches to run (recent, trending,
+ * titles), with the typed part in bold. "View all" links open the full
+ * results on a tab.
  *
  * One listbox for the whole panel, grouped, so ↑/↓ walk every row and the
  * field's aria-activedescendant always names a real option. Focus never
@@ -10,7 +13,8 @@
  * a tap that did not scroll.
  */
 import { useRef, type ReactNode } from 'react';
-import type { Album, Artist, Song } from '@/types';
+import type { Album, Artist, Playlist, SearchGroup, Song } from '@/types';
+import type { TopHit } from './quickResults';
 import type { PodcastSummary } from '@/services/api/catalog';
 import { ListSkeleton } from '@/components/Skeletons';
 import { ClockIcon, PlayIcon, SearchIcon } from '@/components/Icons';
@@ -20,36 +24,78 @@ import { cn } from '@/utils/cn';
 import type { Completion } from './rerank';
 
 export type TypeaheadItem =
+  | { kind: 'top'; hit: TopHit }
   | { kind: 'query'; text: string; source: Completion['source'] }
   | { kind: 'song'; song: Song; index: number }
   | { kind: 'artist'; artist: Artist }
   | { kind: 'album'; album: Album }
+  | { kind: 'playlist'; playlist: Playlist }
   | { kind: 'podcast'; podcast: PodcastSummary };
 
 /** A quick-hit group the panel can open in full. */
-export type TypeaheadGroup = 'song' | 'artist' | 'album' | 'podcast';
+export type TypeaheadGroup = 'song' | 'artist' | 'album' | 'playlist' | 'podcast';
 
-const GROUP_LABEL: Record<TypeaheadGroup, string> = { song: 'Songs', artist: 'Artists', album: 'Albums', podcast: 'Podcasts' };
+const GROUP_LABEL: Record<TypeaheadGroup, string> = { song: 'Songs', artist: 'Artists', album: 'Albums', playlist: 'Playlists', podcast: 'Podcasts' };
 
 /** Rows shown per quick-hit group. */
 export const TYPEAHEAD_SONGS = 4;
 export const TYPEAHEAD_ARTISTS = 3;
 export const TYPEAHEAD_ALBUMS = 3;
 export const TYPEAHEAD_PODCASTS = 2;
+export const TYPEAHEAD_PLAYLISTS = 2;
+/** Searches to run listed under the results (all of them while no results are in yet). */
+export const TYPEAHEAD_QUERIES_WITH_HITS = 3;
+/** JioSaavn's usual order when the catalogue sends none. */
+const DEFAULT_ORDER: readonly SearchGroup[] = ['songs', 'albums', 'artists', 'playlists'];
 
-/** Completions first, then songs, artists, albums and podcasts — the panel's
- *  order, and the order the arrow keys walk. */
+/** The row a top result stands for in its own group. */
+export function topAsItem(hit: TopHit): TypeaheadItem {
+  switch (hit.kind) {
+    case 'song':
+      return { kind: 'song', song: hit.song, index: 0 };
+    case 'album':
+      return { kind: 'album', album: hit.album };
+    case 'artist':
+      return { kind: 'artist', artist: hit.artist };
+    case 'playlist':
+      return { kind: 'playlist', playlist: hit.playlist };
+  }
+}
+
+/** The panel's rows, in the order shown and walked by the arrow keys: the top
+ *  result, the groups in the catalogue's order (the top result not repeated),
+ *  podcasts, then searches to run. */
 export function typeaheadItems(
   queries: readonly Completion[],
-  hits: { songs: readonly Song[]; artists: readonly Artist[]; albums: readonly Album[]; podcasts?: readonly PodcastSummary[] },
+  hits: {
+    songs: readonly Song[];
+    artists: readonly Artist[];
+    albums: readonly Album[];
+    playlists?: readonly Playlist[];
+    podcasts?: readonly PodcastSummary[];
+    top?: TopHit | null;
+    order?: readonly SearchGroup[];
+  },
 ): TypeaheadItem[] {
-  return [
-    ...queries.map((c): TypeaheadItem => ({ kind: 'query', text: c.text, source: c.source })),
-    ...hits.songs.slice(0, TYPEAHEAD_SONGS).map((song, index): TypeaheadItem => ({ kind: 'song', song, index })),
-    ...hits.artists.slice(0, TYPEAHEAD_ARTISTS).map((artist): TypeaheadItem => ({ kind: 'artist', artist })),
-    ...hits.albums.slice(0, TYPEAHEAD_ALBUMS).map((album): TypeaheadItem => ({ kind: 'album', album })),
+  const top = hits.top ?? null;
+  const topKey = top ? itemKey(topAsItem(top)) : null;
+  const take = (rows: TypeaheadItem[], n: number) => rows.filter((r) => itemKey(r) !== topKey).slice(0, n);
+  const groups: Record<SearchGroup, TypeaheadItem[]> = {
+    songs: take(hits.songs.map((song, index): TypeaheadItem => ({ kind: 'song', song, index })), TYPEAHEAD_SONGS),
+    albums: take(hits.albums.map((album): TypeaheadItem => ({ kind: 'album', album })), TYPEAHEAD_ALBUMS),
+    artists: take(hits.artists.map((artist): TypeaheadItem => ({ kind: 'artist', artist })), TYPEAHEAD_ARTISTS),
+    playlists: take((hits.playlists ?? []).map((playlist): TypeaheadItem => ({ kind: 'playlist', playlist })), TYPEAHEAD_PLAYLISTS),
+  };
+  const order = hits.order?.length ? hits.order : DEFAULT_ORDER;
+  const found = [
+    ...(top ? [{ kind: 'top', hit: top } as TypeaheadItem] : []),
+    ...order.flatMap((g) => groups[g]),
     ...(hits.podcasts ?? []).slice(0, TYPEAHEAD_PODCASTS).map((podcast): TypeaheadItem => ({ kind: 'podcast', podcast })),
   ];
+  const searches = (found.length ? queries.slice(0, TYPEAHEAD_QUERIES_WITH_HITS) : queries).map(
+    (c): TypeaheadItem => ({ kind: 'query', text: c.text, source: c.source }),
+  );
+  return [...found, ...searches];
 }
 
 /** ↑/↓ with wrap-around; -1 (nothing highlighted) steps to either end. */
@@ -70,6 +116,8 @@ export const optionId = (listId: string, i: number) => `${listId}-opt-${i}`;
  */
 export function itemKey(item: TypeaheadItem): string {
   switch (item.kind) {
+    case 'top':
+      return `t:${itemKey(topAsItem(item.hit))}`;
     case 'query':
       return `q:${item.text.trim().toLowerCase()}`;
     case 'song':
@@ -78,6 +126,8 @@ export function itemKey(item: TypeaheadItem): string {
       return `ar:${item.artist.id}`;
     case 'album':
       return `al:${item.album.id}`;
+    case 'playlist':
+      return `pl:${item.playlist.id}`;
     case 'podcast':
       return `pc:${item.podcast.id}`;
   }
@@ -205,12 +255,12 @@ export function SearchTypeahead({
     else
       groups.push({
         key,
-        label: key === 'query' ? null : GROUP_LABEL[key],
+        label: key === 'query' ? (groups.length ? 'Searches' : null) : key === 'top' ? 'Top result' : GROUP_LABEL[key],
         rows: [{ item, i }],
       });
   });
   const hasHits = items.some((x) => x.kind !== 'query');
-  const hitGroups = groups.map((g) => g.key).filter((k): k is TypeaheadGroup => k !== 'query');
+  const hitGroups = groups.map((g) => g.key).filter((k): k is TypeaheadGroup => k !== 'query' && k !== 'top');
 
   const row = ({ item, i }: { item: TypeaheadItem; i: number }) => {
     const common = {
@@ -220,6 +270,47 @@ export function SearchTypeahead({
       onPick: () => onPick(item),
       onHover: () => onHover(i),
     };
+    if (item.kind === 'top') {
+      const t = topCard(item.hit);
+      return (
+        <Option {...common} dim={stale} className="is-hit is-top">
+          <img
+            className={cn(item.hit.kind === 'artist' && 'is-round')}
+            src={t.art}
+            onError={onArtError}
+            alt=""
+            width={64}
+            height={64}
+            decoding="async"
+          />
+          <span className="search-quick-text">
+            <span className="search-quick-title">
+              <Highlight text={t.title} term={term} />
+            </span>
+            <span className="search-quick-sub">{t.sub}</span>
+          </span>
+          {item.hit.kind === 'song' && (
+            <span className="search-option-play" aria-hidden>
+              <PlayIcon />
+            </span>
+          )}
+        </Option>
+      );
+    }
+    if (item.kind === 'playlist') {
+      const p = item.playlist;
+      return (
+        <Option {...common} dim={stale} className="is-hit">
+          <img src={bestImage(p.images, 150)} onError={onArtError} alt="" width={44} height={44} decoding="async" />
+          <span className="search-quick-text">
+            <span className="search-quick-title">
+              <Highlight text={p.title} term={term} />
+            </span>
+            <span className="search-quick-sub">Playlist{p.subtitle ? ` · ${p.subtitle}` : ''}</span>
+          </span>
+        </Option>
+      );
+    }
     if (item.kind === 'query') {
       const Icon = item.source === 'recent' ? ClockIcon : SearchIcon;
       return (
@@ -347,6 +438,22 @@ export function SearchTypeahead({
       )}
     </div>
   );
+}
+
+/** What the top result card shows for each kind of item. */
+function topCard(hit: TopHit): { title: string; sub: string; art: string } {
+  switch (hit.kind) {
+    case 'song':
+      return { title: hit.song.title, sub: `Song · ${hit.song.subtitle}`, art: bestImage(hit.song.images, 150) };
+    case 'album':
+      return { title: hit.album.title, sub: `Album${hit.album.subtitle ? ` · ${hit.album.subtitle}` : ''}`, art: bestImage(hit.album.images, 150) };
+    case 'playlist':
+      return { title: hit.playlist.title, sub: `Playlist${hit.playlist.subtitle ? ` · ${hit.playlist.subtitle}` : ''}`, art: bestImage(hit.playlist.images, 150) };
+    case 'artist': {
+      const art = bestImage(hit.artist.images, 150);
+      return { title: hit.artist.name, sub: 'Artist', art: art === FALLBACK_ART ? letterAvatar(hit.artist.name) : art };
+    }
+  }
 }
 
 /** A small rising line: "people search this now". */

@@ -1,4 +1,4 @@
-import type { Album, Artist, Lyrics, Playlist, SearchResults, Song } from '@/types';
+import type { Album, Artist, Lyrics, Playlist, SearchGroup, SearchResults, Song } from '@/types';
 import { rewriteQuery } from '@/services/search/synonyms';
 import { orchestratedRequest, type RequestPriority } from './client';
 import {
@@ -208,6 +208,9 @@ export function mergeTopQuery(raw: unknown, into: SearchResults): void {
     if (at >= 0) list.splice(at, 1);
     list.unshift(item);
   };
+  const first = (items[0] ?? null) as { type?: unknown; id?: unknown } | null;
+  const firstGroup = first && ({ song: 'songs', album: 'albums', artist: 'artists', playlist: 'playlists' } as const)[String(first.type) as 'song'];
+  if (firstGroup && first?.id != null) into.top = { group: firstGroup, id: String(first.id) };
   // Reverse so the first topQuery item ends up first.
   for (const it of [...items].reverse()) {
     const type = (it as { type?: unknown })?.type;
@@ -220,6 +223,21 @@ export function mergeTopQuery(raw: unknown, into: SearchResults): void {
     else if (type === 'playlist') lead(into.playlists, normalizePlaylist(it));
     else if (type === 'song') lead(into.songs, normalizeSongList([it])[0] ?? null);
   }
+}
+
+/**
+ * The catalogue ranks the groups per query (each group's `position`): for a
+ * film the albums lead, for a singer the artists. JioSaavn shows them in that
+ * order; null when the response carries no positions.
+ */
+export function groupOrder(d: Record<string, { position?: unknown } | undefined>): SearchGroup[] | null {
+  const groups: SearchGroup[] = ['songs', 'albums', 'artists', 'playlists'];
+  const at = (g: SearchGroup): number => {
+    const p = Number(d[g]?.position);
+    return Number.isFinite(p) ? p : NaN;
+  };
+  if (groups.every((g) => Number.isNaN(at(g)))) return null;
+  return [...groups].sort((a, b) => (Number.isNaN(at(a)) ? 99 : at(a)) - (Number.isNaN(at(b)) ? 99 : at(b)));
 }
 
 export function searchAll(rawQuery: string, opts?: CatalogOpts): Promise<SearchResults> {
@@ -253,6 +271,8 @@ export function searchAll(rawQuery: string, opts?: CatalogOpts): Promise<SearchR
       }
       const out: SearchResults = { songs, albums, artists, playlists };
       mergeTopQuery(d.topQuery ?? d.topquery, out);
+      const order = groupOrder(d);
+      if (order) out.order = order;
       return out;
     },
   });

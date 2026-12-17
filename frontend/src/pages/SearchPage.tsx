@@ -69,7 +69,7 @@ import { exampleQueries } from '@/features/search/searchTips';
 import { completions, pinnedFirst, rerankSongs, suggestTitles } from '@/features/search/rerank';
 import { candidatePool, COMMON_NAMES, didYouMean } from '@/features/search/didYouMean';
 import { useQuickResults } from '@/features/search/useQuickResults';
-import { putCachedQuick } from '@/features/search/quickResults';
+import { putCachedQuick, topHit } from '@/features/search/quickResults';
 import {
   indexOfKey,
   itemKey,
@@ -102,7 +102,7 @@ type Tab = (typeof TABS)[number];
 const TAB_KEY = 'vinax.search.tab.v1';
 
 /** The results tab each typeahead group's "View all" opens. */
-const PANEL_TABS: Record<TypeaheadGroup, Tab> = { song: 'Songs', artist: 'Artists', album: 'Albums', podcast: 'Podcasts' };
+const PANEL_TABS: Record<TypeaheadGroup, Tab> = { song: 'Songs', artist: 'Artists', album: 'Albums', playlist: 'Playlists', podcast: 'Podcasts' };
 
 function loadStickyTab(): Tab {
   try {
@@ -413,7 +413,14 @@ export default function SearchPage() {
   // re-typing (or returning to) this query previews instantly, no request.
   useEffect(() => {
     if (allSongs && !allPlaceholder && q.length >= 2)
-      putCachedQuick(q, { songs: rankedAllSongs, artists: all.data?.artists, albums: all.data?.albums });
+      putCachedQuick(q, {
+        songs: rankedAllSongs,
+        artists: all.data?.artists,
+        albums: all.data?.albums,
+        playlists: all.data?.playlists,
+        top: all.data ? topHit(all.data) : null,
+        order: all.data?.order,
+      });
   }, [allSongs, allPlaceholder, q, rankedAllSongs, all.data]);
 
   // Search analytics: one event per settled query, with its result count.
@@ -557,9 +564,17 @@ export default function SearchPage() {
         queryCompletions,
         lyricsMode || typedNow.length < 2
           ? { songs: [], artists: [], albums: [] }
-          : { songs: quickSongs, artists: quickHits.artists, albums: quickAlbums, podcasts: quickPodcasts },
+          : {
+              songs: quickSongs,
+              artists: quickHits.artists,
+              albums: quickAlbums,
+              playlists: quickHits.playlists,
+              podcasts: quickPodcasts,
+              top: quickHits.top,
+              order: quickHits.order,
+            },
       ),
-    [queryCompletions, lyricsMode, typedNow, quickSongs, quickHits.artists, quickAlbums, quickPodcasts],
+    [queryCompletions, lyricsMode, typedNow, quickSongs, quickHits, quickAlbums, quickPodcasts],
   );
   // Escape, Enter and a pick close the panel for the text they acted on;
   // the next keystroke opens it again.
@@ -596,10 +611,25 @@ export default function SearchPage() {
     }
     setClosedFor(normalizeQuery(input));
     if (normalizeQuery(input).length >= 2) addRecent(normalizeQuery(input));
+    if (item.kind === 'top') {
+      const hit = item.hit;
+      if (hit.kind === 'song') {
+        // The top song first, the other quick songs queued behind it.
+        const queue = [hit.song, ...quickSongs.filter((s) => s.id !== hit.song.id)].slice(0, TYPEAHEAD_SONGS + 1);
+        playQueue(queue, 0, { asSeed: true });
+        recordSearchPlay(hit.song);
+      } else if (hit.kind === 'album') navigate(albumPath(hit.album));
+      else if (hit.kind === 'artist') navigate(artistPath(hit.artist));
+      else navigate(playlistPath(hit.playlist));
+      return;
+    }
     if (item.kind === 'song') {
-      const queue = quickSongs.slice(0, TYPEAHEAD_SONGS);
+      // index is the song's place among the quick songs (the top result may sit out of the list).
+      const queue = quickSongs.slice(0, TYPEAHEAD_SONGS + 1);
       playQueue(queue, item.index, { asSeed: true });
       recordSearchPlay(item.song);
+    } else if (item.kind === 'playlist') {
+      navigate(playlistPath(item.playlist));
     } else if (item.kind === 'artist') {
       navigate(artistPath(item.artist));
     } else if (item.kind === 'podcast') {

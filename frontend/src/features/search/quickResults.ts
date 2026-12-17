@@ -9,7 +9,7 @@
  * refetches. Keys are the page's normalised query (trimmed, case- and
  * whitespace-folded), which keeps "arijit" and "arijit " on one entry.
  */
-import type { Album, Artist, SearchResults, Song } from '@/types';
+import type { Album, Artist, Playlist, SearchGroup, SearchResults, Song } from '@/types';
 import { searchAll } from '@/services/api/saavn';
 import { useSettingsStore } from '@/store/settingsStore';
 import { rerankSongs } from './rerank';
@@ -17,16 +17,39 @@ import { rerankSongs } from './rerank';
 export const QUICK_LIMIT = 6;
 export const QUICK_ARTISTS = 3;
 export const QUICK_ALBUMS = 3;
+export const QUICK_PLAYLISTS = 3;
 export const QUICK_CACHE_MAX = 50;
 export const QUICK_TTL_MS = 5 * 60_000;
+
+/** The catalogue's top result, as JioSaavn's "Top result" card shows it. */
+export type TopHit =
+  | { kind: 'song'; song: Song }
+  | { kind: 'album'; album: Album }
+  | { kind: 'artist'; artist: Artist }
+  | { kind: 'playlist'; playlist: Playlist };
 
 export interface QuickHits {
   songs: Song[];
   artists: Artist[];
   albums: Album[];
+  playlists?: Playlist[];
+  top?: TopHit | null;
+  /** The catalogue's order of the groups for this query, best first. */
+  order?: SearchGroup[];
 }
 
-export const NO_HITS: QuickHits = { songs: [], artists: [], albums: [] };
+export const NO_HITS: QuickHits = { songs: [], artists: [], albums: [], playlists: [], top: null };
+
+/** The full item the catalogue named as its top result, found in the returned groups. */
+export function topHit(res: Pick<SearchResults, 'songs' | 'albums' | 'artists' | 'playlists' | 'top'>): TopHit | null {
+  const t = res.top;
+  if (!t) return null;
+  if (t.group === 'songs') { const song = res.songs.find((x) => x.id === t.id); return song ? { kind: 'song', song } : null; }
+  if (t.group === 'albums') { const album = res.albums.find((x) => x.id === t.id); return album ? { kind: 'album', album } : null; }
+  if (t.group === 'artists') { const artist = res.artists.find((x) => x.id === t.id); return artist ? { kind: 'artist', artist } : null; }
+  const playlist = (res.playlists ?? []).find((x) => x.id === t.id);
+  return playlist ? { kind: 'playlist', playlist } : null;
+}
 
 const cache = new Map<string, { at: number; hits: QuickHits }>();
 
@@ -35,6 +58,9 @@ function trim(hits: Partial<QuickHits>): QuickHits {
     songs: (hits.songs ?? []).slice(0, QUICK_LIMIT),
     artists: (hits.artists ?? []).slice(0, QUICK_ARTISTS),
     albums: (hits.albums ?? []).slice(0, QUICK_ALBUMS),
+    playlists: (hits.playlists ?? []).slice(0, QUICK_PLAYLISTS),
+    top: hits.top ?? null,
+    ...(hits.order ? { order: hits.order } : {}),
   };
 }
 
@@ -90,7 +116,11 @@ export async function fetchQuickResults(
   if (cached) return cached;
   const res = await search(key, { signal, priority: 'interactive' });
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const hits = trim({ ...res, songs: rerankSongs(res.songs ?? [], key, useSettingsStore.getState().pinnedLanguages) });
+  const hits = trim({
+    ...res,
+    songs: rerankSongs(res.songs ?? [], key, useSettingsStore.getState().pinnedLanguages),
+    top: topHit(res),
+  });
   putCachedQuick(key, hits);
   return hits;
 }
