@@ -18,6 +18,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.6': {
+    title: 'Search suggestions like JioSaavn',
+    changes: [
+      { type: 'improved', text: 'As you type, search now shows the top result first, like JioSaavn: the film\'s album for "pushpa 2", the singer for "arijit".' },
+      { type: 'improved', text: 'Songs, albums, artists and playlists follow in the order that best fits what you typed.' },
+      { type: 'improved', text: 'Playlists now appear in the suggestions, and a tap opens them.' },
+    ],
+  },
   '1.35.5': {
     title: 'Songs play again by themselves after a phone call',
     changes: [
