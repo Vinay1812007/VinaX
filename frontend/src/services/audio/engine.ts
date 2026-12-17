@@ -1,3 +1,4 @@
+import { traceEnd, traceStart, traceStep } from './callTrace';
 import type { Song } from '@/types';
 import { dropBrokenCachedAudio, getOfflineSources } from '@/services/downloads';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -139,6 +140,7 @@ class AudioEngine {
       // so the app can auto-resume once it regains the foreground.
       if (Date.now() - this.lastIntentionalPause > 1500 && !el.ended && el.currentTime > 0) {
         this.lastInterruptionAt = Date.now();
+        traceStart('P');
       }
       this.cb?.onPlayState(false);
     }, on);
@@ -147,6 +149,8 @@ class AudioEngine {
       this.armStall();
     }, on);
     el.addEventListener('playing', () => {
+      traceStep('L');
+      traceEnd('ok');
       this.srcPlayedOk = true;
       this.clearStall();
       this.cb?.onBuffering(false);
@@ -615,8 +619,10 @@ class AudioEngine {
       this.applySource();
       return;
     }
+    traceStep('T');
     void el.play().catch((err: unknown) => {
       if (isAbortError(err)) return; // interrupted by a newer load / pause
+      traceStep(`R:${err instanceof Error ? err.name : 'error'}`);
       // Refused while playStubborn is still trying (a call just ended): the
       // phone took the audio, not the listener, so it counts as an interruption
       // and Android's media service does not call its own resume off.
@@ -661,6 +667,7 @@ class AudioEngine {
   }
 
   pause(): void {
+    traceEnd('user');
     this.stopStubborn();
     this.lastIntentionalPause = Date.now();
     this.wantAutoplay = false; // a recovery reload must not restart a paused track

@@ -1,3 +1,4 @@
+import { traceEnd, traceOpen, traceStep } from '@/services/audio/callTrace';
 import { createElement, lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { toast } from '@/store/toastStore';
 import { setDisabledSources, setSourceOrder } from '@/constants/endpoints';
@@ -189,6 +190,10 @@ export function AppLayout() {
   useEffect(() => {
     const tryResume = () => {
       if (document.visibilityState !== 'visible') return;
+      if (traceOpen()) {
+        traceStep('V');
+        traceEnd('back');
+      }
       const st = usePlayerStore.getState();
       if (st.isPlaying || !st.queue.length) return;
       if (Date.now() - audioEngine.lastInterruptionAt < 30 * 60_000) {

@@ -129,6 +129,10 @@ describe('VinaxMediaService', () => {
     expect(methodBody(service, 'public void onDestroy()')).toContain('main.removeCallbacks(resumeTry);');
   });
 
+  it('tells the page when a call begins and ends (its call timeline)', () => {
+    expect(methodBody(service, 'private void onModeChanged(int mode)')).toContain('relay(call ? "callstart" : "callend");');
+  });
+
   it('pauses when the audio output becomes noisy (headphones unplugged)', () => {
     expect(service).toContain('AudioManager.ACTION_AUDIO_BECOMING_NOISY');
     const body = methodBody(service, 'private void registerNoisyReceiver()');

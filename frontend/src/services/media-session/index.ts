@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { traceStart, traceStep } from '@/services/audio/callTrace';
 import { registerPlugin } from '@capacitor/core';
 import type { Song } from '@/types';
 import { bestImage } from '@/utils/images';
@@ -132,7 +133,10 @@ export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
 
     _pendingActionHandlerSetup = VinaxMedia.addListener('action', (d: any) => {
       switch (d.action) {
-        case 'play': h.play(); break;
+        case 'play': traceStep('A'); h.play(); break;
+        // 1.35.6 — the service saw a call begin / end (callTrace.ts).
+        case 'callstart': traceStart('C'); break;
+        case 'callend': traceStep('E'); break;
         case 'pause': h.pause(); break;
         case 'nexttrack': h.next(); break;
         case 'previoustrack': h.prev(); break;

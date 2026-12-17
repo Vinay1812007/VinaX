@@ -218,6 +218,9 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         boolean call = isCallMode(mode);
         if (call == inCallMode) return;
         inCallMode = call;
+        // 1.35.6 — tell the page, for its call timeline (callTrace.ts); an
+        // older page ignores an action it does not know.
+        relay(call ? "callstart" : "callend");
         if (call) {
             // Playing right now, or paused by the focus loss a moment ago.
             if (playing || (interruptedAt != 0

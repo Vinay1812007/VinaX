@@ -1,3 +1,4 @@
+import { setCallTraceSink } from '@/services/audio/callTrace';
 import { KEYS } from '@/constants/storage-keys';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { installId } from '@/services/identity/installId';
@@ -216,6 +217,8 @@ export function disposeTelemetry(): void {
 export function initTelemetry(): void {
   if (started) return;
   started = true;
+  // 1.35.6 — the song around a phone call, one line per call (callTrace.ts).
+  setCallTraceSink((line) => void send('call-trace', null, { message: line }));
 
   let lastPlaying = false;
 
