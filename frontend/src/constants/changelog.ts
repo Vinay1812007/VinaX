@@ -18,6 +18,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.7': {
+    title: 'Songs come back after calls, track your reports, a simpler Home',
+    changes: [
+      { type: 'new', text: 'Songs start again by themselves after a phone or WhatsApp call, even when the phone holds on to the call for a while (needs the new Android app).' },
+      { type: 'fixed', text: 'Ideas & bugs has a My reports tab: see whether each idea or bug you sent was received, seen by the team or done, and read the team\'s reply.' },
+      { type: 'improved', text: 'Home shows all its shelves straight away: no "More trending", "Show more for you" or Customise Home to open.' },
+      { type: 'fixed', text: 'Now Playing, lyrics and scrolling Home respond faster on phones, and a song you hid no longer comes back as Song of the day.' },
+    ],
+  },
   '1.35.6': {
     title: 'Search suggestions like JioSaavn',
     changes: [
