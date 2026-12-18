@@ -389,6 +389,72 @@ describe('AudioEngine', () => {
     });
   });
 
+  describe('1.35.8 — a sound graph left asleep after a call', () => {
+    /** A stand-in effects module whose context is in `state`. */
+    const fakeEffects = (state: { v: string }, attachedTo: () => unknown) => ({
+      isAttached: (el: unknown) => el === attachedTo(),
+      contextState: () => state.v,
+      resumeContext: vi.fn(),
+      detachEffects: vi.fn(),
+      clearBypass: vi.fn(),
+    });
+    const engineInternals = () => audioEngine as unknown as { effectsMod: unknown; effectsOn: boolean; el: unknown };
+
+    it('wakes the graph when the song plays again, and plays straight if it stays asleep', () => {
+      const { el } = boot();
+      audioEngine.load(track('a', ['u1']), 'high', true);
+      el.currentTime = 30;
+      const state = { v: 'interrupted' };
+      const mod = fakeEffects(state, () => el);
+      engineInternals().effectsMod = mod;
+      el.paused = false;
+      el.emit('playing');
+      expect(mod.resumeContext).toHaveBeenCalled();
+      const before = FakeAudio.instances.length;
+      vi.advanceTimersByTime(1_500);
+      // Still asleep: a fresh element continues the song without the graph.
+      expect(FakeAudio.instances.length).toBe(before + 1);
+      expect(engineInternals().el).not.toBe(el);
+      expect((engineInternals().el as FakeAudio).crossOrigin).toBeNull();
+      engineInternals().effectsMod = undefined;
+    });
+
+    it('keeps the graph when it wakes up in time', () => {
+      const { el } = boot();
+      audioEngine.load(track('a', ['u1']), 'high', true);
+      const state = { v: 'suspended' };
+      engineInternals().effectsMod = fakeEffects(state, () => el);
+      el.paused = false;
+      el.emit('playing');
+      state.v = 'running';
+      const before = FakeAudio.instances.length;
+      vi.advanceTimersByTime(1_500);
+      expect(FakeAudio.instances.length).toBe(before);
+      expect(engineInternals().el).toBe(el);
+      engineInternals().effectsMod = undefined;
+    });
+
+    it('a new song in the background does not join a sleeping graph', () => {
+      const { el } = boot();
+      const state = { v: 'interrupted' };
+      engineInternals().effectsMod = fakeEffects(state, () => null);
+      engineInternals().effectsOn = true;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      try {
+        audioEngine.load(track('b', ['u2']), 'high', true);
+        expect((engineInternals().el as FakeAudio).crossOrigin).toBeNull();
+        state.v = 'running';
+        audioEngine.load(track('c', ['u3']), 'high', true);
+        expect((engineInternals().el as FakeAudio).crossOrigin).toBe('anonymous');
+      } finally {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+        engineInternals().effectsOn = false;
+        engineInternals().effectsMod = undefined;
+        void el;
+      }
+    });
+  });
+
   describe('playStubborn (Android presses play as a call ends)', () => {
     /** The song was playing, then the call paused it. */
     const pausedByCall = (): ReturnType<typeof boot> => {

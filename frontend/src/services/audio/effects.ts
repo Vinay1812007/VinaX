@@ -440,9 +440,21 @@ function getContext(): AudioContext | null {
   return ctx;
 }
 
-/** Resume a suspended context — call from the play path (a user gesture). */
+/**
+ * Resume a context that is not running — from the play path, and (1.35.8)
+ * whenever the song starts playing again. Not only 'suspended': after a phone
+ * call Chrome on Android reports 'interrupted', and the old check skipped it,
+ * so the song "played" through a sleeping graph with no sound until the app
+ * was opened.
+ */
 export function resumeContext(): void {
-  if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  const state = ctx?.state as string | undefined;
+  if (ctx && state !== 'running' && state !== 'closed') void ctx.resume().catch(() => undefined);
+}
+
+/** The graph's state ('running', 'suspended', 'interrupted', 'closed'), or 'none' before it exists. */
+export function contextState(): string {
+  return (ctx?.state as string | undefined) ?? 'none';
 }
 
 /** Mirror the element's output device on the context (Chromium only). */

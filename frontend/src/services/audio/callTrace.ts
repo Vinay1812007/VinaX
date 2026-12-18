@@ -17,6 +17,10 @@
  *   R:x     that play was refused (x = the error's name)
  *   L       the audio is playing again
  *   V       the app came back on screen
+ *   m<n> p q  (1.35.7, service) the mode that began the call; the end seen by
+ *           the one-second check; a VoIP mode left behind after the call
+ *   X:s     (1.35.8) playing, but the sound graph was asleep in state s
+ *   B       (1.35.8) it stayed asleep: the song went on without the graph
  *   =ok / =back / =user / =timeout   how it ended
  *
  * The line goes out through a sink the telemetry module sets, so this file

@@ -76,6 +76,9 @@ export interface EngineCallbacks {
  * keeps listeners attached exactly once, and reports state upward through
  * callbacks — the Zustand player store is the single consumer.
  */
+/** How long a woken Web Audio graph may take before the song plays straight instead (ms). */
+const AUDIBLE_CHECK_MS = 1500;
+
 class AudioEngine {
   private el: HTMLAudioElement | null = null;
   private sinkId = '';
@@ -149,6 +152,7 @@ class AudioEngine {
       this.armStall();
     }, on);
     el.addEventListener('playing', () => {
+      this.ensureAudible(el);
       traceStep('L');
       traceEnd('ok');
       this.srcPlayedOk = true;
@@ -281,6 +285,37 @@ class AudioEngine {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && this.el && !this.el.paused) this.effectsMod?.resumeContext();
     });
+  }
+
+  /**
+   * 1.35.8 — the element plays but its sound goes through the Web Audio
+   * graph (sound settings, Disco lights, karaoke vocals). After a phone call
+   * Android leaves that graph asleep: the notification said "playing", the
+   * listener heard nothing until the app was opened. Wake it now; if it is
+   * still asleep 1.5 s later, continue straight from a fresh element (the
+   * effects come back with the next song).
+   */
+  private ensureAudible(el: HTMLAudioElement): void {
+    const mod = this.effectsMod;
+    if (!mod || !mod.isAttached(el)) return;
+    const state = mod.contextState();
+    if (state === 'running') return;
+    traceStep(`X:${state}`);
+    mod.resumeContext();
+    window.setTimeout(() => {
+      if (this.el !== el || el.paused || el.ended || !mod.isAttached(el)) return;
+      if (mod.contextState() === 'running') return;
+      traceStep('B');
+      this.rebuildElement();
+    }, AUDIBLE_CHECK_MS);
+  }
+
+  /** The graph exists but is asleep while the app is in the background: a new song would join it and stay silent. */
+  private graphAsleepInBackground(): boolean {
+    const mod = this.effectsMod;
+    if (!mod || typeof document === 'undefined' || document.visibilityState !== 'hidden') return false;
+    const state = mod.contextState();
+    return state !== 'none' && state !== 'running';
   }
 
   /** Attach the chain to the current element once its media is known. */
@@ -449,7 +484,9 @@ class AudioEngine {
     // v5.19.0 — a new song gets a fresh go at the chain (a bypass rebuilt the
     // element without CORS mode; put it back before the load).
     this.dropIdleChain();
-    if (this.effectsOn) {
+    // 1.35.8 — not into a graph Android left asleep in the background: this
+    // song plays straight, the next one (or opening the app) brings effects back.
+    if (this.effectsOn && !this.graphAsleepInBackground()) {
       this.el.crossOrigin = 'anonymous';
       this.effectsMod?.clearBypass();
     }
