@@ -10,67 +10,7 @@
    hero's loading skeleton to pages/library.css with the entity pages).
    ========================================================================= */
 /* VinaX Flow: component layout. Theme tokens live only in index.css. */
-/* Home Studio: an optional, quiet editing surface for Home's shelves. */
-.home-studio {
-  margin: 0 0 24px;
-  border: 1px solid rgb(var(--ink-100) / 0.12);
-  border-radius: var(--vx-radius-control);
-  background: var(--vx-surface);
-  overflow: hidden;
-}
-.home-studio > summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  min-height: 54px;
-  padding: 0 18px;
-  cursor: pointer;
-  color: rgb(var(--ink-200));
-  font-size: 13px;
-  list-style: none;
-}
-.home-studio > summary::-webkit-details-marker { display: none; }
-/* 1.35.7 — icon and words together on the left, the chevron alone on the
-   right (space-between spread three parts and left the words floating in
-   the middle of the row). */
-.home-studio > summary { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 12px 18px; transition: background-color var(--dur-quick) var(--ease-standard); }
-.home-studio > summary:hover { background: var(--vx-hover, rgb(var(--ink-100) / 0.05)); }
-.home-studio > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.home-studio .vxh-studio-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.07); color: rgb(var(--ink-200)); }
-.home-studio .vxh-studio-icon svg { width: 18px; height: 18px; }
-.home-studio .vxh-studio-text { display: grid; gap: 2px; min-width: 0; text-align: left; }
-.home-studio .vxh-studio-text strong { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; }
-.home-studio .vxh-studio-text small { color: rgb(var(--ink-400)); font-size: 13px; }
-.home-studio .vxh-studio-chevron { display: grid; place-items: center; margin-left: auto; flex-shrink: 0; color: rgb(var(--ink-300)); transition: transform var(--dur-quick) var(--ease-standard); }
-.home-studio .vxh-studio-chevron svg { width: 20px; height: 20px; }
-.home-studio[open] .vxh-studio-chevron { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .home-studio > summary, .home-studio .vxh-studio-chevron { transition: none; } }
-.home-studio[open] > summary { border-bottom: 1px solid rgb(var(--ink-100) / 0.1); }
-.home-studio-body { display: grid; grid-template-columns: minmax(230px, .7fr) minmax(0, 1.3fr); gap: 28px; padding: 26px; }
-.home-studio-intro h2 { margin: 8px 0 12px; font-size: clamp(25px, 3vw, 36px); line-height: .98; letter-spacing: -.06em; }
-.home-studio-intro > p:last-child { max-width: 300px; color: rgb(var(--ink-300)); font-size: 13px; line-height: 1.7; }
-.home-studio-editor { min-width: 0; }
-.home-studio-editor > label { display: block; margin: 0 0 7px; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 700; }
-.home-studio-editor textarea, .home-studio-editor input:not([type="checkbox"]) { width: 100%; border: 1px solid rgb(var(--ink-100) / 0.14); border-radius: var(--radius-md); background: rgb(var(--ink-950) / .38); color: rgb(var(--ink-100)); padding: 11px 12px; outline: none; resize: vertical; font: inherit; font-size: 13px; }
-.home-studio-editor textarea:focus, .home-studio-editor input:not([type="checkbox"]):focus { border-color: rgb(var(--ink-100) / 0.16); box-shadow: 0 0 0 3px rgb(0 0 0 / 0.22); }
-.home-studio-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.home-studio-actions button { min-height: 44px; padding: 0 15px; }
-.home-studio-notice { min-height: 18px; margin: 7px 0 18px; color: rgb(var(--ink-400)); font-size: 12px; }
-.home-studio-shelves { margin: 10px 0 18px; padding: 0; list-style: none; border: 1px solid rgb(var(--ink-100) / .1); border-radius: var(--radius-md); overflow: hidden; }
-.home-studio-shelves li { display: grid; grid-template-columns: 24px minmax(0, 1fr) 44px 44px; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; border-bottom: 1px solid rgb(var(--ink-100) / .07); }
-.home-studio-shelves li:last-child { border-bottom: 0; }
-.home-studio-shelves label { display: flex; align-items: center; gap: 9px; min-width: 0; color: rgb(var(--ink-200)); font-size: 12px; }
-.home-studio-shelves label input { accent-color: rgb(var(--ember-400)); }
-.home-studio-number { color: rgb(var(--ink-500)); font: 10px ui-monospace, monospace; }
-.home-studio-shelves button { min-height: 44px; border-radius: var(--radius-md); border: 1px solid rgb(var(--ink-100) / .1); background: transparent; color: rgb(var(--ink-300)); cursor: pointer; }
-.home-studio-shelves button:hover:not(:disabled) { background: rgb(var(--ink-100) / .08); color: rgb(var(--ink-100)); }
-.home-studio-shelves button:disabled { opacity: .25; cursor: default; }
-@media (max-width: 700px) { .home-studio-body { grid-template-columns: 1fr; gap: 14px; padding: 20px 16px; } .home-studio-intro > p:last-child { max-width: 100%; } }
 /* Home Studio — shelves the owner turned off for everyone: visible, greyed, not toggleable. */
-.home-studio-shelves label.home-studio-locked { color: rgb(var(--ink-500)); }
-.home-studio-shelves label.home-studio-locked input { cursor: not-allowed; }
-.home-studio-lock-note { color: rgb(var(--ink-500)); font-size: 11px; white-space: nowrap; }
 .vx-listening-guide h2 {
   font-size: 18px;
   font-weight: 700;
@@ -150,8 +90,4 @@
    styles/pages/player.css and the components themselves. The language grid
    moved to pages/browse.css with the browse pages. */
 
-/* 1.35.7 — closed, Customise Home is one framed row with room after it (it
-   was frameless and pressed against the next shelf). */
-.home-studio:not([open]) { background: transparent; margin: 8px 0 32px; }
-.home-studio-intro h2 { font-size: var(--vx-type-section); line-height: 1.3; letter-spacing: -.025em; }
 

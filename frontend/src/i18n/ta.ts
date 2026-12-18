@@ -361,7 +361,7 @@ const TA: Record<string, string> = {
   favourite: 'பிடித்தது',
   'Change it any time': 'எப்போது வேண்டுமானாலும் மாற்றுங்கள்',
   'Settings → Appearance holds the display size and motion.': 'அமைப்புகள் → தோற்றத்தில் திரை அளவும் அசைவும் உள்ளன.',
-  'Customise Home, at the end of Home, reorders or hides its shelves.': 'முகப்பின் இறுதியில் உள்ள ‘முகப்பைத் தனிப்பயனாக்கு’ அதன் பகுதிகளை மாற்றி அமைக்கும் அல்லது மறைக்கும்.',
+  'Refresh Home, under Explore more, builds Home again with new songs.': 'Explore more இன் கீழ் உள்ள Refresh Home புதிய பாடல்களுடன் முகப்பை மீண்டும் அமைக்கும்.',
   'Yours to keep': 'என்றும் உங்களுடையது',
   'Favourites and playlists stay on this device.': 'பிடித்தவையும் பிளேலிஸ்ட்களும் இந்தச் சாதனத்திலேயே இருக்கும்.',
   'Back up from Settings → Your data. A restore can be undone.': 'அமைப்புகள் → உங்கள் தரவு இலிருந்து காப்புப் பிரதி எடுங்கள். மீட்டமைப்பைத் திரும்பப் பெறலாம்.',

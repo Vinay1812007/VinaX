@@ -171,14 +171,16 @@ describe('HomePage 8.2', () => {
     expect(markers()).toEqual(order);
   });
 
-  it('keeps the listener\'s Home Studio order exactly', async () => {
-    localStorage.setItem(HOME_SIGNALS_KEY, JSON.stringify({ v: 1, taps: { loved: { s: 20, t: Date.now() } }, outcomes: {} }));
+  it('1.35.7: Customise Home is gone; a layout saved there (hiding shelves) no longer applies and is cleared', async () => {
     const chosen = ['quick', 'charts', 'personal', 'discovery', 'seasonal', 'moods', 'genres', 'artists', 'albums', 'daypicks', 'loved', 'feed'];
-    localStorage.setItem(HOME_DESIGN_KEY, JSON.stringify({ title: 'Mine', description: 'd', order: chosen, hidden: [] }));
+    localStorage.setItem(HOME_DESIGN_KEY, JSON.stringify({ title: 'Mine', description: 'd', order: chosen, hidden: ['moods', 'genres'] }));
     renderHome();
     await screen.findByRole('group', { name: 'Shortcuts' });
     await openExplore();
-    expect(markers()).toEqual(chosen);
+    expect(markers()).toContain('moods');
+    expect(markers()).toContain('genres');
+    expect(localStorage.getItem(HOME_DESIGN_KEY)).toBeNull();
+    expect(screen.queryByText('Customise Home')).toBeNull();
   });
 });
 

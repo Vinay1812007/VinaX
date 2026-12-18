@@ -365,7 +365,7 @@ const KN: Record<string, string> = {
   favourite: 'ಮೆಚ್ಚಿನದು',
   'Change it any time': 'ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಿ',
   'Settings → Appearance holds the display size and motion.': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ರೂಪದಲ್ಲಿ ಡಿಸ್‌ಪ್ಲೇ ಗಾತ್ರ ಮತ್ತು ಚಲನೆ ಇವೆ.',
-  'Customise Home, at the end of Home, reorders or hides its shelves.': 'ಮುಖಪುಟದ ಕೊನೆಯಲ್ಲಿರುವ ‘ಮುಖಪುಟ ಬದಲಿಸಿ’ಯಿಂದ ವಿಭಾಗಗಳ ಕ್ರಮ ಬದಲಿಸಬಹುದು ಅಥವಾ ಮರೆಮಾಡಬಹುದು.',
+  'Refresh Home, under Explore more, builds Home again with new songs.': 'Explore more ಕೆಳಗಿರುವ Refresh Home ಹೊಸ ಹಾಡುಗಳೊಂದಿಗೆ ಮುಖಪುಟವನ್ನು ಮತ್ತೆ ಜೋಡಿಸುತ್ತದೆ.',
   'Yours to keep': 'ಎಂದೆಂದಿಗೂ ನಿಮ್ಮದೇ',
   'Favourites and playlists stay on this device.': 'ಮೆಚ್ಚಿನವು ಮತ್ತು ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ.',
   'Back up from Settings → Your data. A restore can be undone.': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ನಿಮ್ಮ ಡೇಟಾದಿಂದ ಬ್ಯಾಕಪ್ ಮಾಡಿ. ಮರುಸ್ಥಾಪನೆಯನ್ನು ರದ್ದುಮಾಡಬಹುದು.',

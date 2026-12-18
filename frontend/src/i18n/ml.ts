@@ -365,7 +365,7 @@ const ML: Record<string, string> = {
   favourite: 'പ്രിയപ്പെട്ടത്',
   'Change it any time': 'എപ്പോൾ വേണമെങ്കിലും മാറ്റാം',
   'Settings → Appearance holds the display size and motion.': 'ക്രമീകരണങ്ങൾ → രൂപം എന്നതിൽ ഡിസ്‌പ്ലേ വലുപ്പവും ചലനവും ഉണ്ട്.',
-  'Customise Home, at the end of Home, reorders or hides its shelves.': 'ഹോമിന്റെ അവസാനമുള്ള ‘ഹോം മാറ്റുക’ വഴി ഭാഗങ്ങളുടെ ക്രമം മാറ്റാം അല്ലെങ്കിൽ മറയ്ക്കാം.',
+  'Refresh Home, under Explore more, builds Home again with new songs.': 'Explore more-ന് താഴെയുള്ള Refresh Home പുതിയ പാട്ടുകളോടെ ഹോം വീണ്ടും ക്രമീകരിക്കും.',
   'Yours to keep': 'എന്നും നിങ്ങളുടേത്',
   'Favourites and playlists stay on this device.': 'പ്രിയപ്പെട്ടവയും പ്ലേലിസ്റ്റുകളും ഈ ഉപകരണത്തിൽത്തന്നെ നിൽക്കും.',
   'Back up from Settings → Your data. A restore can be undone.': 'ക്രമീകരണങ്ങൾ → നിങ്ങളുടെ ഡാറ്റ എന്നതിൽനിന്ന് ബാക്കപ്പ് എടുക്കൂ. പുനഃസ്ഥാപനം പഴയപടിയാക്കാം.',

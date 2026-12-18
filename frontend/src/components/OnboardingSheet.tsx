@@ -84,7 +84,7 @@ const TOUR: TourSlide[] = [
     title: 'Change it any time',
     lines: [
       'Settings → Appearance holds the display size and motion.',
-      'Customise Home, at the end of Home, reorders or hides its shelves.',
+      'Refresh Home, under Explore more, builds Home again with new songs.',
     ],
   },
   {

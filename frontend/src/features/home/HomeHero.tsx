@@ -75,7 +75,7 @@ export function HomeHero({ design, songs, lead, onPlay, onRadio, onSurprise }: {
   const line = mixLine(songs);
   // 1.27 — it is simply "your mix" (it used to wear the name of the look).
   const mixName = 'mix';
-  // The headline says who is in it. A title the listener or the owner wrote in Customise Home still wins.
+  // The headline says who is in it. A title the owner set in the console still wins.
   const who = leadArtists(songs);
   const title = design.title === DEFAULT_HOME.title && who ? who : design.title;
   const description = design.description === DEFAULT_HOME.description ? 'Picked on this device from what you play and like.' : design.description;

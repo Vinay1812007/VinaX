@@ -361,7 +361,7 @@ const HI: Record<string, string> = {
   favourite: 'पसंदीदा',
   'Change it any time': 'कभी भी बदलें',
   'Settings → Appearance holds the display size and motion.': 'सेटिंग्स → रूप में डिस्प्ले साइज़ और मोशन है।',
-  'Customise Home, at the end of Home, reorders or hides its shelves.': 'होम के आख़िर में ‘होम बदलें’ से उसके हिस्से आगे-पीछे या छिपा सकते हैं।',
+  'Refresh Home, under Explore more, builds Home again with new songs.': 'Explore more के नीचे Refresh Home नए गानों के साथ होम फिर से सजाता है।',
   'Yours to keep': 'हमेशा आपका',
   'Favourites and playlists stay on this device.': 'पसंदीदा और प्लेलिस्ट इसी डिवाइस पर रहती हैं।',
   'Back up from Settings → Your data. A restore can be undone.': 'सेटिंग्स → आपका डेटा से बैकअप लें। रिस्टोर को वापस लिया जा सकता है।',

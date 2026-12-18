@@ -365,7 +365,7 @@ const TE: Record<string, string> = {
   favourite: 'ఇష్టమైనది',
   'Change it any time': 'ఎప్పుడైనా మార్చుకోండి',
   'Settings → Appearance holds the display size and motion.': 'సెట్టింగ్‌లు → రూపంలో డిస్‌ప్లే పరిమాణం, కదలిక ఉంటాయి.',
-  'Customise Home, at the end of Home, reorders or hides its shelves.': 'హోమ్ చివర ఉన్న ‘హోమ్ మార్చు’తో విభాగాల క్రమం మార్చవచ్చు లేదా దాచవచ్చు.',
+  'Refresh Home, under Explore more, builds Home again with new songs.': 'Explore more కింద ఉన్న Refresh Home కొత్త పాటలతో హోమ్‌ను మళ్లీ సర్దుతుంది.',
   'Yours to keep': 'ఎప్పటికీ మీవే',
   'Favourites and playlists stay on this device.': 'ఇష్టమైనవి, ప్లేలిస్ట్‌లు ఈ పరికరంలోనే ఉంటాయి.',
   'Back up from Settings → Your data. A restore can be undone.': 'సెట్టింగ్‌లు → మీ డేటా నుంచి బ్యాకప్ చేయండి. పునరుద్ధరణను రద్దు చేయవచ్చు.',

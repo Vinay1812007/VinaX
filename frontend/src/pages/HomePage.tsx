@@ -22,7 +22,7 @@ import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { toast } from '@/store/toastStore';
 import { invalidateRecommendationCache } from '@/services/recommendation/engine';
 import { recordServed, songKey } from '@/services/recommendation/songIdentity';
-import { HOME_DESIGN_KEY, loadHomeDesign, validateHomeDesign, type HomeDesign, type HomeSection } from '@/services/recommendation/homeDesign';
+import { HOME_DESIGN_KEY, type HomeSection } from '@/services/recommendation/homeDesign';
 import { loadProfile } from '@/services/personalization/storage';
 import { topArtists, topLanguages } from '@/services/personalization/profile';
 import { getLocal } from '@/services/storage/local';
@@ -40,7 +40,6 @@ import { HomeFeatures, HomeWelcome } from '@/features/home/HomeWelcome';
 import { ListeningGuide } from '@/features/home/ListeningGuide';
 import { FlowEntryCard } from '@/features/flow/FlowEntryCard';
 import { RecapHomeCard } from '@/features/recap/RecapHomeCard';
-import { HomeStudio } from '@/features/home/HomeStudio';
 import { HomeAbout } from '@/features/home/HomeAbout';
 import { composeHomeLayout } from '@/features/home/homeLayout';
 import { orderHomeBlocks, sessionHomeOrder } from '@/features/home/homeOrder';
@@ -119,7 +118,7 @@ const HOME_BLOCK_KEYS: HomeSection[] = ['quick', 'personal', 'discovery', 'chart
  * (by default the shortcuts, For you, Designed for you and Fresh
  * discoveries) are the page; the wider catalogue (charts, moods, genres,
  * artists, albums, the endless feed…) waits behind "Explore more". The order
- * and the hidden set still come from Customise Home and the owner's layout.
+ * and the hidden set still come from the owner's layout.
  */
 const PRIMARY_BLOCKS = 8;
 /**
@@ -179,7 +178,12 @@ export default function HomePage() {
 function SignedInHome() {
   // 9.0.0 — one Home generation per visit window (features/home/homeRefresh.ts).
   const generation = useHomeVisit();
-  const [homeDesign, setHomeDesign] = useState<HomeDesign | null>(loadHomeDesign);
+  // 1.35.7 — Customise Home is gone: a layout a listener saved there is no
+  // longer applied (with the row gone, a hidden shelf could never come back)
+  // and is cleared once. The owner's console layout still applies.
+  useEffect(() => {
+    try { localStorage.removeItem(HOME_DESIGN_KEY); } catch { /* nothing stored */ }
+  }, []);
   // A fresh visit starts with an empty cross-shelf ledger.
   useState(() => resetShelfLedger());
   usePageTitle('Home');
@@ -307,7 +311,7 @@ function SignedInHome() {
     ? HOME_BLOCK_KEYS.map((k) => (k === 'personal' ? 'discovery' : k === 'discovery' ? 'personal' : k))
     : HOME_BLOCK_KEYS;
   // Listener order wins; owner-disabled shelves stay disabled (homeLayout.ts).
-  const layout = composeHomeLayout(homeDesign, clientCfg?.homeLayout, defaultOrder);
+  const layout = composeHomeLayout(null, clientCfg?.homeLayout, defaultOrder);
   const base = layout.visible;
   // 8.2.0 — when nobody chose an order, Home orders itself once per session (homeOrder.ts): nothing moves while the listener scrolls.
   const fallbackOrder = (): HomeSection[] => (layout.orderChosen || shelfOrder !== 'control'
@@ -316,20 +320,13 @@ function SignedInHome() {
   // One order per Home generation (services/home/homeBuilder.ts).
   const blocks = decideHomeOrder(`${generation}|${base.join(',')}`, fallbackOrder);
   const homeBlocks = blocks.filter((k): k is HomeSection => k in HOME_BLOCKS);
-  // Customise Home starts from the order the listener actually sees.
+  // The hero's design: the owner's layout, in the order the listener actually sees.
   const design = layout.orderChosen ? layout.design : { ...layout.design, order: [...homeBlocks, ...layout.design.order.filter((k) => !homeBlocks.includes(k))] };
   setShelfBlockOrder([TRENDING_NOW_BLOCK, ...blocks.flatMap((b) => (b in INNER ? [b, INNER[b as keyof typeof INNER]] : [b]))]);
   const primary = blocks.slice(0, PRIMARY_BLOCKS);
   const explore = blocks.slice(PRIMARY_BLOCKS);
   const exploreRegion = useId();
 
-  const applyDesign = (value: HomeDesign) => {
-    const checked = validateHomeDesign(value);
-    setHomeDesign(checked);
-    try { localStorage.setItem(HOME_DESIGN_KEY, JSON.stringify(checked)); toast('Your Home layout is saved'); } catch { toast('Layout applied for this visit. Device storage is unavailable.'); }
-  };
-  const resetDesign = () => { setHomeDesign(null); try { localStorage.removeItem(HOME_DESIGN_KEY); } catch { /* session reset still works */ } };
-  const studio = <HomeStudio design={design} locked={layout.ownerHidden} onApply={applyDesign} onReset={resetDesign} />;
 
   // 8.2.0 — usage signal: which block a tap landed in, and the song it started (if any).
   const noteTap = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -356,7 +353,6 @@ function SignedInHome() {
       </Fragment>
     );
   };
-  const feedInExplore = explore.includes('feed');
 
   // Console rebuild — the owner's greeting for this part of the day (optionally with the first name).
   const ownerGreeting = greetingLine(clientCfg?.greeting, userName);
@@ -430,7 +426,6 @@ function SignedInHome() {
                 every block here still mounts (and fetches) only when it scrolls near. */}
             {explore.map((k, i) => (
               <Fragment key={k}>
-                {k === 'feed' && studio}
                 {renderBlock(k, primary.length + i)}
               </Fragment>
             ))}
@@ -442,7 +437,6 @@ function SignedInHome() {
             {/* Owner-published promo banner (admin → Banner & Promotion). */}
             <PromoBanner />
           </div>
-          {!feedInExplore && studio}
           <HomeAbout />
         </div>
       </HomeSignalsProvider>
