@@ -18,6 +18,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.8': {
+    title: 'Sound comes back after a call with sound settings on',
+    changes: [
+      { type: 'improved', text: 'After a phone call the song is heard again by itself, also with the equaliser, loudness or other sound settings on (before, the notification said playing but there was no sound until you opened the app).' },
+    ],
+  },
   '1.35.7': {
     title: 'Songs come back after calls, track your reports, a simpler Home',
     changes: [
