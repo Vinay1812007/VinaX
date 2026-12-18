@@ -47,7 +47,7 @@ This README is the only document in the repository. Version source of truth: `fr
 - **Friends.** Public profiles `/u/<handle>`, follows, Blend, shared playlists, and **Listen Together** jam rooms (a shared queue; mutual followers can **Join**).
 - **Discovery.** Discover 5, Your Week, the weekly VinaX chart, podcasts, release alerts, focus sounds, playlist import.
 - **Removed.** Badges, streaks, quiz, the old recap, song reactions, the app styles (Paper, Indigo, Moss, Rosewood, Aurora, Christmas) and Snowfall. Old routes redirect, and old API calls answer empty or 410.
-- **Look and comfort.** One look, **Stage**: charcoal panels on a near-black window by night, white panels by day, the artwork's colour at the top of a page and VinaX green for what is on, in System, Light or Dark ([The look](#the-look)); springy motion (Motion). A sidebar, a Now playing panel and a player bar on computers; a tab bar and a mini player on phones. Ideas & bugs (lands in the console Feedback inbox), shortcuts, accessibility options, Kid mode, tours. App language: English, Telugu, Hindi, Tamil, Kannada, Malayalam.
+- **Look and comfort.** One look, **Stage**: charcoal panels on a near-black window by night, white panels by day, the artwork's colour at the top of a page and VinaX green for what is on, in System, Light or Dark ([The look](#the-look)); springy motion (Motion). A sidebar, a Now playing panel and a player bar on computers; a tab bar and a mini player on phones. Ideas & bugs (lands in the console Feedback inbox; its My reports tab shows each sender the status of what they sent from that device, Received / Seen by the team / Done, and the console's notification replies, via `POST /api/feedback-status`), shortcuts, accessibility options, Kid mode, tours. App language: English, Telugu, Hindi, Tamil, Kannada, Malayalam.
 - **Android app.** Background playback, widgets, downloads, push, in-app updates. iPhone users install from Safari with Add to Home Screen.
 - **Privacy.** Works offline through the service worker. Anonymous usage statistics are on by default and can be switched off.
 
@@ -501,7 +501,7 @@ A broken map fails closed for the grouped tables only. A shard may carry `allowa
 
 ### Public routes that read or write it
 
-`/api/events` (consent header), `/api/feedback`, `/api/room`, `/api/push/*`, `/api/auth/*`, `/api/account/data` (`409` on version conflict; `GET ?have=<version>` sends the copy only when it is newer, which keeps Supabase egress down), `/api/profile*`, `/api/follow`, `/api/shared-playlist*`, `/api/charts/vinax` (`stats_trending`, >= 5 listeners, cached 3 h), `/api/ai/*` data, `/api/username`, plus reads of settings and status. Only `sign_ins` stores an IP (90 days); see [Data and privacy](#data-and-privacy).
+`/api/events` (consent header), `/api/feedback`, `/api/feedback-status` (read only, so read-only mode allows it), `/api/room`, `/api/push/*`, `/api/auth/*`, `/api/account/data` (`409` on version conflict; `GET ?have=<version>` sends the copy only when it is newer, which keeps Supabase egress down), `/api/profile*`, `/api/follow`, `/api/shared-playlist*`, `/api/charts/vinax` (`stats_trending`, >= 5 listeners, cached 3 h), `/api/ai/*` data, `/api/username`, plus reads of settings and status. Only `sign_ins` stores an IP (90 days); see [Data and privacy](#data-and-privacy).
 
 ## Owner console
 
@@ -575,7 +575,7 @@ Steps (in `frontend/`): `npm run build` with `VITE_BUILD_NUMBER`; Java 21 + Andr
 
 ### Native layer
 
-`frontend/native-android/`: `VinaxMediaService` (media session, lock screen), widgets, `AudioRoutePlugin`, `DiscoPlugin`, `VinaxCastPlugin` (not yet run on a device), `VinaxPushService`. Audio plays in the web view; playback does not survive process death. The www link filter is verified by `assetlinks.json` (release key only). Updates (`services/update.ts`) compare build numbers, verify SHA-256, and honour `min-version`.
+`frontend/native-android/`: `VinaxMediaService` (media session, lock screen), widgets, `AudioRoutePlugin`, `DiscoPlugin`, `VinaxCastPlugin` (not yet run on a device), `VinaxPushService`. Audio plays in the web view; playback does not survive process death. After a call the service presses play again: it watches the audio mode (a listener on Android 12+, and a one-second read on every version while a call is on), and counts a VoIP call as over when its app keeps `MODE_IN_COMMUNICATION` but nobody has recorded the microphone for 3 s. Each call sends one consented `call-trace` event (`services/audio/callTrace.ts`); read it in `events` (`kind = 'call-trace'`). The www link filter is verified by `assetlinks.json` (release key only). Updates (`services/update.ts`) compare build numbers, verify SHA-256, and honour `min-version`.
 
 ### What cannot be verified without a device
 

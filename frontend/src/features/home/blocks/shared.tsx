@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Shelf } from '@/components/Shelf';
 import { MediaCard } from '@/components/MediaCard';
-import { ChevronDownIcon } from '@/components/Icons';
 import { usePlayerStore } from '@/store/playerStore';
 import { useHistoryStore } from '@/store/historyStore';
 import { getSessionIntent } from '@/services/personalization/sessionIntent';
@@ -124,46 +123,13 @@ export function SongShelf({ title, explanation, songs, seeAllTo, action }: { tit
   );
 }
 
-/** Session-remembered open state for a disclosure (so returning to Home keeps what the listener opened). */
-function useRemembered(key: string): [boolean, (v: boolean) => void] {
-  const storageKey = `vinax.home.open.${key}`;
-  const [open, setOpen] = useState(() => {
-    try {
-      return sessionStorage.getItem(storageKey) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const set = (v: boolean): void => {
-    setOpen(v);
-    try {
-      if (v) sessionStorage.setItem(storageKey, '1');
-      else sessionStorage.removeItem(storageKey);
-    } catch {
-      /* the open state is a convenience */
-    }
-  };
-  return [open, set];
-}
 
 /**
- * Progressive disclosure: a labelled button that reveals more shelves. Closed,
- * nothing inside mounts (and so nothing inside fetches). The open state is
- * remembered for this tab's session.
+ * More shelves of a block. 1.35.7 — shown as they are, without the old
+ * "More trending" / "More from your listening" fold the listener had to open:
+ * they still mount (and fetch) only when they scroll near (DeferredBlock).
+ * `id`, `label` and `hint` are kept for the shelf ledger and callers.
  */
-export function MoreShelves({ id, label, hint, children }: { id: string; label: string; hint?: string; children: () => ReactNode }) {
-  const [open, setOpen] = useRemembered(id);
-  const region = useId();
-  return (
-    <div className={open ? 'vxh-more-open' : 'vxh-more-closed'}>
-      {open && <div id={region}>{children()}</div>}
-      <button type="button" className="vxh-disclose" aria-expanded={open} aria-controls={open ? region : undefined} onClick={() => setOpen(!open)}>
-        <span className="vxh-disclose-text">
-          <span>{open ? 'Show less' : label}</span>
-          {!open && hint && <span className="vxh-disclose-hint">{hint}</span>}
-        </span>
-        <ChevronDownIcon className={open ? 'w-5 h-5 rotate-180' : 'w-5 h-5'} />
-      </button>
-    </div>
-  );
+export function MoreShelves({ children }: { id: string; label: string; hint?: string; children: () => ReactNode }) {
+  return <DeferredBlock render={children} />;
 }

@@ -5,8 +5,8 @@ import { latestNotesFingerprint } from '../src/constants/changelog';
  * 9.0 Home from the built bundle, in a real browser, with mocked APIs:
  *  - the refresh policy: leaving Home and coming back inside the half hour
  *    reuses the rotating shelves (no new catalogue searches); "Refresh Home" builds again;
- *  - progressive disclosure: the wider catalogue mounts (and asks the
- *    catalogue) only after "Show more for you";
+ *  - the wider catalogue has no fold since 1.35.7: it mounts (and asks the
+ *    catalogue) only as the listener scrolls down to it;
  * (Safety at render — a hide leaving every shelf and the opening at once — is
  * pinned by pages/HomePage.test.tsx, where the store can be driven directly.)
  */
@@ -87,18 +87,15 @@ test('returning to Home inside the half hour reuses the shelves; Refresh Home bu
   await expect.poll(() => seen.searches.length, { timeout: 20_000 }).toBeGreaterThan(settled);
 });
 
-test('the wider catalogue mounts (and asks the catalogue) only after "Show more for you"', async ({ page, baseURL }) => {
+test('the wider catalogue shows without a fold, and asks the catalogue only as it scrolls near (1.35.7)', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   const seen = await seed(page, baseURL!);
   await page.goto('/');
   await page.waitForSelector('.vx-hero');
-  await scrollDown(page, 24);
   await page.waitForTimeout(1000);
-  const text = () => page.evaluate(() => document.body.innerText);
-  // 1.11 — eight blocks are the page now; the endless feed (always last) still waits.
-  expect(await text()).not.toMatch(/More for you/);
+  // No "Show more for you" / "More trending" folds any more.
+  await expect(page.getByRole('button', { name: /Show more for you|More trending|More from your listening/ })).toHaveCount(0);
   const before = seen.searches.length;
-  await page.getByRole('button', { name: /Show more for you/ }).click();
-  await scrollDown(page, 24);
+  await scrollDown(page, 48);
   await expect.poll(() => seen.searches.length, { timeout: 20_000 }).toBeGreaterThan(before);
 });

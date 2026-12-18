@@ -117,7 +117,7 @@ describe('VinaxMediaService', () => {
     expect(tries).toContain('if (pagePlaying) { resumeTriesLeft = 0; return; }');
     expect(tries).toContain('relay("play");');
     expect(tries).toContain('main.postDelayed(resumeTry, RESUME_RETRY_MS[done]);');
-    expect(tries).toContain('isCallMode(audioManager.getMode())'); // a second call waits again
+    expect(tries).toContain('if (callActiveNow()) {'); // a second call waits again
     expect(service).toMatch(/RESUME_RETRY_MS = \{[\d, ]+\};/);
     const cancel = methodBody(service, 'private void cancelResume()');
     expect(cancel).toContain('resumeTriesLeft = 0;');
@@ -131,6 +131,33 @@ describe('VinaxMediaService', () => {
 
   it('tells the page when a call begins and ends (its call timeline)', () => {
     expect(methodBody(service, 'private void onModeChanged(int mode)')).toContain('relay(call ? "callstart" : "callend");');
+  });
+
+  it('1.35.7: reads the mode every second during a call, not only through the listener', () => {
+    const changed = methodBody(service, 'private void onModeChanged(int mode)');
+    expect(changed).toContain('startPolling();');
+    expect(changed).toContain('relay("callstep:m" + mode);');
+    const interrupted = methodBody(service, 'private void onInterruptedPause()');
+    expect(interrupted).toContain('startPolling();');
+    expect(interrupted).not.toContain('if (modeListener != null)'); // every Android version polls
+    const poll = methodBody(service, 'private void pollMode()');
+    expect(poll).toContain('relay("callstep:p");');
+    expect(poll).toContain('inCallMode || resumeAfterCall');
+    expect(service).toContain('INTERRUPT_WINDOW_MS = 45_000;');
+  });
+
+  it('1.35.7: a VoIP mode left behind after the call (no microphone for 3 s) counts as the end', () => {
+    const poll = methodBody(service, 'private void pollMode()');
+    expect(poll).toContain('if (recordingActive()) {');
+    expect(poll).toContain('sawCallRecording && ++commQuietPolls >= COMM_QUIET_POLLS');
+    expect(poll).toContain('commModeStale = true;');
+    expect(poll).toContain('relay("callstep:q");');
+    expect(methodBody(service, 'private boolean recordingActive()')).toContain('getActiveRecordingConfigurations().isEmpty()');
+    const changed = methodBody(service, 'private void onModeChanged(int mode)');
+    expect(changed).toContain('boolean call = isCallMode(mode) && !commModeStale;');
+    // A new call in the same app (the microphone is back) is a call again.
+    expect(changed).toContain('else if (commModeStale && recordingActive()) commModeStale = false;');
+    expect(methodBody(service, 'private boolean callActiveNow()')).toContain('if (!recordingActive()) return false;');
   });
 
   it('pauses when the audio output becomes noisy (headphones unplugged)', () => {

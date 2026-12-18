@@ -28,6 +28,7 @@ import { useHomeGeneration } from '../homeRefresh';
 import { useMostListened, useOnRepeat, useRepeatRewind, useRecentlyPlayedAlbums, useBecauseYouListenedTo } from '../usePersonalShelves';
 import { useShelfDedupe } from '../shelfLedger';
 import { DeferredBlock, MoreShelves, SongShelf, useShelfLens } from './shared';
+import { useShelfSafety } from '../useShelfSafety';
 
 /** A mix as one card: its first song's artwork, its name, what it is; the play button plays the mix. */
 function MixCards({ mixes }: { mixes: Array<{ id: string; title: string; subtitle: string; songs: Song[] }> }) {
@@ -150,12 +151,16 @@ function MorePersonal({ mixes }: { mixes: Mix[] }) {
   const repeatRewind = useRepeatRewind();
   // Seed "Because you listened to …" from the top-played song by the #1 artist (mostListened is sorted by plays).
   const becauseSeed = mostListened[0];
+  const safe = useShelfSafety();
+  const safeFavorites = useMemo(() => favorites.filter(safe), [favorites, safe]);
+  const safeEntries = useMemo(() => historyEntries.filter((e) => safe(e.song)), [historyEntries, safe]);
   const because = useBecauseYouListenedTo(becauseSeed);
   return (
     <>
       <div className="vxh-daily">
-        <SongOfTheDayCard favorites={favorites} entries={historyEntries} />
-        <DiscoverFiveCard entries={historyEntries} favorites={favorites} />
+        {/* 1.35.7 — a song the listener hid (or a hidden artist, a muted language) never comes back as the song of the day. */}
+        <SongOfTheDayCard favorites={safeFavorites} entries={safeEntries} />
+        <DiscoverFiveCard entries={safeEntries} favorites={safeFavorites} />
       </div>
       {freshReleases.length > 0 && <SongShelf title="New from your artists" explanation="Fresh songs from artists you saved" songs={dedupe(lens(freshReleases, 'personal'))} />}
       {memories && <SongShelf title="On this day" explanation={`You were playing these ${memories.label.toLowerCase()}`} songs={lens(memories.songs, 'resume')} seeAllTo="/history" />}

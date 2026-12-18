@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Sheet, SheetHeader } from './Sheet';
 import { Chip } from './Chip';
 import { toast } from '@/store/toastStore';
-import { sendFeedback } from '@/services/feedback';
+import { myReports, sendFeedback, type MyReport } from '@/services/feedback';
 import { isReadOnly, READ_ONLY_MESSAGE } from '@/services/siteMode';
 import { DISPLAY_VERSION } from '@/constants/version';
 import { thisDevice } from '@/utils/device';
@@ -18,6 +18,76 @@ const KINDS: Array<{ id: Kind; label: string; placeholder: string }> = [
 ];
 
 const MAX = 2000;
+
+/** 1.35.7 — the three steps a message goes through, as the listener sees them. */
+const STEPS: Array<{ id: MyReport['status']; label: string }> = [
+  { id: 'new', label: 'Received' },
+  { id: 'read', label: 'Seen by the team' },
+  { id: 'resolved', label: 'Done' },
+];
+const KIND_LABEL: Record<string, string> = { idea: 'Idea', bug: 'Bug', content: 'Content', other: 'Message' };
+
+function shortDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** 1.35.7 — "My reports": what this device sent and where each one stands. */
+function MyReports({ onWrite }: { onWrite: () => void }) {
+  const [reports, setReports] = useState<MyReport[] | null | undefined>(undefined);
+  const load = () => {
+    setReports(undefined);
+    void myReports().then(setReports);
+  };
+  useEffect(load, []);
+  if (reports === undefined) return <p className="vx-fb-empty" role="status">Loading your reports…</p>;
+  if (reports === null) {
+    return (
+      <div className="vx-fb-empty" role="status">
+        <p>Couldn’t load your reports. Check your connection.</p>
+        <button type="button" className="vx-fb-btn is-quiet" onClick={load}>Try again</button>
+      </div>
+    );
+  }
+  if (!reports.length) {
+    return (
+      <div className="vx-fb-empty">
+        <p>Nothing sent from this device yet. Ideas and bug reports you send show up here, with where each one stands.</p>
+        <button type="button" className="vx-fb-btn is-quiet" onClick={onWrite}>Write one</button>
+      </div>
+    );
+  }
+  return (
+    <ul className="vx-fb-reports" aria-label="Your reports">
+      {reports.map((r) => {
+        const at = STEPS.findIndex((s) => s.id === r.status);
+        const doneWord = r.kind === 'bug' ? 'Fixed' : 'Done';
+        return (
+          <li key={r.id} className="vx-fb-report">
+            <p className="vx-fb-report-head">
+              <span className={`vx-fb-tag is-${r.kind}`}>{KIND_LABEL[r.kind] ?? 'Message'}</span>
+              <span>{shortDate(r.at)}</span>
+            </p>
+            <p className="vx-fb-report-text">{r.message}</p>
+            <ol className="vx-fb-steps" aria-label={`Status: ${r.status === 'resolved' ? doneWord : STEPS[at]?.label}`}>
+              {STEPS.map((s, i) => (
+                <li key={s.id} className={i < at ? 'is-past' : i === at ? 'is-now' : undefined} aria-current={i === at ? 'step' : undefined}>
+                  {s.id === 'resolved' ? doneWord : s.label}
+                </li>
+              ))}
+            </ol>
+            {r.reply && (
+              <blockquote className="vx-fb-reply">
+                <span>VinaX team · {shortDate(r.reply.at)}</span>
+                {r.reply.text}
+              </blockquote>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * 1.12 — Ideas & bugs: the popup behind the VinaX mark in the top bar, on
@@ -34,6 +104,7 @@ export default function FeedbackSheet({ onClose, initialKind = 'idea' }: { onClo
   const [details, setDetails] = useState(true);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [view, setView] = useState<'write' | 'mine'>('write');
   const { pathname } = useLocation();
   const account = useAccount();
   const device = thisDevice();
@@ -69,17 +140,24 @@ export default function FeedbackSheet({ onClose, initialKind = 'idea' }: { onClo
       <SheetHeader
         id="vx-feedback-title"
         title={<span className="vx-fb-title"><img src="/icons/icon.svg?v=14" alt="" width={28} height={28} /> Ideas &amp; bugs</span>}
-        subtitle={sent ? undefined : 'Straight to the VinaX team. Every message is read.'}
+        subtitle={sent || view === 'mine' ? undefined : 'Straight to the VinaX team. Every message is read.'}
         onClose={onClose}
       />
-      {sent ? (
+      <div className="vx-fb-views" role="group" aria-label="Ideas and bugs">
+        <button type="button" aria-pressed={view === 'write'} onClick={() => { setView('write'); setSent(false); }}>Send</button>
+        <button type="button" aria-pressed={view === 'mine'} onClick={() => setView('mine')}>My reports</button>
+      </div>
+      {view === 'mine' ? (
+        <MyReports onWrite={() => setView('write')} />
+      ) : sent ? (
         <div className="vx-fb-done" role="status">
           <p className="vx-fb-done-title">{kind === 'bug' ? 'Thanks — we’re on it.' : 'Thanks for the idea!'}</p>
           <p className="vx-fb-done-sub">
-            {account ? 'If we have a question or news about it, it reaches you as a VinaX notification.' : 'Sign in if you’d like a reply as a VinaX notification.'}
+            {account ? 'Follow it in My reports. If we have a question or news about it, it also reaches you as a VinaX notification.' : 'Follow it in My reports. Sign in if you’d also like a reply as a VinaX notification.'}
           </p>
           <div className="vx-fb-actions">
             <button type="button" className="vx-fb-btn is-quiet" onClick={() => { setSent(false); setMessage(''); }}>Send another</button>
+            <button type="button" className="vx-fb-btn is-quiet" onClick={() => { setSent(false); setMessage(''); setView('mine'); }}>Track it</button>
             <button type="button" className="vx-fb-btn btn-primary" onClick={onClose}>Done</button>
           </div>
         </div>

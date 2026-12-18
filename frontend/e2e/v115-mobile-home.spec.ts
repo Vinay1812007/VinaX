@@ -85,11 +85,6 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 test('a thumb flicks Home all the way down, and never backwards', async ({ page, baseURL }) => {
   test.setTimeout(180_000);
   await openHome(page, baseURL!);
-  const more = page.getByRole('button', { name: /Show more for you/ });
-  if (await more.count()) {
-    await more.click();
-    await page.waitForTimeout(800);
-  }
 
   // Flick until the page stops moving: Home is about 9,000px tall, and on a slow
   // machine a flick carries less far, so a fixed count fell short of the end.

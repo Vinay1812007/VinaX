@@ -145,15 +145,13 @@ test('home, stats, history, explore, library, collection, search, settings rende
   await seed(page, baseURL);
   await mockNetwork(page);
 
-  // 9.0 — Home opens with the Aura Mix; the daily cards sit behind "More from your listening".
+  // 9.0 — Home opens with the Aura Mix; 1.35.7 — the daily cards show without a fold.
   await visit(page, '/', /aura mix|jump back in/i);
   // Home's blocks mount as they near the screen: step down the page as a listener would.
-  const more = page.getByRole('button', { name: /More from your listening/i });
-  for (let i = 0; i < 24 && (await more.count()) === 0; i += 1) {
+  for (let i = 0; i < 30 && !/song of the day|because you liked/i.test(await bodyText(page)); i += 1) {
     await page.evaluate(() => document.querySelector('#main-content')?.scrollBy(0, 400));
     await page.waitForTimeout(150);
   }
-  await more.click();
   await expect.poll(() => bodyText(page), { timeout: 10_000 }).toMatch(/song of the day|because you liked/i);
   // Custom accent, large display scale and high contrast all apply on boot.
   const boot = await page.evaluate(() => ({

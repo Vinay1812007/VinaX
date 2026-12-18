@@ -13,7 +13,7 @@ import { NotificationSheet } from '@/components/NotificationSheet';
 import { DownloadCta } from '@/components/DownloadCta';
 import { Shelf } from '@/components/Shelf';
 import { MediaCard } from '@/components/MediaCard';
-import { BellIcon, ChevronDownIcon, SparkleIcon } from '@/components/Icons';
+import { BellIcon, SparkleIcon } from '@/components/Icons';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -140,17 +140,6 @@ function CatalogueRowsBand() {
 }
 /** Blocks with an inner disclosure claim shelves in their own ledger slot, right after their block. */
 const INNER = { personal: 'personal-more', discovery: 'discovery-more' } as const;
-
-function useRememberedOpen(id: string): [boolean, (v: boolean) => void] {
-  const key = `vinax.home.open.${id}`;
-  const [open, setOpen] = useState(() => {
-    try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
-  });
-  return [open, (v) => {
-    setOpen(v);
-    try { if (v) sessionStorage.setItem(key, '1'); else sessionStorage.removeItem(key); } catch { /* a convenience */ }
-  }];
-}
 
 /** The playing song's lyrics, one tap from Home (8.2.0). Its own component so a track change re-renders only the chip. */
 function LyricsChip() {
@@ -332,7 +321,6 @@ function SignedInHome() {
   setShelfBlockOrder([TRENDING_NOW_BLOCK, ...blocks.flatMap((b) => (b in INNER ? [b, INNER[b as keyof typeof INNER]] : [b]))]);
   const primary = blocks.slice(0, PRIMARY_BLOCKS);
   const explore = blocks.slice(PRIMARY_BLOCKS);
-  const [exploreOpen, setExploreOpen] = useRememberedOpen('explore');
   const exploreRegion = useId();
 
   const applyDesign = (value: HomeDesign) => {
@@ -434,36 +422,18 @@ function SignedInHome() {
                 <button type="button" className="vxh-pill is-quiet" disabled={refreshing} onClick={() => void refreshNow()}>{refreshing ? 'Refreshing…' : 'Refresh Home'}</button>
                 {/* 9.1.0 — the strict rule for one refresh: nothing the listener has met lately. */}
                 <button type="button" className="vxh-pill is-quiet" disabled={refreshing} onClick={() => void refreshNow(true)} title="Leave out everything you have heard or been shown lately">Fewer repeats</button>
-                {exploreOpen && explore.length > 0 && (
-                  <button type="button" className="vxh-pill is-quiet" aria-expanded aria-controls={exploreRegion} onClick={() => setExploreOpen(false)}>Show less</button>
-                )}
               </div>
             </div>
             <BrowseChips className="vxh-chips" railLangs={railLangs} />
             <p className="sr-only" role="status">{refreshing ? 'Refreshing Home…' : ''}</p>
-            {explore.length > 0 && (
-              <>
-                {exploreOpen && (
-                  <div id={exploreRegion}>
-                    {explore.map((k, i) => (
-                      <Fragment key={k}>
-                        {k === 'feed' && studio}
-                        {renderBlock(k, primary.length + i)}
-                      </Fragment>
-                    ))}
-                  </div>
-                )}
-                {!exploreOpen && (
-                  <button type="button" className="vxh-disclose" aria-expanded={false} onClick={() => setExploreOpen(true)}>
-                    <span className="vxh-disclose-text">
-                      <span>Show more for you</span>
-                      <span className="vxh-disclose-hint">{explore.length} more {explore.length === 1 ? 'section' : 'sections'}: charts, moods, genres, artists and an endless feed</span>
-                    </span>
-                    <ChevronDownIcon className="w-5 h-5" />
-                  </button>
-                )}
-              </>
-            )}
+            {/* 1.35.7 — the rest of Home shows as it is, no "Show more for you" fold:
+                every block here still mounts (and fetches) only when it scrolls near. */}
+            {explore.map((k, i) => (
+              <Fragment key={k}>
+                {k === 'feed' && studio}
+                {renderBlock(k, primary.length + i)}
+              </Fragment>
+            ))}
           </section>
 
           <div className="vxh-asks">
@@ -472,7 +442,7 @@ function SignedInHome() {
             {/* Owner-published promo banner (admin → Banner & Promotion). */}
             <PromoBanner />
           </div>
-          {!(exploreOpen && feedInExplore) && studio}
+          {!feedInExplore && studio}
           <HomeAbout />
         </div>
       </HomeSignalsProvider>

@@ -893,8 +893,12 @@ html:not(.light) .theme-ico-moon { transform: translateY(0) rotate(0deg); opacit
     transform 0.35s var(--ease-calm),
     color 0.35s var(--ease-calm),
     filter 0.35s var(--ease-calm);
-  will-change: transform;
 }
+/* 1.35.7 — only the line that scales gets its own layer. Every line had one
+   (a song is 40–80 lines), and the compositor re-layered all of them each
+   frame the karaoke fill moved: a large share of Now Playing's lag on phones.
+   A line still gets a layer by itself while its transform transitions. */
+.vx-lyric-line.vx-lyric-active { will-change: transform; }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .karaoke-fill {

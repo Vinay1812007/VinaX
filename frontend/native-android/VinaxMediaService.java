@@ -133,8 +133,24 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     };
     private boolean polling = false;
     private long pollStartedAt = 0;
-    /** An interruption older than this cannot be the start of a call. */
-    private static final long INTERRUPT_WINDOW_MS = 8000;
+    /** An interruption older than this cannot be the start of a call. 1.35.7:
+     *  45 s, not 8 s: a WhatsApp ring takes the focus with the mode still
+     *  NORMAL, and the mode only moves when the call is answered. */
+    private static final long INTERRUPT_WINDOW_MS = 45_000;
+    /* 1.35.7 — the 1.35.6 call traces showed the service seeing a call begin
+     * and then never its end (C with no E) on Android 16: the song stayed
+     * paused until the app was opened. Two causes are covered:
+     *  - the mode listener alone is trusted to report the end. Now the mode is
+     *    also read every second while a call is on, on every Android version;
+     *  - a VoIP app can keep MODE_IN_COMMUNICATION after hanging up. A live
+     *    VoIP call always records the microphone, so once a recording was seen
+     *    and has been gone for COMM_QUIET_POLLS seconds the call is over. */
+    private static final int COMM_QUIET_POLLS = 3;
+    /** A recording was seen during this call (so its stopping means something). */
+    private boolean sawCallRecording = false;
+    private int commQuietPolls = 0;
+    /** The mode still says IN_COMMUNICATION but that call is over. */
+    private boolean commModeStale = false;
     private static final long RESUME_DELAY_MS = 700;
     /* The phone often keeps the audio for a moment after the call ends, so
      * the first play is refused (or paused again at once) and the song stayed
@@ -197,6 +213,31 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                     && mode == AudioManager.MODE_CALL_SCREENING);
     }
 
+    /** The microphone is being recorded by anyone (no permission needed;
+     *  other apps' entries are anonymised). Unknown counts as recording. */
+    private boolean recordingActive() {
+        if (audioManager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true;
+        try {
+            return !audioManager.getActiveRecordingConfigurations().isEmpty();
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** Is a call on right now? The mode, except an IN_COMMUNICATION left
+     *  behind by a VoIP app whose call is over (commModeStale). */
+    private boolean callActiveNow() {
+        if (audioManager == null) return false;
+        int mode;
+        try { mode = audioManager.getMode(); } catch (Exception e) { return false; }
+        if (mode != AudioManager.MODE_IN_COMMUNICATION) commModeStale = false;
+        if (commModeStale) {
+            if (!recordingActive()) return false;
+            commModeStale = false; // a new call started in the same app
+        }
+        return isCallMode(mode);
+    }
+
     private void watchAudioMode() {
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (audioManager == null) return;
@@ -215,13 +256,20 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     /** The audio mode moved: into a call (remember whether to come back) or
      *  out of one (come back). */
     private void onModeChanged(int mode) {
-        boolean call = isCallMode(mode);
+        if (mode != AudioManager.MODE_IN_COMMUNICATION) commModeStale = false;
+        else if (commModeStale && recordingActive()) commModeStale = false; // a new call in the same app
+        boolean call = isCallMode(mode) && !commModeStale;
         if (call == inCallMode) return;
         inCallMode = call;
         // 1.35.6 — tell the page, for its call timeline (callTrace.ts); an
         // older page ignores an action it does not know.
         relay(call ? "callstart" : "callend");
+        // 1.35.7 — which mode began the call, for the same timeline.
+        if (call) relay("callstep:m" + mode);
         if (call) {
+            sawCallRecording = false;
+            commQuietPolls = 0;
+            startPolling();
             // Playing right now, or paused by the focus loss a moment ago.
             if (playing || (interruptedAt != 0
                     && System.currentTimeMillis() - interruptedAt < INTERRUPT_WINDOW_MS)) {
@@ -243,7 +291,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     private void tryResume() {
         if (resumeTriesLeft <= 0) return;
         try {
-            if (audioManager != null && isCallMode(audioManager.getMode())) {
+            if (callActiveNow()) {
                 resumeTriesLeft = 0;
                 resumeAfterCall = true; // another call began; wait for it
                 inCallMode = true;
@@ -263,22 +311,24 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         if (resumeTriesLeft > 0) main.postDelayed(resumeTry, RESUME_RETRY_MS[done]);
     }
 
-    /** The WebView paused without being asked (focus loss). Below Android 12
-     *  there is no mode listener: poll the mode for a while to see whether a
-     *  call is what took the focus, and until it ends. */
+    /** The WebView paused without being asked (focus loss). Poll the mode
+     *  for a while to see whether a call is what took the focus, and until it
+     *  ends (below Android 12 there is no mode listener at all). */
     private void onInterruptedPause() {
         interruptedAt = System.currentTimeMillis();
         if (audioManager == null) return;
-        if (modeListener != null) {
-            // The mode may already have moved before this report arrived.
-            try { onModeChanged(audioManager.getMode()); } catch (Exception ignored) { }
-            return;
-        }
-        if (!polling) {
-            polling = true;
-            pollStartedAt = interruptedAt;
-            main.postDelayed(modePoll, 1000);
-        }
+        // The mode may already have moved before this report arrived.
+        try { onModeChanged(audioManager.getMode()); } catch (Exception ignored) { }
+        pollStartedAt = interruptedAt;
+        startPolling();
+    }
+
+    /** Read the mode every second (1.35.7: on every Android version, beside
+     *  the listener) until no call is on and no interruption is recent. */
+    private void startPolling() {
+        if (polling || audioManager == null) return;
+        polling = true;
+        main.postDelayed(modePoll, 1000);
     }
 
     private void pollMode() {
@@ -286,7 +336,18 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         if (audioManager == null) return;
         int mode;
         try { mode = audioManager.getMode(); } catch (Exception e) { return; }
+        if (inCallMode && mode == AudioManager.MODE_IN_COMMUNICATION && !commModeStale) {
+            if (recordingActive()) {
+                sawCallRecording = true;
+                commQuietPolls = 0;
+            } else if (sawCallRecording && ++commQuietPolls >= COMM_QUIET_POLLS) {
+                commModeStale = true; // the VoIP call is over; its mode stayed
+                relay("callstep:q");
+            }
+        }
+        boolean wasCall = inCallMode;
         onModeChanged(mode);
+        if (wasCall && !inCallMode) relay("callstep:p"); // the poll, not the listener, saw the end
         boolean keepGoing = inCallMode || resumeAfterCall
                 || System.currentTimeMillis() - pollStartedAt < INTERRUPT_WINDOW_MS;
         if (keepGoing) {

@@ -151,7 +151,7 @@
 
   VX.page({
     id: 'feedback', title: 'Feedback', group: 'People', icon: 'message', order: 4,
-    desc: 'Messages people send from Settings → Feedback in the app.',
+    desc: 'Messages people send from Ideas & bugs in the app. They see the status you set (New = Received, Read = Seen by the team, Resolved = Done) and your notification replies under Ideas & bugs → My reports; the note stays private.',
     keywords: 'bug idea report inbox messages',
     render: render
   });

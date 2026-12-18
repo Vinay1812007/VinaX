@@ -62,6 +62,7 @@ import * as m_api_blocklist from './functions/api/blocklist';
 import * as m_api_events from './functions/api/events';
 import * as m_api_experiments from './functions/api/experiments';
 import * as m_api_feedback from './functions/api/feedback';
+import * as m_api_feedback_status from './functions/api/feedback-status';
 import * as m_api_geo from './functions/api/geo';
 import * as m_api_handoff from './functions/api/handoff';
 import * as m_api_recommendations from './functions/api/recommendations';
@@ -198,6 +199,7 @@ const EXACT: Record<string, Mod> = {
   '/api/events': m_api_events,
   '/api/experiments': m_api_experiments,
   '/api/feedback': m_api_feedback,
+  '/api/feedback-status': m_api_feedback_status,
   '/api/geo': m_api_geo,
   '/api/handoff': m_api_handoff,
   '/api/recommendations': m_api_recommendations,

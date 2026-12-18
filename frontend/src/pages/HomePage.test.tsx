@@ -76,9 +76,8 @@ const renderHome = () => {
   );
 };
 const markers = () => Array.from(document.querySelectorAll('[data-home-block]')).map((m) => m.getAttribute('data-home-block')).filter(Boolean);
-/** 9.0.0 — the wider catalogue waits behind "Show more for you". */
+/** 1.35.7 — the wider catalogue no longer waits behind "Show more for you": it mounts as it scrolls near. */
 const openExplore = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /Show more for you/ }));
   await act(async () => {});
 };
 
@@ -198,18 +197,16 @@ describe('HomePage — the top bar', () => {
 });
 
 describe('HomePage 9.0', () => {
-  it('shows the first eight blocks; the rest (the endless feed last) mounts only behind "Show more for you"', async () => {
+  it('shows every block, the endless feed last, with no "Show more for you" fold (1.35.7)', async () => {
     useLibraryStore.setState({ favorites: ['a', 'b', 'c'].map((id) => makeSong(`m${id}`, { title: `Melody ${id}` })) });
     renderHome();
     await screen.findByRole('group', { name: 'Shortcuts' });
     await act(async () => {});
     // 1.11 — eight blocks are the page (was four), like JioSaavn's long Home.
-    expect(markers()).toHaveLength(8);
-    expect(markers()[0]).toBe('quick');
-    expect(markers()).not.toContain('feed');
-    await openExplore();
     expect(markers()).toHaveLength(12);
-    expect(sessionStorage.getItem('vinax.home.open.explore')).toBe('1');
+    expect(markers()[0]).toBe('quick');
+    expect(markers()[11]).toBe('feed');
+    expect(screen.queryByRole('button', { name: /Show more for you/ })).toBeNull();
   });
 
   it('a song hidden from a menu leaves every Home shelf at once (no refetch)', async () => {

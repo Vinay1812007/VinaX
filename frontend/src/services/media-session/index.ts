@@ -132,6 +132,11 @@ export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
     _childrenListenerHandle = null;
 
     _pendingActionHandlerSetup = VinaxMedia.addListener('action', (d: any) => {
+      // 1.35.7 — extra call steps from the service (m<mode>, q, p) for the timeline.
+      if (typeof d.action === 'string' && d.action.startsWith('callstep:')) {
+        traceStep(d.action.slice(9, 13));
+        return;
+      }
       switch (d.action) {
         case 'play': traceStep('A'); h.play(); break;
         // 1.35.6 — the service saw a call begin / end (callTrace.ts).

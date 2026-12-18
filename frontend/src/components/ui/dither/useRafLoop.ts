@@ -27,6 +27,23 @@ export interface SharedRafController {
 }
 
 /**
+ * 1.35.7 — phones (a coarse pointer) and small CPUs draw the dotted player at
+ * most ~30 times a second. Field data showed taps on Now Playing taking
+ * ~0.8 s on Android: the canvases, the progress EQ and the breathing artwork
+ * kept the main thread busy every frame, so a tap waited behind them. Half
+ * the frames is invisible on these visuals and frees the thread for taps.
+ */
+function lowPowerDevice(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return coarse || cores <= 4 || memory <= 4;
+}
+/** Shortest gap between two drawn frames on a low-power device (ms; a 60 Hz frame is ~16.7). */
+const LOW_POWER_GAP_MS = 30;
+
+/**
  * One shared `requestAnimationFrame` loop for all canvases & physics inside the dotted player.
  * - Stops completely when all subscribers return `false` (zero idle CPU).
  * - Pauses when `document.hidden` or when the player is off-screen.
@@ -40,6 +57,7 @@ export function useRafLoop(containerRef: RefObject<HTMLElement | null>): SharedR
   const visibleRef = useRef<boolean>(true);
   const onScreenRef = useRef<boolean>(true);
   const overBudgetMsRef = useRef<number>(0);
+  const minGapMsRef = useRef<number>(lowPowerDevice() ? LOW_POWER_GAP_MS : 0);
 
   const qualityRef = useRef<AdaptiveQualityState>({
     cellSize: 2.5,
@@ -70,6 +88,11 @@ export function useRafLoop(containerRef: RefObject<HTMLElement | null>): SharedR
         return;
       }
 
+      // Low-power devices skip a frame that comes too soon after the last drawn one.
+      if (minGapMsRef.current && lastTimeRef.current && nowMs - lastTimeRef.current < minGapMsRef.current) {
+        rafIdRef.current = requestAnimationFrame(tick);
+        return;
+      }
       const prev = lastTimeRef.current || nowMs;
       const rawDt = Math.max(0, (nowMs - prev) / 1000);
       lastTimeRef.current = nowMs;
@@ -86,7 +109,9 @@ export function useRafLoop(containerRef: RefObject<HTMLElement | null>): SharedR
       const frameCost = (typeof performance !== 'undefined' ? performance.now() : nowMs) - frameStart;
 
       // Adaptive governor: if frame work or cadence stays over budget for 2s, step down cleanly.
-      if (rawDt > 0 && (rawDt > 0.022 || frameCost > 10)) {
+      // (A low-power device's own 30 fps cadence is not "over budget".)
+      const slowCadence = (minGapMsRef.current ? minGapMsRef.current / 1000 : 0) + 0.022;
+      if (rawDt > 0 && (rawDt > slowCadence || frameCost > 10)) {
         overBudgetMsRef.current += rawDt * 1000;
         if (overBudgetMsRef.current >= 2000) {
           overBudgetMsRef.current = 0;

@@ -543,3 +543,25 @@ html.reduce-motion .vx-tut-card { animation: none; }
 .vx-fb-done { padding: 12px 0 4px; }
 .vx-fb-done-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
 .vx-fb-done-sub { margin: 0; font-size: 14px; line-height: 1.5; color: rgb(var(--ink-300)); }
+
+/* 1.35.7 — Send / My reports switch and the report list with its status steps. */
+.vx-fb-views { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 14px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.07); }
+.vx-fb-views button { min-height: 36px; padding: 0 16px; border-radius: var(--radius-pill); font-size: 13.5px; font-weight: 700; color: rgb(var(--ink-300)); transition: background-color var(--dur-quick) ease, color var(--dur-quick) ease; }
+.vx-fb-views button[aria-pressed='true'] { background: rgb(var(--ink-100)); color: rgb(var(--ink-950)); }
+.vx-fb-views button:focus-visible { outline: 2px solid rgb(var(--ember-500)); outline-offset: 2px; }
+.vx-fb-empty { padding: 8px 0 4px; display: grid; justify-items: start; gap: 12px; font-size: 14px; line-height: 1.5; color: rgb(var(--ink-300)); }
+.vx-fb-empty p { margin: 0; }
+.vx-fb-reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: min(60dvh, 520px); overflow-y: auto; overscroll-behavior: contain; }
+.vx-fb-report { padding: 12px 14px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.05); border: 1px solid rgb(var(--ink-100) / 0.08); }
+.vx-fb-report-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 12px; color: rgb(var(--ink-500)); }
+.vx-fb-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: rgb(var(--ink-300)); }
+.vx-fb-tag.is-bug { color: rgb(var(--ember-500)); }
+.vx-fb-report-text { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: rgb(var(--ink-100)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.vx-fb-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vx-fb-steps li { position: relative; padding-top: 10px; font-size: 11.5px; font-weight: 600; color: rgb(var(--ink-500)); }
+.vx-fb-steps li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgb(var(--ink-100) / 0.10); }
+.vx-fb-steps li.is-past, .vx-fb-steps li.is-now { color: rgb(var(--ink-100)); }
+.vx-fb-steps li.is-past::before, .vx-fb-steps li.is-now::before { background: var(--accent); }
+.vx-fb-reply { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: rgb(var(--ink-100) / 0.04); border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: 13.5px; line-height: 1.45; color: rgb(var(--ink-100)); }
+.vx-fb-reply span { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 700; color: rgb(var(--ink-500)); }
+@media (prefers-reduced-motion: reduce) { .vx-fb-views button { transition: none; } }

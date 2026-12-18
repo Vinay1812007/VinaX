@@ -4,9 +4,7 @@ import { useLyricsOffsetStore } from '@/store/lyricsOffsetStore';
 import { activeLyricIndex } from '@/features/lyrics/activeLine';
 import type { LrcLine } from '@/services/lyrics/lrclib';
 import { cn } from '@/utils/cn';
-import { animate, type AnimationPlaybackControls } from 'motion/react';
 import { reducedMotion } from '@/utils/motion';
-import { SPRING } from '@/motion/presets';
 
 interface Props {
   lines: LrcLine[];
@@ -104,8 +102,6 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
   const userScrollUntil = useRef(0);
   /** Wall-clock anchor for rAF interpolation between store time ticks. */
   const anchor = useRef<TimeAnchor>({ t: 0, at: 0, playing: false });
-  /** The follow scroll in flight; a finger or wheel on the lyrics stops it at once. */
-  const follow = useRef<AnimationPlaybackControls | null>(null);
 
   useEffect(() => {
     const root = containerRef.current;
@@ -114,15 +110,12 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
     if (!scroller) return;
     const markUserScroll = () => {
       userScrollUntil.current = Date.now() + 4000;
-      follow.current?.stop();
-      follow.current = null;
     };
     scroller.addEventListener('wheel', markUserScroll, { passive: true });
     scroller.addEventListener('touchmove', markUserScroll, { passive: true });
     return () => {
       scroller.removeEventListener('wheel', markUserScroll);
       scroller.removeEventListener('touchmove', markUserScroll);
-      follow.current?.stop();
     };
   }, [live]);
 
@@ -181,14 +174,16 @@ export function SyncedLyrics({ lines, live, size = 'md', className }: Props) {
     const target =
       scroller.scrollTop + (eRect.top - cRect.top) - scroller.clientHeight / 2 + eRect.height / 2;
     const to = Math.min(Math.max(0, target), scroller.scrollHeight - scroller.clientHeight);
-    follow.current?.stop();
     if (reducedMotion()) {
       scroller.scrollTop = to;
       return;
     }
-    // A spring from wherever the list is (it picks up a follow already in
-    // flight), so a fast run of short lines glides instead of stepping.
-    follow.current = animate(scroller.scrollTop, to, { ...SPRING.scroll, onUpdate: (v) => { scroller.scrollTop = v; } });
+    // 1.35.7 — the browser's own smooth scroll (it retargets a follow already
+    // in flight, so a fast run of short lines still glides). The old spring
+    // wrote scrollTop from script every frame, which forced a layout each time
+    // and was the biggest cost on Now Playing on phones.
+    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: to, behavior: 'smooth' });
+    else scroller.scrollTop = to;
   }, [activeIndex]);
 
   // Estimated singing duration for a line: text length paced (~85ms/glyph

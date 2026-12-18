@@ -18,6 +18,18 @@ interface Props {
   layout?: 'rail' | 'grid';
 }
 
+/**
+ * 1.35.7 — the prev / next buttons only show where a fine pointer is
+ * (shell.css .vx-shelf-pager), so only there is the rail measured. Reading
+ * scrollWidth / scrollLeft forces a layout; every shelf did it on mount and on
+ * every sideways scroll, which was the largest single cost of scrolling Home
+ * on phones (a shelf mounts as it scrolls near).
+ */
+function hasFinePointer(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+}
+
 export function Shelf({ title, explanation, seeAllTo, action, children, layout = 'rail' }: Props) {
   // Mouse paging: a horizontal rail has no mouse affordance without a
   // trackpad or shift+wheel, so wherever a fine pointer is present (any
@@ -35,15 +47,25 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout =
   const count = Children.count(children);
   useEffect(() => {
     const el = railRef.current;
-    if (!el) return;
-    measure();
-    el.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
+    if (!el || !hasFinePointer()) return;
+    // At most one measure a frame, read after the browser's own layout.
+    let frame = 0;
+    let pending = false;
+    const soon = () => {
+      if (pending) return;
+      pending = true;
+      frame = requestAnimationFrame(() => { pending = false; measure(); });
+    };
+    el.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    // The observer's first report (after layout) is the first measure.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon);
+    if (ro) ro.observe(el);
+    else soon();
     return () => {
-      el.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', soon);
+      window.removeEventListener('resize', soon);
       ro?.disconnect();
     };
     // `count`: cards arriving change scrollWidth without resizing the rail.
@@ -64,7 +86,7 @@ export function Shelf({ title, explanation, seeAllTo, action, children, layout =
     // once and never holds back the page's largest paint).
     <m.section
       className="vx-shelf cv-auto"
-      onPointerEnter={measure}
+      onPointerEnter={hasFinePointer() ? measure : undefined}
       variants={lift}
       initial={reduced ? false : 'hidden'}
       whileInView="shown"
