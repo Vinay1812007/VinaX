@@ -526,7 +526,10 @@
       if (!res.ok) { body.appendChild(ui.muted('Could not read the release notes.')); return; }
       var rows = arr(obj(res.data).releases)
         .filter(function (r) { return r.line === 'v2'; })
-        .map(function (r) { return { version: r.version, title: r.title, items: arr(r.changes).filter(function (c) { return c && c.audience === 'admin'; }) }; })
+        .map(function (r) {
+          var all = arr(r.changes), items = all.filter(function (c) { return c && c.audience === 'admin'; });
+          return { version: r.version, title: items.length === all.length ? r.title : '', items: items };
+        })
         .filter(function (r) { return r.items.length; })
         .slice(0, 8);
       body.appendChild(rows.length ? h('ul.list.feed', rows.map(function (r) {

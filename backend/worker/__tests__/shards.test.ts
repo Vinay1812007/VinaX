@@ -479,7 +479,7 @@ describe('the event archive on D1', () => {
   it('copies a day, counts it, then moves it; every page of devices', async () => {
     waiting(Array.from({ length: 120 }, (_, i) => device(i === 0 ? '' : `d_${String(i).padStart(3, '0')}`, 3)));
     const run = await runEventArchive(ARCHIVE);
-    expect(run).toMatchObject({ state: 'ok', days: ['2026-12-01'], events: 360, rawDays: 8, more: false });
+    expect(run).toMatchObject({ state: 'ok', days: ['2026-12-01'], events: 360, rawDays: 3, more: false });
     expect(pg.filter((c) => c.path.endsWith('/rpc/events_archive_page')).map((c) => (c.body as Row).p_after)).toEqual([null, 'd_049', 'd_099']);
     expect(held()).toBe(360);
     expect((d1.prepare('SELECT COUNT(*) AS n FROM event_archive WHERE listener_id = ?').get(NO_DEVICE) as Row).n).toBe(1);
@@ -513,8 +513,8 @@ describe('the event archive on D1', () => {
     expect(compacted()).toEqual([]);
   });
 
-  it('keeps fewer days raw as the database fills up', () => {
-    expect([null, 0.5, 0.7, 0.84, 0.85, 1.2].map(rawDaysFor)).toEqual([8, 8, 5, 5, 3, 3]);
+  it('keeps three days raw however full the database is (the least events_compact takes)', () => {
+    expect([null, 0.5, 0.7, 0.84, 0.85, 1.2].map(rawDaysFor)).toEqual([3, 3, 3, 3, 3, 3]);
   });
 
   it('splits a day that is too long for one value; nothing is lost', () => {

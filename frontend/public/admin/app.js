@@ -23,6 +23,7 @@
   var RANGE_KEY = 'vinax_admin_range';
   var RAIL_KEY = 'vinax_admin_sidebar';
   var RECENT_KEY = 'vinax_admin_recent';
+  var WHATSNEW_KEY = 'vinax_admin_whatsnew_seen';
 
   /**
    * Old addresses → today's pages. Every tab of the old pages is its own page
@@ -773,6 +774,50 @@
   }
   VX.auth.onExpired(function () { showLogin('You were signed out. Sign in again.'); });
 
+  /* What's new in the console: the app's What's New sheet, for admins. It
+     shows the release-note lines marked audience 'admin' (the app never
+     shows them) once per new release, newest first, since the release this
+     browser last saw (at most four). Same notes as Health → App Versions. */
+  var TYPE_LABEL = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
+  function consoleWhatsNew() {
+    if (navigator.webdriver) return; // automated test browsers click straight through, as the app's boot sign does
+    VX.api.get('/changelog.json', null, { noAuthRedirect: true }).then(function (res) {
+      if (!res.ok) return;
+      var releases = VX.arr(VX.obj(res.data).releases)
+        .filter(function (r) { return r.line === 'v2'; })
+        .map(function (r) {
+          var all = VX.arr(r.changes), items = all.filter(function (c) { return c && c.audience === 'admin' && c.text; });
+          // The release title speaks for listeners unless every line in it is for admins.
+          return { version: String(r.version || ''), title: items.length === all.length ? (r.title || '') : '', items: items };
+        })
+        .filter(function (r) { return r.items.length; });
+      if (!releases.length) return;
+      var seen = null;
+      try { seen = localStorage.getItem(WHATSNEW_KEY); } catch (e) {}
+      if (seen === releases[0].version) return;
+      var fresh = [];
+      for (var i = 0; i < releases.length && fresh.length < 4; i++) {
+        if (releases[i].version === seen) break;
+        fresh.push(releases[i]);
+      }
+      if (!seen) fresh = fresh.slice(0, 1); // first visit: only the newest, like the app
+      var stamp = function () { try { localStorage.setItem(WHATSNEW_KEY, releases[0].version); } catch (e) {} };
+      VX.modal({
+        title: 'What’s new',
+        body: fresh.map(function (r) {
+          return h('section.whatsnew-release',
+            h('p.whatsnew-sub', 'VinaX V2 ' + r.version + (r.title ? ' · ' + r.title : '')),
+            ['new', 'improved', 'fixed'].map(function (t) {
+              var lines = r.items.filter(function (c) { return (c.type || 'improved') === t; });
+              return lines.length ? [h('h3.whatsnew-group', TYPE_LABEL[t]), h('ul.whatsnew-list', lines.map(function (c) { return h('li', c.text); }))] : null;
+            }));
+        }),
+        onClose: stamp,
+        actions: [{ label: 'Got it', kind: 'primary', onClick: function (close) { close(); } }]
+      });
+    });
+  }
+
   /** Signed in: learn who we are, then open the console. */
   function boot(pre) {
     var p = pre ? Promise.resolve(pre) : VX.api.get('/api/admin/session', null, { fresh: true, noAuthRedirect: true });
@@ -793,6 +838,7 @@
       $('app').hidden = false;
       if (!location.hash) setHash('dashboard', null, {}, true);
       route();
+      consoleWhatsNew();
     });
   }
 

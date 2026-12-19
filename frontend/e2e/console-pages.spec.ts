@@ -92,7 +92,7 @@ test.describe('console pages', () => {
     let down = true;
     await page.route('**/api/admin/database', async (route) => {
       const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-      if (route.request().method() === 'GET') return json({ configured: true, reachable: true, schema: { version: 31 }, schemaWanted: 31, tables: [], missing: [], jobs: [], retention: { eventsDays: 90 }, copies: ['blobs'] });
+      if (route.request().method() === 'GET') return json({ configured: true, reachable: true, schema: { version: 32 }, schemaWanted: 32, tables: [], missing: [], jobs: [], retention: { eventsDays: 90 }, copies: ['blobs'] });
       const b = route.request().postDataJSON() as Record<string, unknown>;
       sent.push(b);
       if (down) return json({ error: 'shard_copy_failed', reason: 'write account_backups at 0: unavailable' }, 502);

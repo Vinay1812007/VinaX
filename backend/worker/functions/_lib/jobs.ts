@@ -111,6 +111,11 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   // second; the first run after the update may roll many. Not fatal before the update.
   const rolled = await db.rpc<number>(env, 'activity_rollup', {}, { timeoutMs: 60_000 });
   out.activityDaysRolled = rolled.ok ? rolled.value : `failed: ${rolled.error}`;
+  // Schema 32: days rolled before 32 get their listening time, languages and
+  // artists, a few a run (the schema file fills them all; this finishes any
+  // a slow apply left). Not fatal before the update.
+  const detailed = await db.rpc<number>(env, 'activity_backfill', { p_days: 3 }, { timeoutMs: 60_000 });
+  out.activityDaysDetailed = detailed.ok ? detailed.value : `failed: ${detailed.error}`;
   const archivePurged = await purgeArchive(env, keep.eventsDays, now);
   if (!archivePurged.ok) out.archivePurged = `failed: ${archivePurged.error}`;
   // How full every database is: Smart Alerts' databaseFull reads it from this run's summary.

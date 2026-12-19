@@ -294,10 +294,23 @@ begin
   insert into events (at, listener_id, kind, song_artist)
     select now() - interval '8 days' - (g || ' days')::interval, 'check_lar', 'play', 'Risk Artist' from generate_series(0, 5) g;
   insert into events (at, listener_id, kind, song_artist) values (now() - interval '8 days', 'check_laq', 'play', 'Risk Artist');
+  -- v32: the people pages read activity_days, so days that gained rows after
+  -- they were rolled are rolled again (in production a rolled day never changes).
+  delete from activity_rolled where day > _ist_today() - 20;
+  perform activity_rollup();
   v := stats_at_risk(7, 50);
   assert (v ->> 'total')::int = 1 and (v -> 'rows' -> 0 ->> 'id') = 'check_ar' and (v -> 'rows' -> 0 ->> 'days')::int = 6, 'stats_at_risk: the regular, not the light one';
   assert (v -> 'rows' -> 0 ->> 'topArtist') = 'Risk Artist' and (v -> 'rows' -> 0 ->> 'device') = 'android-app' and (v -> 'rule' ->> 'minDays')::int = 5, 'stats_at_risk: artist, device, rule';
   assert (stats_at_risk(9, 50) ->> 'total')::int = 0, 'stats_at_risk: quiet for 9 days is nobody yet';
+  -- v32: rolled days carry their detail; activity_backfill fills days rolled before 32
+  assert not exists (select 1 from activity_days where not detailed), 'activity_days v32: every rolled day is detailed';
+  assert (select sum((artists ->> 'Risk Artist')::int) from activity_days where listener_id = 'check_lar') = 6
+     and (select count(*) from activity_days where listener_id = 'check_lar' and last_at is not null and langs ? 'unknown') = 6, 'activity_days v32: artists, languages, last event';
+  update activity_days set detailed = false, listen_s = 0, langs = '{}', artists = '{}', last_at = null where listener_id = 'check_lar';
+  assert activity_backfill(400) = 6, 'activity_backfill: fills the six days without detail';
+  assert not exists (select 1 from activity_days where not detailed), 'activity_backfill: nothing left without detail';
+  assert (select sum((artists ->> 'Risk Artist')::int) from activity_days where listener_id = 'check_lar') = 6, 'activity_backfill: the same detail again';
+  assert (select count(*) from activity_full(_ist_today() - 1)) >= 0 and (select count(*) from activity_full(_ist_today() - 30) where listener_id = 'check_lar') = 6, 'activity_full: rolled days and the raw ones';
   v := stats_retention(8);
   assert (select bool_and((r ->> 'd1')::int <= (r ->> 'd1Of')::int and (r ->> 'd30')::int <= (r ->> 'd30Of')::int and (r ->> 'd1Of')::int <= (r ->> 'size')::int) from jsonb_array_elements(v) r), 'stats_retention: rates only count finished windows';
   assert (select sum((r ->> 'size')::int) from jsonb_array_elements(v) r) = (select count(*) from accounts where created_at >= ((date_trunc('week', _ist_today()) - interval '7 weeks')::timestamp at time zone 'Asia/Kolkata')), 'stats_retention: cohorts by sign-in week';
@@ -730,7 +743,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 31, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 32, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');

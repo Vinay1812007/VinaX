@@ -783,3 +783,10 @@ body.role-viewer .needs-edit { display: none !important; }
 .shortcut-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
 .shortcut-list li:last-child { border-bottom: 0; }
 .keys { display: inline-flex; gap: 4px; flex: none; }
+
+/* What's new in the console (app.js consoleWhatsNew): the admin-only release notes, once per release. */
+.whatsnew-release + .whatsnew-release { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.whatsnew-sub { margin: 0 0 6px; color: var(--text-3); font-size: 13px; line-height: 1.45; }
+.whatsnew-group { margin: 14px 0 4px; color: var(--text-3); font-size: 11px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.whatsnew-list { margin: 0; padding-left: 18px; line-height: 1.55; }
+.whatsnew-list li + li { margin-top: 6px; }

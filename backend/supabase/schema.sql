@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 31
+-- VinaX database · schema version 32
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -57,6 +57,14 @@
 --  score; and, in section 11, stats_song_problems (songs that fail to play
 --  or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 32 stores more in activity_days, when a day is rolled up: each
+--  device's listening seconds, plays per language and its top artists, and
+--  its last event. The console's Users pages (admin_users, the filters, Top
+--  listeners, At risk) and the outreach lists (weekly recap, new releases)
+--  add those up instead of reading every event again: on the free database
+--  they took 20 to 70 seconds and the console said "the database did not
+--  answer". Days rolled before 32 are filled by activity_backfill() (at the
+--  end of this file and hourly). Windows of days count whole India days;
 --  version 31 keeps only the last days of usage events raw: older days move
 --  to events_old (section 3), about a fifth of the size, after their raw rows
 --  are copied to the archive on Cloudflare D1. The functions read both through the
@@ -396,6 +404,15 @@ create table if not exists activity_days (
   primary key (day, listener_id)
 );
 create index if not exists activity_days_listener_idx on activity_days (listener_id, day);
+-- v32: what the console's people pages add up, filled when the day is rolled
+-- (activity_detail_fill). langs: plays per language ("unknown" when the song
+-- has none); artists: plays of the device's ten most played artists that day;
+-- detailed: false until filled (days rolled before 32, see activity_backfill).
+alter table activity_days add column if not exists listen_s int not null default 0;
+alter table activity_days add column if not exists langs    jsonb not null default '{}'::jsonb;
+alter table activity_days add column if not exists artists  jsonb not null default '{}'::jsonb;
+alter table activity_days add column if not exists last_at  timestamptz;
+alter table activity_days add column if not exists detailed boolean not null default false;
 comment on table activity_days is 'Per device, per India day: event counts rolled up from events (v28). Removed with the device and with purged usage.';
 create table if not exists activity_rolled (
   day        date primary key,
@@ -1290,7 +1307,7 @@ language sql stable as $$ select (now() at time zone 'Asia/Kolkata')::date $$;
 -- yesterday; each day once. Hourly from housekeeping, and at the end of this
 -- file. A second caller while one is running simply returns 0.
 create or replace function activity_rollup(p_max_days int default 400) returns int
-language plpgsql set search_path = public, pg_temp as $$
+language plpgsql set search_path = public, pg_temp set statement_timeout = '60s' as $$
 declare
   v_last  date := _ist_today() - 2;
   v_first date;
@@ -1315,6 +1332,7 @@ begin
     where e.at >= (v_day::timestamp at time zone 'Asia/Kolkata')
       and e.at <  ((v_day + 1)::timestamp at time zone 'Asia/Kolkata')
     group by 2;
+    perform activity_detail_fill(v_day); -- v32
     insert into activity_rolled (day) values (v_day) on conflict (day) do nothing;
     n := n + 1;
   end loop;
@@ -1370,6 +1388,138 @@ language sql stable set search_path = public, pg_temp as $$
     and e.at >= ((select activity_raw_from(p_from))::timestamp at time zone 'Asia/Kolkata')
     and e.at <  ((_ist_today() - 3)::timestamp at time zone 'Asia/Kolkata')
   group by 1, 2;
+$$;
+
+-- Version 32 — one India day per device, the part activity_days did not
+-- hold before: listening seconds (listen_time's rule, the last stretch of the
+-- day ending at midnight), plays per language, the ten most played artists
+-- and the last event. Raw rows (events) and compact rows (events_old) both
+-- count, so it works for any day still in either table.
+create or replace function _activity_detail(p_day date)
+returns table (listener_id text, listen_s int, langs jsonb, artists jsonb, last_at timestamptz)
+language sql stable set search_path = public, pg_temp as $$
+  with b as (
+    select (p_day::timestamp at time zone 'Asia/Kolkata') as t0, ((p_day + 1)::timestamp at time zone 'Asia/Kolkata') as t1
+  ),
+  ev as (
+    select e.listener_id, e.kind, e.at, e.id, e.language, e.song_artist
+    from events e
+    where e.at >= (select t0 from b) and e.at < (select t1 from b) and e.listener_id is not null
+  ),
+  od as (
+    select d.listener_id, o.kind, o.at, o.n, o.listen_ms, so.language, so.song_artist
+    from events_old o
+    join event_devices d on d.id = o.device
+    left join event_songs so on so.id = o.song
+    where o.at >= (select t0 from b) and o.at < (select t1 from b) and d.listener_id is not null
+  ),
+  spans as (
+    select x.listener_id,
+           greatest(0, extract(epoch from least(coalesce(x.nxt, least(now(), (select t1 from b))), x.at + interval '6 minutes') - x.at)) as sec
+    from (
+      select ev.listener_id, ev.kind, ev.at, lead(ev.at) over (partition by ev.listener_id order by ev.at, ev.id) as nxt
+      from ev where ev.kind in ('play', 'heartbeat', 'pause', 'open')
+    ) x
+    where x.kind in ('play', 'heartbeat')
+    union all
+    select od.listener_id, od.listen_ms / 1000.0 from od where od.listen_ms is not null
+  ),
+  secs as (select spans.listener_id, round(sum(spans.sec))::int as s from spans group by 1),
+  plays as (
+    select ev.listener_id, coalesce(nullif(ev.language, ''), 'unknown') as lang, ev.song_artist, 1 as n from ev where ev.kind = 'play'
+    union all
+    select od.listener_id, coalesce(nullif(od.language, ''), 'unknown'), od.song_artist, od.n from od where od.kind = 'play'
+  ),
+  la as (
+    select t.listener_id, jsonb_object_agg(t.lang, t.c) as langs
+    from (select plays.listener_id, plays.lang, sum(plays.n)::int as c from plays group by 1, 2) t
+    group by 1
+  ),
+  ar as (
+    select t.listener_id, jsonb_object_agg(t.song_artist, t.c) as artists
+    from (
+      select y.*, row_number() over (partition by y.listener_id order by y.c desc, y.song_artist) as rn
+      from (select plays.listener_id, plays.song_artist, sum(plays.n)::int as c from plays
+            where plays.song_artist is not null and plays.song_artist <> '' group by 1, 2) y
+    ) t
+    where t.rn <= 10
+    group by 1
+  ),
+  seen as (
+    select z.listener_id, max(z.at) as last_at
+    from (select ev.listener_id, ev.at from ev union all select od.listener_id, od.at from od) z
+    group by 1
+  )
+  select seen.listener_id, coalesce(secs.s, 0), coalesce(la.langs, '{}'::jsonb), coalesce(ar.artists, '{}'::jsonb), seen.last_at
+  from seen
+  left join secs on secs.listener_id = seen.listener_id
+  left join la on la.listener_id = seen.listener_id
+  left join ar on ar.listener_id = seen.listener_id;
+$$;
+
+-- Version 32 — write _activity_detail into the day's activity_days rows and
+-- mark the whole day detailed (rows without a device stay at zero).
+create or replace function activity_detail_fill(p_day date) returns int
+language plpgsql set search_path = public, pg_temp as $$
+declare n int;
+begin
+  update activity_days a
+     set listen_s = d.listen_s, langs = d.langs, artists = d.artists, last_at = d.last_at, detailed = true
+    from _activity_detail(p_day) d
+   where a.day = p_day and a.listener_id = d.listener_id;
+  get diagnostics n = row_count;
+  update activity_days set detailed = true where day = p_day and not detailed;
+  return n;
+end;
+$$;
+
+-- Version 32 — days rolled before 32 have no detail yet: fill up to p_days of
+-- them per call, newest first (the console's 30 and 90-day windows need those
+-- first). At the end of this file for every day, and hourly from housekeeping
+-- for anything left. Answers how many days it filled.
+create or replace function activity_backfill(p_days int default 3) returns int
+language plpgsql set search_path = public, pg_temp set statement_timeout = '60s' as $$
+declare v_day date; n int := 0;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('vinax.activity_rollup')) then return 0; end if;
+  for v_day in
+    select distinct a.day from activity_days a where not a.detailed
+    order by 1 desc limit least(greatest(coalesce(p_days, 3), 1), 400)
+  loop
+    perform activity_detail_fill(v_day);
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+-- Version 32 — per device, per India day from p_from to today, everything the
+-- people pages add up: rolled days from activity_days, the days not rolled
+-- yet (usually yesterday and today) worked out from raw events. Rows without
+-- a device are left out.
+create or replace function activity_full(p_from date)
+returns table (day date, listener_id text, events int, plays int, listen_s int, langs jsonb, artists jsonb, last_at timestamptz)
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+declare v_raw date := activity_raw_from(p_from); v_day date;
+begin
+  return query
+    select a.day, a.listener_id, a.events, a.plays, a.listen_s, a.langs, a.artists, a.last_at
+    from activity_days a
+    where a.day >= p_from and a.day < v_raw and a.listener_id <> '';
+  for v_day in select g::date from generate_series(v_raw, _ist_today(), interval '1 day') g loop
+    return query
+      select v_day, d.listener_id, coalesce(c.events, 0), coalesce(c.plays, 0), d.listen_s, d.langs, d.artists, d.last_at
+      from _activity_detail(v_day) d
+      left join (
+        select e.listener_id, count(*)::int as events, (count(*) filter (where e.kind = 'play'))::int as plays
+        from events e
+        where e.at >= (v_day::timestamp at time zone 'Asia/Kolkata') and e.at < ((v_day + 1)::timestamp at time zone 'Asia/Kolkata')
+          and e.listener_id is not null
+        group by 1
+      ) c on c.listener_id = d.listener_id;
+  end loop;
+end;
 $$;
 
 -- Dashboard tiles. Old key names (listeners, newListeners24h) are kept and
@@ -2383,24 +2533,22 @@ create or replace function stats_top_listeners(p_days int default 7, p_limit int
 language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
   w as (select _window_start(p_days) as t),
-  sp as (
-    select s.account_id, t.at, t.seconds
-    from _listen_spans(null, (select t from w)) t join s on s.listener_id = t.listener_id
+  -- v32: whole India days from the daily rows (today alone for 1 day).
+  af as materialized (
+    select s.account_id, f.day, f.plays, f.listen_s, f.artists
+    from activity_full(case when coalesce(p_days, 7) <= 1 then _ist_today() else _ist_today() - (_days(p_days) - 1) end) f
+    join s on s.listener_id = f.listener_id
   ),
   per as (
-    select account_id, sum(seconds)::bigint as seconds, count(distinct (at at time zone 'Asia/Kolkata')::date) as days
-    from sp group by 1 having sum(seconds) > 0
+    select account_id, sum(listen_s)::bigint as seconds, count(distinct day) filter (where listen_s > 0) as days
+    from af group by 1 having sum(listen_s) > 0
   ),
-  pl as (
-    select s.account_id, e.song_artist, count(*) as n
-    from events_all e join s on s.listener_id = e.listener_id
-    where e.kind = 'play' and e.at > (select t from w) and s.account_id in (select account_id from per)
-    group by 1, 2
-  ),
-  plays as (select account_id, sum(n) as plays from pl group by 1),
+  plays as (select account_id, sum(plays) as plays from af where account_id in (select account_id from per) group by 1),
   art as (
-    select distinct on (account_id) account_id, song_artist from pl
-    where song_artist is not null and song_artist <> '' order by account_id, n desc, song_artist
+    select distinct on (account_id) account_id, song_artist from (
+      select af.account_id, j.key as song_artist, sum(j.value::int) as n
+      from af, jsonb_each_text(af.artists) j where af.account_id in (select account_id from per) group by 1, 2) x
+    order by account_id, n desc, song_artist
   ),
   ranked as (select per.*, row_number() over (order by per.seconds desc, per.account_id) as rn from per)
   select jsonb_build_object(
@@ -2430,35 +2578,28 @@ $$;
 create or replace function stats_at_risk(p_quiet_days int default 7, p_limit int default 200) returns jsonb
 language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
-  ev as (
-    select s.account_id, e.listener_id, e.kind, e.at, e.song_artist
-    from events_all e join s on s.listener_id = e.listener_id
-    where e.at > now() - interval '120 days'
+  -- v32: the daily rows of the last 120 days (last_at: each device's last event that day).
+  ev as materialized (
+    select s.account_id, f.day, f.plays, f.listen_s, f.artists, f.last_at
+    from activity_full(_ist_today() - 120) f join s on s.listener_id = f.listener_id
+    where f.last_at is not null
   ),
-  last as (select account_id, max(at) as last_at from ev group by 1),
+  last as (select account_id, max(last_at) as last_at from ev group by 1),
   quiet as (
     select * from last
     where last_at < now() - make_interval(days => least(greatest(coalesce(p_quiet_days, 7), 1), 60))
       and last_at > now() - interval '90 days'
   ),
-  before as (select ev.* from ev join quiet q on q.account_id = ev.account_id where ev.at > q.last_at - interval '30 days'),
-  sp as (
-    select s.account_id, t.at, t.seconds
-    from _listen_spans(coalesce((select array_agg(distinct listener_id) from before), array[]::text[]), now() - interval '120 days') t
-    join s on s.listener_id = t.listener_id
-    join quiet q on q.account_id = s.account_id
-    where t.at > q.last_at - interval '30 days'
+  before as (
+    select ev.* from ev join quiet q on q.account_id = ev.account_id
+    where ev.day >= ((q.last_at - interval '30 days') at time zone 'Asia/Kolkata')::date
   ),
-  secs as (select account_id, sum(seconds)::bigint as seconds from sp group by 1),
-  act as (
-    select account_id, count(distinct (at at time zone 'Asia/Kolkata')::date) as days,
-           count(*) filter (where kind = 'play') as plays
-    from before group by 1
-  ),
+  secs as (select account_id, sum(listen_s)::bigint as seconds from before group by 1),
+  act as (select account_id, count(distinct day) as days, sum(plays) as plays from before group by 1),
   art as (
     select distinct on (account_id) account_id, song_artist from (
-      select account_id, song_artist, count(*) as n from before
-      where kind = 'play' and song_artist is not null and song_artist <> '' group by 1, 2) x
+      select before.account_id, j.key as song_artist, sum(j.value::int) as n
+      from before, jsonb_each_text(before.artists) j group by 1, 2) x
     order by account_id, n desc, song_artist
   ),
   risk as (
@@ -2545,24 +2686,26 @@ create or replace function admin_users(
   p_sort text default 'last_active', p_limit int default 50, p_offset int default 0) returns jsonb
 language sql stable set search_path = public, pg_temp as $$
   with s as (select * from signed_devices()),
-  plays as (
-    select s.account_id, count(*) as plays
-    from events_all e join s on s.listener_id = e.listener_id
-    where e.kind = 'play' group by 1
+  -- v32: everything per person comes from the daily rows (activity_full), a
+  -- few thousand of them, instead of every event since the first day.
+  af as materialized (
+    select s.account_id, f.day, f.plays, f.listen_s, f.langs
+    from activity_full((select coalesce(min(a.day), _ist_today()) from activity_days a)) f
+    join s on s.listener_id = f.listener_id
   ),
-  -- Version 13: listening time over the last 30 days (seconds), per person.
+  plays as (select af.account_id, sum(af.plays) as plays from af group by 1),
+  -- Version 13: listening time over the last 30 days (seconds), per person (v32: 30 whole India days).
   listen as (
-    select s.account_id,
-           sum(t.seconds) as listen30d,
-           sum(t.seconds) filter (where t.day = _ist_today()) as listen_today
-    from listen_time(null, now() - interval '30 days') t join s on s.listener_id = t.listener_id
-    group by 1
+    select af.account_id,
+           sum(af.listen_s) filter (where af.day > _ist_today() - 30) as listen30d,
+           sum(af.listen_s) filter (where af.day = _ist_today()) as listen_today
+    from af group by 1
   ),
   lang as (
     select distinct on (account_id) account_id, language from (
-      select s.account_id, coalesce(nullif(e.language, ''), 'unknown') as language, count(*) as n
-      from events_all e join s on s.listener_id = e.listener_id
-      where e.kind = 'play' and e.at > now() - interval '90 days' group by 1, 2) x
+      select af.account_id, j.key as language, sum(j.value::int) as n
+      from af, jsonb_each_text(af.langs) j
+      where af.day > _ist_today() - 90 group by 1, 2) x
     order by account_id, n desc, language
   ),
   f as (
@@ -2637,10 +2780,11 @@ language sql stable set search_path = public, pg_temp as $$
     'versions', coalesce((select jsonb_agg(t) from (
         select coalesce(nullif(platform, ''), 'web') as platform, app_version as version, count(*) as users
         from d where app_version is not null group by 1, 2 order by 1, users desc) t), '[]'::jsonb),
+    -- v32: from the daily rows' plays per language, not 90 days of events.
     'languages', coalesce((select jsonb_agg(t) from (
-        select coalesce(nullif(e.language, ''), 'unknown') as language, count(distinct s.account_id) as users
-        from events_all e join s on s.listener_id = e.listener_id
-        where e.kind = 'play' and e.at > now() - interval '90 days' group by 1 order by users desc limit 40) t), '[]'::jsonb)
+        select j.key as language, count(distinct s.account_id) as users
+        from activity_full(_ist_today() - 89) f join s on s.listener_id = f.listener_id, jsonb_each_text(f.langs) j
+        group by 1 order by users desc limit 40) t), '[]'::jsonb)
   );
 $$;
 
@@ -2725,7 +2869,8 @@ begin
       select n + coalesce(sum(gone.w), 0) into n from gone;
     -- v28: the daily counts go with them; a day's error count stays.
     delete from activity_days where day < (v_cut at time zone 'Asia/Kolkata')::date and errors = 0;
-    update activity_days set events = errors, plays = 0, searches = 0, heartbeats = 0
+    update activity_days set events = errors, plays = 0, searches = 0, heartbeats = 0,
+                             listen_s = 0, langs = '{}'::jsonb, artists = '{}'::jsonb -- v32
       where day < (v_cut at time zone 'Asia/Kolkata')::date and events <> errors;
   elsif p_kind = 'errors' then
     delete from events where kind = 'error' and at < v_cut; get diagnostics n = row_count;
@@ -3240,16 +3385,19 @@ create or replace function outreach_recap(p_since timestamptz, p_min_seconds int
 language sql stable set search_path = public, pg_temp as $$
   with ppl as (select * from _outreach_people() where p_accounts is null or account_id = any (p_accounts)),
   s as (select sd.listener_id, sd.account_id from signed_devices() sd join ppl on ppl.account_id = sd.account_id),
-  sp as (
-    select s.account_id, t.seconds
-    from _listen_spans(coalesce((select array_agg(listener_id) from s), array[]::text[]), p_since) t
-    join s on s.listener_id = t.listener_id
+  -- v32: listening time from the daily rows (whole India days from p_since's day).
+  secs as (
+    select s.account_id, sum(f.listen_s)::bigint as seconds
+    from activity_full((p_since at time zone 'Asia/Kolkata')::date) f join s on s.listener_id = f.listener_id
+    group by 1 having sum(f.listen_s) >= greatest(coalesce(p_min_seconds, 0), 0)
   ),
-  secs as (select account_id, sum(seconds)::bigint as seconds from sp group by 1 having sum(seconds) >= greatest(coalesce(p_min_seconds, 0), 0)),
-  pl as (
+  -- The plays (for the top song) only of the people who made the cut, read
+  -- once by their list of devices (see outreach_winback).
+  pl as materialized (
     select s.account_id, e.song_id, e.song_title, e.song_artist, e.at
     from events_all e join s on s.listener_id = e.listener_id
-    where e.kind = 'play' and e.at >= p_since and s.account_id in (select account_id from secs)
+    where e.listener_id = any (array(select s2.listener_id from s s2 where s2.account_id in (select account_id from secs)))
+      and e.kind = 'play' and e.at >= p_since
   ),
   art as (
     select distinct on (account_id) account_id, song_artist from (
@@ -3353,22 +3501,24 @@ create or replace function outreach_release_people(p_limit int default 500, p_ac
 language sql stable set search_path = public, pg_temp as $$
   with ppl as (select * from _outreach_people() where p_accounts is null or account_id = any (p_accounts)),
   s as (select sd.listener_id, sd.account_id from signed_devices() sd join ppl on ppl.account_id = sd.account_id),
-  pl as (
-    select s.account_id, e.song_artist, e.language, e.at
-    from events_all e join s on s.listener_id = e.listener_id
-    where e.kind = 'play' and e.at > now() - interval '90 days'
+  -- v32: 90 days of the daily rows instead of 90 days of every play.
+  pl as materialized (
+    select s.account_id, f.day, f.plays, f.langs, f.artists, f.last_at
+    from activity_full(_ist_today() - 89) f join s on s.listener_id = f.listener_id
+    where f.plays > 0
   ),
   active as (
-    select account_id from pl where at > now() - interval '30 days'
-    group by 1 order by max(at) desc limit least(greatest(coalesce(p_limit, 500), 1), 2000)
+    select account_id from pl where day > _ist_today() - 30
+    group by 1 order by max(last_at) desc nulls last limit least(greatest(coalesce(p_limit, 500), 1), 2000)
   ),
   art as (
     select account_id, song_artist, row_number() over (partition by account_id order by n desc, song_artist) as rn from (
-      select account_id, song_artist, count(*) as n from pl where song_artist is not null and song_artist <> '' group by 1, 2) x
+      select pl.account_id, j.key as song_artist, sum(j.value::int) as n from pl, jsonb_each_text(pl.artists) j group by 1, 2) x
   ),
   lang as (
     select account_id, language, row_number() over (partition by account_id order by n desc, language) as rn from (
-      select account_id, lower(language) as language, count(*) as n from pl where language is not null and language <> '' group by 1, 2) x
+      select pl.account_id, lower(j.key) as language, sum(j.value::int) as n
+      from pl, jsonb_each_text(pl.langs) j where j.key <> 'unknown' group by 1, 2) x
   ),
   sent as (
     select o.account_id, array_agg(distinct sid) as ids
@@ -3490,10 +3640,15 @@ alter default privileges in schema public revoke all on functions from anon, aut
 -- v28: fill activity_days for every finished day (the first run rolls the
 -- whole history; later runs find nothing to do).
 select activity_rollup() as activity_days_rolled;
+-- v32: the detail of every day rolled before 32 (one pass over the history;
+-- the hourly job finishes anything a slow apply leaves).
+set statement_timeout = 0;
+select activity_backfill(400) as activity_days_detailed;
+reset statement_timeout;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 31, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 31, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 32, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 32, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 31 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 32 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

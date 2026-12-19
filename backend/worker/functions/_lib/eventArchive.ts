@@ -20,10 +20,17 @@
 import { archiveGroup, databaseSizeOf, db, q, type DbEnv, type DbFail, type Value } from './db';
 import { shardMap } from './shards/config';
 
-/** India days kept raw. Above 7 so the console's 7-day windows are exact to the second. */
-export const RAW_DAYS = 8;
-/** When the database fills up, fewer days stay raw. Three is the least events_compact() takes. */
-const RAW_DAYS_WHEN_FULL: ReadonlyArray<{ share: number; days: number }> = [{ share: 0.85, days: 3 }, { share: 0.7, days: 5 }];
+/**
+ * India days kept raw: three, the least events_compact() takes. It was 8
+ * (7-day windows exact to the second) until 2026-12-19: on the free database
+ * (0.5 GB of memory) 8 raw days made `events` 136 MB, the database swapped,
+ * and the console's people pages took 20 to 70 seconds. Since schema 32 those
+ * pages read activity_days, so the raw days only need to cover the days not
+ * rolled up yet.
+ */
+export const RAW_DAYS = 3;
+/** When the database fills up, fewer days stay raw (none below RAW_DAYS: three is the least events_compact() takes). */
+const RAW_DAYS_WHEN_FULL: ReadonlyArray<{ share: number; days: number }> = [];
 /** Devices per page of a day. */
 const PAGE = 50;
 /** D1 takes at most 2 MB in one value. */
