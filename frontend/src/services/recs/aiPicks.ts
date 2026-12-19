@@ -16,7 +16,7 @@
 import type { Song } from '@/types';
 import { isNativePlatform } from '@/services/native';
 import { currentAccount } from '@/services/auth/google';
-import { createSongResolver } from '@/features/vinaxai/suggest';
+import { createSongResolver } from '@/features/vinaxai/engine/suggest';
 import { isSongBlocked, useLibraryStore } from '@/store/libraryStore';
 import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore } from '@/store/settingsStore';

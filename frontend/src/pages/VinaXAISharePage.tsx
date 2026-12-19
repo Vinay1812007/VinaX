@@ -1,8 +1,7 @@
-/** VinaX AI — a shared chat, read-only, open signed out (src/features/vinaxai, README.md (VinaX AI)). Lazy, full screen. */
-import type { ReactNode } from 'react';
+/** VinaX AI — a shared chat, read-only, open signed out (features/vinaxai, README.md (VinaX AI)). Lazy, full screen. */
 import '@/styles/pages/vinaxai.css';
-import { SharedChatView } from '@/features/vinaxai/SharedChatView';
+import { SharedChat } from '@/features/vinaxai/ui/SharedChat';
 
-export default function VinaXAISharePage(): ReactNode {
-  return <SharedChatView />;
+export default function VinaXAISharePage() {
+  return <SharedChat />;
 }

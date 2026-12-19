@@ -7,7 +7,7 @@ vi.mock('@/services/auth/google', () => ({ currentAccount: () => account.current
 const heard = new Set<string>();
 vi.mock('@/services/recommendation/heardSet', () => ({ initHeardSet: async () => undefined, hasHeard: (s: Song) => heard.has(s.id) }));
 const resolve = vi.fn();
-vi.mock('@/features/vinaxai/suggest', () => ({ createSongResolver: () => ({ resolve }) }));
+vi.mock('@/features/vinaxai/engine/suggest', () => ({ createSongResolver: () => ({ resolve }) }));
 
 import { useHistoryStore } from '@/store/historyStore';
 import { useLibraryStore } from '@/store/libraryStore';

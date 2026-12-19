@@ -21,20 +21,20 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
-import { saveLiveTranscript, voiceNotice } from '../api';
-import { sendKeepalive, transcriptKeepaliveBody } from '../keepOnLeave';
-import { cleanMicLabel, listMics, micNotice, silentMicNotice, type MicDevice, type MicProblem } from '../mic';
-import { personalOf, usePrefs } from '../prefs';
-import { holdMusic } from '../musicHold';
+import { saveLiveTranscript, voiceNotice } from '../engine/api';
+import { sendKeepalive, transcriptKeepaliveBody } from '../engine/keepOnLeave';
+import { cleanMicLabel, listMics, micNotice, silentMicNotice, type MicDevice, type MicProblem } from '../engine/mic';
+import { personalOf, usePrefs } from '../engine/prefs';
+import { holdMusic } from '../engine/musicHold';
 import { CaptionsIcon, CloseIcon, FlipIcon, GlobeSmallIcon, ImageIcon, MicIcon, MicOffIcon, MinimizeIcon, ScreenIcon, SpeakerIcon, VideoIcon } from '../icons';
 import { usePlayerStore } from '@/store/playerStore';
-import { cameraSupported, FrameShare, photoFrame, screenShareSupported, type ShareKind } from './liveVideo';
+import { cameraSupported, FrameShare, photoFrame, screenShareSupported, type ShareKind } from '../engine/live/liveVideo';
 import { isNativePlatform } from '@/services/native';
-import { audioRouteAvailable, type AudioRoute } from './audioRoute';
+import { audioRouteAvailable, type AudioRoute } from '../engine/live/audioRoute';
 import { SourcesRow } from '../Sources';
-import type { SourcesInfo, VoiceInfo } from '../types';
-import { voiceLabel } from './liveOptions';
-import { LiveSession, type LiveEndReason, type LiveState } from './liveSession';
+import type { SourcesInfo, VoiceInfo } from '../engine/types';
+import { voiceLabel } from '../engine/live/liveOptions';
+import { LiveSession, type LiveEndReason, type LiveState } from '../engine/live/liveSession';
 
 export interface LiveViewProps {
   conversationId: string | null;

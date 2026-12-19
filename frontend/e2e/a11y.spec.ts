@@ -86,7 +86,7 @@ const PAGES: { path: string; ready: (p: Page) => Locator }[] = [
   { path: '/about', ready: (p) => p.getByRole('heading', { name: 'VinaX', level: 1 }) },
   { path: '/help', ready: (p) => p.getByRole('heading', { name: 'Help & feedback', level: 1 }) },
   { path: '/privacy', ready: (p) => p.getByRole('heading', { name: 'Privacy', level: 1 }) },
-  { path: '/vinaxai', ready: (p) => p.getByRole('heading', { name: 'VinaX AI', level: 1 }) },
+  { path: '/vinaxai', ready: (p) => p.getByRole('textbox', { name: 'Message VinaX AI' }) },
 ];
 
 for (const theme of ['dark', 'light'] as const) {

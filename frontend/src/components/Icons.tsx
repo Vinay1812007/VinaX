@@ -59,6 +59,26 @@ import {
   VolumeX,
   WifiOff,
   X,
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  CircleAlert,
+  Code,
+  Copy,
+  FolderClosed,
+  Hourglass,
+  LogIn,
+  Menu,
+  MessagesSquare,
+  Music2,
+  PanelLeft,
+  PenLine,
+  PowerOff,
+  RotateCcw,
+  Sparkle,
+  Square,
+  SquarePen,
+  Star,
 } from 'lucide-react';
 
 interface IconProps {
@@ -157,3 +177,26 @@ export const VolumeIcon = ({ className, muted }: IconProps & { muted?: boolean }
   const Glyph = muted ? VolumeX : Volume2;
   return <Glyph className={className ?? 'w-5 h-5'} strokeWidth={STROKE} aria-hidden="true" focusable="false" />;
 };
+
+// VinaX AI (features/vinaxai/ui).
+/** VinaX AI's mark: one spark, in the partner colour. */
+export const AiSparkIcon = /* @__PURE__ */ icon(Sparkle);
+export const NewChatIcon = /* @__PURE__ */ icon(SquarePen);
+export const ChatsIcon = /* @__PURE__ */ icon(MessagesSquare);
+export const FolderIcon = /* @__PURE__ */ icon(FolderClosed);
+export const PanelLeftIcon = /* @__PURE__ */ icon(PanelLeft);
+export const MenuIcon = /* @__PURE__ */ icon(Menu);
+export const StarIcon = /* @__PURE__ */ icon(Star, { solid: true });
+export const SendIcon = /* @__PURE__ */ icon(ArrowUp);
+export const StopIcon = /* @__PURE__ */ icon(Square, { alwaysFilled: true });
+export const ArrowDownIcon = /* @__PURE__ */ icon(ArrowDown);
+export const WriteIcon = /* @__PURE__ */ icon(PenLine);
+export const LearnIcon = /* @__PURE__ */ icon(BookOpen);
+export const CodeIcon = /* @__PURE__ */ icon(Code);
+export const SongIcon = /* @__PURE__ */ icon(Music2);
+export const AlertIcon = /* @__PURE__ */ icon(CircleAlert);
+export const PowerOffIcon = /* @__PURE__ */ icon(PowerOff);
+export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
+export const SignInIcon = /* @__PURE__ */ icon(LogIn);
+export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
+export const CopyIcon = /* @__PURE__ */ icon(Copy);

@@ -4,7 +4,7 @@ import { currentAccount } from '@/services/auth/google';
 import { aiPicks, onAiPicks, tasteAsk } from '@/services/recs/aiPicks';
 import { useSettingsStore } from '@/store/settingsStore';
 import { AI_PICKS_NOTE } from '@/features/settings/recommendationCopy';
-import { SparkIcon } from '@/features/vinaxai/icons';
+import { AiSparkIcon } from '@/components/Icons';
 import { useShelfDedupe } from './shelfLedger';
 import { SongShelf, useShelfLens } from './blocks/shared';
 
@@ -62,7 +62,7 @@ export function AiPicksShelf() {
   return (
     <div className="vxh-ask">
       <span className="vxh-ask-icon" aria-hidden>
-        <SparkIcon className="w-5 h-5" />
+        <AiSparkIcon className="w-5 h-5" />
       </span>
       <span className="vxh-ask-text">
         <span className="vxh-ask-title">Hear songs you haven’t found yet</span>

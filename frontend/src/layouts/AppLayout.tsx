@@ -16,7 +16,7 @@ import { PlayerBar } from '@/components/shell/PlayerBar';
 // A computer's Now playing panel: a phone never fetches it.
 const NowPanel = lazy(() => import('@/components/shell/NowPanel').then((m) => ({ default: m.NowPanel })));
 import { Toasts } from '@/components/Toasts';
-import { useLiveCall } from '@/features/vinaxai/live/liveCall';
+import { useLiveCall } from '@/features/vinaxai/engine/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
 const NextUpCard = lazy(() => import('@/components/NextUpCard').then(m => ({ default: m.NextUpCard })));
 import { RouteTransition } from '@/motion/RouteTransition';

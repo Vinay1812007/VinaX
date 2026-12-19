@@ -377,7 +377,7 @@ function AiChatsExportRow() {
     <Row label="Export VinaX AI chats" note="A JSON file of every chat you had with VinaX AI, with all its versions. Your chats stay with your account; the file is yours to keep." keywords="assistant conversations download json">
       <RowButton
         onClick={() => {
-          void import('@/features/vinaxai/exportChats')
+          void import('@/features/vinaxai/engine/exportChats')
             .then((m) => m.downloadAiChats())
             .then(() => toast('VinaX AI chats downloaded'))
             .catch(() => toast('Couldn’t download your chats. Try again.'));

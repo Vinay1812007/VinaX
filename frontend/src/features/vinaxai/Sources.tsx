@@ -5,7 +5,7 @@
  * a sandboxed frame (a condition of the free service).
  */
 import { useRef, useState, type ReactNode } from 'react';
-import type { ReplyProgress, SearchStatus, Source, SourcesInfo } from './types';
+import type { ReplyProgress, SearchStatus, Source, SourcesInfo } from './engine/types';
 
 const monogram = (site: string): string => (site.replace(/^www\./, '')[0] ?? '?').toUpperCase();
 

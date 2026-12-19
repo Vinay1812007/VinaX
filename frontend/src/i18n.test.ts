@@ -96,6 +96,15 @@ const WRAPPED = [
   'features/search/resultCount.ts',
   'services/auth/email.ts',
   'store/playerStore.ts',
+  'features/vinaxai/ui/AiApp.tsx',
+  'features/vinaxai/ui/ChatsPage.tsx',
+  'features/vinaxai/ui/Composer.tsx',
+  'features/vinaxai/ui/NowPlaying.tsx',
+  'features/vinaxai/ui/SharedChat.tsx',
+  'features/vinaxai/ui/Sidebar.tsx',
+  'features/vinaxai/ui/StateView.tsx',
+  'features/vinaxai/ui/Thread.tsx',
+  'features/vinaxai/engine/api.ts',
 ];
 
 /** Every plain `t('…')`, `tx('…')` and `tr('…')` key in a source file. */

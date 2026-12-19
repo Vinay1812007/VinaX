@@ -29,10 +29,10 @@ vi.mock('@capacitor/core', () => ({
   },
   registerPlugin: () => ({}),
 }));
-vi.mock('../musicHold', () => ({ holdMusic: () => () => undefined }));
-vi.mock('../api', () => ({ saveLiveTranscript: h.save, voiceNotice: (c: string) => c }));
-vi.mock('../keepOnLeave', () => ({ sendKeepalive: h.keep, transcriptKeepaliveBody: (b: unknown) => JSON.stringify(b) }));
-vi.mock('./liveSession', () => ({
+vi.mock('../engine/musicHold', () => ({ holdMusic: () => () => undefined }));
+vi.mock('../engine/api', () => ({ saveLiveTranscript: h.save, voiceNotice: (c: string) => c }));
+vi.mock('../engine/keepOnLeave', () => ({ sendKeepalive: h.keep, transcriptKeepaliveBody: (b: unknown) => JSON.stringify(b) }));
+vi.mock('../engine/live/liveSession', () => ({
   LiveSession: class {
     transcript = { turns: () => h.turns };
     model = h.model;
@@ -59,7 +59,7 @@ vi.mock('./liveSession', () => ({
 }));
 
 import LiveView from './LiveView';
-import { PREFS_KEY, usePrefs } from '../prefs';
+import { PREFS_KEY, usePrefs } from '../engine/prefs';
 import { usePlayerStore } from '@/store/playerStore';
 
 const view = () => render(<LiveView conversationId={null} parentMessageId={null} thinking={false} voice="Kore" model="auto" micId="" onClose={() => undefined} />);

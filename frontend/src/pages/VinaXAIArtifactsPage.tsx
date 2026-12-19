@@ -1,8 +1,7 @@
-/** VinaX AI — the artifacts gallery (src/features/vinaxai, README.md (VinaX AI)). Lazy, full screen. */
-import type { ReactNode } from 'react';
+/** VinaX AI — the artifacts gallery inside the VinaX AI shell (features/vinaxai, README.md (VinaX AI)). Lazy, full screen. */
 import '@/styles/pages/vinaxai.css';
-import { ArtifactsGallery } from '@/features/vinaxai/ArtifactsGallery';
+import { AiApp } from '@/features/vinaxai/ui/AiApp';
 
-export default function VinaXAIArtifactsPage(): ReactNode {
-  return <ArtifactsGallery />;
+export default function VinaXAIArtifactsPage() {
+  return <AiApp />;
 }

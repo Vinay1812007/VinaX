@@ -1,41 +1,53 @@
 /**
- * VinaX AI (/vinaxai) in a real browser, against the built app, with every
- * /api/ai/* call answered by the test: the sign-in gate, a reply streaming
- * in with its reasoning folded away, Stop, the old /VinaXAI address, and an
- * accessibility scan of a finished reply (prose and a code block).
+ * VinaX AI (/vinaxai): the shell and the conversation in a real browser,
+ * against the built app, with every /api/ai/* call answered by the test.
+ * The sign-in gate, a new chat, a reply streaming in, Stop, refusals, the
+ * page's own states, the phone drawer, search, the collapsed rail, the old
+ * /VinaXAI address, and accessibility scans in both themes and on a phone.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from './support/test';
 import { latestNotesFingerprint } from '../src/constants/changelog';
 
 const CONV = '0b6c2f6e-1c1e-4b51-9a57-3d1f3e2a9b10';
+const OTHER = '7d1e0f4a-2b3c-4d5e-8f90-1a2b3c4d5e6f';
 const MODELS = { enabled: true, configured: true, groups: ['balanced'], models: [{ id: 'groq:openai/gpt-oss-120b', name: 'GPT-OSS 120B', provider: 'Groq', group: 'balanced', description: '', flags: { vision: false, web: false, thinking: true, code: false }, available: true }] };
+const CHATS = [
+  { id: OTHER, title: 'Goa trip in March', starred: true, activeLeafId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-18T10:00:00Z' },
+  { id: CONV, title: 'Raga Yaman', starred: false, activeLeafId: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-17T10:00:00Z' },
+];
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const sse = (events: Array<[string, unknown]>): string => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
 const REPLY = sse([
   ['meta', { conversationId: CONV, userMessageId: '11111111-1111-4111-8111-111111111111', assistantMessageId: '22222222-2222-4222-8222-222222222222', model: { id: 'groq:openai/gpt-oss-120b', name: 'GPT-OSS 120B', provider: 'Groq' } }],
   ['title', { title: 'Raga Yaman' }],
-  ['thinking', { delta: 'The listener asks about Yaman, an evening raga.' }],
-  ['text', { delta: 'Yaman is an **evening raga** of the Kalyan thaat.\n\n' }],
-  ['text', { delta: '```python\nprint("Sa Re Ga")\n```\n' }],
+  ['text', { delta: 'Yaman is an evening raga of the Kalyan thaat.\n\n' }],
+  ['text', { delta: 'It uses a sharp fourth.' }],
   ['done', { stopReason: 'end', usage: { input: 10, output: 20 } }],
 ]);
 
-async function setup(page: Page, chat: (route: Route) => Promise<void> | void = (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: REPLY })) {
+interface Options { models?: unknown; chat?: (route: Route) => Promise<void> | void; theme?: 'dark' | 'light' }
+
+async function setup(page: Page, o: Options = {}) {
   const posted: unknown[] = [];
-  await page.addInitScript((fp) => {
-    localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme: 'dark', pinnedLanguages: ['telugu'] }, version: 2 }));
+  await page.addInitScript(([theme, fp]) => {
+    localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme, pinnedLanguages: ['telugu'] }, version: 2 }));
     localStorage.setItem('vinax.onboarded.v1', 'true');
     localStorage.setItem('vinax.analytics-consent', 'false');
     localStorage.setItem('vinax.last-seen-version', JSON.stringify(fp));
-  }, latestNotesFingerprint());
+  }, [o.theme ?? 'dark', latestNotesFingerprint()] as const);
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (!url.origin.startsWith('http://localhost')) return route.abort();
-    if (url.pathname === '/api/ai/models') return route.fulfill({ json: MODELS });
+    if (url.pathname === '/api/ai/models') return route.fulfill({ json: o.models ?? MODELS });
     if (url.pathname === '/api/ai/chat') {
       posted.push(route.request().postDataJSON());
-      return chat(route);
+      return (o.chat ?? ((r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: REPLY })))(route);
+    }
+    if (url.pathname === '/api/ai/conversations') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      return route.fulfill({ json: { items: CHATS.filter((c) => !q || c.title.toLowerCase().includes(q)), nextCursor: null } });
     }
     if (url.pathname === `/api/ai/conversations/${CONV}`) return route.fulfill({ json: { conversation: { id: CONV, title: 'Raga Yaman', starred: false, activeLeafId: null, createdAt: '', updatedAt: '' }, messages: [] } });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
@@ -44,81 +56,177 @@ async function setup(page: Page, chat: (route: Route) => Promise<void> | void = 
   return posted;
 }
 
-test('signed out, /vinaxai sends you to sign in with a line about VinaX AI, not the chat', async ({ page }) => {
+const box = (page: Page) => page.getByRole('textbox', { name: 'Message VinaX AI' });
+
+async function scan(page: Page): Promise<string[]> {
+  const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  return r.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
+}
+
+test('signed out, /vinaxai sends you to sign in, not to the chat', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai?e2e-signed-out');
-  await expect(page.getByRole('heading', { name: 'Sign in to VinaX', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/\/login\?next=%2Fvinaxai/);
-  await expect(page.getByText('chat with VinaX AI')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Message VinaX AI' })).toHaveCount(0);
+  await expect(box(page)).toHaveCount(0);
 });
 
-test('a reply streams in: reasoning folds to "Thought for", the model is named, the chat gets its address', async ({ page }) => {
+test('a new chat greets you by name; a starting point fills the box and never sends', async ({ page }) => {
   const posted = await setup(page);
   await page.goto('/vinaxai');
-  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Tester/ })).toBeVisible();
-  const box = page.getByRole('textbox', { name: 'Message VinaX AI' });
-  await box.fill('Tell me about raga Yaman');
-  await box.press('Enter');
-  await expect(page.locator('.vx-ai-md').getByText('Yaman is an')).toBeVisible();
-  await expect(page.locator('.vx-ai-md strong')).toHaveText('evening raga');
-  const fold = page.getByRole('button', { name: /Thought for \d+s/ });
-  await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await fold.click();
-  await expect(page.getByText('The listener asks about Yaman')).toBeVisible();
-  await expect(page.getByText('GPT-OSS 120B · Groq')).toBeVisible();
-  await expect(page.locator('.vx-ai-code-lang')).toHaveText('python');
+  await expect(page.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening), Tester/ })).toBeVisible();
+  await expect(box(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Learn' }).click();
+  await expect(box(page)).toHaveValue('Explain simply how ');
+  await expect(box(page)).toBeFocused();
+  expect(posted).toHaveLength(0);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+});
+
+test('Enter sends, the reply streams in, and the chat gets its own address', async ({ page }) => {
+  const posted = await setup(page);
+  await page.goto('/vinaxai');
+  await box(page).fill('Tell me about raga Yaman');
+  await box(page).press('Enter');
+  await expect(page.getByRole('log', { name: 'Conversation' }).getByText('Tell me about raga Yaman')).toBeVisible();
+  await expect(page.getByText('Yaman is an evening raga of the Kalyan thaat.')).toBeVisible();
+  await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/vinaxai/c/${CONV}$`));
-  await expect(page.locator('.vx-ai-title')).toHaveText('Raga Yaman');
+  await expect(page).toHaveTitle(/Raga Yaman/);
   expect(posted[0]).toMatchObject({ conversationId: null, mode: 'auto', content: [{ type: 'text', text: 'Tell me about raga Yaman' }] });
-  await expect(box).toHaveValue('');
+  await expect(box(page)).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: 'Message VinaX AI' })).toHaveAttribute('placeholder', 'Reply to VinaX AI');
+});
+
+test('Shift+Enter starts a new line instead of sending', async ({ page }) => {
+  const posted = await setup(page);
+  await page.goto('/vinaxai');
+  await box(page).fill('First line');
+  await box(page).press('Shift+Enter');
+  await box(page).pressSequentially('Second line');
+  await expect(box(page)).toHaveValue('First line\nSecond line');
+  expect(posted).toHaveLength(0);
 });
 
 test('Stop ends a reply that has not started and gives the text back', async ({ page }) => {
-  await setup(page, () => new Promise<void>(() => undefined)); // never answers
+  await setup(page, { chat: () => new Promise<void>(() => undefined) });
   await page.goto('/vinaxai');
-  const box = page.getByRole('textbox', { name: 'Message VinaX AI' });
-  await box.fill('A slow question');
-  await page.getByRole('button', { name: 'Send message' }).click();
+  await box(page).fill('A slow question');
+  await page.getByRole('button', { name: 'Send' }).click();
   const stop = page.getByRole('button', { name: 'Stop' });
   await expect(stop).toBeVisible();
   await stop.click();
-  await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
-  await expect(box).toHaveValue('A slow question');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(box(page)).toHaveValue('A slow question');
 });
 
-test('a refusal before the stream shows a calm notice and keeps the text', async ({ page }) => {
-  await setup(page, (r) => r.fulfill({ status: 503, json: { error: 'ai_disabled' } }));
+test('a refusal before the reply shows a calm notice and keeps the text', async ({ page }) => {
+  await setup(page, { chat: (r) => r.fulfill({ status: 429, json: { error: 'daily_limit' } }) });
   await page.goto('/vinaxai');
-  const box = page.getByRole('textbox', { name: 'Message VinaX AI' });
-  await box.fill('Hello');
-  await box.press('Enter');
-  await expect(page.getByRole('alert')).toContainText('VinaX AI is taking a break');
-  await expect(box).toHaveValue('Hello');
+  await box(page).fill('Hello');
+  await box(page).press('Enter');
+  await expect(page.getByRole('alert')).toContainText('You’ve used today’s messages. They reset tomorrow.');
+  await expect(box(page)).toHaveValue('Hello');
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('switched off by the owner, the page says so calmly', async ({ page }) => {
+  await setup(page, { models: { ...MODELS, enabled: false } });
+  await page.goto('/vinaxai');
+  await expect(page.getByRole('heading', { name: 'VinaX AI is switched off for now' })).toBeVisible();
+  await expect(box(page)).toHaveCount(0);
+});
+
+test('unavailable, the page offers to try again', async ({ page }) => {
+  await setup(page, { models: { enabled: true, configured: false, groups: [], models: [] } });
+  await page.goto('/vinaxai');
+  await expect(page.getByRole('heading', { name: 'VinaX AI isn’t available right now' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('the sidebar lists starred and recent chats and opens one', async ({ page }) => {
+  await setup(page);
+  await page.goto('/vinaxai');
+  const starred = page.getByRole('region', { name: 'Starred' });
+  await expect(starred.getByRole('link', { name: 'Goa trip in March' })).toBeVisible();
+  await page.getByRole('region', { name: 'Recent' }).getByRole('link', { name: 'Raga Yaman' }).click();
+  await expect(page).toHaveURL(new RegExp(`/vinaxai/c/${CONV}$`));
+});
+
+test('Ctrl+K opens search on the Chats page; typing narrows the list', async ({ page }) => {
+  await setup(page);
+  await page.goto('/vinaxai');
+  await page.keyboard.press('Control+k');
+  await expect(page).toHaveURL(/\/vinaxai\/chats/);
+  const search = page.getByRole('searchbox', { name: 'Search chats' });
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Raga Yaman/ })).toBeVisible();
+  await search.fill('goa');
+  await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Raga Yaman/ })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Goa trip in March/ })).toBeVisible();
+});
+
+test('the sidebar collapses to a rail and comes back', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(page.getByRole('button', { name: 'Open sidebar' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Starred' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open sidebar' }).click();
+  await expect(page.getByRole('region', { name: 'Starred' })).toBeVisible();
+});
+
+test('on a phone the sidebar is a drawer: it opens from the menu and closes with Escape', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/vinaxai');
+  await expect(page.getByRole('region', { name: 'Starred' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const drawer = page.getByRole('dialog', { name: 'VinaX AI menu' });
+  await expect(drawer.getByRole('link', { name: 'Goa trip in March' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(box(page)).toBeVisible();
+});
+
+test('parts still being rebuilt say so calmly', async ({ page }) => {
+  await setup(page);
+  await page.goto('/vinaxai/projects');
+  await expect(page.getByText('This part of VinaX AI is being rebuilt. Your saved work is safe.')).toBeVisible();
 });
 
 test('the old /VinaXAI address lands on /vinaxai', async ({ page }) => {
   await setup(page);
   await page.goto('/VinaXAI');
   await expect(page).toHaveURL(/\/vinaxai$/);
-  await expect(page.getByRole('textbox', { name: 'Message VinaX AI' })).toBeVisible();
+  await expect(box(page)).toBeVisible();
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`a finished reply has no WCAG A/AA violations (${theme})`, async ({ page }) => {
-    await setup(page);
-    // Runs after setup's script (init scripts run in the order they were added).
-    await page.addInitScript((t) => {
-      localStorage.setItem('vinax.settings.v1', JSON.stringify({ state: { theme: t, pinnedLanguages: ['telugu'] }, version: 2 }));
-    }, theme);
+  test(`a new chat and a finished reply have no WCAG A/AA violations (${theme})`, async ({ page }) => {
+    await setup(page, { theme });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/vinaxai');
-    const box = page.getByRole('textbox', { name: 'Message VinaX AI' });
-    await box.fill('Tell me about raga Yaman');
-    await box.press('Enter');
-    await expect(page.getByText('GPT-OSS 120B · Groq')).toBeVisible();
-    await page.waitForTimeout(300); // the highlighter chunk
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
+    await expect(box(page)).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+    await box(page).fill('Tell me about raga Yaman');
+    await box(page).press('Enter');
+    await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
   });
 }
+
+test('on a phone, the conversation and the open drawer have no WCAG A/AA violations', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/vinaxai');
+  await box(page).fill('Tell me about raga Yaman');
+  await box(page).press('Enter');
+  await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
+  expect(await scan(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('dialog', { name: 'VinaX AI menu' })).toBeVisible();
+  expect(await scan(page)).toEqual([]);
+});

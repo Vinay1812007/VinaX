@@ -8,10 +8,10 @@
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import '@/styles/pages/vinaxai.css';
+import '@/styles/pages/vinaxai-live.css';
 import LiveView from './LiveView';
-import { useLiveCall } from './liveCall';
-import { resetChat } from '../store';
+import { useLiveCall } from '../engine/live/liveCall';
+import { resetChat } from '../engine/store';
 
 export default function LiveHost(): ReactNode {
   const call = useLiveCall((s) => s.call);
