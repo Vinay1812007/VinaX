@@ -35,9 +35,43 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // Neon boot sign (index.html .vxb): it sits above #root, so the app mounts
 // underneath while it plays. Drop the #boot id now — the boot recovery script
-// and the smoke test read a missing #boot as "app mounted" — then let the
-// reveal finish (about 1.3 s from first paint) and fade it out. A tap skips it;
+// and the smoke test read a missing #boot as "app mounted" — then fade it out
+// only when BOTH the reveal has finished AND the app has painted its own
+// screen into #root. Before 2026-12-19 it faded as soon as the reveal ended
+// (and with the still logo of 12-15, at once), uncovering the prerendered SEO
+// text in #root while React was still loading the first page. A tap skips it;
 // automated browsers skip it so tests can click straight away.
+const BOOT_SIGN_MAX_MS = 10_000; // never hold a stuck app behind the sign longer than this
+
+/** True once React has replaced the static SEO block in #root with the app. */
+function appPainted(root: HTMLElement | null): boolean {
+  return !!root && root.firstElementChild !== null && !root.querySelector('#seo-content, #seo-slot');
+}
+
+function whenAppPainted(): Promise<void> {
+  const root = document.getElementById('root');
+  if (appPainted(root) || !root) return Promise.resolve();
+  return new Promise((resolve) => {
+    const obs = new MutationObserver(() => {
+      if (!appPainted(root)) return;
+      obs.disconnect();
+      // One frame later, so the app's first screen is on the glass under the sign.
+      requestAnimationFrame(() => resolve());
+    });
+    obs.observe(root, { childList: true, subtree: true });
+  });
+}
+
+function revealFinished(sign: HTMLElement): Promise<unknown> {
+  if (typeof sign.getAnimations !== 'function') {
+    return new Promise((r) => window.setTimeout(r, Math.max(0, 1400 - performance.now())));
+  }
+  const reveal = sign
+    .getAnimations({ subtree: true })
+    .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
+  return Promise.all(reveal.map((a) => a.finished.catch(() => undefined)));
+}
+
 function releaseBootSign(): void {
   const sign = document.getElementById('boot');
   if (!sign) return;
@@ -54,15 +88,8 @@ function releaseBootSign(): void {
   };
   if (navigator.webdriver) return fade();
   sign.addEventListener('pointerdown', fade, { once: true });
-  window.setTimeout(fade, 2200); // never hold the app longer than this
-  if (typeof sign.getAnimations !== 'function') {
-    window.setTimeout(fade, Math.max(0, 1400 - performance.now()));
-    return;
-  }
-  const reveal = sign
-    .getAnimations({ subtree: true })
-    .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
-  void Promise.all(reveal.map((a) => a.finished.catch(() => undefined))).then(fade);
+  window.setTimeout(fade, BOOT_SIGN_MAX_MS);
+  void Promise.all([revealFinished(sign), whenAppPainted()]).then(fade);
 }
 releaseBootSign();
 
