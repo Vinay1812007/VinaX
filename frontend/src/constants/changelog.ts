@@ -25,6 +25,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.11': {
+    title: 'The VinaX logo animation plays again when the app opens',
+    changes: [
+      { type: 'improved', text: 'The VinaX neon logo plays again when you open VinaX, on the website and in the Android app, and stays until your first screen is ready.' },
+      { type: 'fixed', text: 'Opening VinaX no longer flashes a page of text before your first screen appears.' },
+      { type: 'improved', text: 'A release-note line counts as admin-only when it starts with Admin: or Console:, sits under an Admin heading, or names the admin console or dashboard.', audience: 'admin' },
+    ],
+  },
   '1.35.10': {
     title: 'What\'s New shows only your changes; admin changes go to the console',
     changes: [
