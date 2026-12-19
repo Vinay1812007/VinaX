@@ -2,7 +2,7 @@
   "name": "vinax-api",
   "private": true,
   "version": "7.5.1",
-  "description": "VinaX backend — Cloudflare Worker (API, SEO pages, sitemaps, image proxy).",
+  "description": "VinaX backend \u2014 Cloudflare Worker (API, SEO pages, sitemaps, image proxy).",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -16,6 +16,7 @@
     "lint": "eslint worker server --max-warnings 0",
     "format": "prettier --write \"worker/**/*.ts\"",
     "ai:probe": "node scripts/ai-probe.mjs",
+    "ai:eval": "node scripts/ai-eval.mjs",
     "server:build": "node server/build.mjs",
     "server:start": "node --enable-source-maps server/dist/vinax-api.mjs"
   },
