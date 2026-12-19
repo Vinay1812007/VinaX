@@ -181,6 +181,48 @@
           "incomplete": false
         }
       ]
+    },
+    {
+      "why": "a markdown artifact may hold fenced code; only its own bare fence closes it",
+      "text": "```markdown id=readme title=\"README\"\n# Tool\nInstall:\n```bash\nnpm i\n```\nDone.\n```\nAfter.",
+      "artifacts": [
+        {
+          "id": "readme",
+          "type": "markdown",
+          "title": "README",
+          "language": null,
+          "first": "# Tool",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "an artifact fenced with ~~~~ may hold ``` lines",
+      "text": "~~~~html id=demo title=\"Demo\"\n<!DOCTYPE html>\n<script>const s = `\n```\n`;</script>\n~~~~",
+      "artifacts": [
+        {
+          "id": "demo",
+          "type": "html",
+          "title": "Demo",
+          "language": null,
+          "first": "<!DOCTYPE html>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "an id that has no Latin letters falls back to the title",
+      "text": "```html id=यात्रा title=\"Trip plan\"\n<!DOCTYPE html>\n```",
+      "artifacts": [
+        {
+          "id": "trip-plan",
+          "type": "html",
+          "title": "Trip plan",
+          "language": null,
+          "first": "<!DOCTYPE html>",
+          "incomplete": false
+        }
+      ]
     }
   ]
 }

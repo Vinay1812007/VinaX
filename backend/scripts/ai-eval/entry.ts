@@ -6,6 +6,8 @@
 export { buildSystemPrompt } from '../../worker/functions/_lib/ai/instructions';
 export { documentBlock } from '../../worker/functions/_lib/ai/attachments';
 export { artifactsOf } from '../../worker/functions/_lib/ai/artifacts';
+export { memoryBlock } from '../../worker/functions/_lib/ai/memory';
+export { modelLine } from '../../worker/functions/_lib/ai/instructions';
 export { MODELS, LADDERS, makerOf, modelById } from '../../worker/functions/_lib/ai/models';
 export { PROVIDER_NAMES, providerConfigured } from '../../worker/functions/_lib/ai/adapters';
 export { runChat } from '../../worker/functions/_lib/ai/router';

@@ -13,7 +13,7 @@ import { CORS, json } from '../../../_lib/authShared';
 import { rateLimitAsync } from '../../../_lib/ratelimit';
 import { dbConfigured } from '../../../_lib/db';
 import { isUuid } from '../../../_lib/ai/store';
-import { ARTIFACT_ID, artifactVersions } from '../../../_lib/ai/gallery';
+import { ARTIFACT_ID, artifactVersions, wireVersion } from '../../../_lib/ai/gallery';
 import type { AiEnv } from '../../../_lib/ai/types';
 
 interface Ctx { request: Request; env: AiEnv; params?: { id?: string } }
@@ -28,7 +28,7 @@ export const onRequestGet = async ({ request, env, params }: Ctx): Promise<Respo
   if (!dbConfigured(env)) return json({ error: 'unavailable' }, 503);
   const [conversationId, artifactId, extra] = (params?.id ?? '').split('/');
   if (extra !== undefined || !isUuid(conversationId) || !ARTIFACT_ID.test(artifactId ?? '')) return json({ error: 'not_found' }, 404);
-  const r = await artifactVersions(env, sub, conversationId, artifactId);
+  const r = await artifactVersions(env, sub, conversationId, artifactId, wireVersion(new URL(request.url)));
   if (!r.ok) return json({ error: 'unavailable' }, 503);
   if (!r.value) return json({ error: 'not_found' }, 404);
   return json({ artifact: { conversationId, conversationTitle: r.value.conversationTitle, artifactId, versions: r.value.versions } });

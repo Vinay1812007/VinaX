@@ -1,11 +1,11 @@
 /**
- * The artifacts blocks (README.md (VinaX AI) "Artifacts"): how a reply
+ * The artifacts blocks (README.md (VinaX AI) "Instructions, files, artifacts, images"): how a reply
  * writes substantial, self-contained output so the page can open it in the
  * artifact panel. The format is a fenced block whose info string is the type
  * first, then `id=` and `title=`; the type-first shape is what every model
  * already writes, and what pages cached before the rebuild still read.
- * `_lib/ai/artifacts.ts` parses it on the server, the page parses it the
- * same way, and both are held to shared/artifact-vectors.json.
+ * `_lib/ai/artifacts.ts` parses it; shared/artifact-vectors.json holds the
+ * contract the Worker's tests run.
  */
 import type { ModelSpec } from '../types';
 
@@ -23,21 +23,23 @@ Write an artifact as one fenced block. Its first line is the type, then id= and 
 <!DOCTYPE html>
 ...
 \`\`\`
-- id: a few lowercase words joined by hyphens.
+- id: a few lowercase English words joined by hyphens. No backticks in the title.
+- If the file itself contains lines starting with \`\`\`, open and close the artifact with ~~~~ instead of \`\`\`.
 - Always write the whole file. Never a diff, and never "the rest stays the same".
-- To change an existing artifact, write it again in full with the same id. Use a new id only for a new, separate thing.
+- To change an existing artifact, write it again in full with the same id. Use a new id only for a new, separate thing. When they say a preview failed, keep everything that worked and fix only that error.
 - Before the block, one sentence saying what it is. After it, at most a few short lines on how to use it. Don't explain the code line by line or repeat what's in it.
-- html: one file with all CSS and JavaScript inline. Scripts may load only from https://cdnjs.cloudflare.com or https://cdn.jsdelivr.net; there is no other network and no outside images. It must work on a phone and in light and dark.
+- html: one file starting with <!DOCTYPE html>, with a <title> matching title=, and all CSS and JavaScript inline. Scripts may load only from https://cdnjs.cloudflare.com or https://cdn.jsdelivr.net; there is no other network and no outside images. It must work on a phone and in light and dark.
 - react: one component file with a default export. Tailwind classes, lucide-react icons and recharts are available.
 - svg: include xmlns, a viewBox and a <title>. No scripts; CSS animation is fine.
-- mermaid: valid Mermaid. Put a label in double quotes when it has punctuation: A["Sign in (email)"].
+- mermaid: valid Mermaid, starting with a front-matter title (---, title: Same as title=, ---). Put a label in double quotes when it has punctuation: A["Sign in (email)"].
 - slides: markdown with one slide per section, sections separated by a line holding only ---, each starting with a # heading.
 - csv: a header row, commas between fields, double quotes around a field that has a comma.
 
 When your one clarifying question has a few clear answers, you may write it as a block the app shows as buttons:
 \`\`\`questions
 [{"question": "Which city?", "options": ["Hyderabad", "Chennai"]}]
-\`\`\``;
+\`\`\`
+For a quiz, write a block the app shows as cards: \`\`\`quiz with JSON [{"question": "...", "options": ["..."], "answer": "the exact right option", "explanation": "..."}].`;
 
 /** An artifact already in the chat, newest version of each. */
 export interface ArtifactRef {
@@ -57,10 +59,14 @@ export function artifactListBlock(list: readonly ArtifactRef[]): string | null {
   return `Artifacts already in this chat:\n${lines.join('\n')}\nTo change one, write it again in full with its id.`;
 }
 
-/** A request that wants a 3D scene, or a revision of one built with the kit. */
-const THREE_D = /\b(?:3-?d|three\.?js|webgl|solar system|planets?|orbits?|globe|molecules?|3d model|rotating|spinning)\b/i;
+/**
+ * A request to build a 3D scene (a build word and a 3D word, or three.js /
+ * WebGL by name), or a change to an html artifact whose title says 3D.
+ */
+const THREE_D = /\b(?:3-?d|three\.?js|webgl|solar system|globe|molecule)\b/i;
+const BUILD = /\b(?:make|build|create|draw|show|render|model|animate|design|generate|simulate|visuali[sz]e|code)\b/i;
 export const wants3d = (text: string, existing: readonly ArtifactRef[] = []): boolean =>
-  THREE_D.test(text) || existing.some((a) => /\b3-?d\b|scene/i.test(a.title));
+  /\b(?:three\.?js|webgl)\b/i.test(text) || (THREE_D.test(text) && BUILD.test(text)) || existing.some((a) => a.type === 'html' && /\b3-?d\b/i.test(a.title));
 
 /**
  * The VX3D kit (sandbox/index.html): a three.js stage the preview injects

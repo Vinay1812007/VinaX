@@ -62,8 +62,21 @@ export function decodeCursor(cursor: string | null): { at: string; key: string }
 
 const kindOf = (v: unknown): ArtifactType => (isKind(v) ? v : 'code');
 
-export function publicItem(r: ListRow): GalleryItem {
-  const kind = kindOf(r.kind);
+/**
+ * The artifact types pages built before 2026-12 know. Those pages (still
+ * cached for a while after a release) look every type up in a fixed icon
+ * map, so a newer type reaches them as a code artifact in that language;
+ * a page that sends `v=2` gets the type itself.
+ */
+const V1_TYPES: ReadonlySet<string> = new Set(['code', 'html', 'svg', 'mermaid', 'markdown', 'react']);
+export type WireVersion = 1 | 2;
+export const wireVersion = (url: URL): WireVersion => (url.searchParams.get('v') === '2' ? 2 : 1);
+function onWire(kind: ArtifactType, language: string | null, v: WireVersion): { kind: ArtifactType; language: string | null } {
+  return v === 1 && !V1_TYPES.has(kind) ? { kind: 'code', language: kind } : { kind, language };
+}
+
+export function publicItem(r: ListRow, v: WireVersion = 1): GalleryItem {
+  const { kind, language } = onWire(kindOf(r.kind), r.language || null, v);
   return {
     conversationId: r.conversation_id,
     conversationTitle: r.conversation_title,
@@ -71,7 +84,7 @@ export function publicItem(r: ListRow): GalleryItem {
     messageId: r.message_id,
     kind,
     title: r.title || (kind === 'code' ? 'Code' : kind.toUpperCase()),
-    language: r.language || null,
+    language,
     incomplete: !!r.incomplete,
     versions: Math.max(1, Number(r.versions) || 1),
     createdAt: r.created_at,
@@ -86,7 +99,7 @@ export interface ListOptions {
 }
 
 /** One page of the account's artifacts, newest first. */
-export async function listArtifacts(env: DbEnv, accountId: string, o: ListOptions = {}): Promise<Value<{ items: GalleryItem[]; nextCursor: string | null }>> {
+export async function listArtifacts(env: DbEnv, accountId: string, o: ListOptions = {}, v: WireVersion = 1): Promise<Value<{ items: GalleryItem[]; nextCursor: string | null }>> {
   const limit = Math.max(1, Math.min(100, o.limit ?? GALLERY_PAGE));
   const text = (o.query ?? '').replace(/\s+/g, ' ').trim().slice(0, 100);
   const r = await db.rpc<ListRow[]>(env, 'ai_artifact_list', {
@@ -100,7 +113,7 @@ export async function listArtifacts(env: DbEnv, accountId: string, o: ListOption
   if (!r.ok) return r;
   const rows = Array.isArray(r.value) ? r.value : [];
   const last = rows[rows.length - 1];
-  return { ok: true, value: { items: rows.map(publicItem), nextCursor: rows.length === limit && last ? encodeCursor(last.created_at, last.key) : null } };
+  return { ok: true, value: { items: rows.map((r) => publicItem(r, v)), nextCursor: rows.length === limit && last ? encodeCursor(last.created_at, last.key) : null } };
 }
 
 export interface ArtifactVersion {
@@ -120,7 +133,7 @@ interface SavedArtifact { id?: unknown; type?: unknown; title?: unknown; languag
  * (every branch). Null when the chat is missing, deleted or someone else's,
  * or holds no such artifact.
  */
-export async function artifactVersions(env: DbEnv, accountId: string, conversationId: string, artifactId: string): Promise<Value<{ conversationTitle: string | null; versions: ArtifactVersion[] } | null>> {
+export async function artifactVersions(env: DbEnv, accountId: string, conversationId: string, artifactId: string, v: WireVersion = 1): Promise<Value<{ conversationTitle: string | null; versions: ArtifactVersion[] } | null>> {
   const c = await getConversation(env, accountId, conversationId);
   if (!c.ok) return c;
   if (!c.value) return { ok: true, value: null };
@@ -135,13 +148,13 @@ export async function artifactVersions(env: DbEnv, accountId: string, conversati
     if (!Array.isArray(row.artifacts)) continue;
     for (const a of row.artifacts as SavedArtifact[]) {
       if (!a || a.id !== artifactId) continue;
-      const type = kindOf(a.type);
+      const { kind: type, language } = onWire(kindOf(a.type), typeof a.language === 'string' && a.language ? a.language : null, v);
       versions.push({
         messageId: row.id,
         createdAt: row.created_at,
         type,
         title: typeof a.title === 'string' && a.title ? a.title : type === 'code' ? 'Code' : type.toUpperCase(),
-        language: typeof a.language === 'string' && a.language ? a.language : null,
+        language,
         content: typeof a.content === 'string' ? a.content : '',
         incomplete: a.incomplete === true,
       });

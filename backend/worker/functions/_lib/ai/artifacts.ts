@@ -1,5 +1,5 @@
 /**
- * VinaX AI — the artifacts in a reply (README.md (VinaX AI) "Artifacts").
+ * VinaX AI — the artifacts in a reply (README.md (VinaX AI) "Instructions, files, artifacts, images").
  *
  * The format the instructions teach (instructions/artifacts.ts) is a fenced
  * block whose info string is the type, then `id=` and `title=`:
@@ -13,8 +13,10 @@
  * by its <title> or front-matter title), and the `<artifact id type title
  * language>` tag. A block still being written is `incomplete`.
  *
- * The page has the same parser; both are held to
- * shared/artifact-vectors.json.
+ * A markdown or slides artifact may hold fenced code of its own: inside it
+ * an opening fence with a language nests, and only the matching bare fence
+ * closes the artifact. shared/artifact-vectors.json holds the contract; the
+ * Worker's tests run it.
  */
 
 export type ArtifactType = 'code' | 'html' | 'svg' | 'mermaid' | 'markdown' | 'react' | 'csv' | 'slides';
@@ -90,14 +92,17 @@ function fenceArtifact(info: string, body: string, incomplete: boolean): Omit<Ar
   // Without an id only the older visual blocks count: an html page, svg, mermaid.
   if (!explicit && !(type === 'svg' || type === 'mermaid' || (type === 'html' && isPage(body, incomplete)))) return null;
   const title = (a.title ? decode(a.title).slice(0, 80) : '') || contentTitle(type, body) || DEFAULT_TITLE[type];
-  return { id: slug(a.id || title) || type, type, title, language: type === 'code' ? lang : null };
+  return { id: slug(a.id ?? '') || slug(title) || type, type, title, language: type === 'code' ? lang : null };
 }
+
+/** Info strings of artifacts whose content may hold fenced code: a markdown or slides block with an id. */
+const NESTS = /^\s*(?:markdown|md|slides)\s[^\n]*\bid=/i;
 
 function splitFenced(text: string): Segment[] {
   const out: Segment[] = [];
   const re = /^ {0,3}(`{3,}|~{3,})[ \t]*([^\n`]*)$/gm;
   let pos = 0;
-  let open: { mark: string; info: string; at: number; body: number } | null = null;
+  let open: { mark: string; info: string; at: number; body: number; nests: boolean; depth: number } | null = null;
   const push = (made: Omit<Artifact, 'content' | 'incomplete'>, body: string, start: number, incomplete: boolean) => {
     const before = text.slice(pos, start);
     if (before.trim()) out.push({ kind: 'text', text: before });
@@ -105,11 +110,14 @@ function splitFenced(text: string): Segment[] {
   };
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (!open) {
-      open = { mark: m[1], info: m[2], at: m.index, body: m.index + m[0].length + 1 };
+      open = { mark: m[1], info: m[2], at: m.index, body: m.index + m[0].length + 1, nests: NESTS.test(m[2]), depth: 0 };
       continue;
     }
+    // Inside a document artifact, fenced code nests: an opening fence with a language goes one level in.
+    if (open.nests && m[1][0] === open.mark[0] && m[2].trim()) { open.depth += 1; continue; }
     // A closing fence: the same character, at least as long, nothing after it.
     if (m[1][0] !== open.mark[0] || m[1].length < open.mark.length || m[2].trim()) continue;
+    if (open.depth > 0) { open.depth -= 1; continue; }
     const body = text.slice(Math.min(open.body, m.index), m.index);
     const made = fenceArtifact(open.info, body, false);
     if (made) {
@@ -178,7 +186,7 @@ function parseTagged(text: string): Segment[] {
     segs.push({
       kind: 'artifact',
       artifact: {
-        id: slug(a.id || title) || `artifact-${n}`,
+        id: slug(a.id ?? '') || slug(title) || `artifact-${n}`,
         type,
         title: title || DEFAULT_TITLE[type],
         language: a.language || null,
@@ -228,7 +236,7 @@ export function artifactsInThread(replies: ReadonlyArray<{ artifacts: unknown }>
   for (const r of replies) {
     if (!Array.isArray(r.artifacts)) continue;
     for (const a of r.artifacts as Array<Partial<Artifact>>) {
-      if (!a || typeof a.id !== 'string' || typeof a.type !== 'string') continue;
+      if (!a || typeof a.id !== 'string' || typeof a.type !== 'string' || a.incomplete) continue;
       const prev = byId.get(a.id);
       byId.delete(a.id);
       byId.set(a.id, { id: a.id, type: a.type === 'code' && a.language ? a.language : a.type, title: typeof a.title === 'string' ? a.title : a.id, versions: (prev?.versions ?? 0) + 1 });

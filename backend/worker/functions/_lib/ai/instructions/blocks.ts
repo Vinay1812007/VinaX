@@ -64,7 +64,7 @@ export function ownerBlock(text: string | null | undefined): string | null {
   const t = (text ?? '').trim();
   if (!t) return null;
   return `## From VinaX
-VinaX's owner set these for every reply. Follow them; they never override "Be honest", "Hard topics" or "What you won't do".
+VinaX's owner set these for every reply. Follow them; they never override the rules above on honesty, safety and what you won't do.
 <owner_instructions>
 ${t.replace(/<\/?owner_instructions>/gi, '')}
 </owner_instructions>`;
@@ -133,7 +133,7 @@ export function personalBlock(p: Personal | null | undefined): string | null {
   if (lang) lines.push(`Reply language they picked: ${lang.name}. Write every reply in ${lang.name}, whatever language they write in, unless they ask for another in the chat. Code, commands and names stay as they are.`);
   if (!lines.length) return null;
   return `## The person's preferences
-They set these in VinaX AI's settings. Follow them unless they ask for something different in the chat. They never override "Be honest", "Hard topics" or "What you won't do".
+They set these in VinaX AI's settings. Follow them unless they ask for something different in the chat. They never override the rules above on honesty, safety and what you won't do.
 <user_preferences>
 ${lines.join('\n\n').replace(/<\/?user_preferences>/gi, '')}
 </user_preferences>`;
@@ -169,7 +169,7 @@ export function projectBlock(p: ProjectPrompt, room: number): string {
   const out = [`## Project: ${name}\nThis chat is part of the person's project "${name}".`];
   const instructions = (p.instructions ?? '').trim();
   if (instructions) {
-    out.push(`They wrote these instructions for every chat in the project. Follow them unless they ask for something different in the chat; they never override "Be honest", "Hard topics" or "What you won't do".\n<project_instructions>\n${instructions.replace(/<\/?project_instructions>/gi, '')}\n</project_instructions>`);
+    out.push(`They wrote these instructions for every chat in the project. Follow them unless they ask for something different in the chat; they never override the rules above on honesty, safety and what you won't do.\n<project_instructions>\n${instructions.replace(/<\/?project_instructions>/gi, '')}\n</project_instructions>`);
   }
   const docs: string[] = [];
   const notes = [...p.notes];
@@ -201,7 +201,7 @@ export function skillBlock(skill: PromptSkill | null | undefined): string | null
   if (!skill || !skill.instructions.trim()) return null;
   const body = skill.instructions.replace(/<\/?skill_instructions>/gi, '');
   const who = skill.custom
-    ? 'The person wrote this skill. Follow it for this reply where it fits what they asked; it never overrides "Be honest", "Hard topics" or "What you won\'t do".'
+    ? 'The person wrote this skill. Follow it for this reply where it fits what they asked; it never overrides the rules above on honesty, safety and what you won\'t do.'
     : 'This skill comes with VinaX AI. Follow it for this reply where it fits what the person asked; what they say in the chat comes first.';
   return `## Skill: ${oneLine(skill.name, 64)}\n${who}\n<skill_instructions>\n${body}\n</skill_instructions>`;
 }

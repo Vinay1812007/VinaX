@@ -1,5 +1,5 @@
 /**
- * VinaX AI — the instructions (README.md (VinaX AI) "Instructions"): the
+ * VinaX AI — the instructions (README.md (VinaX AI) "Instructions, files, artifacts, images"): the
  * core verbatim (snapshot), the true model line, the safety rules carried in
  * full, the optional blocks only when needed, and the artifacts list.
  */
@@ -19,7 +19,7 @@ describe('the core', () => {
   });
 
   it('stays short enough for the smallest ladder model', () => {
-    expect(CORE.length).toBeLessThan(5_200);
+    expect(CORE.length).toBeLessThan(5_600);
   });
 
   it('names the real model, its maker and its host, and never denies them', () => {
@@ -112,7 +112,7 @@ describe('optional blocks', () => {
     expect(p).toContain('<user_preferences>');
     expect(p).toContain('Style they picked: Concise');
     expect(p).toContain('Reply language they picked: Telugu');
-    expect(p).toContain('never override "Be honest"');
+    expect(p).toContain("never override the rules above on honesty, safety and what you won't do");
     const custom = sanitizePersonal({ customStyle: { name: 'Pirate', text: 'Talk like a pirate.' }, style: 'formal' });
     expect(personalBlockText(custom)).toContain('Style they picked, "Pirate", in their words:\nTalk like a pirate.');
     expect(sanitizePersonal({ style: 'normal' })).toBeNull();

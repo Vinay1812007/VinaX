@@ -193,3 +193,13 @@ describe('GET /api/ai/artifacts/:conversationId/:artifactId', () => {
     expect(((await all.json()) as { items: Item[] }).items.map((i) => i.artifactId)).toEqual(['sort']);
   });
 });
+
+describe('artifact types on the wire', () => {
+  it('pages cached before the rebuild get csv and slides as code in that language; v=2 gets the type', async () => {
+    const { publicItem } = await import('../functions/_lib/ai/gallery');
+    const row = { conversation_id: 'c', conversation_title: 'T', artifact_id: 'budget', message_id: 'm', kind: 'csv', title: 'Budget', language: null, incomplete: false, versions: 1, created_at: '2026-12-19T00:00:00Z', key: 'c/budget' };
+    expect(publicItem(row)).toMatchObject({ kind: 'code', language: 'csv' });
+    expect(publicItem(row, 2)).toMatchObject({ kind: 'csv', language: null });
+    expect(publicItem({ ...row, kind: 'html' })).toMatchObject({ kind: 'html' });
+  });
+});

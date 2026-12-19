@@ -52,7 +52,7 @@ describe('the owner’s instructions in the system prompt', () => {
   it('come right after VinaX AI’s own prompt, marked as the owner’s, and before the artifacts', () => {
     const p = buildSystemPrompt({ spec: full, vars, artifacts: true, owner: 'Always mention VinaX Radio when it fits.' });
     expect(p).toContain('<owner_instructions>\nAlways mention VinaX Radio when it fits.\n</owner_instructions>');
-    expect(p).toMatch(/never override "Be honest"/);
+    expect(p).toMatch(/never override the rules above on honesty, safety and what you won't do/);
     expect(p.indexOf('# Things you won')).toBeLessThan(p.indexOf('<owner_instructions>'));
     expect(p.indexOf('<owner_instructions>')).toBeLessThan(p.indexOf(ARTIFACTS_BLOCK.slice(0, 20)));
   });

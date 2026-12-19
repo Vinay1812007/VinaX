@@ -14,7 +14,7 @@ import { bearer, readSession } from '../../_lib/googleAuth';
 import { CORS, json } from '../../_lib/authShared';
 import { rateLimitAsync } from '../../_lib/ratelimit';
 import { dbConfigured } from '../../_lib/db';
-import { decodeCursor, isKind, listArtifacts } from '../../_lib/ai/gallery';
+import { decodeCursor, isKind, listArtifacts, wireVersion } from '../../_lib/ai/gallery';
 import type { AiEnv } from '../../_lib/ai/types';
 
 export const onRequestOptions = async (): Promise<Response> => new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, OPTIONS' } });
@@ -31,7 +31,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: Ai
   const rawCursor = url.searchParams.get('cursor');
   const cursor = decodeCursor(rawCursor);
   if (rawCursor && !cursor) return json({ error: 'bad_request' }, 400);
-  const r = await listArtifacts(env, sub, { kind, query: url.searchParams.get('q'), cursor });
+  const r = await listArtifacts(env, sub, { kind, query: url.searchParams.get('q'), cursor }, wireVersion(url));
   if (!r.ok) return json({ error: 'unavailable' }, 503);
   return json(r.value);
 };

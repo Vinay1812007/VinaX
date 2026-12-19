@@ -1,7 +1,7 @@
 /**
  * VinaX AI — the languages a reply can be held to (Settings → Personalisation
- * → Reply language), the same list the Worker checks (prompt.ts
- * LIVE_LANGUAGES). 'auto' = the language the listener writes in.
+ * → Reply language), the same list the Worker checks
+ * (_lib/ai/instructions/voice.ts LIVE_LANGUAGES). 'auto' = the language the listener writes in.
  */
 export const REPLY_LANGUAGES: ReadonlyArray<{ code: string; name: string; native: string }> = [
   { code: 'en', name: 'English', native: 'English' },

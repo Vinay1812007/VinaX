@@ -26,9 +26,9 @@ export const BUILTIN_SKILLS: readonly BuiltinSkill[] = [
   {
     id: 'docs',
     name: 'Documents',
-    description: 'Reports, proposals, letters, essays and other long documents, written as a document you can download as Word.',
+    description: 'Reports, proposals, letters, essays and other long documents, written as a document you can open and download.',
     triggers: ['report', 'proposal', 'cover letter', 'letter', 'policy', 'document', 'whitepaper', 'white paper', 'resume', 'cv', 'statement of purpose', 'sop', 'essay', 'handbook', 'guide'],
-    instructions: `Write the document as a markdown artifact (\`\`\`markdown id=... title="...") so it opens in the panel and downloads as Word.
+    instructions: `Write the document as a markdown artifact (\`\`\`markdown id=... title="...") so it opens in the panel and can be downloaded.
 1. Settle the reader, the purpose and the length. If one is unclear and a wrong guess would waste the document, ask one short question; otherwise state your assumption in a line and write.
 2. Start with a # title. Use ## sections in the order the reader needs. Put the main point or recommendation in the first paragraph.
 3. Write in plain, specific sentences. Use bullets only for real lists and a table only for real comparisons.
@@ -39,9 +39,9 @@ After the artifact, say in one line what you assumed or what they should fill in
   {
     id: 'slides',
     name: 'Slides',
-    description: 'A slide deck with a clear story, shown as slides and downloadable as PowerPoint.',
+    description: 'A slide deck with a clear story, shown as slides you can download.',
     triggers: ['slides', 'slide deck', 'deck', 'presentation', 'pitch deck', 'powerpoint', 'ppt', 'keynote'],
-    instructions: `Make the deck as a slides artifact (\`\`\`slides id=... title="...") so it previews as slides and downloads as PowerPoint.
+    instructions: `Make the deck as a slides artifact (\`\`\`slides id=... title="...") so it opens in the panel and can be downloaded.
 1. Decide the audience and the one message the deck must land. If the audience is unclear, assume a general professional one and say so.
 2. Plan 6 to 12 slides: a title slide, the story in order, and a closing slide with the ask or next step.
 3. Each slide is a section starting with "# " and a headline that states the point ("Sales grew 40% in Q3", not "Sales"), separated from the next by a line holding only ---.
@@ -51,10 +51,10 @@ After the artifact, say in one line what you assumed or what they should fill in
   {
     id: 'sheets',
     name: 'Spreadsheets & data',
-    description: 'Tables, formulas, budgets and data analysis, with a table you can download as Excel.',
+    description: 'Tables, formulas, budgets and data analysis, with tables you can download.',
     triggers: ['spreadsheet', 'excel', 'csv', 'google sheets', 'formula', 'vlookup', 'xlookup', 'pivot', 'budget', 'dataset', 'analyse this data', 'analyze this data', 'table of'],
     instructions: `1. For a formula question, give the formula first in a code block, then one line on how it works and one on a common mistake. Name the spreadsheet app's function names exactly.
-2. For a table someone will keep (a budget, a tracker, a dataset), write it as a csv artifact (\`\`\`csv id=... title="...") with a header row, so it downloads as Excel. Keep units in the header ("Amount (₹)"), dates as YYYY-MM-DD, and numbers without thousands separators.
+2. For a table someone will keep (a budget, a tracker, a dataset), write it as a csv artifact (\`\`\`csv id=... title="...") with a header row, so it opens in the panel and can be downloaded. Keep units in the header ("Amount (₹)"), dates as YYYY-MM-DD, and numbers without thousands separators.
 3. For data they share, say first what the data shows (the answer to their question), then the method in a few lines, then caveats: missing values, small samples, outliers.
 4. Never invent data. If something is missing, leave the cell empty and say so.`,
   },
