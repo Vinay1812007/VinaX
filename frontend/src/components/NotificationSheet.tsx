@@ -68,7 +68,9 @@ export function NotificationSheet({ open, onClose }: { open: boolean; onClose: (
       .then((d: { announcement?: Announcement | null; announcements?: Announcement[] } | null) => setAnns(d?.announcement ? [d.announcement] : d?.announcements ?? []))
       .catch(() => setAnns([]));
     void import('@/constants/changelog').then((m) => {
+      // A release with only admin lines (the console) is not news for listeners.
       const rows = [...Object.entries(m.CHANGELOG_V2), ...Object.entries(m.CHANGELOG_CLASSIC ?? {})]
+        .filter(([, info]) => m.forListeners(info) !== null)
         .slice(0, 3)
         .map(([version, info]) => ({ version, title: (info as { title?: string }).title ?? 'Improvements' }));
       setNotes(rows);

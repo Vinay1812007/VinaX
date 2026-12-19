@@ -25,6 +25,14 @@
  * these markers (the first automatic release was skipped by its own
  * documentation), so prose never counts.
  *
+ * Admin-only changes: a bullet that talks about the admin console or admins
+ * ("admin", "admins", "console"), starts with "Admin:" or "Console:", or sits
+ * under a heading of that name ("## Admin", "Console:" on its own line) is
+ * written with `audience: 'admin'`. The app's What's New, Help and
+ * Notifications leave those lines out (src/constants/changelog.ts
+ * forListeners) and the console lists them. A card keeps up to four listener
+ * lines and up to four admin lines.
+ *
  * A body line that is exactly "tour: <id>" (a tour id from
  * src/features/tutorials/tutorials.ts) puts a "Take the tour" button on the
  * card, for a release that introduces something a tour explains.
@@ -128,14 +136,36 @@ export function entryFromMessage(message) {
   const fallback = typeOf(lines[0] ?? '') === 'fixed' ? 'fixed' : 'improved';
   const body = lines.slice(1);
   const trailer = /^(co-authored-by|claude-session|signed-off-by|🤖|https?:\/\/)/i;
-  const bullets = body.filter((l) => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(l)).map(cleanLine).filter((l) => l.length > 8 && !trailer.test(l));
-  let changes = bullets.slice(0, 4).map((text) => ({ type: typeOf(text, fallback), text: clip(text) }));
+  const bullets = [];
+  let adminSection = false;
+  for (const raw of body) {
+    const heading = /^\s*#{1,6}\s+(.+?)\s*$/.exec(raw) ?? /^\s*([A-Za-z][\w &/-]{1,40}):\s*$/.exec(raw);
+    if (heading) { adminSection = ADMIN_HEADING.test(heading[1]); continue; }
+    if (!/^\s*(?:[-*•]|\d+[.)])\s+\S/.test(raw)) continue;
+    const line = cleanLine(raw);
+    if (line.length <= 8 || trailer.test(line)) continue;
+    const prefixed = ADMIN_PREFIX.test(line);
+    const text = prefixed ? line.replace(ADMIN_PREFIX, '') : line;
+    bullets.push({ text, admin: adminSection || prefixed || isAdminLine(text) });
+  }
+  const pick = (admin) => bullets.filter((b) => b.admin === admin).slice(0, 4)
+    .map((b) => ({ type: typeOf(b.text, fallback), text: clip(b.text), ...(admin ? { audience: 'admin' } : {}) }));
+  let changes = [...pick(false), ...pick(true)];
   if (!changes.length) {
     const prose = body.map(cleanLine).find((l) => l.length > 24 && !trailer.test(l) && !/^#/.test(l));
-    changes = [{ type: typeOf(prose ?? title, fallback), text: clip(prose ?? title) }];
+    const text = prose ?? title;
+    changes = [{ type: typeOf(text, fallback), text: clip(text), ...(isAdminLine(text) ? { audience: 'admin' } : {}) }];
   }
   const tour = tourOf(message);
   return { title: clip(title.charAt(0).toUpperCase() + title.slice(1), 90, false), changes, ...(tour ? { tour } : {}) };
+}
+
+/** A change line about the admin console or admins (only admins meet it). */
+const ADMIN_WORDS = /\b(admin|admins|console)\b/i;
+const ADMIN_PREFIX = /^(?:admin|admins|console)\s*[:—–-]\s*/i;
+const ADMIN_HEADING = /^(?:admin|admins|console|admin console|owner console|for admins)\b/i;
+export function isAdminLine(text) {
+  return ADMIN_WORDS.test(text);
 }
 
 /** The guided tour a message offers with its card: a body line that is exactly "tour: <id>". */
@@ -168,7 +198,7 @@ export function insertChangelogEntry(source, version, entry) {
     `  '${version}': {`,
     `    title: ${q(entry.title)},`,
     '    changes: [',
-    ...entry.changes.map((c) => `      { type: '${c.type}', text: ${q(c.text)} },`),
+    ...entry.changes.map((c) => `      { type: '${c.type}', text: ${q(c.text)}${c.audience === 'admin' ? ", audience: 'admin'" : ''} },`),
     '    ],',
     ...(entry.tour ? [`    tour: ${q(entry.tour)},`] : []),
     '  },',

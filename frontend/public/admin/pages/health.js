@@ -5,7 +5,8 @@
  *                    (/api/admin/quota), then the website and the services the app calls (/api/admin/edge)
  *   sources          Music Sources: each music source checked with a one-song search (/api/admin/musicapi)
  *   ai               AI Assistant: VinaX AI's providers and models (/api/admin/ai)
- *   versions         App Versions: releases and builds (/api/admin/releases)
+ *   versions         App Versions: releases and builds (/api/admin/releases), and What's new in the console:
+ *                    the release-note lines marked audience 'admin' (/changelog.json), which the app never shows
  *   keys             API Keys Status: Set ✓ / Missing ✗, never values (/api/admin/envcheck)
  */
 (function () {
@@ -26,8 +27,8 @@
       desc: 'The companies and models behind VinaX AI, and whether each one is ready.',
       keywords: 'ai vinax ai models providers chat' },
     { id: 'app-versions', title: 'App Versions', icon: 'phone', render: renderVersions,
-      desc: 'The newest app release and the latest builds.',
-      keywords: 'versions releases builds apk android update' },
+      desc: 'The newest app release, the latest builds, and what’s new in the console.',
+      keywords: 'versions releases builds apk android update whats new release notes console changes' },
     { id: 'api-keys', title: 'API Keys Status', icon: 'key', render: renderKeys,
       desc: 'Which service keys the server has. Only “Set” or “Missing” is shown — never the keys themselves.',
       keywords: 'keys secrets env environment configured missing' }
@@ -514,6 +515,30 @@
     var s = (Date.parse(r.finished) - Date.parse(r.started)) / 1000;
     return isFinite(s) && s >= 0 ? s : null;
   }
+  /* What's new in the console: the release-note lines only admins meet
+     (audience 'admin' in src/constants/changelog.ts). The app's What's New,
+     Help and Notifications leave them out, so they are listed here. */
+  function consoleNotesCard() {
+    var body = h('div', ui.muted('Loading…'));
+    fetch('/changelog.json', { cache: 'no-cache', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var rows = arr(j && j.releases)
+          .filter(function (r) { return r.line === 'v2'; })
+          .map(function (r) { return { version: r.version, title: r.title, items: arr(r.changes).filter(function (c) { return c && c.audience === 'admin'; }) }; })
+          .filter(function (r) { return r.items.length; })
+          .slice(0, 8);
+        VX.clear(body);
+        body.appendChild(rows.length ? h('ul.list.feed', rows.map(function (r) {
+          return h('li', h('span.feed-time', r.version), h('div.grow', r.items.map(function (c) {
+            return h('div.cell-main', c.text);
+          }), r.title ? h('div.cell-sub', r.title) : null));
+        })) : ui.emptyState('Nothing new for admins yet', 'Console changes from new releases are listed here.'));
+      })
+      .catch(function () { VX.clear(body); body.appendChild(ui.muted('Could not read the release notes.')); });
+    return ui.card({ title: 'What’s new in the console', sub: 'Changes only admins see', body: body });
+  }
+
   function renderVersions(host, ctx) {
     return ui.load(host, function () { return VX.api.get('/api/admin/releases', null, { timeout: 30000 }); }, function (d) {
       if (d.configured === false) {
@@ -542,6 +567,7 @@
             return h('li', h('span.feed-time', c.at ? fmt.ago(c.at) : '—'), h('div.grow', h('div.cell-main', extLink(c.url, fmt.trunc(String(c.message || '—').split('\n')[0], 110))), h('div.cell-sub', c.author || '')));
           })) : ui.emptyState('No changes listed') })
         ], 2),
+        consoleNotesCard(),
         ui.card({ title: 'Builds and checks', sub: 'The newest 20', pad: false, body: ui.dataTable({
           rows: runs, exportName: 'vinax-builds', search: 'Search builds…', rowId: function (r, i) { return String(r.url || i); },
           empty: { title: 'No builds yet', hint: 'Builds appear after the next change is published.' },

@@ -198,6 +198,7 @@ Every merge to `main` is a release. **Auto release** (`auto-release.yml`, `front
 - **Bigger bumps.** `#minor` / `#major` in the title, or a body line exactly `release: minor` / `release: major`.
 - **No release.** `[skip release]` in the title, or a body line exactly `release: skip`.
 - **Tour button.** A body line `tour: <id>` adds a **Take the tour** button to the card. These words do nothing inside a sentence.
+- **Admin-only lines.** A bullet that mentions `admin`, `admins` or `console`, starts with `Admin:` / `Console:`, or sits under an `## Admin` heading is written with `audience: 'admin'`. The app's What's New, Help and Notifications leave those lines out, and a release with only admin lines shows no card. The console lists them under **Health > App Versions > What's new in the console**. A card keeps up to 4 listener lines and up to 4 admin lines.
 - **Merging.** Use `--squash`, with the subject and body set to the PR title and body.
 - **Manual release.** Change these together: `frontend/package.json` and the root of `package-lock.json`; `LATEST_VERSION` and `DISPLAY_VERSION`; a new top card in `CHANGELOG_V2` (`frontend/src/constants/changelog.ts`); and `backend/package.json` if the Worker changed. `release.test.ts` fails if they disagree; a merge that already moved the version is released as is.
 

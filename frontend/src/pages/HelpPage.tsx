@@ -12,8 +12,8 @@ import { useUiStore } from '@/store/uiStore';
 import { useTutorialStore } from '@/store/tutorialStore';
 import { useClientConfig } from '@/features/home/useAppConfig';
 import { TUTORIALS } from '@/features/tutorials/tutorials';
-import { CHANGELOG_V2 } from '@/constants/changelog';
-import { DISPLAY_VERSION, LATEST_VERSION } from '@/constants/version';
+import { latestNotes } from '@/constants/changelog';
+import { DISPLAY_VERSION } from '@/constants/version';
 import { isNativePlatform } from '@/services/native';
 import { cn } from '@/utils/cn';
 import { IconButton } from '@/components/IconButton';
@@ -107,7 +107,8 @@ export default function HelpPage() {
     [q, tr],
   );
   const groups = useMemo(() => Array.from(new Set(guides.map((g) => g.group))), [guides]);
-  const latest = CHANGELOG_V2[LATEST_VERSION];
+  // Admin-only lines (the console) are left out: listeners see their own changes.
+  const latest = latestNotes();
   const nothing = q && !guides.length && !faq.length && !shortcuts.length;
 
   const submit = async () => {

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bumpVersion, cardMessage, directiveOf, directiveOfMerge, entryFromMessage, insertChangelogEntry, levelOf, tourOf, updatePackageJson, updateVersionTs } from '../../scripts/auto-release.mjs';
+import { bumpVersion, cardMessage, directiveOf, directiveOfMerge, entryFromMessage, insertChangelogEntry, isAdminLine, levelOf, tourOf, updatePackageJson, updateVersionTs } from '../../scripts/auto-release.mjs';
 import { CHANGELOG_V2 } from '../constants/changelog';
 import { LATEST_VERSION } from '../constants/version';
 
@@ -79,6 +79,48 @@ describe('entryFromMessage', () => {
     const long = entryFromMessage(`Title\n\n- ${'word '.repeat(80)}`).changes[0].text;
     expect(long.length).toBeLessThanOrEqual(240);
     expect(long.endsWith('…')).toBe(true);
+  });
+});
+
+describe('admin-only lines stay out of the app', () => {
+  it('marks lines about the console or admins, an Admin: prefix, or an Admin heading', () => {
+    const e = entryFromMessage([
+      'Faster search, and a cleaner console (#300)',
+      '',
+      '- Search shows the top result first.',
+      '- The admin console has a Database page.',
+      '- Admin: Users loads in under a second.',
+      '',
+      '## Admin',
+      '- Release notes for admins on App Versions.',
+      '',
+      '## For listeners',
+      '- Lyrics scroll smoother on long songs.',
+    ].join('\n'));
+    expect(e.changes).toEqual([
+      { type: 'improved', text: 'Search shows the top result first.' },
+      { type: 'improved', text: 'Lyrics scroll smoother on long songs.' },
+      { type: 'improved', text: 'The admin console has a Database page.', audience: 'admin' },
+      { type: 'improved', text: 'Users loads in under a second.', audience: 'admin' },
+      { type: 'improved', text: 'Release notes for admins on App Versions.', audience: 'admin' },
+    ]);
+    expect(isAdminLine('Songs come back after a call.')).toBe(false);
+    expect(isAdminLine('Admins see Smart Alerts first.')).toBe(true);
+  });
+
+  it('keeps up to four lines for each side', () => {
+    const body = ['Many things', ''];
+    for (let i = 1; i <= 6; i += 1) body.push(`- Listener change number ${i} is better.`, `- Console change number ${i} is better.`);
+    const e = entryFromMessage(body.join('\n'));
+    expect(e.changes.filter((c) => !c.audience)).toHaveLength(4);
+    expect(e.changes.filter((c) => c.audience === 'admin')).toHaveLength(4);
+  });
+
+  it('writes audience into changelog.ts', () => {
+    const src = "export const CHANGELOG_V2: Record<string, VersionInfo> = {\n  '1.0.0': { changes: [] },\n};\n";
+    const out = insertChangelogEntry(src, '1.0.1', { title: 'T', changes: [{ type: 'new', text: 'A console page.', audience: 'admin' }, { type: 'fixed', text: 'A fix.' }] });
+    expect(out).toContain("{ type: 'new', text: 'A console page.', audience: 'admin' },");
+    expect(out).toContain("{ type: 'fixed', text: 'A fix.' },");
   });
 });
 

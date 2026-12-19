@@ -3,6 +3,13 @@
 export interface ChangeEntry {
   type: 'new' | 'improved' | 'fixed';
   text: string;
+  /**
+   * 'admin' — a change only admins meet: the admin console, admin-only tools
+   * and alerts. The app's What's New sheet, Help and Notifications leave these
+   * lines out; the console lists them (Health → App Versions, from
+   * /changelog.json). Absent means listeners.
+   */
+  audience?: 'admin';
 }
 
 export interface VersionInfo {
@@ -108,10 +115,10 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.33.1': {
     title: 'The admin dashboard is easier to find your way around',
     changes: [
-      { type: 'improved', text: 'The admin dashboard has one short menu with everything in view. Pages that belong together are tabs on the same screen.' },
-      { type: 'improved', text: 'The admin dashboard opens with what needs attention and quick actions, then today\'s numbers.' },
-      { type: 'improved', text: 'Finding people is simpler for admins: search first, filters behind one button, and Last active beside the name.' },
-      { type: 'improved', text: 'The admin dashboard fits phones better, and feedback can be answered straight from its card.' },
+      { type: 'improved', text: 'The admin dashboard has one short menu with everything in view. Pages that belong together are tabs on the same screen.', audience: 'admin' },
+      { type: 'improved', text: 'The admin dashboard opens with what needs attention and quick actions, then today\'s numbers.', audience: 'admin' },
+      { type: 'improved', text: 'Finding people is simpler for admins: search first, filters behind one button, and Last active beside the name.', audience: 'admin' },
+      { type: 'improved', text: 'The admin dashboard fits phones better, and feedback can be answered straight from its card.', audience: 'admin' },
     ],
   },
   '1.33.0': {
@@ -119,7 +126,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     changes: [
       { type: 'new', text: 'New look for the full-screen player: the Dotted player draws the cover in dots, with a line of dots that dances and lets you seek. Turn it on in Player tools or Settings.' },
       { type: 'improved', text: 'Emails from VinaX now use the same emerald green as the app.' },
-      { type: 'improved', text: 'Admins who are Owners can write an email to people they choose from the admin dashboard (Notifications, Send Email).' },
+      { type: 'improved', text: 'Admins who are Owners can write an email to people they choose from the admin dashboard (Notifications, Send Email).', audience: 'admin' },
       { type: 'improved', text: 'The Privacy page now says that VinaX\'s owner may write to you personally, for example to answer feedback. There are still no marketing emails.' },
     ],
   },
@@ -477,7 +484,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
       { type: 'improved', text: 'The Playback sheet on Now Playing now has the Sound settings: equalizer, balance, mono and loudness.' },
       { type: 'new', text: 'New Spatial audio switch places songs around you on headphones, shown only on devices with spatial audio.' },
       { type: 'improved', text: 'Phones with Dolby Atmos get a Dolby Atmos row that opens the phone\'s own Dolby settings.' },
-      { type: 'improved', text: 'Owner alerts in the Android app open the console in the browser instead of inside the app.' },
+      { type: 'improved', text: 'Owner alerts in the Android app open the console in the browser instead of inside the app.', audience: 'admin' },
     ],
   },
   '1.19.1': {
@@ -595,7 +602,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     title: 'Owner console rebuilt as a clean pro admin: flat dark and light panels, one blue accent,…',
     changes: [
       { type: 'improved', text: 'css/theme.css is the only sheet with colours (dark in :root, light in html.light, always-dark phone-preview inks); glass.css and the aurora background are gone; Figtree from the app.' },
-      { type: 'improved', text: 'console.css rewritten: 240px sidebar, 52px top bar, a page header (title, description, ctx.actions slot), dense tables, tight corners.' },
+      { type: 'improved', text: 'console.css rewritten: 240px sidebar, 52px top bar, a page header (title, description, ctx.actions slot), dense tables, tight corners.', audience: 'admin' },
       { type: 'improved', text: 'Theme and time zone live in the profile menu; auto-refresh in a menu beside Refresh.' },
       { type: 'improved', text: 'Charts get a hover crosshair and one tooltip (arrow keys when focused); donuts show the total; dataviz palette validated per theme.' },
     ],
@@ -657,7 +664,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     changes: [
       { type: 'improved', text: 'Picking a Settings section from the profile menu while already on Settings.' },
       { type: 'improved', text: 'On a desktop window too narrow for the label and a wide control side by.' },
-      { type: 'fixed', text: 'The profile menu no longer has the Admin section or the Admin dashboard.' },
+      { type: 'fixed', text: 'The profile menu no longer has the Admin section or the Admin dashboard.', audience: 'admin' },
     ],
   },
   '1.14.1': {
@@ -681,15 +688,15 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.13.28': {
     title: 'The Admin button is gone from the top bar',
     changes: [
-      { type: 'fixed', text: 'Admins no longer see an Admin button in the app\'s top bar; the admin dashboard is still one click away under "Admin dashboard" in the profile menu.' },
+      { type: 'fixed', text: 'Admins no longer see an Admin button in the app\'s top bar; the admin dashboard is still one click away under "Admin dashboard" in the profile menu.', audience: 'admin' },
     ],
   },
   '1.13.27': {
     title: 'An easier admin dashboard, one click from the app',
     changes: [
-      { type: 'improved', text: 'The admin dashboard has eight clear sections instead of ten, and a Quick actions card for the jobs you do most.' },
-      { type: 'improved', text: 'The admin dashboard now uses the VinaX colours.' },
-      { type: 'improved', text: 'Admins get an Admin button in the app\'s top bar and an "Admin dashboard" link in the profile menu.' },
+      { type: 'improved', text: 'The admin dashboard has eight clear sections instead of ten, and a Quick actions card for the jobs you do most.', audience: 'admin' },
+      { type: 'improved', text: 'The admin dashboard now uses the VinaX colours.', audience: 'admin' },
+      { type: 'improved', text: 'Admins get an Admin button in the app\'s top bar and an "Admin dashboard" link in the profile menu.', audience: 'admin' },
       { type: 'improved', text: 'Song reactions are fully removed, including the Song Reactions page.' },
     ],
   },
@@ -820,7 +827,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.13.11': {
     title: 'VinaX AI\'s paused models show as Paused in the console, and you can test them',
     changes: [
-      { type: 'improved', text: 'The console\'s Health → VinaX AI table now marks the approved models that failed the live check as "Paused", instead of a plain "Off".' },
+      { type: 'improved', text: 'The console\'s Health → VinaX AI table now marks the approved models that failed the live check as "Paused", instead of a plain "Off".', audience: 'admin' },
       { type: 'improved', text: 'Its Test button works on them, so you can see when one answers again before switching it back on.' },
     ],
   },
@@ -1019,7 +1026,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     changes: [
       { type: 'new', text: 'Under a song on its page, and in Now Playing\'s player tools under React: 🔥 fire, ❤️ love, 😢 feels, 🕺 dance, 🤩 wow, with everyone\'s counts. Tap to add yours, again to take it back, another to change it; one per song per device; the bar…' },
       { type: 'improved', text: 'Counts are public; who reacted is not: the device is kept as the same derived id usage reports use, never the raw install id, and a bare read mints no id.' },
-      { type: 'improved', text: 'Owner console → Music → Song Reactions: reactions in the range with the change against the window before, people reacting, songs reacted to, most used; a share of each reaction, reactions per day, and the songs people react to with a…' },
+      { type: 'improved', text: 'Owner console → Music → Song Reactions: reactions in the range with the change against the window before, people reacting, songs reacted to, most used; a share of each reaction, reactions per day, and the songs people react to with a…', audience: 'admin' },
     ],
   },
   '1.11.2': {
@@ -1215,7 +1222,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     title: 'A Cloudflare security check on sign-in',
     changes: [
       { type: 'improved', text: 'Signing in to VinaX now runs a quick Cloudflare security check that keeps bots out. Most people won\'t see it.' },
-      { type: 'improved', text: 'The admin console\'s sign-in, including the owner recovery password, has the same check.' },
+      { type: 'improved', text: 'The admin console\'s sign-in, including the owner recovery password, has the same check.', audience: 'admin' },
     ],
   },
   '1.9.2': {
@@ -1554,8 +1561,8 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.0.2': {
     title: 'Console: merge existing duplicate listeners, and an SEO tab',
     changes: [
-      { type: 'improved', text: 'Fold the duplicate listener rows already in the console.' },
-      { type: 'improved', text: 'Console: an SEO tab.' },
+      { type: 'improved', text: 'Fold the duplicate listener rows already in the console.', audience: 'admin' },
+      { type: 'improved', text: 'Console: an SEO tab.', audience: 'admin' },
       { type: 'improved', text: 'Overview: indexable pages, every sitemap the index lists (URL counts,.' },
       { type: 'improved', text: 'Page audit: Home, key routes, mood × language hubs and the first song,.' },
     ],
@@ -5740,27 +5747,47 @@ function latestVersionKey(): string {
   return keys[0] ?? LATEST_VERSION;
 }
 
+/** The lines listeners see: every change that is not admin-only. */
+export function listenerChanges(changes: ChangeEntry[]): ChangeEntry[] {
+  return changes.filter((c) => c.audience !== 'admin');
+}
+
+/** A release as listeners see it, or null when every change in it is admin-only. */
+export function forListeners(info: VersionInfo | undefined): VersionInfo | null {
+  if (!info) return null;
+  const changes = listenerChanges(info.changes);
+  return changes.length ? { ...info, changes } : null;
+}
+
+/** The newest V2 release with at least one change for listeners. */
+function latestListenerKey(): string {
+  for (const key of Object.keys(CHANGELOG_V2)) if (forListeners(CHANGELOG_V2[key])) return key;
+  return latestVersionKey();
+}
+
 export function notesFor(version: string): string[] | VersionInfo {
   const base = baseVersion(version);
-  if (base in CHANGELOG_V2) return CHANGELOG_V2[base];
+  if (base in CHANGELOG_V2) return forListeners(CHANGELOG_V2[base]) ?? latestNotes();
   if (base in CHANGELOG_CLASSIC) return CHANGELOG_CLASSIC[base];
   if (base in CHANGELOG) return CHANGELOG[base];
   // Unknown or newer build number: show the latest real notes, never a stub.
-  return CHANGELOG_V2[latestVersionKey()];
+  return latestNotes();
 }
 
-/** Notes for the newest shipped version (what the What's New sheet renders). */
+/** Notes for the newest release listeners have something in (what the What's New sheet renders), admin lines left out. */
 export function latestNotes(): VersionInfo {
-  return CHANGELOG_V2[latestVersionKey()];
+  const key = latestListenerKey();
+  return forListeners(CHANGELOG_V2[key]) ?? CHANGELOG_V2[key];
 }
 
-/** Stable fingerprint of the latest release — the What's New sheet compares
- *  the stored value against this, so ANY substantive change to the top entry
- *  (new title, new change lines) triggers the sheet on next launch. Robust
- *  against LATEST_VERSION never being bumped. */
+/** Stable fingerprint of the latest listener release — the What's New sheet
+ *  compares the stored value against this, so ANY substantive change to the
+ *  top entry (new title, new change lines) triggers the sheet on next launch.
+ *  A release with only admin lines leaves it alone, so listeners never get an
+ *  empty or admin-only card. Robust against LATEST_VERSION never being bumped. */
 export function latestNotesFingerprint(): string {
-  const key = latestVersionKey();
-  const info = CHANGELOG_V2[key];
+  const key = latestListenerKey();
+  const info = forListeners(CHANGELOG_V2[key]);
   if (!info) return key;
   const head = (info.title ?? '') + '|' + info.changes.slice(0, 3).map((c) => c.type + ':' + c.text.slice(0, 80)).join('\n');
   // Lightweight FNV-1a 32-bit — deterministic across builds, tiny.
