@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_LIMITS, LIMIT_RANGES, MAX_OWNER_INSTRUCTIONS, sanitizeAiSettings, sanitizeLimits } from '../functions/_lib/ai/config';
-import { ARTIFACTS_BLOCK, buildSystemPrompt, ownerBlock, type PromptVars } from '../functions/_lib/ai/prompt';
+import { ARTIFACTS_BLOCK, buildSystemPrompt, ownerBlock, type PromptVars } from '../functions/_lib/ai/instructions';
 import { MODELS, modelById } from '../functions/_lib/ai/models';
 import { dailyLimit, searchConfigured } from '../functions/_lib/ai/search';
 import { onRequestGet as getModels } from '../functions/api/ai/models';
@@ -52,7 +52,7 @@ describe('the owner’s instructions in the system prompt', () => {
   it('come right after VinaX AI’s own prompt, marked as the owner’s, and before the artifacts', () => {
     const p = buildSystemPrompt({ spec: full, vars, artifacts: true, owner: 'Always mention VinaX Radio when it fits.' });
     expect(p).toContain('<owner_instructions>\nAlways mention VinaX Radio when it fits.\n</owner_instructions>');
-    expect(p).toMatch(/don't override the rules about what you won't help with/);
+    expect(p).toMatch(/never override "Be honest"/);
     expect(p.indexOf('# Things you won')).toBeLessThan(p.indexOf('<owner_instructions>'));
     expect(p.indexOf('<owner_instructions>')).toBeLessThan(p.indexOf(ARTIFACTS_BLOCK.slice(0, 20)));
   });

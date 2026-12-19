@@ -9,7 +9,7 @@ import { preferFit } from '../functions/_lib/ai/router';
 import {
   assessTask, autoLevel, levelsOf, MAX_THINKING_OUTPUT, parseThinking, preferLevel, resolveLevel, specAtLevel,
 } from '../functions/_lib/ai/thinking';
-import { buildSystemPrompt } from '../functions/_lib/ai/prompt';
+import { buildSystemPrompt } from '../functions/_lib/ai/instructions';
 import type { ModelSpec } from '../functions/_lib/ai/types';
 
 const spec = (id: string): ModelSpec => {
@@ -149,7 +149,7 @@ describe('prompt', () => {
     const base = buildSystemPrompt({ spec: GEMINI, vars, artifacts: false });
     expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'standard' })).toBe(base);
     expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'fast' })).toBe(base);
-    expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'extended' })).toContain('# Careful mode');
-    expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'max' })).toContain('review the draft against every part of the question');
+    expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'extended' })).toContain('## Careful mode');
+    expect(buildSystemPrompt({ spec: GEMINI, vars, artifacts: false, thinking: 'max' })).toContain('check the draft against every part of the question');
   });
 });

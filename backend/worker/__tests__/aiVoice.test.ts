@@ -17,7 +17,7 @@ import {
   _resetTokenShape, _resetVoiceRests, GEMINI_TTS_CHARS, LIVE_VOICES, inlineAudio, isMostlyArabic, isMostlyIndic, liveSetup, noteVoiceFailure, ORPHEUS_MAX_CHARS, planSpeech, splitSpeech, tokenBodies,
 } from '../functions/_lib/ai/voice';
 import { ProviderError } from '../functions/_lib/ai/errors';
-import { chatContextBlock, languageRule, transcriptionLanguages, RECAP_CHARS, VOICE_PROMPT, VOICE_SEARCH_PROMPT, voicePrompt, voiceRecapBlock } from '../functions/_lib/ai/prompt';
+import { chatContextBlock, languageRule, transcriptionLanguages, RECAP_CHARS, voicePrompt, voiceRecapBlock } from '../functions/_lib/ai/instructions';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
 import { _resetRateLimitsForTests } from '../functions/_lib/ratelimit';
@@ -383,7 +383,7 @@ describe('POST /api/ai/live-token', () => {
     expect(body.setup.model).toBe('models/gemini-3.8-live');
     expect(body.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('Aoede');
     expect(body.setup.inputAudioTranscription).toEqual({});
-    expect(body.setup.systemInstruction.parts[0].text).toContain('Live voice');
+    expect(body.setup.systemInstruction.parts[0].text).toContain('out loud');
     expect(body.setup.systemInstruction.parts[0].text).toContain('Asha');
     const sent = JSON.parse(String(seen[0].init!.body));
     expect(sent.uses).toBe(1);
@@ -459,19 +459,19 @@ describe('POST /api/ai/live-token', () => {
     seed();
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
     const te = (await (await ask({ language: 'te' })).json()).setup.systemInstruction.parts[0].text as string;
-    expect(te).toContain('RESPOND IN TELUGU');
-    expect(te).toContain('Switch only if the user explicitly asks you to speak another language');
+    expect(te).toContain('ALWAYS REPLY IN TELUGU');
+    expect(te).toContain('Switch only if they clearly ask for another language');
     // First and last, so the language heard doesn't win.
-    expect(te.startsWith('Language: RESPOND IN TELUGU')).toBe(true);
-    expect(te.trimEnd().endsWith('reply only in Telugu, whatever language the user speaks, unless they explicitly ask you to switch.')).toBe(true);
+    expect(te.startsWith('Language: ALWAYS REPLY IN TELUGU')).toBe(true);
+    expect(te.trimEnd().endsWith('reply only in Telugu, unless they clearly ask to switch.')).toBe(true);
     const auto = (await (await ask({ language: 'auto' })).json()).setup.systemInstruction.parts[0].text as string;
     expect(auto).toContain("Don't switch because of an accent");
-    expect(auto).not.toContain('RESPOND IN');
+    expect(auto).not.toContain('ALWAYS REPLY IN');
     expect(auto).not.toContain('Reminder:');
     expect(languageRule('xx')).toBe(languageRule('auto'));
     // It answers in the language without announcing it (it used to say "I'm set to English" to an accented hello).
-    expect(languageRule('en')).toContain("don't say you're set to a language");
-    expect(languageRule('en')).toContain('greetings and short words like hello');
+    expect(languageRule('en')).toContain("Don't mention the setting unless they ask");
+    expect(languageRule('en')).toContain('short words like hello');
     expect(languageRule('en')).not.toContain('change it under Language');
   });
 
@@ -498,9 +498,9 @@ describe('POST /api/ai/live-token', () => {
       recap: [{ role: 'user', text: 'And the beaches?' }],
     })).json();
     const text = body.setup.systemInstruction.parts[0].text as string;
-    expect(text).toContain("User's first name: Vin");
+    expect(text).toContain('Their name is Vin.');
     expect(text).toContain('<this_chat_so_far>');
-    expect(text).toContain('User: Plan a trip to Goa\nYou: Sure: three days.');
+    expect(text).toContain('Them: Plan a trip to Goa\nYou: Sure: three days.');
     expect(text).toContain('I play drums');
     expect(text).toContain('Mention VinaX Premium never.');
     expect(text.indexOf('<this_chat_so_far>')).toBeLessThan(text.indexOf('<earlier_in_this_call>'));
@@ -547,23 +547,23 @@ describe('POST /api/ai/live-token', () => {
     expect(names).toEqual(['play_music', 'pause_music', 'resume_music', 'next_song', 'previous_song', 'now_playing']);
     expect(body.setup.tools).toContainEqual({ googleSearch: {} });
     const text = body.setup.systemInstruction.parts[0].text as string;
-    expect(text).toContain('You can play, pause, resume and skip music');
+    expect(text).toContain("You can control VinaX's music with your tools");
     expect(text).not.toContain("can't play, pause or change the music");
-    expect(text).toContain('You have Google Search');
+    expect(text).toContain('You have web search');
     const locked = JSON.parse(String(seen.find((x) => x.url.endsWith('/auth_tokens'))!.init!.body)).liveConnectConstraints.config.tools;
     expect(locked).toEqual(body.setup.tools);
     const lean = await (await ask({ music: true, lean: true })).json();
     expect(lean.music).toBe(false);
     expect(lean.setup.tools).toBeUndefined();
-    expect(lean.setup.systemInstruction.parts[0].text).toContain("can't play, pause or change the music or search the web");
+    expect(lean.setup.systemInstruction.parts[0].text).toContain("You can't search the web in this call");
   });
 
   it('music without search keeps "can\'t search the web"; every Live prompt says when it can see', () => {
     const vars = { now: new Date('2026-10-31T10:00:00Z'), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'Gemini 3.8 Live', providerName: 'Google' };
     const p = voicePrompt(vars, false, 'auto', true);
-    expect(p).toContain("You can't search the web in Live voice");
-    expect(p).toContain('You can play, pause, resume and skip music');
-    for (const q of [p, voicePrompt(vars), voicePrompt(vars, true)]) expect(q).toContain('only while they share their camera, their screen or a photo');
+    expect(p).toContain("You can't search the web in this call");
+    expect(p).toContain("You can control VinaX's music with your tools");
+    for (const q of [p, voicePrompt(vars), voicePrompt(vars, true)]) expect(q).toContain('only while they share their camera, screen or a photo');
     expect(liveSetup('gemini-3.8-live', 'Kore', 'p', false, true, [], true).tools).toEqual([{ functionDeclarations: expect.any(Array) }]);
   });
 
@@ -574,8 +574,8 @@ describe('POST /api/ai/live-token', () => {
     expect(body.search).toBe(true);
     expect(body.model.id).toBe('gemini-2.5-flash-native-audio-latest');
     expect(body.setup.tools).toEqual([{ googleSearch: {} }]);
-    expect(body.setup.systemInstruction.parts[0].text).toContain('You have Google Search');
-    expect(body.setup.systemInstruction.parts[0].text).not.toContain('or search the web in Live voice');
+    expect(body.setup.systemInstruction.parts[0].text).toContain('You have web search');
+    expect(body.setup.systemInstruction.parts[0].text).not.toContain("You can't search the web");
     expect(JSON.parse(String(seen[0].init!.body)).liveConnectConstraints.config.tools).toEqual([{ googleSearch: {} }]);
   });
 
@@ -588,16 +588,16 @@ describe('POST /api/ai/live-token', () => {
     });
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
     const text = (await (await ask({ conversationId: CONV })).json()).setup.systemInstruction.parts[0].text as string;
-    expect(text).toContain('# Project: Wedding playlist');
+    expect(text).toContain('## Project: Wedding playlist');
     expect(text).toContain('<project_instructions>\nAlways answer in two sentences.\n</project_instructions>');
     expect(text).toContain('not part of a Live voice call');
     expect(text).not.toContain('SECRET KNOWLEDGE');
     expect(db.calls.some((c) => c.table === 'ai_attachments')).toBe(false);
     // No chat, or a chat outside a project: no project block.
-    expect((await (await ask({})).json()).setup.systemInstruction.parts[0].text).not.toContain('# Project:');
+    expect((await (await ask({})).json()).setup.systemInstruction.parts[0].text).not.toContain('## Project:');
     // Someone else's chat brings nothing.
     const other = await (await liveToken({ request: await req('/api/ai/live-token', { method: 'POST', sub: '2002', body: JSON.stringify({ conversationId: CONV }), headers: { 'content-type': 'application/json' } }), env: ENV })).json();
-    expect(other.setup.systemInstruction.parts[0].text).not.toContain('# Project:');
+    expect(other.setup.systemInstruction.parts[0].text).not.toContain('## Project:');
   });
 
   it('long project instructions are cut to about 2,000 characters for Live', () => {
@@ -614,8 +614,8 @@ describe('POST /api/ai/live-token', () => {
     const body = await (await ask({ search: true, recap: [{ role: 'user', text: 'Who is touring?' }, { role: 'assistant', text: 'Let me check.' }] })).json();
     const text = body.setup.systemInstruction.parts[0].text as string;
     expect(text).toContain('<earlier_in_this_call>');
-    expect(text).toContain('User: Who is touring?\nYou: Let me check.');
-    expect(text.indexOf('You have Google Search')).toBeLessThan(text.indexOf('<earlier_in_this_call>'));
+    expect(text).toContain('Them: Who is touring?\nYou: Let me check.');
+    expect(text.indexOf('You have web search')).toBeLessThan(text.indexOf('<earlier_in_this_call>'));
     const plain = await (await ask({})).json();
     expect(plain.setup.systemInstruction.parts[0].text).not.toContain('earlier_in_this_call');
   });
@@ -641,7 +641,7 @@ describe('POST /api/ai/live-token', () => {
       const body = await (await ask(asked)).json();
       expect(body.search).toBe(false);
       expect(body.setup.tools).toBeUndefined();
-      expect(body.setup.systemInstruction.parts[0].text).toContain("or search the web in Live voice");
+      expect(body.setup.systemInstruction.parts[0].text).toContain("You can't search the web in this call");
       expect(JSON.parse(String(seen[0].init!.body)).liveConnectConstraints.config.tools).toBeUndefined();
     }
   });
@@ -783,45 +783,45 @@ describe('POST /api/ai/live-transcript', () => {
 });
 
 describe('the voice prompt and the model list', () => {
-  it('the Live prompt is spoken-style and names the model', () => {
-    const p = voicePrompt({ now: new Date('2026-10-31T10:00:00Z'), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'Gemini 3.8 Live', providerName: 'Google' });
-    expect(p).toContain('running on Gemini 3.8 Live');
-    expect(p).toContain("User's first name: not known");
+  const VARS = { now: new Date('2026-10-31T10:00:00Z'), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'Gemini 3.8 Live', providerName: 'Google', maker: 'Google' };
+
+  it('the Live prompt is spoken, names the real model and fills every value', () => {
+    const p = voicePrompt(VARS);
+    expect(p).toContain('running on Gemini 3.8 Live, a model made by Google');
+    expect(p).toContain('Their name is not known.');
     expect(p).not.toMatch(/\{\{/);
-    expect(VOICE_PROMPT).toContain('No Markdown');
+    expect(p).toContain('No lists, headings, code, links or emoji');
+    expect(p).toContain('never claim to be another assistant');
   });
 
-  it('talks like a voice assistant: one idea at a time, waits when asked, ignores voices not meant for it', () => {
-    for (const p of [VOICE_PROMPT, VOICE_SEARCH_PROMPT]) {
-      expect(p).toContain('say one idea at a time');
-      expect(p).toContain('say how many there are first');
-      expect(p).toContain('Let your tone follow the moment');
-      expect(p).toContain('just say "sure" and wait');
-      expect(p).toContain("don't repeat their question back");
-      expect(p).toContain("isn't a question for you: don't answer it");
+  it('talks like a person on a call: short, one idea at a time, waits when asked, ignores voices not meant for it', () => {
+    for (const p of [voicePrompt(VARS), voicePrompt(VARS, true)]) {
+      expect(p).toContain('one idea at a time');
+      expect(p).toContain('say how many first');
+      expect(p).toContain('say "sure" and wait');
+      expect(p).toContain("don't repeat their question");
+      expect(p).toContain("isn't for you: don't answer it");
+      expect(p).toContain('never say you only do music');
     }
   });
 
-  it('the Live prompt answers anything, not only music', () => {
-    for (const p of [VOICE_PROMPT, VOICE_SEARCH_PROMPT]) {
-      expect(p).toContain('You help with anything people ask');
-      expect(p).toContain('Never say you can only help with music or the app');
-      expect(p).not.toContain('the assistant in the VinaX music app');
-    }
+  it('keeps the safety rules: distress line, no identifying faces, no long lyrics', () => {
+    const p = voicePrompt(VARS);
+    expect(p).toContain('Tele-MANAS on 14416');
+    expect(p).toContain('Never identify a real person from their face');
+    expect(p).toContain("Don't recite long song lyrics");
   });
 
-  it('with web search on, the Live prompt says it can look things up and name the site', () => {
-    const vars = { now: new Date('2026-10-31T10:00:00Z'), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'Gemini 3.8 Live', providerName: 'Google' };
-    const p = voicePrompt(vars, true);
-    expect(VOICE_SEARCH_PROMPT).not.toBe(VOICE_PROMPT);
-    expect(p).toContain('You have Google Search, and you should use it');
-    expect(p).toContain("Never say you can't look things up");
-    expect(p).toContain("Say briefly that you're checking");
-    expect(p).toContain('by its site name');
-    expect(p).toContain("can't play, pause or change the music in Live voice");
-    expect(p).not.toContain('or search the web in Live voice');
-    expect(voicePrompt(vars)).toBe(voicePrompt(vars, false));
-    expect(voicePrompt(vars)).toContain("can't play, pause or change the music or search the web");
+  it('with web search on, it checks and names the site; without it, it says it cannot', () => {
+    const on = voicePrompt(VARS, true);
+    expect(on).toContain('You have web search');
+    expect(on).toContain("Say briefly that you're checking");
+    expect(on).toContain('Never read out web addresses');
+    expect(on).not.toContain("You can't search the web");
+    const off = voicePrompt(VARS);
+    expect(off).toBe(voicePrompt(VARS, false));
+    expect(off).toContain("You can't search the web in this call");
+    expect(off).toContain("You can't play, pause or change the music in this call");
   });
 
   it('GET /api/ai/models says which voice features work and lists the voices', async () => {

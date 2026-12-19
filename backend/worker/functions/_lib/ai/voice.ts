@@ -395,7 +395,7 @@ function replyText(j: unknown): string {
   return parts.filter((p) => typeof p.text === 'string' && p.thought !== true).map((p) => p.text as string).join('').trim();
 }
 
-const TRANSCRIBE_PROMPT = 'Transcribe this audio exactly as spoken, in the language spoken. Reply with the transcript only: no labels, no timestamps, no notes. If nothing is said, reply with nothing.';
+const TRANSCRIBE_PROMPT = 'Write down exactly what is said in this audio, in the language it is spoken in. Reply with the words only: no labels, timestamps or notes. If nobody speaks, reply with nothing.';
 
 /** Gemini's turn at a clip: the dedicated transcription model, then Flash with a prompt. One upload serves both. */
 export async function geminiTranscribe(env: AiEnv, clip: Uint8Array, mime: string, models: readonly string[]): Promise<{ text: string; model: string }> {
@@ -485,11 +485,11 @@ export interface LiveFunction {
 export const LIVE_MUSIC_TOOLS: readonly LiveFunction[] = [
   {
     name: 'play_music',
-    description: 'Search VinaX for music and play the best match now: a song, an artist, an album, a mood or a genre. Returns what started playing, or that nothing was found.',
+    description: 'Find music in VinaX and play the best match now: a song, artist, album, mood or genre. Returns what started playing, or that nothing was found.',
     parameters: { type: 'object', properties: { query: { type: 'string', description: 'What to play, in a few words, e.g. "Yaman flute", "AR Rahman", "calm lo-fi", "Shape of You".' } }, required: ['query'] },
   },
   { name: 'pause_music', description: 'Pause the music that is playing.' },
-  { name: 'resume_music', description: 'Carry on playing the paused song.' },
+  { name: 'resume_music', description: 'Resume the paused song.' },
   { name: 'next_song', description: 'Skip to the next song in the queue.' },
   { name: 'previous_song', description: 'Go back to the previous song (or the start of this one).' },
   { name: 'now_playing', description: 'Say which song is loaded, by whom, and whether it is playing.' },

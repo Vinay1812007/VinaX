@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequestPost } from '../functions/api/ai/chat';
 import { onRequestGet as modelsGet } from '../functions/api/ai/models';
 import { mergeSources, planQueries, researchWeb, RESEARCH_MAX_QUERIES, RESEARCH_MAX_SOURCES, validatePlan } from '../functions/_lib/ai/research';
-import { RESEARCH_RULES } from '../functions/_lib/ai/prompt';
+import { RESEARCH_RULES } from '../functions/_lib/ai/instructions';
 import { _resetSearch } from '../functions/_lib/ai/search';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
@@ -124,8 +124,8 @@ describe('POST /api/ai/chat with research', () => {
         searches.push(q);
         return new Response(JSON.stringify({ results: [{ url: `https://site${searches.length}.example.com/`, title: `Page ${searches.length}`, content: 'Snippet' }] }), { status: 200 });
       }
-      if (body.includes('You write titles for chats')) return sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Final result' }] }, finishReason: 'STOP' }] })}\n\n`);
-      if (body.includes('You plan web research')) return sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"queries":["final result 2026","final scorecard"]}' }] }, finishReason: 'STOP' }] })}\n\n`);
+      if (body.includes('Name a chat.')) return sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Final result' }] }, finishReason: 'STOP' }] })}\n\n`);
+      if (body.includes('Plan web searches.')) return sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"queries":["final result 2026","final scorecard"]}' }] }, finishReason: 'STOP' }] })}\n\n`);
       sent.push(JSON.parse(body));
       return sseResponse(openAiSse('India won.[1] The margin was six runs.[2]'));
     });

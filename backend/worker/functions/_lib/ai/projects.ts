@@ -11,7 +11,7 @@ import { db, q, type DbEnv, type Rows, type Value } from '../db';
 import { ATT_COLS, type AttachmentRow } from './attachments';
 import { geminiUri, imageData, type Memo } from './materialize';
 import { storageRemove } from './storage';
-import type { ProjectPrompt } from './prompt';
+import type { ProjectPrompt } from './instructions';
 import type { AiEnv, ModelSpec, NormalizedMessage } from './types';
 
 export const PROJECT_LIMITS = Object.freeze({ name: 60, description: 300, instructions: 8_000 });

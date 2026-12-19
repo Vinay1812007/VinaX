@@ -44,7 +44,7 @@ import type { ModelSpec } from '../../_lib/ai/types';
 import { searchConfigured } from '../../_lib/ai/search';
 import { ALL_LIVE_MODELS, LIVE_VOICES, READ_VOICES, voiceAvailability } from '../../_lib/ai/voice';
 import type { AiEnv } from '../../_lib/ai/types';
-import { LIVE_LANGUAGES } from '../../_lib/ai/prompt';
+import { LIVE_LANGUAGES } from '../../_lib/ai/instructions';
 import { MAX_PROMPT_CHARS } from '../../_lib/ai/images';
 import { builtinConnectors, describeBuiltin } from '../../_lib/ai/connectors';
 

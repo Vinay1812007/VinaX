@@ -71,9 +71,9 @@ import { aiOpenFor, aiSettings, LIMIT_RANGES, registryFor } from '../../_lib/ai/
 import { claudeAllowed, isLockedModel } from '../../_lib/ai/claudeAccess';
 import { isCooling, noteFailure } from '../../_lib/ai/cooldown';
 import { fallbackTitle, latestLeaf, pathTo, textOf, trimHistory, typedText } from '../../_lib/ai/history';
-import { ladderModels, modelById, type LadderName } from '../../_lib/ai/models';
+import { ladderModels, makerOf, modelById, type LadderName } from '../../_lib/ai/models';
 import { generateTitle } from '../../_lib/ai/title';
-import { buildSystemPrompt, firstNameOf, safeLocale, safeTimezone, sanitizePersonal, type SearchBlock } from '../../_lib/ai/prompt';
+import { buildSystemPrompt, firstNameOf, safeLocale, safeTimezone, sanitizePersonal, type SearchBlock } from '../../_lib/ai/instructions';
 import {
   applyMarkers, buildQuery, GROUNDING_DAILY_LIMIT, placeMarkers, providerOf, searchConfigured, searchMode, searchWeb, takeDaily, topicOf, wantsSearch,
   type Marker, type SearchResult,
@@ -83,7 +83,7 @@ import { humanReason, pickLadder, preferFit, type RunOptions } from '../../_lib/
 import { assessTask, autoLevel, parseThinking, preferLevel, resolveLevel, specAtLevel, TASK_NAMES, type ThinkingLevel } from '../../_lib/ai/thinking';
 import { collect, openModel, textBody } from '../../_lib/ai/passthrough';
 import { sseFrame } from '../../_lib/ai/sse';
-import { artifactsOf } from '../../_lib/ai/artifacts';
+import { artifactsInThread, artifactsOf } from '../../_lib/ai/artifacts';
 import { getProject, knowledgeFor, loadProjectContext, longKnowledge, withKnowledge } from '../../_lib/ai/projects';
 import { learnCandidates, learnFromChat, markIncognito, memoryBlock, memoryFor, NO_MEMORY, shouldLearn } from '../../_lib/ai/memory';
 import {
@@ -132,7 +132,7 @@ export function tailStop(raw: string): 'length' | 'end' {
 export const TITLE_WAIT_MS = 1_500;
 
 /** The turn added to ask a model to carry on a reply that was cut off. */
-export const CONTINUE_PROMPT = 'Continue your previous reply exactly where it stopped. Do not repeat anything you already wrote, do not restart or summarise; if it stopped mid-sentence or mid-code-block, carry on from that point.';
+export const CONTINUE_PROMPT = 'Your last reply was cut off. Carry on from the exact point where it stopped, without repeating or summarising anything; if it stopped inside a sentence or a code block, continue that sentence or block.';
 
 type StopReason = 'end' | 'length' | 'aborted' | 'error';
 
@@ -483,6 +483,8 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     firstName: firstNameOf(account.ok ? account.value?.name : null),
   };
   const personal = sanitizePersonal(body.personal);
+  // The chat's artifacts so far (newest version of each), so a revision keeps its id.
+  const artifactsInChat = artifactsInThread(pathRows.filter((r) => r.role === 'assistant'));
   const slow = ladder === 'deep' || mode === 'model' || wanted === 'extended' || wanted === 'max';
   // The search API runs once, and only if a model that cannot search itself answers.
   let apiSearch: Promise<SearchResult> | null = null;
@@ -535,12 +537,12 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
       const r = await runApiSearch();
       if (r.ok) search = { sources: r.sources };
     }
-    // Artifacts go to every model with room for them (prompt.ts) unless the page turned them off.
+    // Artifacts go to every model with room for them (instructions/) unless the page turned them off.
     const knowledge = project ? await knowledgeFor(env, spec, project, memo) : null;
     // The nearest level this model has, sent through its own switch (thinking.ts).
     const level = forceLevel ?? resolveLevel(spec, wanted);
     const asked = specAtLevel(spec, level);
-    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider] }, artifacts: body.artifacts !== false, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })), skill });
+    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider], maker: makerOf(spec) }, artifacts: body.artifacts !== false, artifactsInChat, latestText, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })), skill });
     const messages = withKnowledge(await materialize(env, turns, spec, fileRows, memo), knowledge);
     return {
       model: asked,

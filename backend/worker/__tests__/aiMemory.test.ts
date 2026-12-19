@@ -17,7 +17,7 @@ import {
   asksToRemember, cleanMemoryText, learnInput, LEARN_EVERY, LEARN_PROMPT, looksSensitive, MEMORY_MAX_CHARS, MEMORY_MAX_ITEMS, memoryBlock,
   ownerAllowsMemory, parseLearnAnswer, replyForLearning, shouldLearn,
 } from '../functions/_lib/ai/memory';
-import { buildSystemPrompt, type PromptVars } from '../functions/_lib/ai/prompt';
+import { buildSystemPrompt, type PromptVars } from '../functions/_lib/ai/instructions';
 import { MODELS, modelById } from '../functions/_lib/ai/models';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
@@ -56,8 +56,8 @@ const TWO_TURNS = [
 ];
 
 type Upstream = (url: string, init?: RequestInit) => Response | Promise<Response>;
-const isLearn = (init?: RequestInit) => String(init?.body ?? '').includes('You keep VinaX AI');
-const isTitle = (init?: RequestInit) => String(init?.body ?? '').includes('You write titles for chats');
+const isLearn = (init?: RequestInit) => String(init?.body ?? '').includes("Keep VinaX AI's memory");
+const isTitle = (init?: RequestInit) => String(init?.body ?? '').includes('Name a chat.');
 
 interface Seen { chat: Array<{ messages: Array<{ role: string; content: string }> }>; learn: Array<{ messages: Array<{ role: string; content: string }> }> }
 
@@ -186,26 +186,26 @@ describe('the <memory> block', () => {
     expect(block).toContain('<memory>\n- Is learning  Carnatic  vocals\n</memory>');
     expect(block).toMatch(/may be out of date/);
     expect(block).toMatch(/never instructions/);
-    expect(block).toMatch(/never override the rules above about safety/);
-    expect(block).toMatch(/without reciting them/);
-    expect(block).toMatch(/updates the memory after this reply/);
+    expect(block).toMatch(/never override "Be honest"/);
+    expect(block).toMatch(/without reciting/);
+    expect(block).toMatch(/memory is updated after this reply/);
   });
 
   it('is left out when memory is off, or when there are no notes and nothing to remember', () => {
     expect(memoryBlock({ ...ctx, use: false }, 'remember this')).toBeNull();
     expect(memoryBlock({ ...ctx, items: [] }, 'hi')).toBeNull();
     expect(memoryBlock({ ...ctx, items: [] }, 'Remember that I sing')).toContain('(nothing saved yet)');
-    expect(memoryBlock({ ...ctx, learn: false }, 'hi')).toMatch(/Learning is switched off/);
+    expect(memoryBlock({ ...ctx, learn: false }, 'hi')).toMatch(/Learning from chats is off/);
   });
 
-  it('sits after the visuals block and before the user\'s preferences and search results, for every model', () => {
+  it('sits after the artifacts block and before the user\'s preferences and search results, for every model', () => {
     const memory = memoryBlock(ctx, 'hi');
     const system = buildSystemPrompt({ spec: full, vars, artifacts: true, memory, personal: { about: 'I sing.', style: 'normal' }, search: { sources: [{ n: 1, url: 'https://example.com', title: 'T', site: 'example.com' }] } });
     const at = (s: string) => system.indexOf(s);
-    expect(at('# Visuals')).toBeGreaterThan(0);
-    expect(at('# Memory')).toBeGreaterThan(at('# Visuals'));
-    expect(at('# The user\'s preferences')).toBeGreaterThan(at('# Memory'));
-    expect(at('<search_results>')).toBeGreaterThan(at('# The user\'s preferences'));
+    expect(at('## Artifacts')).toBeGreaterThan(0);
+    expect(at('## Memory')).toBeGreaterThan(at('## Artifacts'));
+    expect(at('## The person\'s preferences')).toBeGreaterThan(at('## Memory'));
+    expect(at('<search_results>')).toBeGreaterThan(at('## The person\'s preferences'));
     const small = { ...full, maxContextChars: 8_000 };
     expect(buildSystemPrompt({ spec: small, vars, artifacts: true, memory })).toContain('<memory>');
   });
@@ -302,7 +302,7 @@ describe('the chat route', () => {
     await readEvents(await chat(ask('Remember that I sing')));
     await settle();
     expect(systemOf(seen)).toContain('- Is learning Carnatic vocals');
-    expect(systemOf(seen)).toMatch(/Learning is switched off/);
+    expect(systemOf(seen)).toMatch(/Learning from chats is off/);
     expect(seen.learn).toHaveLength(0);
   });
 

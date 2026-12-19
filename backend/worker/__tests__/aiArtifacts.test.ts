@@ -1,6 +1,8 @@
 /** VinaX AI — the artifact parser, the prompt switch, and artifacts saved with a reply. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { artifactsOf, mayHaveArtifacts, parseArtifacts } from '../functions/_lib/ai/artifacts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { artifactsInThread, artifactsOf, mayHaveArtifacts, parseArtifacts } from '../functions/_lib/ai/artifacts';
 import { onRequestPost } from '../functions/api/ai/chat';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
@@ -89,7 +91,7 @@ describe('artifacts in the chat', () => {
       settings: [{ key: 'vinax-ai', value: { enabled: true }, updated_at: 'x', updated_by: 'o' }],
     }, (_url, init) => {
       const b = JSON.parse(String(init?.body)) as { messages: Array<{ content: string }> };
-      if (!b.messages[0].content.includes('You write titles')) system = b.messages[0].content;
+      if (!b.messages[0].content.includes('Name a chat.')) system = b.messages[0].content;
       return sseResponse(openAiSse(reply));
     });
     const token = await issueSession(ENV, '1001');
@@ -104,8 +106,8 @@ describe('artifacts in the chat', () => {
   }
 
   it('capable models get the artifacts contract; the page can turn it off', async () => {
-    expect((await send({}, 'ok')).system).toContain('# Visuals');
-    expect((await send({ artifacts: false }, 'ok')).system).not.toContain('# Visuals');
+    expect((await send({}, 'ok')).system).toContain('## Artifacts');
+    expect((await send({ artifacts: false }, 'ok')).system).not.toContain('## Artifacts');
   });
 
   it('a reply\'s fenced diagram is saved as an artifact', async () => {
@@ -116,5 +118,29 @@ describe('artifacts in the chat', () => {
   it('a reply\'s artifacts are saved with it', async () => {
     const { fake } = await send({}, 'A page. <artifact id="page" type="html" title="Page"><p>Hi</p></artifact>');
     expect(fake.rows('ai_messages')[1].artifacts).toEqual([{ id: 'page', type: 'html', title: 'Page', language: null, content: '<p>Hi</p>', incomplete: false }]);
+  });
+});
+
+describe('the shared artifact contract (shared/artifact-vectors.json)', () => {
+  const file = fileURLToPath(new URL('../../../shared/artifact-vectors.json', import.meta.url));
+  const vectors = JSON.parse(readFileSync(file, 'utf8')) as { cases: Array<{ why: string; text: string; artifacts: Array<{ id: string; type: string; title: string; language: string | null; first: string; incomplete: boolean }> }> };
+  for (const c of vectors.cases) {
+    it(c.why, () => {
+      const got = artifactsOf(c.text).map((a) => ({ id: a.id, type: a.type, title: a.title, language: a.language, first: a.content.split('\n')[0], incomplete: a.incomplete }));
+      expect(got).toEqual(c.artifacts);
+    });
+  }
+
+  it('lists a thread\'s artifacts, newest version of each, with the version count', () => {
+    const list = artifactsInThread([
+      { artifacts: [{ id: 'a', type: 'html', title: 'A' }] },
+      { artifacts: null },
+      { artifacts: [{ id: 'b', type: 'code', language: 'python', title: 'B' }, { id: 'a', type: 'html', title: 'A v2' }] },
+    ]);
+    expect(list).toEqual([{ id: 'b', type: 'python', title: 'B', versions: 1 }, { id: 'a', type: 'html', title: 'A v2', versions: 2 }]);
+  });
+
+  it('spots the new format as well as the older shapes', () => {
+    expect(mayHaveArtifacts('```python id=x title="X"\nprint(1)\n```')).toBe(true);
   });
 });

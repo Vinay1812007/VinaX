@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "description": "VinaX AI artifact contract vectors. The backend (_lib/ai/artifacts.ts) and the page each run every vector against their own parser. Each case lists the artifacts expected, in order; content is checked by its first line only.",
+  "cases": [
+    {
+      "why": "new format: type, id and quoted title",
+      "text": "Here it is.\n```html id=trip-planner title=\"Trip planner\"\n<!DOCTYPE html>\n<title>Ignored</title>\n```\nOpen it.",
+      "artifacts": [
+        {
+          "id": "trip-planner",
+          "type": "html",
+          "title": "Trip planner",
+          "language": null,
+          "first": "<!DOCTYPE html>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "new format: a code file keeps its language",
+      "text": "```python id=word-count title=\"Word counter\"\nimport sys\n```",
+      "artifacts": [
+        {
+          "id": "word-count",
+          "type": "code",
+          "title": "Word counter",
+          "language": "python",
+          "first": "import sys",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "new format: markdown document, title from the info string",
+      "text": "```markdown id=cover-letter title='Cover letter'\n# Dear team\n```",
+      "artifacts": [
+        {
+          "id": "cover-letter",
+          "type": "markdown",
+          "title": "Cover letter",
+          "language": null,
+          "first": "# Dear team",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "new format: md alias, title from the first heading when none is given",
+      "text": "```md id=notes\n# Exam notes\nText\n```",
+      "artifacts": [
+        {
+          "id": "notes",
+          "type": "markdown",
+          "title": "Exam notes",
+          "language": null,
+          "first": "# Exam notes",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "new format: csv and slides types",
+      "text": "```csv id=budget title=Budget\nItem,Amount\n```\n```slides id=pitch title=\"Pitch\"\n# One\n---\n# Two\n```",
+      "artifacts": [
+        {
+          "id": "budget",
+          "type": "csv",
+          "title": "Budget",
+          "language": null,
+          "first": "Item,Amount",
+          "incomplete": false
+        },
+        {
+          "id": "pitch",
+          "type": "slides",
+          "title": "Pitch",
+          "language": null,
+          "first": "# One",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "new format: jsx is a react artifact",
+      "text": "```jsx id=counter title=\"Counter\"\nexport default function App() {}\n```",
+      "artifacts": [
+        {
+          "id": "counter",
+          "type": "react",
+          "title": "Counter",
+          "language": null,
+          "first": "export default function App() {}",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "a block still being written is incomplete",
+      "text": "Building it.\n```svg id=logo title=\"Logo\"\n<svg xmlns",
+      "artifacts": [
+        {
+          "id": "logo",
+          "type": "svg",
+          "title": "Logo",
+          "language": null,
+          "first": "<svg xmlns",
+          "incomplete": true
+        }
+      ]
+    },
+    {
+      "why": "same id twice in one reply gets a suffix",
+      "text": "```html id=a title=A\n<p>1</p>\n```\n```html id=a title=A\n<p>2</p>\n```",
+      "artifacts": [
+        {
+          "id": "a",
+          "type": "html",
+          "title": "A",
+          "language": null,
+          "first": "<p>1</p>",
+          "incomplete": false
+        },
+        {
+          "id": "a-2",
+          "type": "html",
+          "title": "A",
+          "language": null,
+          "first": "<p>2</p>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "ordinary code without an id stays in the reply",
+      "text": "```python\nprint(1)\n```\n```html\n<div>hi</div>\n```",
+      "artifacts": []
+    },
+    {
+      "why": "playlist, questions and quiz blocks are never artifacts",
+      "text": "```vinax-playlist id=x\ntitle: Rain\nTum Hi Ho — Arijit Singh\n```\n```questions\n[]\n```",
+      "artifacts": []
+    },
+    {
+      "why": "older reply: an html page without an id, named by its title",
+      "text": "```html\n<!DOCTYPE html>\n<title>Old page</title>\n```",
+      "artifacts": [
+        {
+          "id": "old-page",
+          "type": "html",
+          "title": "Old page",
+          "language": null,
+          "first": "<!DOCTYPE html>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: mermaid with a front-matter title",
+      "text": "```mermaid\n---\ntitle: Login flow\n---\ngraph TD\n```",
+      "artifacts": [
+        {
+          "id": "login-flow",
+          "type": "mermaid",
+          "title": "Login flow",
+          "language": null,
+          "first": "---",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: the artifact tag",
+      "text": "Here.\n<artifact id=\"hello\" type=\"html\" title=\"Hello page\">\n<h1>Hi</h1>\n</artifact>",
+      "artifacts": [
+        {
+          "id": "hello",
+          "type": "html",
+          "title": "Hello page",
+          "language": null,
+          "first": "<h1>Hi</h1>",
+          "incomplete": false
+        }
+      ]
+    }
+  ]
+}

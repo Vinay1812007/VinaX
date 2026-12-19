@@ -9,7 +9,7 @@
  *     search?: boolean,          // web search in Live voice (only when the owner allows search)
  *     recap?: [{ role, text }],  // what was said before a reconnect (the latest 20 turns are kept)
  *     context?: [{ role, text }],// the typed chat Live voice was opened from (the latest 12 turns are kept)
- *     language?: "auto" | "<code>", // hold replies to one language (prompt.ts LIVE_LANGUAGES)
+ *     language?: "auto" | "<code>", // hold replies to one language (instructions/voice.ts LIVE_LANGUAGES)
  *     lean?: true,               // without the speed settings (the model refused them), and without music control
  *     music?: true,              // music control: the setup carries LIVE_MUSIC_TOOLS (the page runs them in its player)
  *     personal?: { name?, about?, instructions?, style? }, // VinaX AI settings → Personalisation, never stored
@@ -32,7 +32,7 @@ import { aiSettings } from '../../_lib/ai/config';
 import {
   ALL_LIVE_MODELS, DEFAULT_LIVE_VOICE, LIVE_MODELS, LIVE_SEARCH_MODELS, LIVE_THINKING_MODEL, LIVE_VOICES, LIVE_WS_URL, liveSetup, mintLiveToken, noteVoiceFailure, voiceResting,
 } from '../../_lib/ai/voice';
-import { chatContextBlock, firstNameOf, languageReminder, transcriptionLanguages, ownerBlock, personalBlock, projectBlock, safeLocale, safeTimezone, sanitizePersonal, voicePrompt, voiceRecapBlock } from '../../_lib/ai/prompt';
+import { chatContextBlock, firstNameOf, languageReminder, transcriptionLanguages, ownerBlock, personalBlock, projectBlock, safeLocale, safeTimezone, sanitizePersonal, voicePrompt, voiceRecapBlock } from '../../_lib/ai/instructions';
 import { memoryBlock, memoryFor } from '../../_lib/ai/memory';
 import { loadProjectContext } from '../../_lib/ai/projects';
 import { getConversation } from '../../_lib/ai/store';
@@ -134,6 +134,7 @@ export const onRequestPost = async (ctx: { request: Request; env: AiEnv }): Prom
       firstName: personal?.name || accountName,
       modelName: model.name,
       providerName: 'Google',
+      maker: 'Google',
     }, search, body.language, music);
     const prompt = [spoken, ...extra].join('\n\n');
     const setup = liveSetup(model.id, voice, prompt, search, tuned, heard, music);

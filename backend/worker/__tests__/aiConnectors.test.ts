@@ -14,7 +14,7 @@ import {
   activeConnectors, allowedUrl, cleanConnectorIds, cleanTools, contentText, McpClient, McpError, mcpErrorText, MAX_RESPONSE_BYTES, TOOL_RESULT_MAX_CHARS, openSecret, pageText, runBuiltinTool, runToolLoop, sanitizeConnectorSettings, sealSecret, slugFor, supportsToolLoop,
   toolCatalog, type ActiveConnector, type LoopEvent,
 } from '../functions/_lib/ai/connectors';
-import { buildSystemPrompt, connectorsBlock } from '../functions/_lib/ai/prompt';
+import { buildSystemPrompt, toolsBlock } from '../functions/_lib/ai/instructions';
 import { MODELS, modelById } from '../functions/_lib/ai/models';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
@@ -169,9 +169,9 @@ describe('the tool loop', () => {
     const cat = toolCatalog([music, { ...music, id: 'c2', slug: 'notes', name: 'Notes', kind: 'mcp' }]);
     expect(cat.tools.map((t) => t.name)).toEqual(['vinax_music__search_songs', 'notes__search_songs']);
     expect(cat.tools[1].description).toBe('[Notes] Search');
-    expect(connectorsBlock([{ name: 'Notes', tools: ['search_songs'] }])).toContain('- Notes: search_songs');
+    expect(toolsBlock([{ name: 'Notes', tools: ['search_songs'] }])).toContain('- Notes: search_songs');
     const p = buildSystemPrompt({ spec: groq, vars: { now: new Date(), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'x', providerName: 'y' }, artifacts: false, connectors: [{ name: 'Notes', tools: ['a'] }] });
-    expect(p).toContain('# Connectors');
+    expect(p).toContain('## Tools');
     expect(supportsToolLoop(groq)).toBe(true);
     expect(supportsToolLoop(modelById(MODELS, 'gemini:gemini-3.1-flash-lite')!)).toBe(false);
   });
@@ -310,7 +310,7 @@ describe('a chat with a connector on', () => {
     let n = 0;
     const fake = fakeDb({ accounts: [{ id: '1001', name: 'Asha' }], settings: [{ key: 'vinax-ai', value: { enabled: true }, updated_at: 'x', updated_by: 'o' }] }, (url, init) => {
       const body = String(init?.body ?? '');
-      if (body.includes('You write titles')) return sseResponse(openAiSse('Raavana'));
+      if (body.includes('Name a chat.')) return sseResponse(openAiSse('Raavana'));
       if (String(url).includes('musicapi')) return json({ data: { results: [{ id: 'dG7VkQKS', name: 'Raavana', artists: { primary: [{ name: 'Divya Kumar' }] } }] } });
       n++;
       const b = JSON.parse(body);
@@ -340,7 +340,7 @@ describe('a chat with a connector on', () => {
   });
 
   it('a picked model that takes no tools answers without them and the page is told', async () => {
-    fakeDb({ accounts: [{ id: '1001', name: 'Asha' }], settings: [{ key: 'vinax-ai', value: { enabled: true }, updated_at: 'x', updated_by: 'o' }] }, (_url, init) => (String(init?.body ?? '').includes('You write titles') ? sseResponse(openAiSse('T')) : sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hi.' }] }, finishReason: 'STOP' }] })}\n\n`)));
+    fakeDb({ accounts: [{ id: '1001', name: 'Asha' }], settings: [{ key: 'vinax-ai', value: { enabled: true }, updated_at: 'x', updated_by: 'o' }] }, (_url, init) => (String(init?.body ?? '').includes('Name a chat.') ? sseResponse(openAiSse('T')) : sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hi.' }] }, finishReason: 'STOP' }] })}\n\n`)));
     const res = await chatPost({
       request: await req('/api/ai/chat', { method: 'POST', body: JSON.stringify({ conversationId: null, content: [{ type: 'text', text: 'hi' }], mode: 'model', model: 'gemini:gemini-3.1-flash-lite', connectors: ['web'] }) }),
       env: { ...ENV, GEMINI_API_KEY: 'g' } as never, waitUntil: (p) => { pending.push(p); },

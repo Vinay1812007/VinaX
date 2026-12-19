@@ -29,7 +29,7 @@
  */
 import type { ModelFlags, ModelGroup, ModelSpec, ProviderId } from './types';
 
-// Artifacts are on for every model with room for them (prompt.ts `artifactsOffered`); a specialist turns them off.
+// Artifacts are on for every model with room for them (instructions/artifacts.ts `artifactsOffered`); a specialist turns them off.
 const FLAGS: ModelFlags = { vision: false, pdf: false, grounding: false, reasoning: false, artifacts: true, systemRole: true, tools: false, thinkFormat: 'none' };
 
 function m(
@@ -506,4 +506,37 @@ export function modelById(models: readonly ModelSpec[], id: unknown): ModelSpec 
 /** The ladder's models that are in `models` (enabled), in ladder order. */
 export function ladderModels(models: readonly ModelSpec[], name: LadderName): ModelSpec[] {
   return LADDERS[name].map((id) => modelById(models, id)).filter((spec): spec is ModelSpec => !!spec);
+}
+
+/**
+ * Who made a model, for VinaX AI's answer to "which model are you?"
+ * (instructions/core.ts): the company behind the weights, which is not
+ * always the provider that serves them (GPT-OSS 120B is OpenAI's model on
+ * Groq's servers). Null when nobody has confirmed it: APInex's free/* ids
+ * are labels whose upstream model is not published, so VinaX AI names the
+ * label and the service and says no more.
+ */
+const MAKERS: ReadonlyArray<[RegExp, string]> = [
+  [/^claude-/, 'Anthropic'],
+  [/gpt-oss|^openai\/|@cf\/openai\//, 'OpenAI'],
+  [/^gemini|gemma|^google\/|@cf\/google\//, 'Google'],
+  [/nemotron|cosmos|riva|^nvidia\//, 'NVIDIA'],
+  [/^moonshotai\//, 'Moonshot AI'],
+  [/glm|^z-ai\/|zai-org/, 'Zhipu AI'],
+  [/minimax/, 'MiniMax'],
+  [/ernie|^baidu\//, 'Baidu'],
+  [/^liquid\//, 'Liquid AI'],
+  [/^recursive\//, 'Recursive'],
+  [/^stepfun-ai\//, 'StepFun'],
+  [/^poolside\//, 'Poolside'],
+  [/^thinkingmachines\//, 'Thinking Machines Lab'],
+  [/llama|@cf\/meta\//, 'Meta'],
+  [/mistral/, 'Mistral AI'],
+  [/qwen/, 'Alibaba'],
+];
+
+export function makerOf(spec: Pick<ModelSpec, 'provider' | 'upstream'>): string | null {
+  if (spec.provider === 'apinex') return null;
+  const found = MAKERS.find(([re]) => re.test(spec.upstream));
+  return found ? found[1] : null;
 }

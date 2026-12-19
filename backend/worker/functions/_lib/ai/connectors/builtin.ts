@@ -29,29 +29,29 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const MUSIC_TOOLS: ToolDef[] = [
   {
     name: 'search_songs',
-    description: 'Search VinaX’s music catalogue for songs: by title, singer, film, album, mood or language. Returns up to 8 matches with the singers, film, language, year, duration and the song page.',
-    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What to look for, in a few words.' }, limit: { type: 'integer', description: 'How many results, 1–8 (default 5).' } }, required: ['query'] },
+    description: 'Find songs in the VinaX catalogue by title, singer, film, album, mood or language. Returns up to 8 matches with singers, film, language, year, length and song page.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What to find, in a few words.' }, limit: { type: 'integer', description: 'Number of results, 1 to 8 (default 5).' } }, required: ['query'] },
   },
   {
     name: 'play_music',
-    description: 'Play music on the listener’s device now: the best match for a song, artist, album, mood or genre. Use only when the listener asks for music to play.',
+    description: 'Start playing music on the person’s device: the best match for a song, artist, album, mood or genre. Only when they ask for music to play.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What to play, in a few words.' } }, required: ['query'] },
   },
-  { name: 'pause_music', description: 'Pause the music that is playing on the listener’s device.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'resume_music', description: 'Carry on playing the paused song.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'next_song', description: 'Skip to the next song in the listener’s queue.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'previous_song', description: 'Go back to the previous song.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'pause_music', description: 'Pause the music playing on the person’s device.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'resume_music', description: 'Resume the paused song.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'next_song', description: 'Skip to the next song in the queue.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'previous_song', description: 'Go back to the song before.', inputSchema: { type: 'object', properties: {} } },
 ];
 
 const WEB_TOOLS: ToolDef[] = [
   {
     name: 'search',
-    description: 'Search the web. Returns up to 6 results with title, address and a snippet. Use for anything recent or anything you are not sure of.',
-    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'The search query, as a person would type it.' } }, required: ['query'] },
+    description: 'Search the web. Returns up to 6 results, each with a title, address and snippet. For anything recent, or any fact you are not sure of.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'The query, as a person would type it.' } }, required: ['query'] },
   },
   {
     name: 'read_page',
-    description: 'Read a public web page and return its text (up to about 12,000 characters). Use after a search when a page’s details matter.',
+    description: 'Read a public web page and return its text (about 12,000 characters at most). Use after a search when the details on a page matter.',
     inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'The page’s https address.' } }, required: ['url'] },
   },
 ];
@@ -167,10 +167,10 @@ export async function runBuiltinTool(env: AiEnv, connectorId: string, name: stri
     if (name === 'play_music') {
       const query = str(args.query).slice(0, 200);
       if (!query) return { text: 'Say what to play.', error: true };
-      return { text: `VinaX is finding and playing the best match for "${query}" on the listener's device. Tell the listener briefly what you asked it to play; you will not get the exact song back.`, action: { kind: 'music', name: 'play_music', args: { query } } };
+      return { text: `VinaX is playing the best match for "${query}" on the person's device. Tell them in a few words what you asked it to play; the exact song is not reported back.`, action: { kind: 'music', name: 'play_music', args: { query } } };
     }
     const control: Record<string, string> = { pause_music: 'paused', resume_music: 'resumed', next_song: 'skipped to the next song', previous_song: 'gone back to the previous song' };
-    if (control[name]) return { text: `The listener's player has ${control[name]}.`, action: { kind: 'music', name, args: {} } };
+    if (control[name]) return { text: `The person's player has ${control[name]}.`, action: { kind: 'music', name, args: {} } };
     return { text: `Unknown tool ${name}.`, error: true };
   }
   if (connectorId === WEB_ID) {
