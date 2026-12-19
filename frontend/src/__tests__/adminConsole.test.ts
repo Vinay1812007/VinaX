@@ -218,7 +218,8 @@ describe('page registry', () => {
     }
     const apiPaths = new Set<string>();
     for (const f of [...KIT, ...pageFiles.map((x) => `pages/${x}`)]) for (const m of read(f).matchAll(/VX\.api\.(?:get|post)\('([^']+)'/g)) apiPaths.add(m[1]);
-    for (const p of apiPaths) expect(p, p).toMatch(/^\/api\/(admin\/|version$)/);
+    // /changelog.json is the static release-notes file of this same site (App Versions → What's new in the console).
+    for (const p of apiPaths) expect(p, p).toMatch(/^\/api\/(admin\/|version$)|^\/changelog\.json$/);
   });
 });
 

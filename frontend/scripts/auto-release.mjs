@@ -25,8 +25,9 @@
  * these markers (the first automatic release was skipped by its own
  * documentation), so prose never counts.
  *
- * Admin-only changes: a bullet that talks about the admin console or admins
- * ("admin", "admins", "console"), starts with "Admin:" or "Console:", or sits
+ * Admin-only changes: a bullet that names the admin console or dashboard
+ * ("admin console", "admin dashboard", "the console"), starts with "Admin:"
+ * or "Console:", or sits
  * under a heading of that name ("## Admin", "Console:" on its own line) is
  * written with `audience: 'admin'`. The app's What's New, Help and
  * Notifications leave those lines out (src/constants/changelog.ts
@@ -145,7 +146,8 @@ export function entryFromMessage(message) {
     const line = cleanLine(raw);
     if (line.length <= 8 || trailer.test(line)) continue;
     const prefixed = ADMIN_PREFIX.test(line);
-    const text = prefixed ? line.replace(ADMIN_PREFIX, '') : line;
+    const rest = line.replace(ADMIN_PREFIX, '');
+    const text = prefixed ? rest.charAt(0).toUpperCase() + rest.slice(1) : line;
     bullets.push({ text, admin: adminSection || prefixed || isAdminLine(text) });
   }
   const pick = (admin) => bullets.filter((b) => b.admin === admin).slice(0, 4)
@@ -160,8 +162,12 @@ export function entryFromMessage(message) {
   return { title: clip(title.charAt(0).toUpperCase() + title.slice(1), 90, false), changes, ...(tour ? { tour } : {}) };
 }
 
-/** A change line about the admin console or admins (only admins meet it). */
-const ADMIN_WORDS = /\b(admin|admins|console)\b/i;
+/**
+ * A change line that names the admin console or dashboard (only admins meet
+ * it). Bare "admin"/"admins" is not enough: a listener line may mention
+ * admins (1.35.10 lost its listener line that way).
+ */
+const ADMIN_WORDS = /\b(?:admin|owner) (?:console|dashboard)\b|\bthe console\b|\bconsole['’]s\b|^console\b/i;
 const ADMIN_PREFIX = /^(?:admin|admins|console)\s*[:—–-]\s*/i;
 const ADMIN_HEADING = /^(?:admin|admins|console|admin console|owner console|for admins)\b/i;
 export function isAdminLine(text) {

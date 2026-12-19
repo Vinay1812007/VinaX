@@ -520,22 +520,21 @@
      Help and Notifications leave them out, so they are listed here. */
   function consoleNotesCard() {
     var body = h('div', ui.muted('Loading…'));
-    fetch('/changelog.json', { cache: 'no-cache', credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) {
-        var rows = arr(j && j.releases)
-          .filter(function (r) { return r.line === 'v2'; })
-          .map(function (r) { return { version: r.version, title: r.title, items: arr(r.changes).filter(function (c) { return c && c.audience === 'admin'; }) }; })
-          .filter(function (r) { return r.items.length; })
-          .slice(0, 8);
-        VX.clear(body);
-        body.appendChild(rows.length ? h('ul.list.feed', rows.map(function (r) {
-          return h('li', h('span.feed-time', r.version), h('div.grow', r.items.map(function (c) {
-            return h('div.cell-main', c.text);
-          }), r.title ? h('div.cell-sub', r.title) : null));
-        })) : ui.emptyState('Nothing new for admins yet', 'Console changes from new releases are listed here.'));
-      })
-      .catch(function () { VX.clear(body); body.appendChild(ui.muted('Could not read the release notes.')); });
+    // Through VX.api like every console call (our own host; no third-party fetch).
+    VX.api.get('/changelog.json', null, { noAuthRedirect: true }).then(function (res) {
+      VX.clear(body);
+      if (!res.ok) { body.appendChild(ui.muted('Could not read the release notes.')); return; }
+      var rows = arr(obj(res.data).releases)
+        .filter(function (r) { return r.line === 'v2'; })
+        .map(function (r) { return { version: r.version, title: r.title, items: arr(r.changes).filter(function (c) { return c && c.audience === 'admin'; }) }; })
+        .filter(function (r) { return r.items.length; })
+        .slice(0, 8);
+      body.appendChild(rows.length ? h('ul.list.feed', rows.map(function (r) {
+        return h('li', h('span.feed-time', r.version), h('div.grow', r.items.map(function (c) {
+          return h('div.cell-main', c.text);
+        }), r.title ? h('div.cell-sub', r.title) : null));
+      })) : ui.emptyState('Nothing new for admins yet', 'Console changes from new releases are listed here.'));
+    });
     return ui.card({ title: 'What’s new in the console', sub: 'Changes only admins see', body: body });
   }
 

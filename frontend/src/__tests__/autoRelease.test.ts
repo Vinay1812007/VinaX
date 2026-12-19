@@ -105,7 +105,11 @@ describe('admin-only lines stay out of the app', () => {
       { type: 'improved', text: 'Release notes for admins on App Versions.', audience: 'admin' },
     ]);
     expect(isAdminLine('Songs come back after a call.')).toBe(false);
-    expect(isAdminLine('Admins see Smart Alerts first.')).toBe(true);
+    expect(isAdminLine('The admin dashboard has a Database page.')).toBe(true);
+    expect(isAdminLine('The console\'s Health page shows paused models.')).toBe(true);
+    // Mentioning admins is not enough: this line is for listeners (1.35.10).
+    expect(isAdminLine('What\'s New leaves out lines that only admins meet.')).toBe(false);
+    expect(isAdminLine('Play on your game console.')).toBe(false);
   });
 
   it('keeps up to four lines for each side', () => {

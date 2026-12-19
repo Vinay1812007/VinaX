@@ -28,7 +28,7 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.35.10': {
     title: 'What\'s New shows only your changes; admin changes go to the console',
     changes: [
-      { type: 'new', text: 'What\'s New, Help and Notifications in the app now leave out lines that only admins meet, and a release with only admin changes shows no card.', audience: 'admin' },
+      { type: 'new', text: 'What\'s New, Help and Notifications in the app now leave out lines that only admins meet, and a release with only admin changes shows no card.' },
       { type: 'new', text: 'Health > App Versions has a "What\'s new in the console" card with the admin-only release notes.', audience: 'admin' },
     ],
   },
