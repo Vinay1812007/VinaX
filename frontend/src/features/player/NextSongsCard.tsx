@@ -7,11 +7,11 @@ import { UpNextRows } from './UpNextRows';
 export const NEXT_SONGS = 3;
 
 /**
- * 1.35.2 — Now Playing on a phone: the next few songs in a card under the
- * tool row, where the screen was empty before the panel's tabs. Tap one to
+ * 1.35.2 — Now Playing: the next few songs in a card under the tool row,
+ * where the screen was empty before the panel's tabs; on PCs too since
+ * 1.35.9, under the player beside the lyrics panel. Tap one to
  * jump to it (UpNextRows, the queue's own rules); "See all" opens the queue
  * drawer. While the queue is at its end, it says Autoplay is choosing.
- * Hidden on wide screens, where the panel sits beside the player.
  */
 export function NextSongsCard({ onOpenQueue }: { onOpenQueue: () => void }) {
   const t = useT();

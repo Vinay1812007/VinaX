@@ -3,6 +3,7 @@ import type { Song } from '@/types';
 import {
   getRadioStations,
   nextStationSongs,
+  searchArtists,
   startArtistRadio,
   startFeaturedStation,
   type FeedOpts,
@@ -63,7 +64,27 @@ export async function playStation(open: () => Promise<RadioSession>, next: NextF
   return songs;
 }
 
-export function playFeaturedStation(station: Pick<RadioStation, 'name' | 'language'>, opts?: FeedOpts): Promise<Song[]> {
+/** Same name, ignoring case, spaces and dots ("A. Clement" = "A Clement"). */
+const sameName = (a: string, b: string) => {
+  const k = (s: string) => s.toLowerCase().replace(/[\s.]+/g, '');
+  return k(a) === k(b);
+};
+
+/**
+ * 1.35.9 — the artist behind an "Artist Radio" entry, found by name (the
+ * list carries no id). The exact name wins over the search's first hit.
+ */
+export async function findStationArtist(name: string, opts?: FeedOpts): Promise<string> {
+  const hits = await searchArtists(name, 5, { signal: opts?.signal, priority: 'interactive' });
+  const artist = hits.find((a) => sameName(a.name, name)) ?? hits[0];
+  if (!artist?.id) throw new Error('station_artist_not_found');
+  return artist.id;
+}
+
+export function playFeaturedStation(station: Pick<RadioStation, 'name' | 'language' | 'kind'>, opts?: FeedOpts): Promise<Song[]> {
+  if (station.kind === 'artist') {
+    return playStation(async () => startArtistRadio(await findStationArtist(station.name, opts), START_LIMIT, opts));
+  }
   return playStation(() => startFeaturedStation(station.name, station.language, START_LIMIT, opts));
 }
 

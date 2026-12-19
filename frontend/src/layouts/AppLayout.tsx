@@ -592,12 +592,11 @@ export function AppLayout() {
           <OfflineBanner />
           {!isChat && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
           <ErrorBoundary resetKey={pathname}>
-            {/* Page changes slide in the direction of travel (Motion, AnimatePresence).
+            {/* Page changes slide in the direction of travel (Motion); the old page goes at once.
                 Search keeps one mount across /search → /search/:q so committing a
                 query doesn't reset filters or scroll (P1-17); VinaX AI is one screen.
                 Each page has its own Suspense, inside the transition: a page still
-                loading shows its skeleton while the old one leaves (a shared boundary
-                would hide the old page and hold it mounted). */}
+                loading shows its skeleton. */}
             <RouteTransition
               routeKey={underRef.current.key}
               className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}

@@ -784,7 +784,7 @@ export default function NowPlayingPage() {
                 </p>
               )}
 
-              {/* 1.35.2 — the next few songs fill the room under the tools on a phone. */}
+              {/* 1.35.2 — the next few songs fill the room under the tools (phones, and PCs since 1.35.9). */}
               <NextSongsCard onOpenQueue={() => setQueueOpen(true)} />
             </div>
           </div>

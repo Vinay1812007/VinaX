@@ -6,18 +6,23 @@ import { CountUp } from '@/motion/primitives';
 import { cn } from '@/utils/cn';
 import { DAYPARTS, type YearRecap } from './recap';
 import { Enter } from './Enter';
-import { ArtistRings, Avatar, Cover, CoverBurst, CoverWall, DayClock, SleeveRecord } from './visuals';
+import { ArtistRings, Avatar, Cover, CoverBurst, CoverWall, DayClock, SleeveRecord, StarCover } from './visuals';
 
 /**
  * The recap's screens, in up to three parts. The phone layout stacks them
  * (copy, visual, more); the computer layout puts copy and more on the left
  * and the visual on the right (styles/pages/recap.css). Every part arrives
  * on its own beat (Enter).
+ *
+ * 1.35.9 — Spotify Wrapped and YouTube Music Recap style: every screen is a
+ * block of one bold colour (`palette`) with big shapes moving behind it, and
+ * the year's top song and top albums have screens of their own.
  */
+export type Palette = 'night' | 'lime' | 'pink' | 'blue' | 'orange' | 'violet';
 export interface Slide {
   id: string;
   label: string;
-  tone: 1 | 2 | 3;
+  palette: Palette;
   copy?: ReactNode;
   visual?: ReactNode;
   more?: ReactNode;
@@ -50,7 +55,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
   out.push({
     id: 'minutes',
     label: 'Minutes listened',
-    tone: 2,
+    palette: 'lime',
     copy: (
       <>
         <Enter as="p" className="vxr-over">Time well spent</Enter>
@@ -73,7 +78,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
     out.push({
       id: 'first',
       label: `First song of ${year}`,
-      tone: 3,
+      palette: 'pink',
       copy: <Head over="Where it started" title={`Your first song of ${year}`} />,
       visual: <SleeveRecord song={f.song} playhead={playhead} />,
       more: (
@@ -93,7 +98,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
     out.push({
       id: 'songs',
       label: 'Your top songs',
-      tone: 1,
+      palette: 'blue',
       copy: (
         <Head over="On repeat" title="Your top songs">
           <Enter className="vxr-wide-only" move="pop" slot={top.length + 2} aria-hidden><Cover song={top[0].song} size="lg" /></Enter>
@@ -119,12 +124,37 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
     });
   }
 
+  // Wrapped's "song of the year": number one on its own, with what it added up to.
+  if (r.topSongs.length) {
+    const t = r.topSongs[0];
+    const mins = t.song.duration ? Math.round((t.song.duration * t.plays) / 60) : 0;
+    out.push({
+      id: 'topsong',
+      label: `Your song of ${year}`,
+      palette: 'orange',
+      copy: (
+        <Head over="Your number one" title={`Your song of ${year}`}>
+          <Enter as="p" className="vxr-lede" slot={5}>
+            You played it <strong>{plural(t.plays, 'time')}</strong>{mins > 1 ? `, about ${plural(mins, 'minute')} of it.` : '.'}
+          </Enter>
+        </Head>
+      ),
+      visual: (
+        <div className="vxr-feature">
+          <StarCover song={t.song} playhead={playhead} />
+          <Enter as="p" className="vxr-feature-title" slot={3}>{t.song.title}</Enter>
+          <Enter as="p" className="vxr-feature-sub" slot={4}>{artistLine(t.song)}</Enter>
+        </div>
+      ),
+    });
+  }
+
   if (r.topArtists.length) {
     const [lead, ...rest] = r.topArtists;
     out.push({
       id: 'artists',
       label: 'Your top artists',
-      tone: 2,
+      palette: 'violet',
       copy: <Head over="The voices of your year" title="Your top artists" />,
       visual: (
         <div className="vxr-feature">
@@ -148,12 +178,48 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
     });
   }
 
+  // YouTube Music Recap's top albums: number one big, the rest under it.
+  if (r.topAlbums.length >= 2) {
+    const [lead, ...rest] = r.topAlbums;
+    out.push({
+      id: 'albums',
+      label: 'Your top albums',
+      palette: 'lime',
+      copy: <Head over="Front to back" title="Your top albums" />,
+      visual: (
+        <div className="vxr-album-lead">
+          <Enter move="pop" slot={2}><Cover song={lead.song} size="lg" /></Enter>
+          <span className="vxr-album-text">
+            <Enter as="span" className="vxr-album-rank" slot={3}>#1</Enter>
+            <Enter as="p" className="vxr-feature-title" slot={3}>{lead.name}</Enter>
+            <Enter as="p" className="vxr-feature-sub" slot={4}>{lead.by ? `${lead.by} · ` : ''}{plural(lead.plays, 'play')}</Enter>
+          </span>
+        </div>
+      ),
+      more: (
+        <ol className="vxr-list" start={2}>
+          {rest.map((al, i) => (
+            <Enter as="li" key={`${al.id}-${al.name}`} className="vxr-row" move={i % 2 ? 'fly' : 'flyBack'} slot={i + 5}>
+              <span className="vxr-rank">{i + 2}</span>
+              <Cover song={al.song} size="sm" />
+              <span className="vxr-row-text">
+                <span className="vxr-row-title">{al.name}</span>
+                {al.by && <span className="vxr-row-sub">{al.by}</span>}
+              </span>
+              <span className="vxr-row-count">{plural(al.plays, 'play')}</span>
+            </Enter>
+          ))}
+        </ol>
+      ),
+    });
+  }
+
   if (r.languages.length) {
     const shown = r.languages.slice(0, 4);
     out.push({
       id: 'languages',
       label: 'Your languages',
-      tone: 3,
+      palette: 'orange',
       copy: (
         <Head over="Your languages" title={`${shown[0].label} led the way`}>
           <Enter as="p" className="vxr-lede" slot={2}>
@@ -180,7 +246,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
     out.push({
       id: 'months',
       label: 'Your busiest month',
-      tone: 1,
+      palette: 'pink',
       copy: (
         <Head over="Your busiest month" title={monthName(year, r.topMonth)}>
           <Enter as="p" className="vxr-lede" slot={2}>{plural(r.months[r.topMonth], 'play')} that month.</Enter>
@@ -211,7 +277,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
   out.push({
     id: 'habits',
     label: 'Your listening habits',
-    tone: 2,
+    palette: 'blue',
     copy: <Head over="Your rhythm" title={r.daypart ? `You played most in the ${r.daypart.label.toLowerCase()}` : 'Your rhythm'} />,
     visual: <DayClock hours={r.hours} from={part?.from ?? 0} to={part?.to ?? 0} />,
     more: (
@@ -240,7 +306,7 @@ export function buildSlides(r: YearRecap, covers: readonly HeroCard[], playhead:
   out.push({
     id: 'type',
     label: 'Your listener type',
-    tone: 3,
+    palette: 'violet',
     behind: <CoverBurst cards={covers} playhead={playhead} />,
     copy: (
       <>

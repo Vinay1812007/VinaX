@@ -131,3 +131,35 @@ export function CoverBurst({ cards, playhead }: { cards: readonly HeroCard[]; pl
     </div>
   );
 }
+
+/** 1.35.9 — the song of the year on a turning starburst, as Wrapped draws its number ones. */
+export function StarCover({ song, playhead }: { song: Song; playhead: MotionValue<number> }) {
+  const rotate = useTransform(playhead, [0, 1], [0, 120]);
+  return (
+    <div className="vxr-star-wrap" aria-hidden>
+      <Enter className="vxr-star-slot" move="pop" slot={1}>
+        <m.span className="vxr-star" style={{ rotate }} />
+      </Enter>
+      <Enter className="vxr-star-cover" move="pop" slot={2}><Cover song={song} size="lg" /></Enter>
+    </div>
+  );
+}
+
+/**
+ * 1.35.9 — the bold shapes behind each screen (Wrapped's look): a big disc, a
+ * ring and a band of stripes in the screen's second colour. Each screen sets
+ * them out its own way (recap.css, [data-shapes]); they drift on the screen's
+ * clock, so Pause and reduced motion stop them with everything else.
+ */
+export function Shapes({ variant, playhead }: { variant: number; playhead: MotionValue<number> }) {
+  const drift = useTransform(playhead, [0, 1], [0, 1]);
+  const a = useTransform(drift, (v) => `translate3d(${(v * 24).toFixed(1)}px, ${(v * -18).toFixed(1)}px, 0) rotate(${(v * 40).toFixed(1)}deg)`);
+  const b = useTransform(drift, (v) => `translate3d(${(v * -30).toFixed(1)}px, ${(v * 22).toFixed(1)}px, 0) rotate(${(v * -30).toFixed(1)}deg)`);
+  return (
+    <div className="vxr-shapes" data-shapes={variant % 4} aria-hidden>
+      <m.span className="vxr-shape is-disc" style={{ transform: a }} />
+      <m.span className="vxr-shape is-ring" style={{ transform: b }} />
+      <m.span className="vxr-shape is-stripes" style={{ transform: a }} />
+    </div>
+  );
+}

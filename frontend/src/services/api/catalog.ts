@@ -212,7 +212,16 @@ export interface RadioStation {
   language: string;
   color: string | null;
   images: ImageVariant[];
+  /**
+   * 1.35.9 — 'artist' for the list's "Artist Radio" entries. The catalogue
+   * sends them with a name and no id, and /radio/featured answers 404 for
+   * them, so they open through the artist's own radio instead.
+   */
+  kind?: 'featured' | 'artist';
 }
+
+/** The catalogue's description on artist entries in the station list. */
+const ARTIST_RADIO_LABEL = /^artist radio$/i;
 
 export interface RadioSession {
   /** Null when the catalogue could not open a station (songs may still be there). */
@@ -233,6 +242,7 @@ export function getRadioStations(langs: readonly string[] | string, opts?: FeedO
         language: typeof raw.language === 'string' && raw.language ? raw.language : 'hindi',
         color: typeof raw.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(raw.color) ? raw.color : null,
         images: toImages(raw.image),
+        kind: typeof raw.description === 'string' && ARTIST_RADIO_LABEL.test(raw.description.trim()) ? 'artist' : 'featured',
       });
     }
     return list.length ? list : null;

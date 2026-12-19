@@ -8,8 +8,10 @@ import type { Song } from '@/types';
 
 const startFeatured = vi.fn();
 const startArtist = vi.fn();
+const searchArtists = vi.fn();
 vi.mock('@/services/api', () => ({
   getRadioStations: vi.fn(),
+  searchArtists: (...a: unknown[]) => searchArtists(...a),
   nextStationSongs: vi.fn(),
   startFeaturedStation: (...a: unknown[]) => startFeatured(...a),
   startArtistRadio: (...a: unknown[]) => startArtist(...a),
@@ -30,6 +32,7 @@ const startRadio = vi.fn();
 beforeEach(() => {
   startFeatured.mockReset();
   startArtist.mockReset();
+  searchArtists.mockReset();
   startRadio.mockReset();
   usePlayerStore.setState({ startRadio });
   useLibraryStore.setState({ hiddenSongIds: [], hiddenArtists: [] });
@@ -97,5 +100,25 @@ describe('playStation', () => {
     await playArtistStation('459320');
     expect(startArtist).toHaveBeenCalledWith('459320', 15, undefined);
     expect(startRadio).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('artist entries in the station list (1.35.9)', () => {
+  it('open the artist radio of the exact name match, never /radio/featured', async () => {
+    searchArtists.mockResolvedValue([{ id: '1', name: 'Allu Arjun Fans' }, { id: '455130', name: 'allu arjun' }]);
+    startArtist.mockResolvedValue({ stationId: 'st-a', songs: songs(6) });
+    await playFeaturedStation({ name: 'Allu Arjun', language: 'telugu', kind: 'artist' }, { signal });
+    expect(startFeatured).not.toHaveBeenCalled();
+    expect(startArtist).toHaveBeenCalledWith('455130', 15, { signal });
+    expect(startRadio).toHaveBeenCalledOnce();
+  });
+
+  it('take the first hit when no name matches, and reject when the search finds nobody', async () => {
+    searchArtists.mockResolvedValueOnce([{ id: '9', name: 'A Clement Music' }]);
+    startArtist.mockResolvedValue({ stationId: null, songs: songs(6) });
+    await playFeaturedStation({ name: 'A. Clement', language: 'telugu', kind: 'artist' });
+    expect(startArtist).toHaveBeenCalledWith('9', 15, undefined);
+    searchArtists.mockResolvedValueOnce([]);
+    await expect(playFeaturedStation({ name: 'Nobody', language: 'telugu', kind: 'artist' })).rejects.toThrow('station_artist_not_found');
   });
 });

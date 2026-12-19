@@ -111,6 +111,19 @@ describe('computeRecap', () => {
     const x = computeRecap([at(song('k', { language: 'kokborok' }), 0, 5)], 2026);
     expect(x.languages[0].label).toBe('Kokborok');
   });
+
+  it('ranks albums by the plays of all their songs, pictured by their most played song (1.35.9)', () => {
+    const one = { id: 'al1', name: 'Pushpa' };
+    const p1 = song('p1', { album: one, artists: [{ id: 'd', name: 'DSP' }] });
+    const p2 = song('p2', { album: one, artists: [{ id: 'd', name: 'DSP' }] });
+    const solo = song('s1', { album: { id: 'al2', name: 'Single' } });
+    const bare = song('n1');
+    const x = computeRecap([at(solo, 0, 1), at(solo, 0, 2), at(p1, 0, 3), at(p2, 0, 4), at(p2, 0, 5), at(bare, 0, 6)], 2026);
+    expect(x.topAlbums.map((al) => [al.name, al.plays])).toEqual([['Pushpa', 3], ['Single', 2]]);
+    expect(x.topAlbums[0]).toMatchObject({ id: 'al1', by: 'DSP' });
+    expect(x.topAlbums[0].song.id).toBe('p2');
+    expect(computeRecap([], 2026).topAlbums).toEqual([]);
+  });
 });
 
 describe('daypartOf', () => {

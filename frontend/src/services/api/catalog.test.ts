@@ -107,11 +107,13 @@ it('maps radio stations and keeps only safe colours', async () => {
     data: [
       { name: 'Retro Spin', description: 'Hindi Radio', language: 'hindi', color: '#919191', image: img },
       { name: 'Odd', language: 'tamil', color: 'red;background:url(x)' },
+      { name: 'Allu Arjun', description: 'Artist Radio', language: 'telugu', color: null, image: img },
     ],
   });
   const st = await getRadioStations(['hindi']);
   expect(st[0].color).toBe('#919191');
   expect(st[1].color).toBeNull();
+  expect(st.map((x) => x.kind)).toEqual(['featured', 'featured', 'artist']);
 });
 
 it('opens artist radio without memoising, and continues a station', async () => {

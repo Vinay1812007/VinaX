@@ -124,6 +124,19 @@ function Recap({ year }: { year: number }) {
     toast(`Playing your top ${songs.length} songs of ${year}`);
   }, [full, playQueue, year]);
 
+  // 1.35.9 — YouTube Music keeps your Recap as a playlist; so does this, once per year (a second Save adds what is new).
+  const save = useCallback(() => {
+    const songs = (full?.topSongs ?? []).map((t) => t.song);
+    if (!songs.length) return;
+    const name = `VinaX Recap ${year}`;
+    const lib = useLibraryStore.getState();
+    const id = lib.collections.find((c) => c.name === name)?.id || lib.createCollection(name);
+    // A visitor gets the sign-in sheet from createCollection and no playlist.
+    if (!id) return;
+    useLibraryStore.getState().addManyToCollection(id, songs);
+    toast(`Saved “${name}” to your library`, { action: { label: 'Open', onClick: () => navigate(`/collection/${id}`) } });
+  }, [full, year, navigate]);
+
   const share = useCallback(async () => {
     if (!full) return;
     try {
@@ -148,7 +161,7 @@ function Recap({ year }: { year: number }) {
     );
   } else if (full.plays < RECAP_MIN_PLAYS) {
     body = (
-      <div className="vxr-stage vxr-plain" data-tone="1">
+      <div className="vxr-stage vxr-plain" data-palette="night">
         <button type="button" className="vxr-icon vxr-plain-close" onClick={close} aria-label="Close the recap">
           <XIcon className="w-5 h-5" />
         </button>
@@ -166,7 +179,7 @@ function Recap({ year }: { year: number }) {
       </div>
     );
   } else {
-    body = <RecapStory recap={full} soFar={soFar} note={note} onClose={close} onPlay={play} onShare={share} />;
+    body = <RecapStory recap={full} soFar={soFar} note={note} onClose={close} onPlay={play} onShare={share} onSave={save} />;
   }
 
   return (

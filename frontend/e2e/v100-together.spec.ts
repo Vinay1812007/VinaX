@@ -598,7 +598,7 @@ test('new chat lines count up on the pill until the chat is opened, and the play
 
   // The guest is browsing elsewhere when the host says something.
   await guest.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Search' }).click();
-  // The room page leaves with a short exit (motion/RouteTransition.tsx); until it has gone its chat is still on screen.
+  // The room page goes at once (motion/RouteTransition.tsx).
   await expect(guest).toHaveURL(/\/search$/);
   await expect(guest.locator('.vx-lt-status')).toHaveCount(0);
   await expect(guest.locator('.vx-route')).toHaveCount(1);

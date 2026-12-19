@@ -7,7 +7,7 @@ import { TutorialHost } from './components/TutorialHost';
 // pull the m elements (and ~11 KB of motion-dom) into first load.
 import { MotionProvider } from './motion/MotionProvider';
 
-// Page changes are Motion's (AnimatePresence in layouts/AppLayout.tsx, motion/RouteTransition.tsx).
+// Page changes are Motion's (motion/RouteTransition.tsx, used in layouts/AppLayout.tsx).
 
 export default function App() {
   return (

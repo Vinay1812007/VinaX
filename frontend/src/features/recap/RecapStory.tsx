@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValue } from 'motion/react';
 import { reducedMotion } from '@/utils/motion';
 import { cn } from '@/utils/cn';
-import { ChevronRightIcon, PauseIcon, PlayIcon, ShareIcon, XIcon, RefreshIcon } from '@/components/Icons';
+import { ChevronRightIcon, PauseIcon, PlayIcon, PlusIcon, ShareIcon, XIcon, RefreshIcon } from '@/components/Icons';
 import { ScrollMorphHero } from '@/components/ui/scroll-morph-hero';
 import { recapCovers } from './covers';
 import { Enter } from './Enter';
 import { buildSlides, plural, type Slide } from './slides';
+import { Avatar, Shapes } from './visuals';
 import type { YearRecap } from './recap';
 
 /**
@@ -44,10 +45,12 @@ export interface RecapStoryProps {
   onClose: () => void;
   onPlay: () => void;
   onShare: () => Promise<void>;
+  /** 1.35.9 — keep the top songs as a playlist (YouTube Music Recap's "Save"). */
+  onSave: () => void;
 }
 
 export function RecapStory(props: RecapStoryProps) {
-  const { recap: r, onClose, onPlay, onShare, soFar, note } = props;
+  const { recap: r, onClose, onPlay, onShare, onSave, soFar, note } = props;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -83,10 +86,13 @@ export function RecapStory(props: RecapStoryProps) {
 
   const covers = useMemo(() => recapCovers(r.topSongs), [r.topSongs]);
   const middle = useMemo(() => buildSlides(r, covers, playhead), [r, covers, playhead]);
+  const lead = r.topArtists[0];
+  // 1.35.9 — the summary is a card like Wrapped's: the top artist's picture,
+  // two numbered columns, the minutes and the top language, in one bold colour.
   const summary: Slide = {
     id: 'summary',
     label: `Your ${r.year} at a glance`,
-    tone: 1,
+    palette: 'night',
     copy: (
       <>
         <Enter as="p" className="vxr-over">VinaX Recap {r.year}{soFar ? ' · so far' : ''}</Enter>
@@ -94,22 +100,31 @@ export function RecapStory(props: RecapStoryProps) {
       </>
     ),
     visual: (
-      <Enter className="vxr-summary" slot={2}>
+      <Enter className="vxr-summary" move="pop" slot={2}>
+        <div className="vxr-summary-head">
+          {lead && <Avatar artist={lead} lg />}
+          <span className="vxr-summary-brand" aria-hidden>
+            <span>VinaX</span>
+            <span>Recap</span>
+            <span>{r.year}</span>
+          </span>
+        </div>
         <div className="vxr-summary-cols">
-          <section aria-label="Top songs">
-            <h3>Top songs</h3>
-            <ol>{r.topSongs.slice(0, 5).map((t, i) => <Enter as="li" key={t.song.id} move="fly" slot={3 + i}>{t.song.title}</Enter>)}</ol>
-          </section>
           <section aria-label="Top artists">
             <h3>Top artists</h3>
-            <ol>{r.topArtists.slice(0, 5).map((a, i) => <Enter as="li" key={a.name} move="fly" slot={4 + i}>{a.name}</Enter>)}</ol>
+            <ol>{r.topArtists.slice(0, 5).map((a, i) => <Enter as="li" key={a.name} move="fly" slot={3 + i * 0.5}>{a.name}</Enter>)}</ol>
+          </section>
+          <section aria-label="Top songs">
+            <h3>Top songs</h3>
+            <ol>{r.topSongs.slice(0, 5).map((t, i) => <Enter as="li" key={t.song.id} move="fly" slot={4 + i * 0.5}>{t.song.title}</Enter>)}</ol>
           </section>
         </div>
         <dl className="vxr-summary-tiles">
-          <Enter move="pop" slot={7}><dt>{r.estimated ? 'Minutes (about)' : 'Minutes'}</dt><dd>{fmt(r.minutes)}</dd></Enter>
+          <Enter move="pop" slot={7}><dt>{r.estimated ? 'Minutes (about)' : 'Minutes listened'}</dt><dd>{fmt(r.minutes)}</dd></Enter>
           <Enter move="pop" slot={8}><dt>Top language</dt><dd>{r.languages[0]?.label ?? '—'}</dd></Enter>
           <Enter move="pop" slot={9}><dt>Listener type</dt><dd>{r.listenerType.title.replace(/^The /, '')}</dd></Enter>
         </dl>
+        <p className="vxr-summary-foot" aria-hidden>vinaxmusic.online</p>
       </Enter>
     ),
     more: (
@@ -120,6 +135,9 @@ export function RecapStory(props: RecapStoryProps) {
         <button type="button" className="vxr-btn" onClick={() => void share()} disabled={sharing} aria-busy={sharing}>
           <ShareIcon className="w-5 h-5" /> {sharing ? 'Making your picture…' : 'Share'}
         </button>
+        <button type="button" className="vxr-btn" onClick={onSave}>
+          <PlusIcon className="w-5 h-5" /> Save as playlist
+        </button>
         <button type="button" className="vxr-btn is-quiet" onClick={() => jump(0)}>
           <RefreshIcon className="w-5 h-5" /> Watch again
         </button>
@@ -127,7 +145,7 @@ export function RecapStory(props: RecapStoryProps) {
     ),
   };
   // The opening is drawn below: it takes the taps and the wheel as well.
-  const slides: Slide[] = [{ id: 'intro', label: `VinaX Recap ${r.year}`, tone: 1 }, ...middle, summary];
+  const slides: Slide[] = [{ id: 'intro', label: `VinaX Recap ${r.year}`, palette: 'night' }, ...middle, summary];
   const last = slides.length - 1;
   const current = slides[Math.min(index, last)];
 
@@ -262,7 +280,7 @@ export function RecapStory(props: RecapStoryProps) {
   );
 
   return (
-    <div ref={stageRef} className="vxr-stage" data-tone={current.tone}>
+    <div ref={stageRef} className="vxr-stage" data-palette={current.palette}>
       <div className="vxr-top">
         <div className="vxr-progress" aria-hidden>
           {slides.map((s, i) => (
@@ -302,6 +320,7 @@ export function RecapStory(props: RecapStoryProps) {
       <div key={current.id} className={cn('vxr-slide', `is-${current.id}`)} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}: ${current.label}`}>
         {onIntro ? intro : (
           <>
+            {current.id !== 'summary' && <Shapes variant={index} playhead={playhead} />}
             {current.behind}
             <div className="vxr-copy">{current.copy}</div>
             {current.visual && <div className="vxr-visual">{current.visual}</div>}

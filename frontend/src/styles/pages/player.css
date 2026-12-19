@@ -416,7 +416,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 1.35.2 — the next songs, under the tools on a phone (features/player/NextSongsCard.tsx). */
+/* 1.35.2 — the next songs, under the tools (features/player/NextSongsCard.tsx); on PCs too since 1.35.9. */
 .vx-np-next {
   width: 100%;
   max-width: 560px;
@@ -429,7 +429,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 .vx-np-next-title { color: rgb(var(--ink-100)); font-size: 16px; font-weight: 700; }
 .vx-np-next .vx-upnext-row img { width: 44px; height: 44px; }
 .vx-np-next .vx-np-empty { margin: 4px 0 8px; }
-@media (min-width: 1024px) { .vx-np-next { display: none; } }
+@media (min-width: 1024px) { .vx-np-main > .vx-np-next { width: min(100%, 480px); margin-top: 24px; } }
 /* A phone on its side has no room under the tools. */
 @media (orientation: landscape) and (max-height: 560px) { .vx-np-next { display: none; } }
 .vx-np-device-line {
@@ -1490,7 +1490,9 @@ html.light .vx-np-dots { --ember-500: 5 212 149; --ember-400: 0 227 164; }
   border-radius: 16px;
 }
 @media (min-width: 1024px) {
-  .vx-np-main:has(> .vx-np-dots-pane) { align-self: stretch; justify-content: center; }
+  /* 1.35.9 — the player sits at the top of its column (it was centred, low on a
+     tall window), with Up next under the tools. */
+  .vx-np-main:has(> .vx-np-dots-pane) { align-self: stretch; justify-content: flex-start; padding-top: 8px; }
   .vx-np-main > .vx-np-dots-pane { width: min(100%, 440px); }
   .vx-np-dots { margin-top: 0; }
 }

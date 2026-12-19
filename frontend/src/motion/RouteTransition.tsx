@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useNavigationType } from 'react-router-dom';
 import { route, type RouteCustom } from './presets';
@@ -7,10 +6,16 @@ import { useMotionTokens } from './useMotionTokens';
 import { useReducedMotionPref } from './useReducedMotionPref';
 
 /**
- * Route changes: the page slides a short way in the direction of travel
- * (forward on a link, back on the back button) and the old one fades out
- * quickly over it. Travel is shorter on compact and nothing moves under
- * reduced motion. `routeKey` decides what counts as a new page.
+ * Route changes: the new page slides a short way in the direction of travel
+ * (forward on a link, back on the back button). Travel is shorter on compact
+ * and nothing moves under reduced motion. `routeKey` decides what counts as a
+ * new page.
+ *
+ * 1.35.9 — the old page goes at once. It used to fade out over the new one
+ * (AnimatePresence, popLayout), and on quick changes (back to a page still
+ * leaving, two taps in a row) the leaving page could stay stuck half-faded
+ * over the new one while the address bar moved on, on phones and PCs. With
+ * one keyed wrapper there is never more than one page on screen.
  */
 export function RouteTransition({ routeKey, className, children }: { routeKey: string; className?: string; children: ReactNode }) {
   const nav = useNavigationType();
@@ -28,10 +33,8 @@ export function RouteTransition({ routeKey, className, children }: { routeKey: s
   // Reduced motion: a plain swap, never two pages on screen at once.
   if (reduced) return <div key={routeKey} className={className}>{children}</div>;
   return (
-    <AnimatePresence mode="popLayout" custom={custom}>
-      <m.div key={routeKey} className={className} custom={custom} variants={route} initial={first.current ? false : 'hidden'} animate="shown" exit="gone">
-        {children}
-      </m.div>
-    </AnimatePresence>
+    <m.div key={routeKey} className={className} custom={custom} variants={route} initial={first.current ? false : 'hidden'} animate="shown">
+      {children}
+    </m.div>
   );
 }

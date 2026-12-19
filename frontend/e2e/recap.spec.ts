@@ -65,6 +65,8 @@ async function setup(page: Page, baseURL: string, o: { plays: number; theme: 'da
 
 const story = (page: Page) => page.getByRole('dialog', { name: 'VinaX Recap 2026' });
 const screen = (page: Page) => story(page).locator('[aria-roledescription="slide"]');
+/** How many screens the story has, from the first screen's "1 of N". */
+const screens = async (page: Page) => Number(/ of (\d+)/.exec((await screen(page).getAttribute('aria-label')) ?? '')?.[1] ?? 0);
 
 test('Home card opens the recap; keys, the timer, pause, Play, Share and Close all work', async ({ page, baseURL }) => {
   const errors: string[] = [];
@@ -97,6 +99,12 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
   await expect(screen(page)).toContainText('Your top songs');
   await expect(screen(page).locator('li').first()).toContainText('Song 0');
   await expect(screen(page).locator('li').first()).toContainText('15 plays');
+  // 1.35.9 — number one gets a screen of its own, Wrapped style.
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('Your song of 2026');
+  await expect(screen(page)).toContainText('You played it 15 times');
+  await expect(story(page).locator('.vxr-stage')).toHaveAttribute('data-palette', 'orange');
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(screen(page)).toContainText('Your first song of 2026');
 
@@ -111,6 +119,10 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Share' }).click();
   expect((await download).suggestedFilename()).toBe('vinax-recap-2026.png');
+
+  // 1.35.9 — Save as playlist, as YouTube Music keeps its Recap.
+  await page.getByRole('button', { name: 'Save as playlist' }).click();
+  await expect(page.getByText('Saved “VinaX Recap 2026” to your library')).toBeVisible();
 
   // Escape closes, back to Home.
   await page.keyboard.press('Escape');
@@ -200,10 +212,13 @@ test('every screen moves, not only the opening', async ({ page, baseURL }) => {
   await page.goto('/recap/2026');
   // Paused, so a slow machine cannot be overtaken by the story's own timer. Screens still make their entrance.
   await page.getByRole('button', { name: 'Pause the recap' }).click();
-  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of 10/);
-  for (let n = 2; n <= 10; n += 1) {
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of \d+/);
+  const total = await screens(page);
+  // 1.35.9 — the song of the year has its own screen (top albums too, with two or more albums).
+  expect(total).toBe(11);
+  for (let n = 2; n <= total; n += 1) {
     await page.keyboard.press('ArrowRight');
-    await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of 10`));
+    await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of ${total}`));
     const before = await pieces(page);
     await page.waitForTimeout(1_800);
     const after = await pieces(page);
@@ -224,10 +239,11 @@ for (const size of [
     await setup(page, baseURL!, { plays: 60, theme: 'dark' });
     await page.goto('/recap/2026');
     // An arrow pressed before the story is on screen goes nowhere.
-    await expect(screen(page)).toHaveAttribute('aria-label', /^1 of 10/);
-    for (let n = 2; n <= 10; n += 1) {
+    await expect(screen(page)).toHaveAttribute('aria-label', /^1 of \d+/);
+    const total = await screens(page);
+    for (let n = 2; n <= total; n += 1) {
       await page.keyboard.press('ArrowRight');
-      await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of 10`));
+      await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of ${total}`));
       const seen = await screen(page).evaluate((el) => {
         const box = (q: string) => el.querySelector(q)?.getBoundingClientRect();
         const stage = el.closest('.vxr-stage')!.getBoundingClientRect();

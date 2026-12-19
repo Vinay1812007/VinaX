@@ -1,8 +1,9 @@
 /**
  * Page changes (2026-12-15 liquid glass brief) are Motion's: AnimatePresence
  * in layouts/AppLayout.tsx through motion/RouteTransition.tsx. The new page
- * slides in the direction of travel while the old one fades out over it, so
- * for a moment two page wrappers (.vx-route) are on screen. View Transitions
+ * slides in the direction of travel; since 1.35.9 the old one goes at once
+ * (it used to fade out over the new one and could get stuck there), so there
+ * is never more than one page wrapper (.vx-route) on screen. View Transitions
  * are left to the theme change; a spy counts them to prove pages don't use them.
  */
 import { expect, test, type Page } from './support/test';
@@ -25,7 +26,7 @@ async function seed(page: Page, baseURL: string, opts: { reduce?: boolean; track
       const w = window as unknown as { __vt: number; __vtErrors: string[]; __routesMax: number };
       w.__vt = 0;
       w.__vtErrors = [];
-      // The most page wrappers on screen at once: 2 while the old page leaves as the new one arrives.
+      // The most page wrappers on screen at once: always 1.
       w.__routesMax = 0;
       new MutationObserver(() => {
         w.__routesMax = Math.max(w.__routesMax, document.querySelectorAll('.vx-route').length);
@@ -55,22 +56,27 @@ const count = (page: Page) => page.evaluate(() => (window as unknown as { __vt: 
 const routesMax = (page: Page) => page.evaluate(() => (window as unknown as { __routesMax: number }).__routesMax);
 const resetRoutes = (page: Page) => page.evaluate(() => { (window as unknown as { __routesMax: number }).__routesMax = 0; });
 
-test('a page change is a Motion transition: the old page leaves as the new one arrives, then one page is left', async ({ page, baseURL }) => {
+test('a page change is a Motion transition with one page on screen, even on quick back and forth', async ({ page, baseURL }) => {
   await seed(page, baseURL!);
   await page.goto('/library');
   await expect(page.getByRole('heading', { level: 1, name: 'Your library' })).toBeVisible({ timeout: 15_000 });
   await resetRoutes(page);
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Search' }).click();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('link', { name: 'Search' }).click();
   await expect(page).toHaveURL(/\/search$/);
-  await expect.poll(() => routesMax(page)).toBe(2);
   await expect(page.locator('.vx-route')).toHaveCount(1);
   expect(await count(page)).toBe(0);
 
-  await resetRoutes(page);
+  // Back to a page that was leaving, then on again, without waiting: the
+  // old page never stays over the new one (the 2026-12-19 stuck-page report).
+  await page.goBack();
+  await nav.getByRole('link', { name: 'Search' }).click();
   await page.goBack();
   await expect(page).toHaveURL(/\/library$/);
-  await expect.poll(() => routesMax(page)).toBe(2);
+  await expect(page.getByRole('heading', { level: 1, name: 'Your library' })).toBeVisible();
   await expect(page.locator('.vx-route')).toHaveCount(1);
+  await expect(page.locator('.vx-route')).toHaveCSS('opacity', '1');
+  expect(await routesMax(page)).toBe(1);
   expect(await count(page)).toBe(0);
 });
 

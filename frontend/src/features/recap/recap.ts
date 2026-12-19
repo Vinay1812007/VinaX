@@ -37,6 +37,16 @@ export interface RecapArtist {
   plays: number;
   image: string | null;
 }
+/** 1.35.9 — an album of the year (YouTube Music Recap has these): its plays across all its songs. */
+export interface RecapAlbum {
+  id: string;
+  name: string;
+  /** Who it is by: the most played song's artists. */
+  by: string;
+  plays: number;
+  /** A song from it, for its cover. */
+  song: Song;
+}
 export interface RecapLanguage {
   id: string;
   label: string;
@@ -66,6 +76,8 @@ export interface YearRecap {
   /** Most played first; ties go to the song reached first in the year. */
   topSongs: RecapSong[];
   topArtists: RecapArtist[];
+  /** Up to five, most played first; songs whose album is the song itself (singles) count too. */
+  topAlbums: RecapAlbum[];
   languages: RecapLanguage[];
   /** Plays per month, January first. */
   months: number[];
@@ -159,6 +171,7 @@ export function computeRecap(entries: readonly HistoryEntry[], year: number, son
   let measured = 0;
   const songs = new Map<string, { song: Song; plays: number; first: number; last: number }>();
   const artists = new Map<string, { name: string; plays: number; image: string | null; first: number }>();
+  const albums = new Map<string, { id: string; name: string; plays: number; first: number; song: Song; songPlays: Map<string, number> }>();
   const langs = new Map<string, number>();
   const days = new Map<number, { plays: number; seconds: number }>();
   const months = Array.from({ length: 12 }, () => 0);
@@ -175,6 +188,17 @@ export function computeRecap(entries: readonly HistoryEntry[], year: number, son
       const k = a.name.toLowerCase();
       const cur = artists.get(k);
       if (cur) { cur.plays += 1; cur.image = a.image ?? cur.image; } else artists.set(k, { ...a, plays: 1, first: i });
+    }
+    const albumName = (e.song.album?.name ?? '').trim();
+    if (albumName) {
+      const k = e.song.album?.id ? `id:${e.song.album.id}` : `n:${albumName.toLowerCase()}`;
+      const al = albums.get(k) ?? { id: e.song.album?.id ?? '', name: albumName, plays: 0, first: i, song: e.song, songPlays: new Map<string, number>() };
+      al.plays += 1;
+      const n = (al.songPlays.get(e.song.id) ?? 0) + 1;
+      al.songPlays.set(e.song.id, n);
+      // Its picture and name come from its most played song.
+      if (n >= (al.songPlays.get(al.song.id) ?? 0)) al.song = e.song;
+      albums.set(k, al);
     }
     const lang = languageOf(e.song);
     if (lang) langs.set(lang, (langs.get(lang) ?? 0) + 1);
@@ -196,6 +220,10 @@ export function computeRecap(entries: readonly HistoryEntry[], year: number, son
     .sort((a, b) => b.plays - a.plays || a.first - b.first)
     .slice(0, 5)
     .map(({ name, plays: n, image }) => ({ name, plays: n, image }));
+  const topAlbums = [...albums.values()]
+    .sort((a, b) => b.plays - a.plays || a.first - b.first)
+    .slice(0, 5)
+    .map(({ id, name, plays: n, song }) => ({ id, name, plays: n, song, by: artistsOf(song).map((a) => a.name).join(', ') }));
   const knownLang = [...langs.values()].reduce((a, b) => a + b, 0);
   const languages = [...langs.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -242,6 +270,7 @@ export function computeRecap(entries: readonly HistoryEntry[], year: number, son
     estimated: plays.length > measured,
     topSongs,
     topArtists,
+    topAlbums,
     languages,
     months,
     topMonth,

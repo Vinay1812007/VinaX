@@ -5,8 +5,9 @@ import type { YearRecap } from './recap';
 
 /**
  * VinaX Recap's share picture: a 1080×1350 card (a feed post's shape) drawn on
- * a canvas in the app's current colours, read from the palette channels in
- * styles/index.css so dark and light both come out right. The top song's
+ * a canvas. Since 1.35.9 it is the summary screen's card, Spotify Wrapped
+ * style: one bold lime block with dark type and the Recap's pink and blue
+ * shapes, the same in light and dark (styles/pages/recap.css). The top song's
  * cover comes through the same-origin image proxy (as the song cards do); a
  * cover that will not load is simply left out.
  */
@@ -15,15 +16,11 @@ const H = 1350;
 const PAD = 84;
 const FONT = "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-function channel(name: string, fallback: string): string {
-  try {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    if (/^\d+\s+\d+\s+\d+$/.test(v)) return v.split(/\s+/).join(', ');
-  } catch {
-    /* no styles (tests): the fallback */
-  }
-  return fallback;
-}
+/** The summary card's colours (recap.css › .vxr-summary and the lime palette). */
+const LIME = '205, 245, 90';
+const INK = '14, 14, 14';
+const PINK = '255, 110, 199';
+const BLUE = '60, 80, 255';
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -80,24 +77,23 @@ function paint(r: YearRecap, opts: { soFar: boolean }, cover: HTMLImageElement |
   c.height = H;
   const x = c.getContext('2d');
   if (!x) return null;
-  const bg = channel('--ink-950', '0, 0, 0');
-  const card = channel('--ink-850', '24, 24, 24');
-  const ink = channel('--ink-100', '255, 255, 255');
-  const soft = channel('--ink-300', '179, 179, 179');
-  const accent = channel('--ember-500', '255, 164, 46');
-  const partner = channel('--tide-500', '255, 99, 132');
+  const ink = INK;
+  const soft = INK;
+  const accent = INK;
+  const card = INK;
 
-  x.fillStyle = `rgb(${bg})`;
+  x.fillStyle = `rgb(${LIME})`;
   x.fillRect(0, 0, W, H);
-  const glow = (cx: number, cy: number, rad: number, col: string, a: number) => {
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
-    g.addColorStop(0, `rgba(${col}, ${a})`);
-    g.addColorStop(1, `rgba(${col}, 0)`);
-    x.fillStyle = g;
-    x.fillRect(0, 0, W, H);
-  };
-  glow(0, 0, 900, accent, 0.42);
-  glow(W, H, 900, partner, 0.26);
+  // The Recap's shapes, in the corners: a pink disc and a blue ring.
+  x.fillStyle = `rgb(${PINK})`;
+  x.beginPath();
+  x.arc(W + 40, -60, 330, 0, Math.PI * 2);
+  x.fill();
+  x.strokeStyle = `rgb(${BLUE})`;
+  x.lineWidth = 64;
+  x.beginPath();
+  x.arc(-90, H + 70, 330, 0, Math.PI * 2);
+  x.stroke();
 
   // Heading.
   x.textBaseline = 'alphabetic';
@@ -122,13 +118,13 @@ function paint(r: YearRecap, opts: { soFar: boolean }, cover: HTMLImageElement |
   // Two lists.
   const colW = (W - PAD * 2 - 48) / 2;
   const list = (title: string, rows: string[], left: number) => {
-    x.fillStyle = `rgb(${soft})`;
-    x.font = `700 30px ${FONT}`;
-    x.fillText(title, left, 420);
+    x.fillStyle = `rgba(${soft}, 0.7)`;
+    x.font = `800 30px ${FONT}`;
+    x.fillText(title.toUpperCase(), left, 420);
     rows.slice(0, 5).forEach((row, i) => {
       const y = 486 + i * 66;
-      x.fillStyle = `rgb(${accent})`;
-      x.font = `800 36px ${FONT}`;
+      x.fillStyle = `rgba(${accent}, 0.6)`;
+      x.font = `900 36px ${FONT}`;
       x.fillText(String(i + 1), left, y);
       x.fillStyle = `rgb(${ink})`;
       x.font = `700 36px ${FONT}`;
@@ -148,11 +144,11 @@ function paint(r: YearRecap, opts: { soFar: boolean }, cover: HTMLImageElement |
   tiles.forEach(([label, value], i) => {
     const tx = PAD + i * (tileW + 24);
     const ty = 840;
-    x.fillStyle = `rgba(${card}, 0.82)`;
+    x.fillStyle = `rgba(${card}, 0.08)`;
     roundRect(x, tx, ty, tileW, 170, 28);
     x.fill();
-    x.fillStyle = `rgb(${soft})`;
-    x.font = `700 26px ${FONT}`;
+    x.fillStyle = `rgba(${soft}, 0.7)`;
+    x.font = `800 26px ${FONT}`;
     x.fillText(label, tx + 28, ty + 56);
     x.fillStyle = `rgb(${ink})`;
     x.font = `800 52px ${FONT}`;
@@ -160,9 +156,9 @@ function paint(r: YearRecap, opts: { soFar: boolean }, cover: HTMLImageElement |
   });
 
   // The listener type.
-  x.fillStyle = `rgb(${soft})`;
-  x.font = `700 30px ${FONT}`;
-  x.fillText('Listener type', PAD, 1094);
+  x.fillStyle = `rgba(${soft}, 0.7)`;
+  x.font = `800 30px ${FONT}`;
+  x.fillText('LISTENER TYPE', PAD, 1094);
   x.fillStyle = `rgb(${ink})`;
   x.font = `900 64px ${FONT}`;
   x.fillText(fitText(x, r.listenerType.title, W - PAD * 2), PAD, 1166);
