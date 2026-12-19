@@ -25,6 +25,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.35.12': {
+    title: 'Faster Users pages and a What\'s new window in the admin console',
+    changes: [
+      { type: 'new', text: 'The admin console shows a What\'s new window once per release with the changes only admins see, like the app shows its own.', audience: 'admin' },
+      { type: 'new', text: 'Users, Top Listeners, At Risk and the outreach lists load in under a second: they add up each device\'s daily summary instead of reading every event again.', audience: 'admin' },
+      { type: 'fixed', text: 'The main database keeps only the last 3 days of raw activity (was 8), so it no longer runs out of memory.', audience: 'admin' },
+    ],
+  },
   '1.35.11': {
     title: 'The VinaX logo animation plays again when the app opens',
     changes: [
