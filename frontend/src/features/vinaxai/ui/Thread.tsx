@@ -2,18 +2,25 @@
  * VinaX AI — the conversation (README.md (VinaX AI) "The page"): your
  * messages as bubbles, replies as prose. The view follows a reply as it is
  * written only while you are at the bottom; scroll up to read and it stays
- * put, with a button back to the latest.
+ * put, with a button back to the latest. Sending pins it again. Screen
+ * readers hear each reply once, when it is finished, not word by word.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type ReactNode } from 'react';
 import { ArrowDownIcon, RetryIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
+import { scrollBehavior } from '@/utils/motion';
 import type { ChatMessage } from '../engine/types';
 
 /** Within this many pixels of the end counts as "at the bottom". */
 const NEAR_BOTTOM = 80;
 
+export interface ThreadHandle {
+  /** Follow the conversation again (after sending), jumping to its end. */
+  pin(): void;
+}
+
 /** Keeps a scroller pinned to its end while new content arrives, unless the reader has scrolled up. */
-export function useStickToBottom(dep: unknown): { ref: (el: HTMLDivElement | null) => void; atBottom: boolean; toBottom: () => void } {
+export function useStickToBottom(dep: unknown): { ref: (el: HTMLDivElement | null) => void; atBottom: boolean; toBottom: (smooth?: boolean) => void } {
   const el = useRef<HTMLDivElement | null>(null);
   const pinned = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
@@ -24,21 +31,28 @@ export function useStickToBottom(dep: unknown): { ref: (el: HTMLDivElement | nul
     pinned.current = near;
     setAtBottom(near);
   }, []);
+  // The scroller shrinking (an on-screen keyboard opening) keeps a pinned view at its end.
+  const resize = useRef<ResizeObserver | null>(null);
   const ref = useCallback((node: HTMLDivElement | null) => {
     el.current?.removeEventListener('scroll', onScroll);
+    resize.current?.disconnect();
     el.current = node;
-    node?.addEventListener('scroll', onScroll, { passive: true });
+    if (!node) return;
+    node.addEventListener('scroll', onScroll, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      resize.current = new ResizeObserver(() => { if (pinned.current) node.scrollTop = node.scrollHeight; });
+      resize.current.observe(node);
+    }
   }, [onScroll]);
   useLayoutEffect(() => {
     const s = el.current;
     if (s && pinned.current) s.scrollTop = s.scrollHeight;
   }, [dep]);
-  const toBottom = useCallback(() => {
+  const toBottom = useCallback((smooth = true) => {
     const s = el.current;
-    if (!s) return;
     pinned.current = true;
     setAtBottom(true);
-    s.scrollTo({ top: s.scrollHeight, behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth' });
+    if (s) s.scrollTo({ top: s.scrollHeight, behavior: smooth ? scrollBehavior() : 'auto' });
   }, []);
   return { ref, atBottom, toBottom };
 }
@@ -59,7 +73,12 @@ function Reply({ m, writing, onRetry }: { m: ChatMessage; writing: boolean; onRe
       {!writing && m.thinkingMs != null && m.thinkingMs >= 1000 && (
         <p className="ax-step">{t('Thought for {n} seconds', { n: Math.round(m.thinkingMs / 1000) })}</p>
       )}
-      {waiting && <span className="ax-dots" aria-label={t('Writing a reply')}><i /><i /><i /></span>}
+      {waiting && (
+        <span className="ax-dots">
+          <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
+          <span className="sr-only">{t('Writing a reply')}</span>
+        </span>
+      )}
       {m.text && <div className="ax-prose"><Prose text={m.text} /></div>}
       {m.error && (
         <div className="ax-inline-error" role="alert">
@@ -74,22 +93,43 @@ function Reply({ m, writing, onRetry }: { m: ChatMessage; writing: boolean; onRe
   );
 }
 
-export function Thread({ messages, replyId, streaming, onRetry }: { messages: ChatMessage[]; replyId: string | null; streaming: boolean; onRetry(userId: string): void }): ReactNode {
+interface Props {
+  messages: ChatMessage[];
+  replyId: string | null;
+  streaming: boolean;
+  /** Counts finished replies (chatState); each new one is announced once. */
+  finished: number;
+  onRetry(userId: string): void;
+  handle?: Ref<ThreadHandle>;
+}
+
+export function Thread({ messages, replyId, streaming, finished, onRetry, handle }: Props): ReactNode {
   const t = useT();
   const last = messages[messages.length - 1];
   const { ref, atBottom, toBottom } = useStickToBottom(`${messages.length}:${last?.text.length ?? 0}:${last?.thinking.length ?? 0}`);
-  // A different chat opens at its latest message.
+  useImperativeHandle(handle, () => ({ pin: () => toBottom(false) }), [toBottom]);
+  // A different chat opens at its latest message, without animating.
   const firstId = messages[0]?.id;
-  useEffect(() => { toBottom(); }, [firstId, toBottom]);
+  useEffect(() => { toBottom(false); }, [firstId, toBottom]);
+  // The finished reply, for the live region (once per reply).
+  const [said, setSaid] = useState('');
+  const seen = useRef(finished);
+  useEffect(() => {
+    if (finished === seen.current) return;
+    seen.current = finished;
+    const reply = [...messages].reverse().find((m) => m.role === 'assistant');
+    if (reply?.text) setSaid(reply.text.slice(0, 600));
+  }, [finished, messages]);
   return (
     <div className="ax-scroll" ref={ref}>
-      <div className="ax-thread" role="log" aria-label={t('Conversation')}>
+      <section className="ax-thread" aria-label={t('Conversation')}>
         {messages.map((m) => (m.role === 'user'
           ? <div key={m.id} className="ax-user">{m.text}</div>
           : <Reply key={m.id} m={m} writing={streaming && m.id === replyId} onRetry={m.parentId ? () => onRetry(m.parentId!) : undefined} />))}
-      </div>
+      </section>
+      <div className="sr-only" aria-live="polite">{said}</div>
       {!atBottom && (
-        <button type="button" className="ax-jump" onClick={toBottom} aria-label={t('Jump to the latest message')}><ArrowDownIcon className="ax-ico-sm" /></button>
+        <button type="button" className="ax-jump" onClick={() => toBottom()} aria-label={t('Jump to the latest message')}><ArrowDownIcon className="ax-ico-sm" /></button>
       )}
     </div>
   );

@@ -7,8 +7,6 @@
 @keyframes vx-ai-fade { from { opacity: 0; } }
 @keyframes vx-ai-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes vx-ai-dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
-@keyframes vx-ai-spin { to { transform: rotate(360deg); } }
-@keyframes vx-ai-spin { to { transform: rotate(360deg); } }
 .vx-ai-shimmer {
   background: linear-gradient(90deg, rgb(var(--ink-400)) 0%, rgb(var(--ink-100)) 50%, rgb(var(--ink-400)) 100%);
   background-size: 200% 100%;
@@ -241,14 +239,6 @@ a.vx-ai-chip { text-decoration: none; }
 .vx-ai-live-btn.is-on { background: rgb(var(--ink-100)); }
 .vx-ai-live-btn.is-end { background: var(--vx-danger); }
 }
-.vx-ai .vx-ai-icon-btn { border-radius: var(--vx-radius-control); color: rgb(var(--ink-400)); }
-.vx-ai .vx-ai-icon-btn:hover { background: rgb(var(--ink-100) / 0.07); color: rgb(var(--ink-100)); }
-.vx-ai .vx-ai-chip { border-radius: var(--vx-radius-control); font-weight: 500; background: transparent; border-color: var(--glass-border); }
-.vx-ai .vx-ai-chip:hover { background: rgb(var(--ink-100) / 0.07); }
-.vx-ai .vx-ai-chip.is-primary { background: rgb(var(--ember-500)); color: var(--vx-on-accent); border-color: transparent; font-weight: 600; }
-.vx-ai .vx-ai-chip.is-primary:hover:not(:disabled) { background: rgb(var(--ember-600)); }
-html.light .vx-ai .vx-ai-chip.is-primary:hover:not(:disabled) { background: rgb(var(--ember-400)); }
-.vx-ai .vx-ai-chip:disabled { opacity: 0.5; }
 .vx-ai-cite-tip {
   background: rgb(var(--ink-850));
   border: 1px solid var(--glass-border);
@@ -256,7 +246,4 @@ html.light .vx-ai .vx-ai-chip.is-primary:hover:not(:disabled) { background: rgb(
   box-shadow: var(--elev-3);
 }
 .vx-ai-cite-tip { background: rgb(var(--ink-800)); }
-.vx-ai .vx-ai-chip.is-danger { background: var(--vx-danger); color: rgb(26 5 8); border-color: transparent; font-weight: 600; }
-html.light .vx-ai .vx-ai-chip.is-danger { color: rgb(255 255 255); }
-.vx-ai .vx-ai-chip.is-danger:hover:not(:disabled) { filter: brightness(1.08); }
 .vx-ai-sources-q { margin: -2px 0 8px; font-size: 0.75rem; color: rgb(var(--ink-500)); overflow-wrap: anywhere; }

@@ -27,7 +27,7 @@ const REPLY = sse([
   ['done', { stopReason: 'end', usage: { input: 10, output: 20 } }],
 ]);
 
-interface Options { models?: unknown; chat?: (route: Route) => Promise<void> | void; theme?: 'dark' | 'light' }
+interface Options { models?: unknown; modelsOffline?: boolean; chat?: (route: Route) => Promise<void> | void; theme?: 'dark' | 'light' }
 
 async function setup(page: Page, o: Options = {}) {
   const posted: unknown[] = [];
@@ -40,7 +40,7 @@ async function setup(page: Page, o: Options = {}) {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (!url.origin.startsWith('http://localhost')) return route.abort();
-    if (url.pathname === '/api/ai/models') return route.fulfill({ json: o.models ?? MODELS });
+    if (url.pathname === '/api/ai/models') return o.modelsOffline ? route.abort('internetdisconnected') : route.fulfill({ json: o.models ?? MODELS });
     if (url.pathname === '/api/ai/chat') {
       posted.push(route.request().postDataJSON());
       return (o.chat ?? ((r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body: REPLY })))(route);
@@ -57,6 +57,7 @@ async function setup(page: Page, o: Options = {}) {
 }
 
 const box = (page: Page) => page.getByRole('textbox', { name: 'Message VinaX AI' });
+const conv = (page: Page) => page.getByRole('region', { name: 'Conversation' });
 
 async function scan(page: Page): Promise<string[]> {
   const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
@@ -87,9 +88,9 @@ test('Enter sends, the reply streams in, and the chat gets its own address', asy
   await page.goto('/vinaxai');
   await box(page).fill('Tell me about raga Yaman');
   await box(page).press('Enter');
-  await expect(page.getByRole('log', { name: 'Conversation' }).getByText('Tell me about raga Yaman')).toBeVisible();
-  await expect(page.getByText('Yaman is an evening raga of the Kalyan thaat.')).toBeVisible();
-  await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
+  await expect(conv(page).getByText('Tell me about raga Yaman')).toBeVisible();
+  await expect(conv(page).getByText('Yaman is an evening raga of the Kalyan thaat.')).toBeVisible();
+  await expect(conv(page).getByText('It uses a sharp fourth.')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/vinaxai/c/${CONV}$`));
   await expect(page).toHaveTitle(/Raga Yaman/);
   expect(posted[0]).toMatchObject({ conversationId: null, mode: 'auto', content: [{ type: 'text', text: 'Tell me about raga Yaman' }] });
@@ -107,8 +108,8 @@ test('Shift+Enter starts a new line instead of sending', async ({ page }) => {
   expect(posted).toHaveLength(0);
 });
 
-test('Stop ends a reply that has not started and gives the text back', async ({ page }) => {
-  await setup(page, { chat: () => new Promise<void>(() => undefined) });
+test('Stop ends a reply that has not started, gives the text back, and never sends it again', async ({ page }) => {
+  const posted = await setup(page, { chat: () => new Promise<void>(() => undefined) });
   await page.goto('/vinaxai');
   await box(page).fill('A slow question');
   await page.getByRole('button', { name: 'Send' }).click();
@@ -117,6 +118,8 @@ test('Stop ends a reply that has not started and gives the text back', async ({ 
   await stop.click();
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
   await expect(box(page)).toHaveValue('A slow question');
+  await page.waitForTimeout(300);
+  expect(posted).toHaveLength(1);
 });
 
 test('a refusal before the reply shows a calm notice and keeps the text', async ({ page }) => {
@@ -142,6 +145,34 @@ test('unavailable, the page offers to try again', async ({ page }) => {
   await page.goto('/vinaxai');
   await expect(page.getByRole('heading', { name: 'VinaX AI isn’t available right now' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('with no connection, the page says you are offline and offers to try again', async ({ page }) => {
+  await setup(page, { modelsOffline: true });
+  await page.goto('/vinaxai');
+  await expect(page.getByRole('heading', { level: 1, name: 'You’re offline' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('Escape in the box stops a reply, and the box keeps focus through the first send', async ({ page }) => {
+  await setup(page, { chat: () => new Promise<void>(() => undefined) });
+  await page.goto('/vinaxai');
+  await box(page).fill('A slow question');
+  await box(page).press('Enter');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(box(page)).toBeFocused();
+  await box(page).press('Escape');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+});
+
+test('on a phone, a link in the drawer closes it', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('dialog', { name: 'VinaX AI menu' }).getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'VinaX AI menu' })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/general$/);
 });
 
 test('the sidebar lists starred and recent chats and opens one', async ({ page }) => {
@@ -212,7 +243,7 @@ for (const theme of ['dark', 'light'] as const) {
     expect(await scan(page)).toEqual([]);
     await box(page).fill('Tell me about raga Yaman');
     await box(page).press('Enter');
-    await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
+    await expect(conv(page).getByText('It uses a sharp fourth.')).toBeVisible();
     expect(await scan(page)).toEqual([]);
   });
 }
@@ -224,7 +255,7 @@ test('on a phone, the conversation and the open drawer have no WCAG A/AA violati
   await page.goto('/vinaxai');
   await box(page).fill('Tell me about raga Yaman');
   await box(page).press('Enter');
-  await expect(page.getByText('It uses a sharp fourth.')).toBeVisible();
+  await expect(conv(page).getByText('It uses a sharp fourth.')).toBeVisible();
   expect(await scan(page)).toEqual([]);
   await page.getByRole('button', { name: 'Open menu' }).click();
   await expect(page.getByRole('dialog', { name: 'VinaX AI menu' })).toBeVisible();

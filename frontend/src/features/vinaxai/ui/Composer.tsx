@@ -1,8 +1,8 @@
 /**
  * VinaX AI — the composer (README.md (VinaX AI) "The page"): a box that
  * grows with the text; Enter sends, Shift+Enter starts a new line (and never
- * while an input method is composing); the send button becomes Stop while a
- * reply is written.
+ * while an input method is composing); Escape stops a reply. One button is
+ * Send, and Stop while a reply is written, so focus stays on it.
  */
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { SendIcon, StopIcon } from '@/components/Icons';
@@ -17,15 +17,13 @@ interface Props {
   onStop(): void;
   streaming: boolean;
   placeholder: string;
-  /** The box may not send right now (signed out, a limit reached). */
-  disabled?: boolean;
   autoFocus?: boolean;
 }
 
 /** The box grows to this height, then scrolls. */
 const MAX_HEIGHT = 240;
 
-export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, placeholder, disabled, autoFocus }, ref): ReactNode {
+export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, placeholder, autoFocus }, ref): ReactNode {
   const t = useT();
   const box = useRef<HTMLTextAreaElement>(null);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
@@ -35,11 +33,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
   }, [value]);
-  const canSend = !disabled && !streaming && value.trim().length > 0;
+  const canSend = !streaming && value.trim().length > 0;
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       if (canSend) onSend();
+    } else if (e.key === 'Escape' && streaming) {
+      e.preventDefault();
+      onStop();
     }
   };
   return (
@@ -54,17 +55,21 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKey}
-        disabled={disabled}
         autoFocus={autoFocus}
         enterKeyHint="send"
       />
       <div className="ax-composer-row">
         <span className="ax-grow" />
-        {streaming ? (
-          <button type="button" className="ax-send is-stop" onClick={onStop} aria-label={t('Stop')}><StopIcon className="ax-ico-sm" /></button>
-        ) : (
-          <button type="submit" className="ax-send" disabled={!canSend} aria-label={t('Send')}><SendIcon className="ax-ico" /></button>
-        )}
+        <button
+          type={streaming ? 'button' : 'submit'}
+          className={streaming ? 'ax-send is-stop' : 'ax-send'}
+          // Stopping turns this back into Send within the same click, so the click must not also submit.
+          onClick={streaming ? (e) => { e.preventDefault(); onStop(); } : undefined}
+          aria-disabled={!streaming && !canSend}
+          aria-label={streaming ? t('Stop') : t('Send')}
+        >
+          {streaming ? <StopIcon className="ax-ico-sm" /> : <SendIcon className="ax-ico" />}
+        </button>
       </div>
     </form>
   );

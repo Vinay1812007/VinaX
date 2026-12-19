@@ -4,7 +4,7 @@
  * box focused.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { SearchIcon, StarIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
@@ -14,11 +14,13 @@ import { Skeleton, StateView } from './StateView';
 
 export function ChatsPage(): ReactNode {
   const t = useT();
-  const [params] = useSearchParams();
+  const { state, search } = useLocation();
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const box = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (params.get('search')) box.current?.focus(); }, [params]);
+  // Ctrl/Cmd+K lands here asking for the box; pressing it again asks again (a new state each time).
+  const focusAsk = (state as { focusSearch?: number } | null)?.focusSearch ?? (search.includes('search=1') ? 1 : 0);
+  useEffect(() => { if (focusAsk) box.current?.focus(); }, [focusAsk]);
   // Searching waits for a pause in typing.
   useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 250); return () => clearTimeout(id); }, [q]);
   const list = useQuery({ queryKey: [...CONVERSATIONS_KEY, 'all', query], queryFn: () => listConversations(query ? { q: query } : {}), staleTime: 15_000 });

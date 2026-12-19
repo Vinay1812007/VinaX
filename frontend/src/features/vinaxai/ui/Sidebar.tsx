@@ -23,14 +23,14 @@ const RECENT_MAX = 30;
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export const SEARCH_KEYS = isMac ? '⌘K' : 'Ctrl K';
 
-function Account({ compact = false }: { compact?: boolean }): ReactNode {
+function Account({ compact = false, onPick }: { compact?: boolean; onPick?: () => void }): ReactNode {
   const t = useT();
   const account = useAccount();
   const name = account?.user.name?.trim() || account?.user.email || '';
   const initial = (name[0] ?? '?').toUpperCase();
   if (compact) {
     return (
-      <Link to="/vinaxai/settings/general" className="ax-avatar-link" aria-label={t('Settings')}>
+      <Link to="/vinaxai/settings/general" onClick={onPick} className="ax-avatar-link" aria-label={t('Settings')}>
         <span className="ax-avatar" aria-hidden="true">{initial}</span>
       </Link>
     );
@@ -39,7 +39,7 @@ function Account({ compact = false }: { compact?: boolean }): ReactNode {
     <div className="ax-account">
       <span className="ax-avatar" aria-hidden="true">{initial}</span>
       <span className="ax-account-name">{name}</span>
-      <Link to="/vinaxai/settings/general" className="ax-icon-btn" aria-label={t('Settings')}><SettingsIcon className="ax-ico" /></Link>
+      <Link to="/vinaxai/settings/general" onClick={onPick} className="ax-icon-btn" aria-label={t('Settings')}><SettingsIcon className="ax-ico" /></Link>
     </div>
   );
 }
@@ -102,8 +102,8 @@ export function Sidebar({ currentId, onSearch, onCollapse, onPick }: SideProps):
       </div>
       <nav className="ax-side-nav" aria-label={t('VinaX AI')}>
         <Link to="/vinaxai" onClick={onPick} className="ax-row ax-row-new"><span className="ax-new-dot"><PlusIcon className="ax-ico-sm" /></span>{t('New chat')}</Link>
-        <button type="button" className="ax-row" onClick={() => { onPick?.(); onSearch(); }}>
-          <SearchIcon className="ax-ico" />{t('Search')}<kbd>{SEARCH_KEYS}</kbd>
+        <button type="button" className="ax-row" onClick={() => { onPick?.(); onSearch(); }} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+          <SearchIcon className="ax-ico" />{t('Search')}<kbd aria-hidden="true">{SEARCH_KEYS}</kbd>
         </button>
         {nav('/vinaxai/chats', t('Chats'), ChatsIcon)}
         {nav('/vinaxai/projects', t('Projects'), FolderIcon)}
@@ -111,8 +111,8 @@ export function Sidebar({ currentId, onSearch, onCollapse, onPick }: SideProps):
       </nav>
       <div className="ax-side-scroll"><ChatList currentId={currentId} onPick={onPick} /></div>
       <div className="ax-side-foot">
-        <NowPlaying shape="card" />
-        <Account />
+        <NowPlaying shape="card" onPick={onPick} />
+        <Account onPick={onPick} />
       </div>
     </div>
   );

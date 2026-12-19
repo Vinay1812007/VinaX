@@ -32,37 +32,12 @@ import { cameraSupported, FrameShare, photoFrame, screenShareSupported, type Sha
 import { isNativePlatform } from '@/services/native';
 import { audioRouteAvailable, type AudioRoute } from '../engine/live/audioRoute';
 import { SourcesRow } from '../Sources';
-import type { SourcesInfo, VoiceInfo } from '../engine/types';
+import type { SourcesInfo } from '../engine/types';
 import { voiceLabel } from '../engine/live/liveOptions';
 import { LiveSession, type LiveEndReason, type LiveState } from '../engine/live/liveSession';
+import type { LiveViewProps } from '../engine/live/liveCall';
 
-export interface LiveViewProps {
-  conversationId: string | null;
-  /** The message the session's first turn hangs on (the chat's current leaf). */
-  parentMessageId: string | null;
-  thinking: boolean;
-  voice: string;
-  /** 'auto' or a Live model id. */
-  model: string;
-  /** The mic picked in Settings ('' = automatic). */
-  micId: string;
-  /** The owner allows web search in Live voice. */
-  searchAllowed?: boolean;
-  /** Start with web search on. */
-  search?: boolean;
-  /** The models, voices and languages on offer (GET /api/ai/models). */
-  voiceInfo?: VoiceInfo;
-  /** The typed chat so far, so the call carries on from it. */
-  context?: Array<{ role: 'user' | 'assistant'; text: string }>;
-  /** The chat is incognito: no memory. */
-  incognito?: boolean;
-  /** Closed; `savedTo` names the chat the session was saved into, when it was. */
-  onClose(savedTo: string | null): void;
-  /** In the background: a small bar while the listener browses (LiveHost). */
-  minimized?: boolean;
-  onMinimize?(): void;
-  onExpand?(): void;
-}
+export type { LiveViewProps } from '../engine/live/liveCall';
 
 const STATUS: Record<LiveState, string> = {
   connecting: 'Connecting…',

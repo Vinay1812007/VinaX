@@ -132,7 +132,6 @@ const VinaXAIPage = lazy(() => import('@/pages/VinaXAIPage'));
 // A shared VinaX AI chat: read-only, opens signed out.
 const VinaXAISharePage = lazy(() => import('@/pages/VinaXAISharePage'));
 // Every artifact the listener's VinaX AI chats made.
-const VinaXAIArtifactsPage = lazy(() => import('@/pages/VinaXAIArtifactsPage'));
 // Design system v2 style guide: unlinked, noindex, never precached.
 const DesignPage = lazy(() => import('@/pages/DesignPage'));
 // Sign in, create an account, set a new password: own pages (one chunk), outside the app shell.
@@ -184,7 +183,7 @@ export const router = createBrowserRouter([
       { path: 'vinaxai/chats', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/settings', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/settings/:section', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/artifacts', caseSensitive: true, element: <VinaXAIArtifactsPage /> },
+      { path: 'vinaxai/artifacts', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/projects', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/project/:projectId', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/share/:shareId', caseSensitive: true, element: <VinaXAISharePage /> },

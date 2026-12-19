@@ -166,6 +166,8 @@ export function AppLayout() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        // VinaX AI uses the key for searching its chats (features/vinaxai/ui/AiApp.tsx).
+        if (window.location.pathname.startsWith('/vinaxai')) return;
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }

@@ -1,24 +1,26 @@
 /**
  * VinaX AI — one calm, centred state for whatever is not the conversation:
- * loading, empty, error, offline, a limit reached, VinaX AI switched off,
- * signed out (README.md (VinaX AI) "The page").
+ * loading, empty, error, offline, VinaX AI switched off, signed out
+ * (README.md (VinaX AI) "The page"). A state that fills the page is its
+ * heading (`level` 1); one inside a page sits under that page's heading.
  */
 import type { ReactNode } from 'react';
-import { AiSparkIcon, AlertIcon, HourglassIcon, OfflineIcon, PowerOffIcon, SignInIcon } from '@/components/Icons';
+import { AiSparkIcon, AlertIcon, OfflineIcon, PowerOffIcon, SignInIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 
-export type StateKind = 'empty' | 'error' | 'offline' | 'limited' | 'off' | 'signed-out';
+export type StateKind = 'empty' | 'error' | 'offline' | 'off' | 'signed-out';
 
 const ICON: Record<StateKind, (p: { className?: string }) => ReactNode> = {
-  empty: AiSparkIcon, error: AlertIcon, offline: OfflineIcon, limited: HourglassIcon, off: PowerOffIcon, 'signed-out': SignInIcon,
+  empty: AiSparkIcon, error: AlertIcon, offline: OfflineIcon, off: PowerOffIcon, 'signed-out': SignInIcon,
 };
 
-export function StateView({ kind, title, body, action }: { kind: StateKind; title: string; body?: string; action?: ReactNode }): ReactNode {
+export function StateView({ kind, title, body, action, level = 1 }: { kind: StateKind; title: string; body?: string; action?: ReactNode; level?: 1 | 2 }): ReactNode {
   const Icon = ICON[kind];
+  const Heading = level === 1 ? 'h1' : 'h2';
   return (
     <div className="ax-state" role={kind === 'error' || kind === 'offline' ? 'alert' : 'status'}>
       <span className={`ax-state-icon is-${kind}`}><Icon className="ax-ico-lg" /></span>
-      <h2 className="ax-state-title">{title}</h2>
+      <Heading className="ax-state-title">{title}</Heading>
       {body && <p className="ax-state-body">{body}</p>}
       {action && <div className="ax-state-action">{action}</div>}
     </div>

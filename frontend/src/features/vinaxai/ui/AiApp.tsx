@@ -17,7 +17,7 @@ import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useT } from '@/i18n';
-import { AiError, getConversation, getModels } from '../engine/api';
+import { AiError, getConversation, getModels, listSkills, SKILLS_KEY } from '../engine/api';
 import { pathTo } from '../engine/chatState';
 import { finishDraft } from '../engine/keepOnLeave';
 import { usePrefs } from '../engine/prefs';
@@ -27,7 +27,7 @@ import { ChatsPage } from './ChatsPage';
 import { NowPlaying } from './NowPlaying';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
-import { Thread } from './Thread';
+import { Thread, type ThreadHandle } from './Thread';
 
 type View = 'chat' | 'chats' | 'projects' | 'project' | 'artifacts' | 'settings';
 
@@ -75,6 +75,16 @@ function useKeyboardInset(el: React.RefObject<HTMLElement | null>): void {
   }, [el]);
 }
 
+/** A system notification for a reply that finished while the tab was hidden (Settings → General; off by default). */
+function notifyReplyDone(title: string | null, text: string): void {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState !== 'hidden') return;
+  try {
+    const body = text.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*_`#>|~]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const n = new Notification(title ? `VinaX AI · ${title}` : 'VinaX AI', { body, tag: 'vinaxai-reply', silent: true });
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch { /* not supported here */ }
+}
+
 function ChatView({ id, firstName, composerRef }: { id: string | undefined; firstName: string | null; composerRef: React.RefObject<ComposerHandle | null> }): ReactNode {
   const t = useT();
   const navigate = useNavigate();
@@ -84,10 +94,13 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
   const streaming = useChatStore((s) => s.streaming);
   const replyId = useChatStore((s) => s.replyId);
   const notice = useChatStore((s) => s.notice);
+  const finished = useChatStore((s) => s.finished);
   const dispatch = useChatStore((s) => s.dispatch);
   const title = useChatStore((s) => s.title);
+  const notifyDone = usePrefs((s) => s.notifyDone);
   const thread = pathTo(messages, leafId);
   const [draft, setDraft] = useState('');
+  const threadRef = useRef<ThreadHandle>(null);
 
   // Open the chat in the address unless it is already on screen.
   const needLoad = !!id && id !== conversationId;
@@ -111,17 +124,28 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
     const current = useChatStore.getState().conversationId;
     if (current && !id && current === conversationId) navigate(`/vinaxai/c/${current}`, { replace: true });
   }, [conversationId, id, navigate]);
+  // Another chat starts with an empty box; the box keeps focus.
+  const shownId = id ?? null;
+  useEffect(() => { setDraft(''); }, [shownId]);
   useEffect(() => { composerRef.current?.focus(); }, [conversationId, composerRef]);
+  // A finished reply in a hidden tab can tell you (if you asked for that in Settings).
+  const finishedSeen = useRef(finished);
+  useEffect(() => {
+    if (finished === finishedSeen.current) return;
+    finishedSeen.current = finished;
+    if (!notifyDone) return;
+    const reply = thread[thread.length - 1];
+    if (reply?.role === 'assistant' && reply.text) notifyReplyDone(title, reply.text);
+  }, [finished, notifyDone, thread, title]);
 
   const send = () => {
     const text = draft.trim();
     if (!text) return;
     setDraft('');
+    threadRef.current?.pin();
     void sendMessage(text).then((r) => { if (!r.ok && r.beforeStart) setDraft((d) => d || text); });
   };
-  const composer = (placeholder: string, autoFocus = false) => (
-    <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={stopReply} streaming={streaming} placeholder={placeholder} autoFocus={autoFocus} />
-  );
+  const retry = (userId: string) => { threadRef.current?.pin(); void retryReply(userId); };
   const noticeEl = notice && (
     <div className="ax-notice" role="alert">
       <span>{notice.message}</span>
@@ -139,14 +163,25 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
     return <Skeleton shape="chat" />;
   }
 
-  if (!thread.length) {
-    const hour = new Date().getHours();
-    return (
-      <div className="ax-new">
-        <div className="ax-new-inner">
-          <h1 className="ax-greet"><AiSparkIcon className="ax-ico-xl ax-spark" />{greeting(hour, firstName, t)}</h1>
-          {noticeEl}
-          {composer(t('Ask anything'), true)}
+  // One tree for a new chat and a conversation, so the composer (and its focus,
+  // and a phone's keyboard) stays put when the first message turns one into the other.
+  const empty = !thread.length;
+  const hour = new Date().getHours();
+  return (
+    <div className={empty ? 'ax-chatview is-new' : 'ax-chatview'}>
+      {empty ? (
+        <h1 className="ax-greet"><AiSparkIcon className="ax-ico-xl ax-spark" />{greeting(hour, firstName, t)}</h1>
+      ) : (
+        <>
+          <h1 className="sr-only">{title ?? 'VinaX AI'}</h1>
+          <Thread messages={thread} replyId={replyId} streaming={streaming} finished={finished} onRetry={retry} handle={threadRef} />
+        </>
+      )}
+      <div className="ax-dock">
+        {!empty && <NowPlaying shape="pill" />}
+        {noticeEl}
+        <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus />
+        {empty && (
           <div className="ax-starters">
             {STARTERS.map(({ label, text, Icon }) => (
               <button key={label} type="button" className="ax-starter" onClick={() => { setDraft(t(text)); composerRef.current?.focus(); }}>
@@ -154,31 +189,15 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
               </button>
             ))}
           </div>
-        </div>
+        )}
       </div>
-    );
-  }
-  return (
-    <>
-      <h1 className="sr-only">{title ?? 'VinaX AI'}</h1>
-      <Thread messages={thread} replyId={replyId} streaming={streaming} onRetry={(userId) => void retryReply(userId)} />
-      <div className="ax-dock">
-        <NowPlaying shape="pill" />
-        {noticeEl}
-        {composer(t('Reply to VinaX AI'))}
-      </div>
-    </>
+    </div>
   );
 }
 
 function Rebuilding({ title }: { title: string }): ReactNode {
   const t = useT();
-  return (
-    <>
-      <h1 className="sr-only">{title}</h1>
-      <StateView kind="empty" title={title} body={t('This part of VinaX AI is being rebuilt. Your saved work is safe.')} />
-    </>
-  );
+  return <StateView kind="empty" title={title} body={t('This part of VinaX AI is being rebuilt. Your saved work is safe.')} />;
 }
 
 export function AiApp(): ReactNode {
@@ -203,20 +222,34 @@ export function AiApp(): ReactNode {
   useEffect(() => { if (wide) setDrawer(false); }, [wide]);
   usePageTitle(view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'settings' ? t('Settings') : view === 'artifacts' ? t('Artifacts') : t('Projects'));
 
-  const models = useQuery({ queryKey: ['vinaxai', 'models', account?.session ?? ''], queryFn: getModels, staleTime: 60_000, retry: 1 });
-  const search = () => navigate('/vinaxai/chats?search=1');
-  // Ctrl/Cmd+K opens search from anywhere on the page.
+  // 'always': offline, the request fails at once (and the page says so) instead of waiting paused.
+  const models = useQuery({ queryKey: ['vinaxai', 'models', account?.session ?? ''], queryFn: getModels, staleTime: 60_000, retry: 1, networkMode: 'always' });
+  // Skills are matched on the device before a message is sent (engine/store.ts skillFor reads this cache).
+  useQuery({ queryKey: SKILLS_KEY, queryFn: listSkills, staleTime: 5 * 60_000, enabled: !!account });
+  // A model that left the list (switched off by the owner) falls back to Auto.
+  const pickedModel = usePrefs((s) => s.model);
+  useEffect(() => {
+    const list = models.data?.models;
+    if (Array.isArray(list) && pickedModel !== 'auto' && !list.some((m) => m.id === pickedModel)) setPrefs({ model: 'auto' });
+  }, [models.data, pickedModel, setPrefs]);
+  // A reply kept on this device when the page last closed mid-reply is saved now (once per visit).
+  useEffect(() => { void finishDraft(); }, []);
+  // Ctrl/Cmd+K: search the chats, with the box focused (the app's own palette leaves this key to VinaX AI).
+  const search = useRef(() => navigate('/vinaxai/chats?search=1', { state: { focusSearch: Date.now() } }));
+  search.current = () => navigate('/vinaxai/chats?search=1', { state: { focusSearch: Date.now() } });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); search(); }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); search.current(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
+  const openSearch = () => search.current();
 
   let body: ReactNode;
   if (models.isPending) body = <Skeleton shape={view === 'chat' ? (id ? 'chat' : 'new') : 'list'} />;
-  else if (models.isError && !online) body = <StateView kind="offline" title={t('You’re offline')} body={t('VinaX AI needs a connection. Your downloaded music still plays.')} action={<button type="button" className="ax-chip is-primary" onClick={() => void models.refetch()}>{t('Try again')}</button>} />;
+  // A request that never reached the server (no AiError) is a connection problem.
+  else if (models.isError && (!online || !(models.error instanceof AiError))) body = <StateView kind="offline" title={t('You’re offline')} body={t('VinaX AI needs a connection. Your downloaded music still plays.')} action={<button type="button" className="ax-chip is-primary" onClick={() => void models.refetch()}>{t('Try again')}</button>} />;
   else if (models.isError && models.error instanceof AiError && models.error.status === 401) body = <StateView kind="signed-out" title={t('Sign in to use VinaX AI')} action={<button type="button" className="ax-chip is-primary" onClick={() => navigate('/login?next=/vinaxai')}>{t('Sign in')}</button>} />;
   else if (models.isError || !models.data?.configured) body = <StateView kind="error" title={t('VinaX AI isn’t available right now')} body={t('Try again in a little while.')} action={<button type="button" className="ax-chip is-primary" onClick={() => void models.refetch()}>{t('Try again')}</button>} />;
   else if (!models.data.enabled) body = <StateView kind="off" title={t('VinaX AI is switched off for now')} body={t('It will be back soon. Your music keeps playing.')} />;
@@ -227,11 +260,11 @@ export function AiApp(): ReactNode {
   else body = <ChatView id={id} firstName={firstName} composerRef={composerRef} />;
 
   const currentId = view === 'chat' ? conversationId : null;
-  const sideProps = { currentId, onSearch: search };
+  const sideProps = { currentId, onSearch: openSearch };
   return (
     <div ref={root} className={`ax ${wide ? 'is-wide' : 'is-narrow'}${wide && collapsed ? ' is-collapsed' : ''}`}>
       {wide && (collapsed
-        ? <Rail onSearch={search} onExpand={() => setPrefs({ sidebarCollapsed: false })} />
+        ? <Rail onSearch={openSearch} onExpand={() => setPrefs({ sidebarCollapsed: false })} />
         : <aside className="ax-side-wrap"><Sidebar {...sideProps} onCollapse={() => setPrefs({ sidebarCollapsed: true })} /></aside>)}
       <div className="ax-main">
         {!wide && (

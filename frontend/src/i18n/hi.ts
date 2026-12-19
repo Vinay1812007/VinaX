@@ -498,7 +498,7 @@ const HI: Record<string, string> = {
   "VinaX AI isn’t available right now.": "VinaX AI अभी उपलब्ध नहीं है।",
   "You’ve been signed out. Sign in again to keep chatting.": "आप साइन आउट हो गए हैं। चैट जारी रखने के लिए फिर से साइन इन करें।",
   "Too many messages at once. Wait a minute and try again.": "एक साथ बहुत सारे संदेश। एक मिनट रुककर फिर कोशिश करें।",
-  "You’ve used today’s messages. They reset tomorrow.": "आज के संदेश खत्म हो गए। कल फिर मिलेंगे।",
+  "You’ve used today’s messages. They reset tomorrow.": "आज के संदेश खत्म हो गए। कल फिर से भेज सकेंगे।",
   "That message is too long to send.": "यह संदेश भेजने के लिए बहुत लंबा है।",
   "This chat is full. Start a new one to keep going.": "यह चैट भर गई है। जारी रखने के लिए नई शुरू करें।",
   "This chat isn’t available.": "यह चैट उपलब्ध नहीं है।",

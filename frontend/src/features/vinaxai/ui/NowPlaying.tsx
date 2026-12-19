@@ -18,7 +18,7 @@ function useNowPlaying() {
   return { song, isPlaying, togglePlay, artist };
 }
 
-export function NowPlaying({ shape }: { shape: 'card' | 'thumb' | 'pill' }): ReactNode {
+export function NowPlaying({ shape, onPick }: { shape: 'card' | 'thumb' | 'pill'; onPick?: () => void }): ReactNode {
   const t = useT();
   const { song, isPlaying, togglePlay, artist } = useNowPlaying();
   if (!song) return null;
@@ -46,7 +46,7 @@ export function NowPlaying({ shape }: { shape: 'card' | 'thumb' | 'pill' }): Rea
   }
   return (
     <div className="ax-np">
-      <Link to="/now-playing" className="ax-np-open" aria-label={label}>
+      <Link to="/now-playing" onClick={onPick} className="ax-np-open" aria-label={label}>
         {art}
         <span className="ax-np-text">
           <span className="ax-np-title">{song.title}</span>
