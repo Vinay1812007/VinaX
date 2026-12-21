@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.36.1': {
+    title: 'VinaX AI: an easier model picker, a way back to VinaX Music, better 3D scenes',
+    changes: [
+      { type: 'improved', text: 'VinaX AI\'s sidebar has a VinaX Music button that takes you back to the music app.' },
+      { type: 'improved', text: 'Picking a model is easier: search by name, models grouped under headings, and thinking levels right in the picker.' },
+      { type: 'improved', text: '3D scenes are now written in plain three.js, so they look better and fail less; older 3D scenes still open.' },
+      { type: 'improved', text: 'While VinaX AI writes code beside the chat, the code view follows the newest line until you scroll up.' },
+    ],
+  },
   '1.36.0': {
     title: 'VinaX AI, rebuilt: a new look, clearer answers and work you can open beside the chat',
     changes: [
