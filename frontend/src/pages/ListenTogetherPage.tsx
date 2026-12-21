@@ -26,6 +26,7 @@ import {
   voteToSkip,
 } from '@/features/together/engine';
 import { Chat } from '@/features/together/Chat';
+import { VibeCamSection } from '@/features/together/VibeCamSection';
 import { ENERGY_FULL, useRoom } from '@/features/together/room';
 import { JoinRoom } from '@/features/together/JoinRoom';
 import { OpenInApp } from '@/features/together/OpenInApp';
@@ -637,6 +638,9 @@ function Live(): ReactNode {
           {roomToured ? 'Replay the room tour' : 'Show me around'}
         </button>
       </div>
+
+      {/* 1.37 — camera only, no microphone: see each other vibing (features/together/VibeCamSection). */}
+      <VibeCamSection />
 
       {/* 15.0 — the room's chat. 1.13: instant, with who is typing (features/together/Chat). */}
       <Chat />

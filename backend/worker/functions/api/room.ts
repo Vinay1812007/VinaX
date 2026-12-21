@@ -19,6 +19,8 @@
  *        play / pause / next / prev only while the host lets guests control
  *        playback; the host's app carries every command out (it owns the music).
  *   POST { action: 'kick', code, hostToken, who }          host only: remove someone (by handle)
+ *   1.37 — the vibe cam:
+ *   POST { action: 'ice', code }                           → { iceServers } for the room's camera-only video
  *   `update` also takes `guestControl` and the host's `deviceId` (so everyone
  *   can tell which person is the host).
  *   `heartbeat` also takes `app` (the app's version) and `sync` (its Listen
@@ -70,7 +72,79 @@ import { asObject, clip, jsonResponse } from '../_lib/edge';
 import { rateLimit } from '../_lib/ratelimit';
 import { safeEqual } from '../_lib/safe-compare';
 
-type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string };
+type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string; TURN_URLS?: string; TURN_SECRET?: string };
+
+/**
+ * 1.37 — the vibe cam. People in a room can turn their camera on (never a
+ * microphone) and see each other. The pictures go straight phone to phone
+ * (plain WebRTC, no media service in between); the live line carries the
+ * handshakes. To find a way between two phones they need ICE servers:
+ * Google's public STUN always, and, only when the Worker is told about a
+ * TURN server of our own (TURN_URLS + TURN_SECRET, e.g. coturn with
+ * `use-auth-secret`), short-lived credentials for it, which relay the
+ * picture for phones behind strict networks that STUN alone cannot connect.
+ * No Cloudflare service is used for any of it.
+ * Only for a room that exists, so a relay is not open to anyone.
+ */
+export const STUN_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+/** How long relay credentials stay good (s). */
+const TURN_TTL_S = 6 * 3600;
+
+interface IceServer { urls: string[]; username?: string; credential?: string }
+
+/** An ICE server list (an array, or one object), kept to what a browser needs. */
+export function cleanIce(raw: unknown): IceServer[] {
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
+  const out: IceServer[] = [];
+  for (const x of list.slice(0, 6)) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as { urls?: unknown; username?: unknown; credential?: unknown };
+    const urls = (Array.isArray(o.urls) ? o.urls : [o.urls]).filter((u): u is string => typeof u === 'string' && /^(stun|turns?):[^\s]{1,200}$/.test(u)).slice(0, 8);
+    if (!urls.length) continue;
+    const server: IceServer = { urls };
+    if (typeof o.username === 'string' && typeof o.credential === 'string') {
+      server.username = o.username.slice(0, 400);
+      server.credential = o.credential.slice(0, 400);
+    }
+    out.push(server);
+  }
+  return out;
+}
+
+/** The TURN addresses the Worker was given (TURN_URLS: turn:/turns: addresses, split by commas or spaces). */
+export function turnUrls(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(/[\s,]+/)
+    .filter((u) => /^turns?:[^\s]{1,200}$/.test(u))
+    .slice(0, 4);
+}
+
+/**
+ * The TURN REST credentials every common TURN server takes (coturn's
+ * `use-auth-secret`): the name is when they expire, the password is
+ * base64(HMAC-SHA1(secret, name)). Nothing is fetched from anywhere.
+ */
+export async function turnCredentials(secret: string, nowMs: number): Promise<{ username: string; credential: string }> {
+  const username = `${Math.floor(nowMs / 1000) + TURN_TTL_S}:vinax`;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(username)));
+  let bin = '';
+  for (const b of sig) bin += String.fromCharCode(b);
+  return { username, credential: btoa(bin) };
+}
+
+/** The ICE servers a room's vibe cam uses: our own TURN when configured, STUN always. */
+export async function iceServers(env: { TURN_URLS?: string; TURN_SECRET?: string }, now = Date.now()): Promise<unknown[]> {
+  const urls = turnUrls(env.TURN_URLS);
+  const secret = (env.TURN_SECRET ?? '').trim();
+  if (!urls.length || !secret) return STUN_SERVERS;
+  try {
+    return [...STUN_SERVERS, { urls, ...(await turnCredentials(secret, now)) }];
+  } catch {
+    return STUN_SERVERS;
+  }
+}
 
 /** Where the room's live line is, when the Worker has been told. */
 export function liveLine(env: { REALTIME_URL?: string; REALTIME_KEY?: string }): { url: string; key: string } | null {
@@ -127,6 +201,7 @@ const ROOM_RL: Record<string, { capacity: number; refillPerMinute: number }> = {
   skip: { capacity: 20, refillPerMinute: 20 },
   control: { capacity: 60, refillPerMinute: 60 },
   kick: { capacity: 20, refillPerMinute: 20 },
+  ice: { capacity: 20, refillPerMinute: 20 },
   GET: { capacity: 200, refillPerMinute: 200 },
 };
 export const CHAT_MAX = 40;
@@ -393,6 +468,13 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
 
   const code = codeOf(body.code);
   if (!code) return json({ error: 'bad_request' }, 400);
+
+  if (action === 'ice') {
+    const r = await readRoom(env, code);
+    if (!r.ok) return json({ error: 'unavailable' }, 503);
+    if (!r.room) return json({ error: 'not_found' }, 404);
+    return json({ iceServers: await iceServers(env) });
+  }
 
   if (action === 'update') {
     const host = await requireHost(env, code, clip(body.hostToken, 64));

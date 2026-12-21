@@ -150,6 +150,19 @@ function ensureLine(code: string, raw: unknown): void {
   line = new LiveLine(cfg, code, onLive, (open) => useRoom.getState().patch({ online: open }));
 }
 
+/**
+ * 1.37 — the vibe cam (features/together/vibeCam) speaks on the same line:
+ * every `cam` message goes to it while it listens, and it sends its own.
+ */
+let camHandler: ((raw: unknown) => void) | null = null;
+export function onCam(handler: ((raw: unknown) => void) | null): void {
+  camHandler = handler;
+}
+/** Says something on the room's live line; false when the line is not up. */
+export function liveSend(event: string, payload: unknown): boolean {
+  return line?.send(event, payload) ?? false;
+}
+
 function dropLine(): void {
   line?.close();
   line = null;
@@ -167,6 +180,8 @@ function onLive(event: string, raw: unknown): void {
   const room = useRoom.getState();
   if (event === 'state') {
     liveState?.(raw);
+  } else if (event === 'cam') {
+    camHandler?.(raw);
   } else if (event === 'poke') {
     livePoke?.();
   } else if (event === 'chat') {
