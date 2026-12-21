@@ -8,7 +8,7 @@ import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AiSparkIcon, ChatsIcon, FolderIcon, GridIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon } from '@/components/Icons';
+import { AiSparkIcon, ChatsIcon, ClockIcon, FolderIcon, GridIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon } from '@/components/Icons';
 import { useAccount } from '@/components/useAccount';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
@@ -108,6 +108,7 @@ export function Sidebar({ currentId, onSearch, onCollapse, onPick }: SideProps):
         {nav('/vinaxai/chats', t('Chats'), ChatsIcon)}
         {nav('/vinaxai/projects', t('Projects'), FolderIcon)}
         {nav('/vinaxai/artifacts', t('Artifacts'), GridIcon)}
+        {nav('/vinaxai/tasks', t('Tasks'), ClockIcon)}
       </nav>
       <div className="ax-side-scroll"><ChatList currentId={currentId} onPick={onPick} /></div>
       <div className="ax-side-foot">

@@ -22,6 +22,10 @@ describe('VinaX AI routes', () => {
   it('/vinaxai/artifacts is the artifacts gallery', () => {
     expect(leaf('/vinaxai/artifacts')?.path).toBe('vinaxai/artifacts');
   });
+  it('/vinaxai/tasks is the scheduled tasks page, on the same lazy page', () => {
+    expect(leaf('/vinaxai/tasks')?.path).toBe('vinaxai/tasks');
+    expect(leaf('/vinaxai/tasks')?.element).toEqual(leaf('/vinaxai')?.element);
+  });
 
   it('/vinaxai/projects and /vinaxai/project/:projectId are the chat page too', () => {
     expect(leaf('/vinaxai/projects')?.path).toBe('vinaxai/projects');

@@ -104,6 +104,7 @@ const WRAPPED = [
   'features/vinaxai/ui/Sidebar.tsx',
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
+  'features/vinaxai/ui/tasks/TasksPage.tsx',
   'features/vinaxai/engine/api.ts',
 ];
 

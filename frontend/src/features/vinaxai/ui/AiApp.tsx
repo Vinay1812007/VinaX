@@ -6,6 +6,7 @@
  *   /vinaxai                   a new chat
  *   /vinaxai/c/:id             a chat
  *   /vinaxai/chats             every chat, with search
+ *   /vinaxai/tasks             scheduled tasks
  *   /vinaxai/projects, /project/:projectId, /artifacts, /settings/:section
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -28,8 +29,9 @@ import { NowPlaying } from './NowPlaying';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { Thread, type ThreadHandle } from './Thread';
+import { TasksPage } from './tasks/TasksPage';
 
-type View = 'chat' | 'chats' | 'projects' | 'project' | 'artifacts' | 'settings';
+type View = 'chat' | 'chats' | 'projects' | 'project' | 'artifacts' | 'settings' | 'tasks';
 
 export function viewOf(pathname: string, params: { projectId?: string }): View {
   if (params.projectId) return 'project';
@@ -37,6 +39,7 @@ export function viewOf(pathname: string, params: { projectId?: string }): View {
   if (pathname.startsWith('/vinaxai/projects')) return 'projects';
   if (pathname.startsWith('/vinaxai/artifacts')) return 'artifacts';
   if (pathname.startsWith('/vinaxai/settings')) return 'settings';
+  if (pathname.startsWith('/vinaxai/tasks')) return 'tasks';
   return 'chat';
 }
 
@@ -220,7 +223,7 @@ export function AiApp(): ReactNode {
   const root = useRef<HTMLDivElement>(null);
   useKeyboardInset(root);
   useEffect(() => { if (wide) setDrawer(false); }, [wide]);
-  usePageTitle(view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'settings' ? t('Settings') : view === 'artifacts' ? t('Artifacts') : t('Projects'));
+  usePageTitle(view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'settings' ? t('Settings') : view === 'artifacts' ? t('Artifacts') : view === 'tasks' ? t('Tasks') : t('Projects'));
 
   // 'always': offline, the request fails at once (and the page says so) instead of waiting paused.
   const models = useQuery({ queryKey: ['vinaxai', 'models', account?.session ?? ''], queryFn: getModels, staleTime: 60_000, retry: 1, networkMode: 'always' });
@@ -254,6 +257,7 @@ export function AiApp(): ReactNode {
   else if (models.isError || !models.data?.configured) body = <StateView kind="error" title={t('VinaX AI isn’t available right now')} body={t('Try again in a little while.')} action={<button type="button" className="ax-chip is-primary" onClick={() => void models.refetch()}>{t('Try again')}</button>} />;
   else if (!models.data.enabled) body = <StateView kind="off" title={t('VinaX AI is switched off for now')} body={t('It will be back soon. Your music keeps playing.')} />;
   else if (view === 'chats') body = <ChatsPage />;
+  else if (view === 'tasks') body = <TasksPage />;
   else if (view === 'projects' || view === 'project') body = <Rebuilding title={t('Projects')} />;
   else if (view === 'artifacts') body = <Rebuilding title={t('Artifacts')} />;
   else if (view === 'settings') body = <Rebuilding title={t('Settings')} />;
@@ -270,7 +274,7 @@ export function AiApp(): ReactNode {
         {!wide && (
           <header className="ax-phone-head">
             <button type="button" className="ax-icon-btn" onClick={() => setDrawer(true)} aria-label={t('Open menu')} aria-expanded={drawer}><MenuIcon className="ax-ico" /></button>
-            <p className="ax-phone-title">{view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : 'VinaX AI'}</p>
+            <p className="ax-phone-title">{view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'tasks' ? t('Tasks') : 'VinaX AI'}</p>
             <button type="button" className="ax-icon-btn" onClick={() => navigate('/vinaxai')} aria-label={t('New chat')}><NewChatIcon className="ax-ico" /></button>
           </header>
         )}

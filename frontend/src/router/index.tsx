@@ -184,6 +184,7 @@ export const router = createBrowserRouter([
       { path: 'vinaxai/settings', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/settings/:section', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/artifacts', caseSensitive: true, element: <VinaXAIPage /> },
+      { path: 'vinaxai/tasks', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/projects', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/project/:projectId', caseSensitive: true, element: <VinaXAIPage /> },
       { path: 'vinaxai/share/:shareId', caseSensitive: true, element: <VinaXAISharePage /> },
