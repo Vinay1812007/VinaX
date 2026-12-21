@@ -84,6 +84,8 @@ import {
   SquarePen,
   Star,
   VenetianMask,
+  ThumbsDown,
+  ThumbsUp,
 } from 'lucide-react';
 
 interface IconProps {
@@ -213,3 +215,5 @@ export const MicOffIcon = /* @__PURE__ */ icon(MicOff);
 export const CaptionsIcon = /* @__PURE__ */ icon(Captions);
 export const ScreenShareIcon = /* @__PURE__ */ icon(ScreenShare);
 export const PhotoIcon = /* @__PURE__ */ icon(Image);
+export const ThumbUpIcon = /* @__PURE__ */ icon(ThumbsUp);
+export const ThumbDownIcon = /* @__PURE__ */ icon(ThumbsDown);
