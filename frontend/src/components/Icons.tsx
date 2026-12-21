@@ -79,6 +79,20 @@ import {
   Square,
   SquarePen,
   Star,
+  // VinaX AI composer and chat menus.
+  Brain,
+  Camera,
+  ChevronLeft,
+  FileText,
+  FolderInput,
+  Image as ImageGlyph,
+  Lock,
+  Palette,
+  Paperclip,
+  Plug,
+  Telescope,
+  Trash2,
+  WandSparkles,
 } from 'lucide-react';
 
 interface IconProps {
@@ -200,3 +214,17 @@ export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
 export const SignInIcon = /* @__PURE__ */ icon(LogIn);
 export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
 export const CopyIcon = /* @__PURE__ */ icon(Copy);
+// VinaX AI composer and chat menus (features/vinaxai/ui/compose).
+export const ChevronLeftIcon = /* @__PURE__ */ icon(ChevronLeft);
+export const AttachIcon = /* @__PURE__ */ icon(Paperclip);
+export const CameraIcon = /* @__PURE__ */ icon(Camera);
+export const ResearchIcon = /* @__PURE__ */ icon(Telescope);
+export const StyleIcon = /* @__PURE__ */ icon(Palette);
+export const SkillIcon = /* @__PURE__ */ icon(WandSparkles);
+export const ConnectorIcon = /* @__PURE__ */ icon(Plug);
+export const ImageIcon = /* @__PURE__ */ icon(ImageGlyph);
+export const TrashIcon = /* @__PURE__ */ icon(Trash2);
+export const MoveToIcon = /* @__PURE__ */ icon(FolderInput);
+export const FileTextIcon = /* @__PURE__ */ icon(FileText);
+export const ThinkingIcon = /* @__PURE__ */ icon(Brain);
+export const LockIcon = /* @__PURE__ */ icon(Lock);

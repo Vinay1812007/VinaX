@@ -104,6 +104,13 @@ const WRAPPED = [
   'features/vinaxai/ui/Sidebar.tsx',
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
+  'features/vinaxai/ui/compose/ChatMenus.tsx',
+  'features/vinaxai/ui/compose/Dialog.tsx',
+  'features/vinaxai/ui/compose/FileChips.tsx',
+  'features/vinaxai/ui/compose/Menu.tsx',
+  'features/vinaxai/ui/compose/ModelPicker.tsx',
+  'features/vinaxai/ui/compose/PlusMenu.tsx',
+  'features/vinaxai/ui/compose/SearchDialog.tsx',
   'features/vinaxai/engine/api.ts',
 ];
 
