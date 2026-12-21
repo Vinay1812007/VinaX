@@ -16,15 +16,17 @@ export type GalleryKind = GalleryItem['kind'];
 export const KIND_FILTERS: Array<{ kind: GalleryKind | null; label: string }> = [
   { kind: null, label: 'All' },
   { kind: 'html', label: 'Pages' },
-  { kind: 'react', label: 'Components' },
+  { kind: 'react', label: 'Apps' },
   { kind: 'mermaid', label: 'Diagrams' },
   { kind: 'svg', label: 'Images' },
   { kind: 'markdown', label: 'Documents' },
+  { kind: 'csv', label: 'Tables' },
+  { kind: 'slides', label: 'Slides' },
   { kind: 'code', label: 'Code' },
 ];
 
-const KIND_NAME: Record<GalleryKind, string> = {
-  html: 'HTML page', react: 'React component', mermaid: 'Diagram', svg: 'SVG', markdown: 'Document', code: 'Code',
+export const KIND_NAME: Record<GalleryKind, string> = {
+  html: 'HTML page', react: 'App', mermaid: 'Diagram', svg: 'SVG', markdown: 'Document', csv: 'Table', slides: 'Slides', code: 'Code',
 };
 
 /** What a card calls its kind: "Code · Python" names the language. */

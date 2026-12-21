@@ -5,11 +5,13 @@
  * put, with a button back to the latest. Sending pins it again. Screen
  * readers hear each reply once, when it is finished, not word by word.
  */
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type ReactNode } from 'react';
 import { ArrowDownIcon, RetryIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { scrollBehavior } from '@/utils/motion';
+import { mayHaveArtifacts, parseArtifacts } from '../engine/artifacts';
 import type { ChatMessage } from '../engine/types';
+import { ArtifactSlot } from './message/artifactSlot';
 
 /** Within this many pixels of the end counts as "at the bottom". */
 const NEAR_BOTTOM = 80;
@@ -63,6 +65,15 @@ function Prose({ text }: { text: string }): ReactNode {
   return <>{paras.map((p, i) => <p key={i}>{p}</p>)}</>;
 }
 
+/** Text as prose and artifacts as cards (from the artifact slot), in order. */
+function ReplyBody({ m }: { m: ChatMessage }): ReactNode {
+  const card = useContext(ArtifactSlot);
+  if (!mayHaveArtifacts(m.text)) return <div className="ax-prose"><Prose text={m.text} /></div>;
+  return <>{parseArtifacts(m.text).map((s, i) => (s.kind === 'text'
+    ? <div key={i} className="ax-prose"><Prose text={s.text} /></div>
+    : <div key={i} className="ax-art-slot">{card(s.artifact, m.id)}</div>))}</>;
+}
+
 function Reply({ m, writing, onRetry }: { m: ChatMessage; writing: boolean; onRetry?: () => void }): ReactNode {
   const t = useT();
   const thinkingNow = writing && !m.text && !!m.thinking;
@@ -79,7 +90,7 @@ function Reply({ m, writing, onRetry }: { m: ChatMessage; writing: boolean; onRe
           <span className="sr-only">{t('Writing a reply')}</span>
         </span>
       )}
-      {m.text && <div className="ax-prose"><Prose text={m.text} /></div>}
+      {m.text && <ReplyBody m={m} />}
       {m.error && (
         <div className="ax-inline-error" role="alert">
           <span>{m.error.message}</span>
