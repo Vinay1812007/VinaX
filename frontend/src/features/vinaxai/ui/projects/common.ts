@@ -3,7 +3,6 @@
  * code of a failed request, a clipboard write that never throws, starting a
  * new chat inside a project, and the query keys.
  */
-import { useCallback, useRef, useState } from 'react';
 import { AiError } from '../../engine/api';
 import { resetChat, useChatStore } from '../../engine/store';
 import type { Project } from '../../engine/types';
@@ -43,37 +42,4 @@ export function sortProjects(items: readonly Project[]): Project[] {
   return [...items].sort((a, b) => Number(b.starred) - Number(a.starred) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
-interface ActionOptions<V, R> {
-  mutationFn: (v: V) => Promise<R>;
-  onMutate?: (v: V) => unknown;
-  onSuccess?: (r: R, v: V) => unknown;
-  onError?: (e: unknown, v: V) => unknown;
-  onSettled?: () => unknown;
-}
-
-/**
- * A one-shot request with its pending state (the shape of react-query's
- * useMutation, without it: its mutation code would land in the app's
- * first-load chunk, which holds all of react-query).
- */
-export function useAction<V = void, R = unknown>(o: ActionOptions<V, R>): { mutate: (v: V) => void; isPending: boolean; variables: V | undefined } {
-  const [state, setState] = useState<{ pending: boolean; variables?: V }>({ pending: false });
-  const opts = useRef(o);
-  opts.current = o;
-  const mutate = useCallback((v: V) => {
-    setState({ pending: true, variables: v });
-    void (async () => {
-      try {
-        await opts.current.onMutate?.(v);
-        const r = await opts.current.mutationFn(v);
-        await opts.current.onSuccess?.(r, v);
-      } catch (e) {
-        opts.current.onError?.(e, v);
-      } finally {
-        opts.current.onSettled?.();
-        setState({ pending: false, variables: v });
-      }
-    })();
-  }, []);
-  return { mutate, isPending: state.pending, variables: state.variables };
-}
+export { useAction } from '../useAction';

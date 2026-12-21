@@ -6,7 +6,8 @@
  */
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAction } from '../useAction';
 import { ClockIcon, PlusIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { AiError } from '../../engine/api';
@@ -59,7 +60,7 @@ function TaskForm({ onDone }: { onDone: () => void }): ReactNode {
   const [time, setTime] = useState('08:00');
   const [weekday, setWeekday] = useState(new Date().getDay());
   const [date, setDate] = useState(todayIso());
-  const add = useMutation({
+  const add = useAction({
     mutationFn: () => addTask({ title: title.trim(), prompt: prompt.trim(), schedule: { kind, time, tz: deviceZone(), ...(kind === 'weekly' ? { weekday } : {}), ...(kind === 'once' ? { date } : {}) } }),
     onSuccess: ({ task }) => {
       qc.setQueryData<TasksList>(TASKS_KEY, (old) => (old ? { ...old, items: [...old.items, task] } : old));
@@ -120,8 +121,8 @@ function TaskRow({ task }: { task: AiTask }): ReactNode {
   const t = useT();
   const qc = useQueryClient();
   const replace = (next: AiTask | null) => qc.setQueryData<TasksList>(TASKS_KEY, (old) => (old ? { ...old, items: next ? old.items.map((x) => (x.id === task.id ? next : x)) : old.items.filter((x) => x.id !== task.id) } : old));
-  const toggle = useMutation({ mutationFn: () => patchTask(task.id, { enabled: !task.enabled }), onSuccess: ({ task: next }) => replace(next) });
-  const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: () => replace(null) });
+  const toggle = useAction({ mutationFn: () => patchTask(task.id, { enabled: !task.enabled }), onSuccess: ({ task: next }) => replace(next) });
+  const remove = useAction({ mutationFn: () => deleteTask(task.id), onSuccess: () => replace(null) });
   const failed = toggle.error ?? remove.error;
   return (
     <li className="axt-task">

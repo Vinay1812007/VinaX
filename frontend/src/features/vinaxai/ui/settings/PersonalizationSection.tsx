@@ -6,7 +6,8 @@
  * instructions) is offered once as the starting text.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAction } from '../useAction';
 import { useT } from '@/i18n';
 import { AI_SETTINGS_KEY, AI_SETTINGS_LIMITS, AiError, getAiSettings, saveAiSettings, settingsNotice, type AiSettings, type CustomStyle } from '../../engine/api';
 import { usePrefs } from '../../engine/prefs';
@@ -37,7 +38,7 @@ export function PersonalizationSection(): ReactNode {
   const [error, setError] = useState<string | null>(null);
   const setPrefs = usePrefs((s) => s.set);
 
-  const save = useMutation({
+  const save = useAction({
     mutationFn: (patch: Patch) => saveAiSettings(patch),
     // Synchronous, so a picked style shows as picked at once.
     onMutate: (patch) => {

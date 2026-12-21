@@ -5,7 +5,8 @@
  * Switches show at once and go back if they can't be saved.
  */
 import { useRef, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAction } from '../useAction';
 import { useT } from '@/i18n';
 import { addMemory, AiError, deleteMemory, forgetAllMemory, getMemory, importMemories, memoryNotice, setMemoryPrefs } from '../../engine/api';
 import type { MemoryItem, MemoryPrefs, MemoryState } from '../../engine/types';
@@ -30,7 +31,7 @@ export function MemorySection(): ReactNode {
   const patch = (fn: (m: MemoryState) => MemoryState) => { const m = qc.getQueryData<MemoryState>(MEMORY_KEY); if (m) qc.setQueryData(MEMORY_KEY, fn(m)); };
   const refresh = () => qc.invalidateQueries({ queryKey: MEMORY_KEY });
 
-  const prefs = useMutation({
+  const prefs = useAction({
     mutationFn: (p: Partial<MemoryPrefs>) => setMemoryPrefs(p),
     onMutate: (p) => {
       setError(null);

@@ -5,7 +5,8 @@
  * add, read again, switch off, remove).
  */
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAction } from '../useAction';
 import { useT } from '@/i18n';
 import {
   addConnector, addSkill, AiError, CONNECTORS_KEY, connectorNotice, deleteConnector, deleteSkill, importSkill, listConnectors, listSkills, patchConnector, patchSkill,
@@ -50,7 +51,7 @@ function Skills(): ReactNode {
   const [editing, setEditing] = useState<Skill | SkillDraft | null>(null);
   const [flash, setFlash] = useFlash();
   const [error, setError] = useState<string | null>(null);
-  const job = useMutation({
+  const job = useAction({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onMutate: () => setError(null),
     onError: (e) => setError(skillNotice(e instanceof AiError ? e.code : '')),
@@ -149,7 +150,7 @@ function Connectors(): ReactNode {
   const [adding, setAdding] = useState(false);
   const [flash, setFlash] = useFlash();
   const [error, setError] = useState<string | null>(null);
-  const job = useMutation({
+  const job = useAction({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onMutate: () => setError(null),
     onError: (e) => setError(e instanceof AiError ? connectorNotice(e.code, e.reason) : connectorNotice('')),
