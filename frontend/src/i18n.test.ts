@@ -96,6 +96,7 @@ const WRAPPED = [
   'features/search/resultCount.ts',
   'services/auth/email.ts',
   'store/playerStore.ts',
+  'features/vinaxai/engine/files.ts',
   'features/vinaxai/ui/AiApp.tsx',
   'features/vinaxai/ui/ChatsPage.tsx',
   'features/vinaxai/ui/Composer.tsx',

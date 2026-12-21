@@ -11,6 +11,7 @@
  * The counts and sizes are the owner's (GET /api/ai/models → `limits`,
  * applied with setFileLimits); until that answers, the Worker's defaults.
  */
+import { tr } from '@/i18n';
 import { AI_BASE, AiError } from './api';
 import { currentAccount } from '@/services/auth/google';
 
@@ -59,14 +60,14 @@ export function kindOf(file: { name: string; type: string }): FileKind | null {
 /** Why a file cannot be added (or null when it can). */
 export function refuse(file: { name: string; type: string; size: number }, counts: { images: number; files: number; inConversation: number }): string | null {
   const kind = kindOf(file);
-  if (!kind) return `${file.name}: this type of file can’t be added. Images, PDFs and text or code files can.`;
+  if (!kind) return tr('{name}: this type of file can’t be added. Images, PDFs and text or code files can.', { name: file.name });
   const l = limits;
-  if (counts.files >= l.filesPerMessage) return `At most ${l.filesPerMessage} files per message.`;
-  if (counts.inConversation + counts.files >= l.filesPerChat) return `A chat can hold ${l.filesPerChat} files. Start a new chat to add more.`;
-  if (kind === 'image' && counts.images >= l.imagesPerMessage) return `At most ${l.imagesPerMessage} images per message.`;
-  if (kind === 'image' && file.size > MAX_IMAGE_SOURCE_BYTES) return `${file.name} is too large.`;
-  if (kind === 'pdf' && file.size > l.pdfMB * MB) return `${file.name} is over ${l.pdfMB} MB.`;
-  if (kind === 'text' && file.size > l.textMB * MB) return `${file.name} is over ${l.textMB} MB.`;
+  if (counts.files >= l.filesPerMessage) return tr('At most {n} files per message.', { n: l.filesPerMessage });
+  if (counts.inConversation + counts.files >= l.filesPerChat) return tr('A chat can hold {n} files. Start a new chat to add more.', { n: l.filesPerChat });
+  if (kind === 'image' && counts.images >= l.imagesPerMessage) return tr('At most {n} images per message.', { n: l.imagesPerMessage });
+  if (kind === 'image' && file.size > MAX_IMAGE_SOURCE_BYTES) return tr('{name} is too large.', { name: file.name });
+  if (kind === 'pdf' && file.size > l.pdfMB * MB) return tr('{name} is over {n} MB.', { name: file.name, n: l.pdfMB });
+  if (kind === 'text' && file.size > l.textMB * MB) return tr('{name} is over {n} MB.', { name: file.name, n: l.textMB });
   return null;
 }
 
@@ -158,11 +159,11 @@ export function fileUrl(id: string): Promise<string | null> {
 /** Words for an upload failure. */
 export function uploadError(code: string, name: string): string {
   switch (code) {
-    case 'too_large': return `${name} is too large.`;
-    case 'unsupported_type': return `${name} isn’t a file VinaX AI can read.`;
-    case 'too_many_files': return `A chat can hold ${limits.filesPerChat} files. Start a new chat to add more.`;
-    case 'too_many_pages': return `${name} has more than ${limits.pdfPages} pages.`;
-    case 'network': return `${name} couldn’t be sent. Check your connection.`;
-    default: return `${name} couldn’t be added. Try again.`;
+    case 'too_large': return tr('{name} is too large.', { name });
+    case 'unsupported_type': return tr('{name} isn’t a file VinaX AI can read.', { name });
+    case 'too_many_files': return tr('A chat can hold {n} files. Start a new chat to add more.', { n: limits.filesPerChat });
+    case 'too_many_pages': return tr('{name} has more than {n} pages.', { name, n: limits.pdfPages });
+    case 'network': return tr('{name} couldn’t be sent. Check your connection.', { name });
+    default: return tr('{name} couldn’t be added. Try again.', { name });
   }
 }

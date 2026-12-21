@@ -1,6 +1,6 @@
 /**
- * VinaX AI — Research (README.md (VinaX AI) "Research"): the way Claude's
- * Research button works, scaled to a free search allowance. Where a plain
+ * VinaX AI — Research (README.md (VinaX AI) "Research"): several planned
+ * searches and a report, within a free search allowance. Where a plain
  * web search runs the latest message as one query, Research
  *
  *   plans    asks a small, fast model for up to RESEARCH_MAX_QUERIES

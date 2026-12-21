@@ -461,7 +461,6 @@ const KN: Record<string, string> = {
   "Try again": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "Ask anything": "ಏನಾದರೂ ಕೇಳಿ",
   "Reply to VinaX AI": "VinaX AIಗೆ ಉತ್ತರಿಸಿ",
-  "This part of VinaX AI is being rebuilt. Your saved work is safe.": "VinaX AIನ ಈ ಭಾಗವನ್ನು ಹೊಸದಾಗಿ ನಿರ್ಮಿಸಲಾಗುತ್ತಿದೆ. ನೀವು ಉಳಿಸಿದ್ದೆಲ್ಲ ಸುರಕ್ಷಿತವಾಗಿದೆ.",
   "Chats": "ಚಾಟ್‌ಗಳು",
   "Artifacts": "ಆರ್ಟಿಫ್ಯಾಕ್ಟ್‌ಗಳು",
   "Projects": "ಪ್ರಾಜೆಕ್ಟ್‌ಗಳು",
@@ -1200,5 +1199,9 @@ const KN: Record<string, string> = {
   "APInex": "APInex",
   "Download as Markdown": "Markdown ಆಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
   "Files in this message": "ಈ ಸಂದೇಶದ ಫೈಲ್‌ಗಳು",
+  "{name}: this type of file can’t be added. Images, PDFs and text or code files can.": "{name}: ಈ ಬಗೆಯ ಫೈಲ್ ಸೇರಿಸಲಾಗದು. ಚಿತ್ರಗಳು, PDFಗಳು, ಪಠ್ಯ ಅಥವಾ ಕೋಡ್ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಬಹುದು.",
+  "At most {n} files per message.": "ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ {n} ಫೈಲ್‌ಗಳು.",
+  "A chat can hold {n} files. Start a new chat to add more.": "ಒಂದು ಚಾಟ್‌ನಲ್ಲಿ {n} ಫೈಲ್‌ಗಳು ಇರಬಹುದು. ಇನ್ನಷ್ಟು ಸೇರಿಸಲು ಹೊಸ ಚಾಟ್ ಶುರು ಮಾಡಿ.",
+  "At most {n} images per message.": "ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ {n} ಚಿತ್ರಗಳು.",
 };
 export default KN;

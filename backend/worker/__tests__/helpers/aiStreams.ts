@@ -102,7 +102,7 @@ export async function readEvents(res: Response): Promise<Array<{ event: string; 
     const ev = /^event: (.+)$/m.exec(block)?.[1];
     const data = /^data: ?(.+)$/m.exec(block)?.[1];
     if (!data) continue;
-    // Claude's lines name their event and repeat it as `type` (frontend sse.ts): the provider's.
+    // Anthropic Messages API lines name their event and repeat it as `type` (frontend sse.ts): the provider's.
     const claudeLine = !!ev && (JSON.parse(data) as { type?: unknown }).type === ev;
     if (ev && !claudeLine) {
       const parsed = JSON.parse(data) as Record<string, unknown>;

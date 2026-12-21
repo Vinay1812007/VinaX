@@ -457,7 +457,6 @@ const TA: Record<string, string> = {
   "Try again": "மீண்டும் முயலுங்கள்",
   "Ask anything": "எதையும் கேளுங்கள்",
   "Reply to VinaX AI": "VinaX AI-க்குப் பதில் அளியுங்கள்",
-  "This part of VinaX AI is being rebuilt. Your saved work is safe.": "VinaX AI-இன் இந்தப் பகுதி புதிதாக உருவாக்கப்படுகிறது. நீங்கள் சேமித்தவை பாதுகாப்பாக உள்ளன.",
   "Chats": "அரட்டைகள்",
   "Artifacts": "ஆர்டிஃபாக்ட்கள்",
   "Projects": "திட்டங்கள்",
@@ -1196,5 +1195,9 @@ const TA: Record<string, string> = {
   "APInex": "APInex",
   "Download as Markdown": "Markdown ஆகப் பதிவிறக்கு",
   "Files in this message": "இந்தச் செய்தியின் கோப்புகள்",
+  "{name}: this type of file can’t be added. Images, PDFs and text or code files can.": "{name}: இந்த வகைக் கோப்பைச் சேர்க்க முடியாது. படங்கள், PDFகள், உரை அல்லது குறியீட்டுக் கோப்புகளைச் சேர்க்கலாம்.",
+  "At most {n} files per message.": "ஒரு செய்திக்கு அதிகபட்சம் {n} கோப்புகள்.",
+  "A chat can hold {n} files. Start a new chat to add more.": "ஒரு அரட்டையில் {n} கோப்புகள் இருக்கலாம். மேலும் சேர்க்க புதிய அரட்டையைத் தொடங்குங்கள்.",
+  "At most {n} images per message.": "ஒரு செய்திக்கு அதிகபட்சம் {n} படங்கள்.",
 };
 export default TA;

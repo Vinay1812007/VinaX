@@ -287,7 +287,7 @@ test('on the Chats page, Starred filters and Select deletes several chats at onc
 test('Ctrl+K opens the search dialog: recent chats, live results, Enter opens, Escape closes', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   const dialog = page.getByRole('dialog', { name: 'Search chats' });
   const input = dialog.getByRole('combobox', { name: 'Search chats' });
   await expect(input).toBeFocused();
@@ -324,7 +324,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('menuitem', { name: 'Rename' }).click();
     expect(await scan(page)).toEqual([]);
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog', { name: 'Search chats' }).getByRole('option')).toHaveCount(2);
     expect(await scan(page)).toEqual([]);
   });

@@ -461,7 +461,6 @@ const TE: Record<string, string> = {
   "Try again": "మళ్లీ ప్రయత్నించండి",
   "Ask anything": "ఏదైనా అడగండి",
   "Reply to VinaX AI": "VinaX AIకి జవాబు ఇవ్వండి",
-  "This part of VinaX AI is being rebuilt. Your saved work is safe.": "VinaX AIలోని ఈ భాగాన్ని కొత్తగా నిర్మిస్తున్నాం. మీరు సేవ్ చేసినవి సురక్షితంగా ఉన్నాయి.",
   "Chats": "చాట్‌లు",
   "Artifacts": "ఆర్టిఫ్యాక్ట్‌లు",
   "Projects": "ప్రాజెక్ట్‌లు",
@@ -1200,5 +1199,9 @@ const TE: Record<string, string> = {
   "APInex": "APInex",
   "Download as Markdown": "Markdown గా డౌన్‌లోడ్ చేయండి",
   "Files in this message": "ఈ సందేశంలోని ఫైల్‌లు",
+  "{name}: this type of file can’t be added. Images, PDFs and text or code files can.": "{name}: ఈ రకం ఫైల్‌ను జోడించలేరు. చిత్రాలు, PDFలు, టెక్స్ట్ లేదా కోడ్ ఫైల్‌లు జోడించవచ్చు.",
+  "At most {n} files per message.": "ఒక్కో సందేశానికి గరిష్ఠంగా {n} ఫైల్‌లు.",
+  "A chat can hold {n} files. Start a new chat to add more.": "ఒక చాట్‌లో {n} ఫైల్‌లు మాత్రమే ఉంటాయి. మరిన్ని జోడించడానికి కొత్త చాట్ మొదలుపెట్టండి.",
+  "At most {n} images per message.": "ఒక్కో సందేశానికి గరిష్ఠంగా {n} చిత్రాలు.",
 };
 export default TE;

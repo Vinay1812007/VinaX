@@ -1,9 +1,10 @@
 /**
- * VinaX AI — keyboard shortcuts, the ones Claude's chat has (⌘ on a Mac,
+ * VinaX AI — keyboard shortcuts (⌘ on a Mac,
  * Ctrl elsewhere). `matchShortcut` names the shortcut a key press is, if
- * any; ChatView acts on it. The app's own player shortcuts (Space, arrows,
- * letters) ignore every modifier combination, so these never collide; the
- * app's command palette owns Mod+K, so chat search is Mod+Shift+K.
+ * any; the page (ui/AiApp.tsx) acts on it. The app's own player shortcuts
+ * (Space, arrows, letters) ignore every modifier combination, so these never
+ * collide; on VinaX AI's pages the app's command palette leaves Mod+K to
+ * chat search (Mod+Shift+K still works).
  */
 export type ShortcutId = 'new-chat' | 'toggle-sidebar' | 'search-chats' | 'focus-composer' | 'copy-last' | 'settings' | 'help';
 
@@ -16,7 +17,7 @@ export interface Shortcut {
 
 export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'new-chat', label: 'New chat', keys: ['Mod', 'Shift', 'O'] },
-  { id: 'search-chats', label: 'Search chats', keys: ['Mod', 'Shift', 'K'] },
+  { id: 'search-chats', label: 'Search chats', keys: ['Mod', 'K'] },
   { id: 'toggle-sidebar', label: 'Show or hide the sidebar', keys: ['Mod', 'Shift', 'S'] },
   { id: 'focus-composer', label: 'Go to the message box', keys: ['Shift', 'Esc'] },
   { id: 'copy-last', label: 'Copy the last reply', keys: ['Mod', 'Shift', 'C'] },
@@ -51,6 +52,7 @@ export function matchShortcut(e: KeyLike, mac = isMac()): ShortcutId | null {
     if (key === 'k') return 'search-chats';
     return null;
   }
+  if (key === 'k') return 'search-chats';
   if (key === ',') return 'settings';
   if (key === '/') return 'help';
   return null;

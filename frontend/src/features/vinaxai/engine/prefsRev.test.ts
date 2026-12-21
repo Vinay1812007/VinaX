@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The Claude-style round's defaults (prefs.ts PREFS_REV 2): artifacts open in
+ * The defaults of prefs rev 2 (prefs.ts PREFS_REV): artifacts open in
  * the side panel with only a card in the chat, and replies read in a serif.
  * Saved prefs from before get them once; a choice made after is kept.
  */

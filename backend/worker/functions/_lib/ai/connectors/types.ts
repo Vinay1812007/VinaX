@@ -1,5 +1,5 @@
 /**
- * VinaX AI — connectors, the way Claude's work: a connector is a set of
+ * VinaX AI — connectors: a connector is a set of
  * tools a reply may call. Two built in (VinaX Music and the Web) and any
  * number the listener adds, each a remote MCP server (Model Context
  * Protocol, Streamable HTTP) with an optional key. The chat turns the active

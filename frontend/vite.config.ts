@@ -23,7 +23,7 @@ const APP_VERSION = BUILD_NUMBER ? `${pkg.version}+${BUILD_NUMBER}` : pkg.versio
  *  highlighter and maths engine) is on demand too, with its stylesheets and
  *  the maths fonts: it needs the network anyway, and a listener who never
  *  opens the chat should not download it. So are a shared chat's page, the artifacts gallery and the /design style guide. */
-export const ON_DEMAND_PAGES = /\/src\/pages\/(VinaXAI(Share|Artifacts)?|Design)Page\.tsx$/;
+export const ON_DEMAND_PAGES = /\/src\/pages\/(VinaXAI(Share)?|Design)Page\.tsx$/;
 /** The maths engine's fonts (loaded by its on-demand stylesheet), the PDF reader's worker (loaded when a PDF is added) and Live voice's mic tap (loaded when Live voice opens). */
 export const ON_DEMAND_ASSETS = /^assets\/(KaTeX_[\w-]+\.(woff2?|ttf)|pdf\.worker[\w.-]*\.m?js|micTap\.worklet[\w.-]*\.js)$/;
 /** The light precache (Data saver on a metered connection): the entry graph

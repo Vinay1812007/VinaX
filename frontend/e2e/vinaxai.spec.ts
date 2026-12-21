@@ -187,7 +187,7 @@ test('the sidebar lists starred and recent chats and opens one', async ({ page }
 test('Ctrl+K opens the chat search; the Chats page search narrows the list', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByRole('dialog', { name: 'Search chats' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto('/vinaxai/chats?search=1');
@@ -197,6 +197,18 @@ test('Ctrl+K opens the chat search; the Chats page search narrows the list', asy
   await search.fill('goa');
   await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Raga Yaman/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Goa trip in March/ })).toBeVisible();
+});
+
+test('the listed keyboard shortcuts work: new chat, settings, the shortcuts list', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/vinaxai/c/${CONV}`);
+  await page.keyboard.press('ControlOrMeta+Shift+O');
+  await expect(page).toHaveURL(/\/vinaxai$/);
+  await page.keyboard.press('ControlOrMeta+,');
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/general$/);
+  await page.keyboard.press('ControlOrMeta+/');
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/shortcuts$/);
 });
 
 test('the sidebar collapses to a rail and comes back', async ({ page }) => {

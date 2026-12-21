@@ -21,6 +21,7 @@ import { useT } from '@/i18n';
 import { AiError, getConversation, getModels, listSkills, SKILLS_KEY } from '../engine/api';
 import { pathTo } from '../engine/chatState';
 import { finishDraft } from '../engine/keepOnLeave';
+import { matchShortcut, type ShortcutId } from '../engine/shortcuts';
 import { usePrefs } from '../engine/prefs';
 import { createImage, resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../engine/store';
 import type { ModelsResponse } from '../engine/types';
@@ -279,9 +280,27 @@ export function AiApp(): ReactNode {
   useEffect(() => { void finishDraft(); }, []);
   // Ctrl/Cmd+K: the search dialog (the app's own palette leaves this key to VinaX AI).
   const [searching, setSearching] = useState(false);
+  // The page's keyboard shortcuts (engine/shortcuts.ts; listed in Settings › Shortcuts).
+  const keys = useRef<(id: ShortcutId) => void>(() => undefined);
+  keys.current = (sc) => {
+    if (sc === 'search-chats') setSearching(true);
+    else if (sc === 'new-chat') navigate('/vinaxai');
+    else if (sc === 'toggle-sidebar') { if (wide) setPrefs({ sidebarCollapsed: !collapsed }); else setDrawer((d) => !d); }
+    else if (sc === 'focus-composer') composerRef.current?.focus();
+    else if (sc === 'settings') navigate('/vinaxai/settings/general');
+    else if (sc === 'help') navigate('/vinaxai/settings/shortcuts');
+    else if (sc === 'copy-last') {
+      const st = useChatStore.getState();
+      const last = [...pathTo(st.messages, st.leafId)].reverse().find((m) => m.role === 'assistant' && m.text);
+      if (last && typeof navigator !== 'undefined' && navigator.clipboard) void navigator.clipboard.writeText(last.text).catch(() => undefined);
+    }
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearching(true); }
+      const sc = matchShortcut(e);
+      if (!sc) return;
+      e.preventDefault();
+      keys.current(sc);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

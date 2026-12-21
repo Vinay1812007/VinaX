@@ -328,7 +328,7 @@ create index if not exists ai_feedback_model_idx on ai_feedback (updated_at, mod
 create index if not exists ai_feedback_conversation_idx on ai_feedback (conversation_id) where conversation_id is not null;
 create index if not exists ai_feedback_account_idx on ai_feedback (account_id);
 
--- Version 27: VinaX AI connectors (Claude-style). A connector is a set of
+-- Version 27: VinaX AI connectors. A connector is a set of
 -- tools a reply may call: two are built into the Worker (VinaX Music, the
 -- Web); these rows are the ones a listener adds, each a remote MCP server
 -- (Model Context Protocol, Streamable HTTP) with an optional key. The key is

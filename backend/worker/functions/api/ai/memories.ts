@@ -5,7 +5,7 @@
  *          enabled: false when the owner has turned memory off (the notes can still be seen and deleted)
  *   POST   /api/ai/memories { text } → 201 { item } · 200 { item } when the same note is already there
  *   POST   /api/ai/memories { texts: [string, …] } → 200 { items, added, skipped }   import: one note per line,
- *          the way Claude's Memory page imports; duplicates, sensitive lines and lines past the limit are skipped
+ *          pasted or from a file; duplicates, sensitive lines and lines past the limit are skipped
  *   DELETE /api/ai/memories → 200 { ok: true, removed }   forget everything
  *   → 400 bad_request · 401 signed_out · 409 full · 422 sensitive · 429 rate_limited · 503 unavailable | memory_off
  *

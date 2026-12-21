@@ -9,7 +9,7 @@
  *   openai      `choices[0].delta.reasoning | reasoning_content | content` (Groq, OpenRouter, NVIDIA)
  *   gemini      `candidates[0].content.parts[]`, `thought: true` for reasoning
  *   workers-ai  `response` or `choices[0].delta.content`, `reasoning_content`
- *   anthropic   Claude's Messages API events: `content_block_delta` whose
+ *   anthropic   Anthropic Messages API events: `content_block_delta` whose
  *               delta is `text_delta` (`text`, answer) or `thinking_delta` (`thinking`)
  *
  * Reasoning can also come as `<think>…</think>` at the start of the answer

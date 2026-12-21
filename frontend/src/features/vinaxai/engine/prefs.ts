@@ -68,7 +68,7 @@ export interface ChatPrefs {
 }
 
 /**
- * 2 (2026-12-05, the Claude-style round): artifacts open in the side panel
+ * 2 (2026-12-05): artifacts open in the side panel
  * with only a card in the chat (live previews in replies off), and replies
  * read in a serif. Applied once to saved prefs from before; a choice made
  * after that is kept.

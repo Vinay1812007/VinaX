@@ -457,7 +457,6 @@ const HI: Record<string, string> = {
   "Try again": "फिर कोशिश करें",
   "Ask anything": "कुछ भी पूछें",
   "Reply to VinaX AI": "VinaX AI को जवाब दें",
-  "This part of VinaX AI is being rebuilt. Your saved work is safe.": "VinaX AI का यह हिस्सा नए सिरे से बन रहा है। आपका सहेजा हुआ सब सुरक्षित है।",
   "Chats": "चैट",
   "Artifacts": "आर्टिफ़ैक्ट",
   "Projects": "प्रोजेक्ट",
@@ -1196,5 +1195,9 @@ const HI: Record<string, string> = {
   "APInex": "APInex",
   "Download as Markdown": "Markdown के रूप में डाउनलोड करें",
   "Files in this message": "इस संदेश की फ़ाइलें",
+  "{name}: this type of file can’t be added. Images, PDFs and text or code files can.": "{name}: इस तरह की फ़ाइल नहीं जोड़ी जा सकती। तस्वीरें, PDF और टेक्स्ट या कोड फ़ाइलें जोड़ी जा सकती हैं।",
+  "At most {n} files per message.": "एक संदेश में ज़्यादा से ज़्यादा {n} फ़ाइलें।",
+  "A chat can hold {n} files. Start a new chat to add more.": "एक चैट में {n} फ़ाइलें रह सकती हैं। और जोड़ने के लिए नई चैट शुरू करें।",
+  "At most {n} images per message.": "एक संदेश में ज़्यादा से ज़्यादा {n} तस्वीरें।",
 };
 export default HI;

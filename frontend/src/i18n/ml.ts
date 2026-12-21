@@ -461,7 +461,6 @@ const ML: Record<string, string> = {
   "Try again": "വീണ്ടും ശ്രമിക്കുക",
   "Ask anything": "എന്തും ചോദിക്കൂ",
   "Reply to VinaX AI": "VinaX AI-ക്ക് മറുപടി നൽകൂ",
-  "This part of VinaX AI is being rebuilt. Your saved work is safe.": "VinaX AI-യുടെ ഈ ഭാഗം പുതുതായി നിർമ്മിക്കുകയാണ്. നിങ്ങൾ സേവ് ചെയ്തതെല്ലാം സുരക്ഷിതമാണ്.",
   "Chats": "ചാറ്റുകൾ",
   "Artifacts": "ആർട്ടിഫാക്റ്റുകൾ",
   "Projects": "പ്രോജക്റ്റുകൾ",
@@ -1200,5 +1199,9 @@ const ML: Record<string, string> = {
   "APInex": "APInex",
   "Download as Markdown": "Markdown ആയി ഡൗൺലോഡ് ചെയ്യുക",
   "Files in this message": "ഈ സന്ദേശത്തിലെ ഫയലുകൾ",
+  "{name}: this type of file can’t be added. Images, PDFs and text or code files can.": "{name}: ഈ തരം ഫയൽ ചേർക്കാനാവില്ല. ചിത്രങ്ങൾ, PDF-കൾ, ടെക്സ്റ്റ് അല്ലെങ്കിൽ കോഡ് ഫയലുകൾ ചേർക്കാം.",
+  "At most {n} files per message.": "ഒരു സന്ദേശത്തിൽ പരമാവധി {n} ഫയലുകൾ.",
+  "A chat can hold {n} files. Start a new chat to add more.": "ഒരു ചാറ്റിൽ {n} ഫയലുകൾ വരെ. കൂടുതൽ ചേർക്കാൻ പുതിയ ചാറ്റ് തുടങ്ങൂ.",
+  "At most {n} images per message.": "ഒരു സന്ദേശത്തിൽ പരമാവധി {n} ചിത്രങ്ങൾ.",
 };
 export default ML;
