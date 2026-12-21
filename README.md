@@ -1177,7 +1177,7 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
   - Your library follows your account.
   - Settings > Your data > Back up and restore exports a file, and restores it with Merge or Replace.
 - **Look:** Settings > Appearance.
-- **VinaX AI:** a chat assistant (sign-in needed). It has models, web search, **Research** (several searches and a cited report), files, memory (import and export), projects, Live voice, recent chats on the welcome, a **Chats** page, a reply language, and keyboard shortcuts (`Ctrl/Cmd + /`). Select text in a reply for **Ask about this**.
+- **VinaX AI:** a chat assistant (sign-in needed). Pick Auto or a model and how hard it thinks; it can search the web, run **Research** (several searches and a cited report), read files and photos, and put substantial work (pages, documents, tables, slides, code) in a side panel with versions and downloads, including Word, Excel and PowerPoint, where Python and JavaScript can run. It has memory you can see, edit or switch off, projects with instructions and files, reply styles, incognito chats, shared links, scheduled tasks (when the owner turns them on), dictation, Read aloud and Live voice, and keyboard shortcuts (`Ctrl/Cmd + /` lists them). Music keeps playing and stays in reach while you chat.
 - **Android:** Home > **Get the VinaX app**. It adds downloads, lock-screen controls, widgets, push and casting.
 - **Keys:**
 
