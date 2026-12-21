@@ -1,7 +1,8 @@
 /**
  * VinaX AI — the sidebar (README.md (VinaX AI) "The page"): new chat,
  * search, chats, projects and artifacts, then starred and recent chats, then
- * the music that is playing and the account. Collapsed on a wide screen it
+ * the music that is playing and the account. Each chat has a ⋯ menu
+ * (rename, star, delete). Collapsed on a wide screen it
  * is a rail of icons; below 1024px it opens as a drawer.
  */
 import { useRef, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useT } from '@/i18n';
 import { listConversations } from '../engine/api';
+import { ChatRowMenu } from './compose/ChatMenus';
 import { NowPlaying } from './NowPlaying';
 
 export const CONVERSATIONS_KEY = ['vinaxai', 'conversations'] as const;
@@ -51,10 +53,13 @@ function ChatList({ currentId, onPick }: { currentId: string | null; onPick?: ()
   const starred = items.filter((c) => c.starred);
   const recent = items.filter((c) => !c.starred);
   const row = (c: (typeof items)[number], star = false) => (
-    <Link key={c.id} to={`/vinaxai/c/${c.id}`} onClick={onPick} className="ax-chat" aria-current={c.id === currentId ? 'page' : undefined}>
-      {star && <StarIcon className="ax-ico-xs" />}
-      <span className="ax-chat-title">{c.title || t('New chat')}</span>
-    </Link>
+    <div key={c.id} className="axc-chat-row">
+      <Link to={`/vinaxai/c/${c.id}`} onClick={onPick} className="ax-chat" aria-current={c.id === currentId ? 'page' : undefined}>
+        {star && <StarIcon className="ax-ico-xs" />}
+        <span className="ax-chat-title">{c.title || t('New chat')}</span>
+      </Link>
+      <ChatRowMenu chat={{ id: c.id, title: c.title, starred: c.starred }} onPick={onPick} />
+    </div>
   );
   if (list.isPending) return <div className="ax-chats-wait" aria-busy="true"><span className="sr-only">{t('Loading')}</span></div>;
   if (list.isError) return <p className="ax-side-note">{t('Chats didn’t load.')}</p>;

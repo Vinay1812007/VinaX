@@ -264,6 +264,7 @@ const ERASE_LABELS: Record<string, string> = {
   userHandle: 'Your username',
   signedDeviceId: 'Service-issued device token',
   updateSnooze: '“Update later” choice',
+  vxaiDrafts: 'VinaX AI unsent messages',
   analyticsConsent: 'Analytics consent choice',
   downloads: 'Downloads index',
   alarm: 'Wake alarm',

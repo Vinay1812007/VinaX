@@ -12,6 +12,7 @@ import { isMac, keyLabel, SHORTCUTS } from '../../engine/shortcuts';
 import { resetChat } from '../../engine/store';
 import { CONVERSATIONS_KEY } from '../Sidebar';
 import { ConfirmButton, Group, Note, useFlash } from './controls';
+import { SharedLinksList } from '../projects/SharedLinksList';
 
 export function DataSection(): ReactNode {
   const t = useT();
@@ -39,9 +40,7 @@ export function DataSection(): ReactNode {
           }, t('All chats deleted'))}
         />
       </Group>
-      <Group title={t('Shared links')}>
-        <p className="axs-empty">{t('Links you share to chats will be listed here.')}</p>
-      </Group>
+      <SharedLinksList headingLevel={3} />
       <Note text={error ?? flash} kind={error ? 'error' : 'info'} />
     </>
   );

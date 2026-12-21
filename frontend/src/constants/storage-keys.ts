@@ -73,6 +73,8 @@ export const KEYS = {
   /** "Update later" — {build, until}: the update gate stays down for this
    *  build until `until`; a newer build or a manual check ignores it. */
   updateSnooze: `${STORAGE_PREFIX}.update-snooze.v1`,
+  /** VinaX AI composer drafts, one per chat ('new' for a new chat): { [key]: { text, at } }. Per device, in no backup. */
+  vxaiDrafts: `${STORAGE_PREFIX}.vxai.drafts.v1`,
 } as const;
 
 export const CURRENT_SCHEMA_VERSION = 2;

@@ -22,16 +22,23 @@ import { AiError, getConversation, getModels, listSkills, SKILLS_KEY } from '../
 import { pathTo } from '../engine/chatState';
 import { finishDraft } from '../engine/keepOnLeave';
 import { usePrefs } from '../engine/prefs';
-import { resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../engine/store';
+import { createImage, resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../engine/store';
+import type { ModelsResponse } from '../engine/types';
 import { ArtifactHost } from './artifacts/ArtifactHost';
 import { renderArtifactCard } from './artifacts/ArtifactCard';
 import { ArtifactSlot } from './message/artifactSlot';
-import { Composer, type ComposerHandle } from './Composer';
+import { Composer, type ComposerHandle, type SendExtra } from './Composer';
+import { ChatDialogs, ChatTitleMenu } from './compose/ChatMenus';
+import { NEW_CHAT_DRAFT, useComposerDraft } from './compose/drafts';
+import { SearchDialog } from './compose/SearchDialog';
 import { ChatsPage } from './ChatsPage';
 import { NowPlaying } from './NowPlaying';
 import { ProjectBadge } from './projects/ProjectBadge';
 import { ProjectPage } from './projects/ProjectPage';
 import { ProjectsPage } from './projects/ProjectsPage';
+import { ShareDialog } from './projects/ShareDialog';
+import { MoveToProjectDialog } from './projects/MoveToProjectDialog';
+import { downloadConversationMarkdown } from './projects/exportChat';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { IncognitoNote, IncognitoToggle } from './settings/Incognito';
@@ -40,7 +47,6 @@ import { Thread, type ThreadHandle } from './Thread';
 import { TasksPage } from './tasks/TasksPage';
 import { VoiceSettings } from './voice/VoiceSettings';
 import { VoiceControls } from './voice/VoiceControls';
-import type { VoiceInfo } from '../engine/types';
 
 const Gallery = lazy(() => import('./artifacts/Gallery'));
 
@@ -101,7 +107,11 @@ function notifyReplyDone(title: string | null, text: string): void {
   } catch { /* not supported here */ }
 }
 
-function ChatView({ id, firstName, composerRef, voice }: { id: string | undefined; firstName: string | null; composerRef: React.RefObject<ComposerHandle | null>; voice?: VoiceInfo }): ReactNode {
+/** The chat menu's actions that live elsewhere (share, move to a project); one left out is not shown. */
+export interface ChatMenuExtra { onShare?: (id: string) => void; onMoveToProject?: (id: string) => void; onDownload?: (id: string) => void }
+
+function ChatView({ id, firstName, composerRef, models, wide, chatExtra }: { id: string | undefined; firstName: string | null; composerRef: React.RefObject<ComposerHandle | null>; models: ModelsResponse; wide: boolean; chatExtra: ChatMenuExtra }): ReactNode {
+  const voice = models.voice;
   const t = useT();
   const navigate = useNavigate();
   const conversationId = useChatStore((s) => s.conversationId);
@@ -115,7 +125,8 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
   const title = useChatStore((s) => s.title);
   const notifyDone = usePrefs((s) => s.notifyDone);
   const thread = pathTo(messages, leafId);
-  const [draft, setDraft] = useState('');
+  // The unsent text is kept per chat on this device (a reload keeps it; sending clears it).
+  const [draft, setDraft] = useComposerDraft(id ?? NEW_CHAT_DRAFT);
   const threadRef = useRef<ThreadHandle>(null);
 
   // Open the chat in the address unless it is already on screen.
@@ -140,9 +151,7 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
     const current = useChatStore.getState().conversationId;
     if (current && !id && current === conversationId) navigate(`/vinaxai/c/${current}`, { replace: true });
   }, [conversationId, id, navigate]);
-  // Another chat starts with an empty box; the box keeps focus.
-  const shownId = id ?? null;
-  useEffect(() => { setDraft(''); }, [shownId]);
+  // The box keeps focus.
   useEffect(() => { composerRef.current?.focus(); }, [conversationId, composerRef]);
   // A finished reply in a hidden tab can tell you (if you asked for that in Settings).
   const finishedSeen = useRef(finished);
@@ -154,15 +163,22 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
     if (reply?.role === 'assistant' && reply.text) notifyReplyDone(title, reply.text);
   }, [finished, notifyDone, thread, title]);
 
-  const send = () => {
+  const send = (extra?: SendExtra) => {
     const text = draft.trim();
-    if (!text) return;
+    const files = extra?.files ?? [];
+    if (!text && !files.length) return;
     setDraft('');
     threadRef.current?.pin();
-    void sendMessage(text).then((r) => { if (!r.ok && r.beforeStart) setDraft((d) => d || text); });
+    const run = extra?.image ? createImage(text, { perDay: models.images?.perDay }) : sendMessage(text, { files });
+    void run.then((r) => {
+      if (r.ok || !r.beforeStart) return;
+      setDraft((d) => d || text);
+      if (files.length) composerRef.current?.restoreFiles(files);
+    });
   };
   // Dictated words join the draft (never sent on their own); the box keeps focus.
   const addDictation = (text: string) => { setDraft((d) => (d.trim() ? `${d.replace(/\s+$/, '')} ${text}` : text)); composerRef.current?.focus(); };
+  const filesInChat = Object.values(messages).reduce((n, m) => n + (m.local ? 0 : m.files?.length ?? 0), 0);
   const retry = (userId: string) => { threadRef.current?.pin(); void retryReply(userId); };
   const noticeEl = notice && (
     <div className="ax-notice" role="alert">
@@ -196,6 +212,9 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
       ) : (
         <>
           <h1 className="sr-only">{title ?? 'VinaX AI'}</h1>
+          {wide && conversationId && (
+            <div className="axc-chat-head"><ChatTitleMenu id={conversationId} title={title} {...chatExtra} /></div>
+          )}
           <Thread messages={thread} replyId={replyId} streaming={streaming} finished={finished} onRetry={retry} handle={threadRef} />
         </>
       )}
@@ -204,7 +223,12 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
         {!empty && <IncognitoNote shape="chat" />}
         {noticeEl}
         {empty && <ProjectBadge />}
-        <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus voice={<VoiceControls voice={voice} draft={draft} streaming={streaming} onText={addDictation} />} />
+        <Composer
+          ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming}
+          placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus
+          models={models} conversationId={conversationId} filesInChat={filesInChat}
+          voice={<VoiceControls voice={voice} draft={draft} streaming={streaming} onText={addDictation} />}
+        />
         {empty && (
           <div className="ax-starters">
             {STARTERS.map(({ label, text, Icon }) => (
@@ -253,17 +277,21 @@ export function AiApp(): ReactNode {
   }, [models.data, pickedModel, setPrefs]);
   // A reply kept on this device when the page last closed mid-reply is saved now (once per visit).
   useEffect(() => { void finishDraft(); }, []);
-  // Ctrl/Cmd+K: search the chats, with the box focused (the app's own palette leaves this key to VinaX AI).
-  const search = useRef(() => navigate('/vinaxai/chats?search=1', { state: { focusSearch: Date.now() } }));
-  search.current = () => navigate('/vinaxai/chats?search=1', { state: { focusSearch: Date.now() } });
+  // Ctrl/Cmd+K: the search dialog (the app's own palette leaves this key to VinaX AI).
+  const [searching, setSearching] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); search.current(); }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearching(true); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const openSearch = () => search.current();
+  const openSearch = () => setSearching(true);
+  // Share, Move to project and Download come from the projects part of VinaX AI.
+  const [sharing, setSharing] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
+  const chatExtra: ChatMenuExtra = { onShare: setSharing, onMoveToProject: setMoving, onDownload: (cid) => void downloadConversationMarkdown(cid) };
+  const movingProject = useChatStore((s) => (s.conversationId === moving ? s.projectId : null));
 
   let body: ReactNode;
   if (models.isPending) body = <Skeleton shape={view === 'chat' ? (id ? 'chat' : 'new') : 'list'} />;
@@ -278,7 +306,7 @@ export function AiApp(): ReactNode {
   else if (view === 'projects' || view === 'project') body = <ProjectsPage />;
   else if (view === 'artifacts') body = <Suspense fallback={<Skeleton shape="list" />}><Gallery /></Suspense>;
   else if (view === 'settings') body = <SettingsPage wide={wide} voice={<VoiceSettings voice={models.data.voice} />} />;
-  else body = <ArtifactSlot.Provider value={renderArtifactCard}><ArtifactHost wide={wide}><ChatView id={id} firstName={firstName} composerRef={composerRef} voice={models.data.voice} /></ArtifactHost></ArtifactSlot.Provider>;
+  else body = <ArtifactSlot.Provider value={renderArtifactCard}><ArtifactHost wide={wide}><ChatView id={id} firstName={firstName} composerRef={composerRef} models={models.data} wide={wide} chatExtra={chatExtra} /></ArtifactHost></ArtifactSlot.Provider>;
 
   const currentId = view === 'chat' ? conversationId : null;
   const sideProps = { currentId, onSearch: openSearch };
@@ -291,13 +319,19 @@ export function AiApp(): ReactNode {
         {!wide && (
           <header className="ax-phone-head">
             <button type="button" className="ax-icon-btn" onClick={() => setDrawer(true)} aria-label={t('Open menu')} aria-expanded={drawer}><MenuIcon className="ax-ico" /></button>
-            <p className="ax-phone-title">{view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'tasks' ? t('Tasks') : 'VinaX AI'}</p>
+            {view === 'chat' && conversationId && models.data?.enabled
+              ? <div className="ax-phone-title"><ChatTitleMenu id={conversationId} title={title} phone {...chatExtra} /></div>
+              : <p className="ax-phone-title">{view === 'chat' ? title ?? 'VinaX AI' : view === 'chats' ? t('Chats') : view === 'tasks' ? t('Tasks') : 'VinaX AI'}</p>}
             <button type="button" className="ax-icon-btn" onClick={() => navigate('/vinaxai')} aria-label={t('New chat')}><NewChatIcon className="ax-ico" /></button>
           </header>
         )}
         {body}
       </div>
       {!wide && <Drawer open={drawer} onClose={() => setDrawer(false)} {...sideProps} />}
+      {searching && <SearchDialog onClose={() => setSearching(false)} />}
+      <ChatDialogs />
+      {sharing && <ShareDialog conversationId={sharing} open onClose={() => setSharing(null)} />}
+      {moving && <MoveToProjectDialog conversationId={moving} currentProjectId={movingProject} open onClose={() => setMoving(null)} />}
     </div>
   );
 }

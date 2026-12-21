@@ -184,11 +184,13 @@ test('the sidebar lists starred and recent chats and opens one', async ({ page }
   await expect(page).toHaveURL(new RegExp(`/vinaxai/c/${CONV}$`));
 });
 
-test('Ctrl+K opens search on the Chats page; typing narrows the list', async ({ page }) => {
+test('Ctrl+K opens the chat search; the Chats page search narrows the list', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
   await page.keyboard.press('Control+k');
-  await expect(page).toHaveURL(/\/vinaxai\/chats/);
+  await expect(page.getByRole('dialog', { name: 'Search chats' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/vinaxai/chats?search=1');
   const search = page.getByRole('searchbox', { name: 'Search chats' });
   await expect(search).toBeFocused();
   await expect(page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /Raga Yaman/ })).toBeVisible();

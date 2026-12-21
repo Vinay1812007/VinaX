@@ -86,6 +86,12 @@ import {
   VenetianMask,
   ThumbsDown,
   ThumbsUp,
+  // VinaX AI composer and chat menus.
+  Camera,
+  Image as ImageGlyph,
+  Paperclip,
+  Plug,
+  Trash2,
 } from 'lucide-react';
 
 interface IconProps {
@@ -217,3 +223,10 @@ export const ScreenShareIcon = /* @__PURE__ */ icon(ScreenShare);
 export const PhotoIcon = /* @__PURE__ */ icon(Image);
 export const ThumbUpIcon = /* @__PURE__ */ icon(ThumbsUp);
 export const ThumbDownIcon = /* @__PURE__ */ icon(ThumbsDown);
+// VinaX AI composer and chat menus (features/vinaxai/ui/compose). Each icon here
+// is in the first-load chunk, so the composer reuses the ones above where it can.
+export const AttachIcon = /* @__PURE__ */ icon(Paperclip);
+export const CameraIcon = /* @__PURE__ */ icon(Camera);
+export const ConnectorIcon = /* @__PURE__ */ icon(Plug);
+export const ImageIcon = /* @__PURE__ */ icon(ImageGlyph);
+export const TrashIcon = /* @__PURE__ */ icon(Trash2);
