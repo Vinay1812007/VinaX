@@ -12,7 +12,8 @@
  *     language?: "auto" | "<code>", // hold replies to one language (instructions/voice.ts LIVE_LANGUAGES)
  *     lean?: true,               // without the speed settings (the model refused them), and without music control
  *     music?: true,              // music control: the setup carries LIVE_MUSIC_TOOLS (the page runs them in its player)
- *     personal?: { name?, about?, instructions?, style? }, // VinaX AI settings → Personalisation, never stored
+ *     personal?: { name?, about?, instructions?, style?, styleSet? }, // VinaX AI settings → Personalisation, never
+ *                                  // stored; the account's saved preferences and style fill what it leaves out
  *     conversationId?, incognito?, // whose memory applies (none in an incognito chat); a chat in a
  *                                  // project brings the project's instructions (LIVE_PROJECT_CHARS, no knowledge files)
  *     voice?: "<Gemini voice>", timezone?, locale? }
@@ -38,6 +39,7 @@ import { chatContextBlock, firstNameOf, languageReminder, transcriptionLanguages
 import { memoryBlock, memoryFor } from '../../_lib/ai/memory';
 import { loadProjectContext } from '../../_lib/ai/projects';
 import { getConversation } from '../../_lib/ai/store';
+import { mergePersonal, readUserSettings } from '../../_lib/ai/userSettings';
 import { asProviderError } from '../../_lib/ai/errors';
 import type { AiEnv } from '../../_lib/ai/types';
 
@@ -106,13 +108,15 @@ export const onRequestPost = async (ctx: { request: Request; env: AiEnv }): Prom
   // A lean setup is the fallback for a model that refused the setup: the music tools go too.
   const music = body.music === true && tuned;
   const heard = transcriptionLanguages(body.language, safeLocale(body.locale));
-  const personal = sanitizePersonal(body.personal);
   const conversationId = typeof body.conversationId === 'string' && UUID.test(body.conversationId) ? body.conversationId : null;
-  const [account, memory, project] = await Promise.all([
+  const [account, memory, project, saved] = await Promise.all([
     accountOf(env, gate.sub),
     memoryFor(env, gate.sub, conversationId, body.incognito === true).catch(() => null),
     liveProject(env, gate.sub, conversationId).catch(() => null),
+    // The account's saved preferences and style (schema 33); a failed read goes without them.
+    readUserSettings(env, gate.sub).then((r) => (r.ok ? r.value : null)).catch(() => null),
   ]);
+  const personal = mergePersonal(sanitizePersonal(body.personal), saved);
   const accountName = firstNameOf(account.ok ? account.value?.name : null);
   // What the model is told besides the spoken prompt: the owner's
   // instructions, the chat's project, the listener's preferences, memory,

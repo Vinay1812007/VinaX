@@ -143,11 +143,6 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
 }
 
 
-/**
- * One finished day leaves `events` (schema 31): a day's worth arrives a day, so
- * hourly runs also catch up. A day that cannot leave fills the database, so it
- * is a failed run.
- */
 /** Scheduled notifications, then the due VinaX AI tasks (in the log only when the owner has tasks on). */
 async function scheduledSends(env: DbEnv, now: number): Promise<Record<string, unknown>> {
   const sent = await runScheduledNotifications(env as never, now);
@@ -155,6 +150,11 @@ async function scheduledSends(env: DbEnv, now: number): Promise<Record<string, u
   return { ...sent, ...(tasks.off === 'switch' ? {} : { aiTasks: tasks }) };
 }
 
+/**
+ * One finished day leaves `events` (schema 31): a day's worth arrives a day, so
+ * hourly runs also catch up. A day that cannot leave fills the database, so it
+ * is a failed run.
+ */
 async function eventArchive(env: DbEnv): Promise<Record<string, unknown>> {
   const r = await runEventArchive(env);
   if (r.state === 'failed') throw new Error(r.error);

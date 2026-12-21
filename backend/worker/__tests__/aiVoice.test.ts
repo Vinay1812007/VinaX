@@ -530,6 +530,25 @@ describe('POST /api/ai/live-token', () => {
     expect(chatContextBlock([])).toBeNull();
   });
 
+  it('the account\'s saved preferences and style reach Live voice; the page\'s own fields win; a failed read goes without them', async () => {
+    const db = seed({ ai_settings: [{ account_id: '1001', preferences: 'Call me by my nickname.', style: 'formal', custom_styles: [] }] });
+    upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
+    await (await ask({})).json();
+    let text = promptSent();
+    expect(text).toContain('Call me by my nickname.');
+    expect(text).toContain('Style they picked: Formal');
+    // What an older page sends itself wins.
+    await (await ask({ personal: { instructions: 'Short answers.', style: 'concise' } })).json();
+    text = promptSent();
+    expect(text).toContain('Short answers.');
+    expect(text).not.toContain('Call me by my nickname.');
+    expect(text).toContain('Style they picked: Concise');
+    db.answer('ai_settings', () => json({ message: 'down' }, 503));
+    const res = await ask({});
+    expect(res.status).toBe(200);
+    expect(promptSent()).not.toContain('user_preferences');
+  });
+
   it('remembers which token body Google accepted and tries it first next time', async () => {
     seed();
     upstream = (url, init) => {

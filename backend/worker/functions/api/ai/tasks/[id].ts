@@ -2,13 +2,14 @@
  * VinaX AI — one of the listener's scheduled tasks.
  *
  *   PATCH  /api/ai/tasks/:id { title?, prompt?, schedule?, enabled? } → 200 { task }
- *          (enabled false pauses, true resumes; a new schedule or a resume works out the next run again)
+ *          (enabled false pauses, true resumes; a new schedule or a resume works out the next run again,
+ *          from now but never sooner than TASK_LIMITS.minGapMinutes after the last run)
  *   DELETE /api/ai/tasks/:id → 200 { ok: true }
  *   → 400 bad_request | bad_title | bad_prompt | bad_schedule · 401 signed_out · 404 not_found · 429 · 503 unavailable | ai_disabled
  */
 import { CORS, json } from '../../../_lib/authShared';
 import { readJsonCapped } from '../../../_lib/body';
-import { cleanSchedule, deleteTask, getTask, nextRunAt, publicTask, updateTask, type TaskRow } from '../../../_lib/ai/tasks';
+import { cleanSchedule, deleteTask, earliestRun, getTask, nextRunAt, publicTask, updateTask, type TaskRow } from '../../../_lib/ai/tasks';
 import { isUuid } from '../../../_lib/ai/store';
 import type { AiEnv } from '../../../_lib/ai/types';
 import { readTaskFields, taskGate } from '../tasks';
@@ -34,8 +35,9 @@ export const onRequestPatch = async (ctx: Ctx): Promise<Response> => {
   const enabled = fields.enabled ?? current.value.enabled;
   if (fields.schedule || (fields.enabled === true && !current.value.enabled)) {
     const schedule = fields.schedule ?? cleanSchedule(current.value.schedule);
-    const next = schedule ? nextRunAt(schedule, Date.now()) : null;
-    // A one-off whose time has passed cannot be resumed or kept on.
+    // An edit cannot make a task run again straight after it ran.
+    const next = schedule ? nextRunAt(schedule, earliestRun(current.value.last_run_at)) : null;
+    // A one-off whose time has passed (or falls inside the gap) cannot be resumed or kept on.
     if (next === null && enabled) return json({ error: 'bad_schedule' }, 400);
     patch.next_run_at = next === null ? null : new Date(next).toISOString();
   }

@@ -421,6 +421,18 @@ describe('the memory routes', () => {
     expect(await got.json()).toEqual({ prefs: { use: false, learn: false, referenceChats: false } });
   });
 
+  it('PUT prefs writes reference_chats only when it is part of the change, so a database before schema 33 keeps the old switches working', async () => {
+    const { fake } = seed();
+    const put = async (body: unknown) => prefsPut({ request: await req('/api/ai/memories/prefs', { method: 'PUT', body: JSON.stringify(body) }), env: ENV as never });
+    const writes = () => fake.calls.filter((c) => c.method === 'POST' && c.table === 'ai_memory_prefs').map((c) => c.body as Record<string, unknown>);
+    expect((await put({ learn: false })).status).toBe(200);
+    expect(writes().at(-1)).not.toHaveProperty('reference_chats');
+    expect((await put({ use: false, learn: true })).status).toBe(200);
+    expect(writes().at(-1)).not.toHaveProperty('reference_chats');
+    expect((await put({ referenceChats: true })).status).toBe(200);
+    expect(writes().at(-1)).toMatchObject({ reference_chats: true, use_memory: false, learn: true });
+  });
+
   it('the routes are registered in the Worker', async () => {
     seed();
     const env = { ...ENV, ASSETS_HOST: 'vinax.pages.dev' };
