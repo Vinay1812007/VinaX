@@ -130,6 +130,23 @@ test('a reply with a page opens it beside the chat; Preview runs it in the cross
   await expect(panel).toHaveCount(0);
 });
 
+test('a 3D scene in plain three.js runs: the preview maps the bare three import to r160', async ({ page }) => {
+  const SCENE = 'Here it is.\n\n```html id=cube title="Spinning cube"\n<!doctype html><html><head></head><body><script type="module">import { REVISION } from \'three\'; document.body.dataset.rev = REVISION;</script></body></html>\n```';
+  await setup(page, { replies: [SCENE] });
+  // Registered after setup, so it answers first: a stand-in for three.js r160 on the CDN.
+  const asked: string[] = [];
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**', (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: 'export const REVISION = "160";' });
+  });
+  await page.goto('/vinaxai');
+  await ask(page, 'Make a 3D cube');
+  const runner = page.frameLocator('iframe[title="Preview: Spinning cube"]');
+  await expect(runner.frameLocator('iframe').locator('body')).toHaveAttribute('data-rev', '160');
+  expect(asked).toContain('/npm/three@0.160.0/build/three.module.js');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('writing an artifact again makes a new version; the picker steps between them', async ({ page }) => {
   await setup(page, { replies: [PAGE_V1, PAGE_V2] });
   await page.goto('/vinaxai');

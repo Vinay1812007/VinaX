@@ -484,6 +484,7 @@ const HI: Record<string, string> = {
   "Recent": "हाल की",
   "Collapse sidebar": "साइडबार बंद करें",
   "VinaX AI": "VinaX AI",
+  "VinaX Music": "VinaX Music",
   "Open sidebar": "साइडबार खोलें",
   "Close menu": "मेनू बंद करें",
   "VinaX AI menu": "VinaX AI मेनू",
@@ -1205,5 +1206,6 @@ const HI: Record<string, string> = {
   "Reply language": "जवाब की भाषा",
   "Replies are written in this language. Auto answers in the language you write in.": "जवाब इसी भाषा में लिखे जाते हैं। ऑटो उसी भाषा में जवाब देता है जिसमें आप लिखते हैं।",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "हर चैट में जवाब कैसे लिखे जाएँ। किसी एक चैट में दूसरी शैली के लिए, + मेन्यू में शैली से चुनें।",
+  "This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.": "यह डिवाइस 3D नहीं दिखा सकता। अपने ब्राउज़र में हार्डवेयर एक्सेलरेशन चालू करें, या कोई दूसरा ब्राउज़र या डिवाइस आज़माएँ।",
 };
 export default HI;

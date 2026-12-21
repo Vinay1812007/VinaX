@@ -1966,8 +1966,18 @@ window.VX3D = { stage, material: mat, THREE, OrbitControls, GLTFLoader, CSS2DObj
     return el ? el.textContent : '';
   }
 
-  /** Does the page use the 3-D kit? */
+  /** Does the page use the 3-D kit? (pages from before 2026-12-21; VinaX AI no longer writes it) */
   function usesKit(html) { return /\bVX3D\b/.test(String(html)); }
+
+  /** Does the page import three.js by its bare name ('three', 'three/addons/…'), as VinaX AI writes 3-D scenes? */
+  function usesThree(html) { return /(?:\bfrom|\bimport)\s*\(?\s*["']three(?:\/addons\/[^"']*)?["']/.test(String(html)); }
+
+  /** Has the page its own import map naming three? Then it keeps it. */
+  function hasThreeMap(html) { return /<script\b[^>]*\btype\s*=\s*["']importmap["'][^>]*>[\s\S]*?["']three["'][\s\S]*?<\/script>/i.test(String(html)); }
+
+  /** A 3-D page on a device without WebGL says so plainly (code nogl: the panel offers no Fix, the model can't help). */
+  var GL_CHECK = '<script>(function(){try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl"))return}catch(x){}' +
+    'try{parent.postMessage({source:"vinax-html",type:"error",code:"nogl",message:"This device can\u2019t show 3D: WebGL is turned off or not supported."},"*")}catch(x){}})();<\/script>';
 
   /**
    * For a page that uses VX3D: its own import map goes (one map, three r160, so the kit and the
@@ -1987,7 +1997,9 @@ window.VX3D = { stage, material: mat, THREE, OrbitControls, GLTFLoader, CSS2DObj
     var h = String(html);
     var kit = usesKit(h);
     if (kit) h = withKit(h);
-    var HTML_REPORTER = REPORTER + THREE_HD + (kit ? THREE_MAP + '<script type="module">' + kitSource() + '<\/script>' : '');
+    var three = !kit && usesThree(h);
+    var HTML_REPORTER = REPORTER + THREE_HD + (kit || three ? GL_CHECK : '') +
+      (kit ? THREE_MAP + '<script type="module">' + kitSource() + '<\/script>' : three && !hasThreeMap(h) ? THREE_MAP : '');
     var m = /<head\b[^>]*>/i.exec(h) || /<html\b[^>]*>/i.exec(h);
     if (m) return h.slice(0, m.index + m[0].length) + HTML_REPORTER + h.slice(m.index + m[0].length);
     var d = /^\s*<!doctype[^>]*>/i.exec(h);
@@ -2748,7 +2760,7 @@ window.VX3D = { stage, material: mat, THREE, OrbitControls, GLTFLoader, CSS2DObj
     // An HTML preview's own error, from the frame inside this page.
     var d = e.data;
     if (d && d.source === 'vinax-html' && d.type === 'error' && e.source === currentHtmlFrame) {
-      post({ type: 'error', message: String(d.message || 'The page failed.').slice(0, 500) });
+      post({ type: 'error', message: String(d.message || 'The page failed.').slice(0, 500), code: d.code === 'nogl' ? 'nogl' : undefined });
       return;
     }
     if (!host || e.source !== host || !ALLOWED.test(e.origin)) return;

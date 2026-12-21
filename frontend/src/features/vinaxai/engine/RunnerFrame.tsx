@@ -55,15 +55,18 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
   const [error, setError] = useState<string | null>(null);
   /** The runner has drawn it (or failed): until then a quiet "Loading preview…" sits over the frame. */
   const [drawn, setDrawn] = useState(false);
+  /** The device has no WebGL: that message stays (the page's own errors follow from it), and Fix isn't offered. */
+  const noGl = useRef(false);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       // The runner's origin is opaque ("null") inside the sandbox: trust the frame, not the origin.
       if (e.source !== frame.current?.contentWindow) return;
-      const d = e.data as { source?: string; type?: string; message?: string } | null;
+      const d = e.data as { source?: string; type?: string; message?: string; code?: string } | null;
       if (!d || d.source !== 'vinax-runner') return;
       if (d.type === 'ready') setState('ready');
-      else if (d.type === 'error') { setError(String(d.message ?? tr('The preview failed.')).slice(0, 300)); setDrawn(true); }
+      else if (d.type === 'error' && d.code === 'nogl') { noGl.current = true; setError(tr('This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.')); setDrawn(true); }
+      else if (d.type === 'error') { if (!noGl.current) setError(String(d.message ?? tr('The preview failed.')).slice(0, 300)); setDrawn(true); }
       else if (d.type === 'rendered') { setError(null); setDrawn(true); }
     };
     window.addEventListener('message', onMessage);
@@ -106,7 +109,7 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
         <div className="ax-art-runner-error" role="alert">
           <div className="ax-art-runner-error-row">
             <p>{error.split('\n')[0]}</p>
-            {onFix && <button type="button" className="ax-chip is-primary" onClick={() => onFix(error)}>{t('Fix it')}</button>}
+            {onFix && !noGl.current && <button type="button" className="ax-chip is-primary" onClick={() => onFix(error)}>{t('Fix it')}</button>}
           </div>
           {error.includes('\n') && (
             <details>

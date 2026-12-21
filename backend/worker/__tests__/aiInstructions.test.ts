@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { MODELS, makerOf, modelById } from '../functions/_lib/ai/models';
 import {
-  ARTIFACTS_BLOCK, CORE, KIT_3D_BLOCK, artifactListBlock, artifactsOffered, buildSystemPrompt, firstNameOf, formatNow, modelLine, modelNotes, safeLocale, safeTimezone, sanitizePersonal, wants3d, type PromptVars,
+  ARTIFACTS_BLOCK, CORE, SCENE_3D_BLOCK, artifactListBlock, artifactsOffered, buildSystemPrompt, firstNameOf, formatNow, modelLine, modelNotes, safeLocale, safeTimezone, sanitizePersonal, wants3d, type PromptVars,
 } from '../functions/_lib/ai/instructions';
 
 const vars: PromptVars = { now: new Date(Date.UTC(2026, 9, 30, 13, 5)), timezone: 'Asia/Kolkata', locale: 'en-IN', firstName: 'Asha', modelName: 'GPT-OSS 120B', providerName: 'Groq', maker: 'OpenAI' };
@@ -91,9 +91,12 @@ describe('optional blocks', () => {
     expect(artifactListBlock([])).toBeNull();
   });
 
-  it('sends the 3D kit only for 3D requests', () => {
-    expect(buildSystemPrompt({ spec: full, vars, artifacts: true, latestText: 'Make a 3D solar system' })).toContain(KIT_3D_BLOCK);
-    expect(buildSystemPrompt({ spec: full, vars, artifacts: true, latestText: 'Write me a cover letter' })).not.toContain('VX3D');
+  it('sends the 3D rules only for 3D requests: plain three.js, never the old kit', () => {
+    const p = buildSystemPrompt({ spec: full, vars, artifacts: true, latestText: 'Make a 3D solar system' });
+    expect(p).toContain(SCENE_3D_BLOCK);
+    expect(SCENE_3D_BLOCK).toContain("import * as THREE from 'three';");
+    expect(SCENE_3D_BLOCK).not.toMatch(/stage\(|s\.planet|window\.VX3D;/);
+    expect(buildSystemPrompt({ spec: full, vars, artifacts: true, latestText: 'Write me a cover letter' })).not.toContain('## 3D scenes');
     expect(wants3d('fix the colours', [{ id: 'x', type: 'html', title: '3D city', versions: 1 }])).toBe(true);
   });
 

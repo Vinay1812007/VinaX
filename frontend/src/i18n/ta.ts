@@ -484,6 +484,7 @@ const TA: Record<string, string> = {
   "Recent": "சமீபத்தியவை",
   "Collapse sidebar": "பக்கப்பட்டியை மூடு",
   "VinaX AI": "VinaX AI",
+  "VinaX Music": "VinaX Music",
   "Open sidebar": "பக்கப்பட்டியைத் திற",
   "Close menu": "மெனுவை மூடு",
   "VinaX AI menu": "VinaX AI மெனு",
@@ -1205,5 +1206,6 @@ const TA: Record<string, string> = {
   "Reply language": "பதில் மொழி",
   "Replies are written in this language. Auto answers in the language you write in.": "பதில்கள் இந்த மொழியில் எழுதப்படும். தானியங்கி என்றால் நீங்கள் எழுதும் மொழியிலேயே பதில் வரும்.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ஒவ்வொரு உரையாடலிலும் பதில்கள் எப்படி எழுதப்பட வேண்டும். ஒரு உரையாடலுக்கு மட்டும் வேறு நடை வேண்டுமெனில், + மெனுவில் உள்ள நடையிலிருந்து தேர்ந்தெடுக்கவும்.",
+  "This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.": "இந்தச் சாதனத்தால் 3D-ஐக் காட்ட முடியாது. உங்கள் உலாவியில் ஹார்டுவேர் ஆக்சிலரேஷனை இயக்குங்கள், அல்லது வேறு உலாவி அல்லது சாதனத்தில் முயலுங்கள்.",
 };
 export default TA;

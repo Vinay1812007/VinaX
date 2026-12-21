@@ -69,22 +69,39 @@ export const wants3d = (text: string, existing: readonly ArtifactRef[] = []): bo
   /\b(?:three\.?js|webgl)\b/i.test(text) || (THREE_D.test(text) && BUILD.test(text)) || existing.some((a) => a.type === 'html' && /\b3-?d\b/i.test(a.title));
 
 /**
- * The VX3D kit (sandbox/index.html): a three.js stage the preview injects
- * into any html artifact that mentions VX3D. Sent only for 3D requests.
+ * 3D scenes: plain three.js, which every model already knows. The preview
+ * (sandbox/index.html) maps `three` and `three/addons/` to three.js r160 for
+ * any page that imports them, and reports errors for Fix. Sent only for 3D
+ * requests. Pages from before 2026-12-21 that use the old VX3D helper still
+ * run (the preview keeps it); a change to one is written in plain three.js.
  */
-export const KIT_3D_BLOCK = `## 3D scenes: use the VX3D kit
-The preview has a three.js r160 kit built in. Don't load three.js or write an import map. Write one <script type="module"> that starts:
-const { stage, THREE } = window.VX3D;
-const s = stage({ title: 'Short name', caption: 'One line on what it shows', background: 'studio' });
-- stage options: background 'studio' | 'dark' | 'sky' | 'sunset' | 'night' | 'space'; ground false | 'grid' | 'grass' | 'wood' | 'water'; bloom 0 to 2; camera [x,y,z]; target [x,y,z]; size (scene width in metres, default 20); autoRotate true. The stage already has lighting, soft shadows, orbit controls, resizing, a title card, Pause / Reset view / Speed buttons and click-for-info panels.
-- Shapes (each returns its mesh and sits on the ground unless positioned): s.box(w,h,d,o) s.sphere(r,o) s.cylinder(rTop,rBottom,h,o) s.cone(r,h,o) s.torus(r,tube,o) s.capsule(r,len,o) s.plane(w,h,o) s.mesh(geometry,o) s.add(object3D,o), where o = { position, rotation, scale, color, mat, texture, label, info, onClick, name, parent }.
-- mat: 'plastic' | 'matte' | 'metal' | 'gold' | 'chrome' | 'glass' | 'glow' | 'water' | 'wire'. texture: 'earth' | 'moon' | 'wood' | 'brick' | 'grass' | 'water' | 'grid' | 'crate' | 'lava'.
-- Space: s.planet(name, o) for sun, mercury, venus, earth, moon, mars, jupiter, saturn, uranus, neptune, pluto (o.radius sets size; spin with p.userData.body.rotation.y); s.orbit(radius, { color, tilt }); s.stars().
-- Models: const r = await s.model('robot' | 'soldier' | 'xbot' | 'michelle' | 'horse' | 'flamingo' | 'parrot' | 'stork' | 'helmet' | 'car' | 'city', { position, height, play: 'Walk' }); r.play('Run'). Robot clips: Idle, Walking, Running, Dance, Wave, Jump, ThumbsUp. Soldier: Idle, Walk, Run.
-- Helpers: s.label(obj, text), s.arrow(from, to, o), s.line(points, o), s.particles({ count, color, size, spread, speed, glow }), s.glow(color, size, o), s.legend([{ color, text }]), s.button(text, fn), s.toggle(text, fn), s.slider(text, min, max, value, fn), s.caption(text), s.showInfo(title, text), s.fit(obj).
-- Animation: s.onFrame((dt, t) => { ... }) runs every frame; dt follows the Speed control and is 0 while paused.
-- s.scene, s.camera, s.renderer, s.controls and THREE are there for anything else.
-Work in metres (a person is 1.8, a car 4.5 long), build objects from several parts in real colours, label the key parts, and animate when motion explains the idea.`;
+export const SCENE_3D_BLOCK = `## 3D scenes
+Write one html artifact that uses three.js as ES modules. The preview supplies three.js r160 under these names, so don't add an import map, a CDN link or a build step:
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(6, 4, 8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); controls.update(); renderer.render(scene, camera); });
+</script>
+- Fill the window (body margin 0, overflow hidden) and frame the subject so it is in view at the start.
+- Light it properly: a HemisphereLight plus a DirectionalLight that casts shadows, or RoomEnvironment through PMREMGenerator for metal and glass. Use MeshStandardMaterial or MeshPhysicalMaterial in real colours.
+- Work in real proportions (metres), build each object from several parts, group them, and label key parts with CSS2DRenderer when labels help.
+- Animate when motion explains the idea, scaled by dt; when prefers-reduced-motion is set, start still.
+- Controls the person needs (pause, speed, a slider, a toggle) go in a small HTML panel over the canvas; Raycaster picks clicked objects.
+- r160 only: BufferGeometry (no THREE.Geometry), add-ons from 'three/addons/…'. Models and textures may come only from https://cdn.jsdelivr.net (for example three's own examples under npm/three@0.160.0/examples/); nothing else loads.
+- A scene in this chat that calls window.VX3D is the older format: when asked to change it, write the whole page again this way.`;
 
 /**
  * Artifacts go to every model that can write a whole file: at least 4,096

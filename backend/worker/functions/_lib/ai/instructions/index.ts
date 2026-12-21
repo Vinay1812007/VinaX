@@ -24,7 +24,7 @@
  * honest against live models.
  */
 import type { ModelSpec } from '../types';
-import { ARTIFACTS_BLOCK, artifactListBlock, artifactsOffered, KIT_3D_BLOCK, wants3d, type ArtifactRef } from './artifacts';
+import { ARTIFACTS_BLOCK, artifactListBlock, artifactsOffered, SCENE_3D_BLOCK, wants3d, type ArtifactRef } from './artifacts';
 import {
   CITATION_RULES, earlierChatsBlock, KNOWLEDGE_SHARE, MIN_DOC_CHARS, modelNotes, ownerBlock, personalBlock, projectBlock, RESEARCH_RULES, searchResultsBlock, skillBlock, THINKING_BLOCKS, toolsBlock,
   type Personal, type ProjectPrompt, type PromptConnector, type PromptSkill, type RecallSnippet, type SearchBlock,
@@ -64,7 +64,7 @@ export function artifactsPart(o: Pick<BuildOptions, 'artifactsInChat' | 'latestT
   const parts = [ARTIFACTS_BLOCK];
   const list = artifactListBlock(existing);
   if (list) parts.push(list);
-  if (wants3d(o.latestText ?? '', existing)) parts.push(KIT_3D_BLOCK);
+  if (wants3d(o.latestText ?? '', existing)) parts.push(SCENE_3D_BLOCK);
   return parts.join('\n\n');
 }
 

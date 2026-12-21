@@ -5,18 +5,17 @@
  * put, with a button back to the latest. Sending pins it again. Screen
  * readers hear each reply once, when it is finished, not word by word.
  */
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDownIcon } from './aiIcons';
 import { useT } from '@/i18n';
-import { scrollBehavior } from '@/utils/motion';
 import { dismissReadNotice, useReadAloud } from '../engine/readAloud';
 import { continueReply, retryReply, selectBranch, sendMessage, useChatStore, type ModelChoice } from '../engine/store';
 import type { ChatMessage, ModelsResponse } from '../engine/types';
 import { Reply, UserMessage, type BranchInfo } from './message/Message';
+import { useStickToBottom } from './useStickToBottom';
 
 /** Within this many pixels of the end counts as "at the bottom". */
-const NEAR_BOTTOM = 80;
 
 export interface ThreadHandle {
   /** Follow the conversation again (after sending), jumping to its end. */
@@ -24,42 +23,6 @@ export interface ThreadHandle {
 }
 
 /** Keeps a scroller pinned to its end while new content arrives, unless the reader has scrolled up. */
-export function useStickToBottom(dep: unknown): { ref: (el: HTMLDivElement | null) => void; atBottom: boolean; toBottom: (smooth?: boolean) => void } {
-  const el = useRef<HTMLDivElement | null>(null);
-  const pinned = useRef(true);
-  const [atBottom, setAtBottom] = useState(true);
-  const onScroll = useCallback(() => {
-    const s = el.current;
-    if (!s) return;
-    const near = s.scrollHeight - s.scrollTop - s.clientHeight < NEAR_BOTTOM;
-    pinned.current = near;
-    setAtBottom(near);
-  }, []);
-  // The scroller shrinking (an on-screen keyboard opening) keeps a pinned view at its end.
-  const resize = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((node: HTMLDivElement | null) => {
-    el.current?.removeEventListener('scroll', onScroll);
-    resize.current?.disconnect();
-    el.current = node;
-    if (!node) return;
-    node.addEventListener('scroll', onScroll, { passive: true });
-    if (typeof ResizeObserver !== 'undefined') {
-      resize.current = new ResizeObserver(() => { if (pinned.current) node.scrollTop = node.scrollHeight; });
-      resize.current.observe(node);
-    }
-  }, [onScroll]);
-  useLayoutEffect(() => {
-    const s = el.current;
-    if (s && pinned.current) s.scrollTop = s.scrollHeight;
-  }, [dep]);
-  const toBottom = useCallback((smooth = true) => {
-    const s = el.current;
-    pinned.current = true;
-    setAtBottom(true);
-    if (s) s.scrollTo({ top: s.scrollHeight, behavior: smooth ? scrollBehavior() : 'auto' });
-  }, []);
-  return { ref, atBottom, toBottom };
-}
 
 /** Where each message sits among its versions: one pass over every message of the chat. */
 export function branchMap(all: Record<string, ChatMessage>): Map<string, BranchInfo> {

@@ -105,6 +105,7 @@ export function Sidebar({ currentId, onSearch, onCollapse, onPick }: SideProps):
         )}
       </div>
       <nav className="ax-side-nav" aria-label={t('VinaX AI')}>
+        <Link to="/" onClick={onPick} className="ax-row ax-row-music"><img src={APP_LOGO} alt="" width={20} height={20} className="ax-app-logo" />{t('VinaX Music')}</Link>
         <Link to="/vinaxai" onClick={onPick} className="ax-row ax-row-new"><span className="ax-new-dot"><PlusIcon className="ax-ico-sm" /></span>{t('New chat')}</Link>
         <button type="button" className="ax-row" onClick={() => { onPick?.(); onSearch(); }} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
           <SearchIcon className="ax-ico" />{t('Search')}<kbd aria-hidden="true">{SEARCH_KEYS}</kbd>
@@ -123,12 +124,16 @@ export function Sidebar({ currentId, onSearch, onCollapse, onPick }: SideProps):
   );
 }
 
+/** The music app's own logo, the same file as the tab icon (cached already). */
+const APP_LOGO = '/icons/icon.svg?v=14';
+
 export function Rail({ onSearch, onExpand }: { onSearch(): void; onExpand(): void }): ReactNode {
   const t = useT();
   const navigate = useNavigate();
   return (
     <nav className="ax-rail" aria-label={t('VinaX AI')}>
       <button type="button" className="ax-icon-btn" onClick={onExpand} aria-label={t('Open sidebar')}><PanelLeftIcon className="ax-ico" /></button>
+      <Link to="/" className="ax-icon-btn" aria-label={t('VinaX Music')}><img src={APP_LOGO} alt="" width={20} height={20} className="ax-app-logo" /></Link>
       <button type="button" className="ax-icon-btn ax-rail-new" onClick={() => navigate('/vinaxai')} aria-label={t('New chat')}><PlusIcon className="ax-ico" /></button>
       <button type="button" className="ax-icon-btn" onClick={onSearch} aria-label={t('Search')}><SearchIcon className="ax-ico" /></button>
       <Link to="/vinaxai/chats" className="ax-icon-btn" aria-label={t('Chats')}><ChatsIcon className="ax-ico" /></Link>

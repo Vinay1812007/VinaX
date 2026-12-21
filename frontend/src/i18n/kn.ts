@@ -488,6 +488,7 @@ const KN: Record<string, string> = {
   "Recent": "ಇತ್ತೀಚಿನವು",
   "Collapse sidebar": "ಸೈಡ್‌ಬಾರ್ ಮುಚ್ಚಿ",
   "VinaX AI": "VinaX AI",
+  "VinaX Music": "VinaX Music",
   "Open sidebar": "ಸೈಡ್‌ಬಾರ್ ತೆರೆಯಿರಿ",
   "Close menu": "ಮೆನು ಮುಚ್ಚಿ",
   "VinaX AI menu": "VinaX AI ಮೆನು",
@@ -1209,5 +1210,6 @@ const KN: Record<string, string> = {
   "Reply language": "ಉತ್ತರದ ಭಾಷೆ",
   "Replies are written in this language. Auto answers in the language you write in.": "ಉತ್ತರಗಳು ಈ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತವೆ. ಸ್ವಯಂ ಆದರೆ ನೀವು ಬರೆಯುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ಪ್ರತಿ ಚಾಟ್‌ನಲ್ಲಿ ಉತ್ತರಗಳನ್ನು ಹೇಗೆ ಬರೆಯಬೇಕು. ಒಂದು ಚಾಟ್‌ನಲ್ಲಿ ಬೇರೆ ಶೈಲಿ ಬೇಕಿದ್ದರೆ, + ಮೆನುವಿನ ಶೈಲಿಯಿಂದ ಆರಿಸಿ.",
+  "This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.": "ಈ ಸಾಧನ 3D ತೋರಿಸಲಾಗದು. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಾರ್ಡ್‌ವೇರ್ ಆಕ್ಸಿಲರೇಶನ್ ಆನ್ ಮಾಡಿ, ಅಥವಾ ಬೇರೆ ಬ್ರೌಸರ್ ಅಥವಾ ಸಾಧನದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.",
 };
 export default KN;

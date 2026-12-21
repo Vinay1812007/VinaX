@@ -14,6 +14,7 @@ import { toast } from '@/store/toastStore';
 import { codeLanguage, downloadName, hasPreview, runsInSandbox, type Artifact } from '../../engine/artifacts';
 import { openInNewTab, RunnerFrame } from '../../engine/RunnerFrame';
 import { CodeView } from './CodeView';
+import { useStickToBottom } from '../useStickToBottom';
 import { officeFile, officeName, parseCsv, runnable, saveFile, splitSlides } from './docs';
 import { MiniMarkdown } from './MiniMarkdown';
 import { useKindLabel } from './ArtifactCard';
@@ -138,6 +139,8 @@ export default function ArtifactPanel(p: ArtifactPanelProps): ReactNode {
   const office = officeFile(a.type);
   const lang = runnable(a);
   const tabsId = useId();
+  // Code being written: the view follows its end until the person scrolls up.
+  const follow = useStickToBottom(a.content.length, tab === 'code' && a.incomplete);
   const [reload, setReload] = useState(0);
   const [making, setMaking] = useState(false);
   const [run, setRun] = useState<Run>({ state: 'idle' });
@@ -260,7 +263,7 @@ export default function ArtifactPanel(p: ArtifactPanelProps): ReactNode {
           )}
         </div>
       </div>
-      <div id={`${tabsId}-body`} className={`ax-art-body is-${tab} is-${a.type}`} role={previewable ? 'tabpanel' : undefined} aria-labelledby={previewable ? `${tabsId}-${tab}` : undefined}>
+      <div ref={follow.ref} id={`${tabsId}-body`} className={`ax-art-body is-${tab} is-${a.type}`} role={previewable ? 'tabpanel' : undefined} aria-labelledby={previewable ? `${tabsId}-${tab}` : undefined}>
         {body}
       </div>
     </div>

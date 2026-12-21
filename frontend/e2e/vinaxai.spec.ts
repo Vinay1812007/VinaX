@@ -184,6 +184,16 @@ test('the sidebar lists starred and recent chats and opens one', async ({ page }
   await expect(page).toHaveURL(new RegExp(`/vinaxai/c/${CONV}$`));
 });
 
+test('VinaX Music in the sidebar goes back to the music app', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/vinaxai');
+  const music = page.getByRole('navigation', { name: 'VinaX AI' }).getByRole('link', { name: 'VinaX Music' });
+  await expect(music).toHaveAttribute('href', '/');
+  await music.click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test('Ctrl+K opens the chat search; the Chats page search narrows the list', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');

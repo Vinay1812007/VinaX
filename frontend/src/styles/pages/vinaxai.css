@@ -75,6 +75,9 @@
 .ax-row:hover, .ax-row[aria-current='page'] { background: var(--surface-2); color: var(--text-1); }
 .ax-row kbd { margin-left: auto; font: inherit; font-size: var(--type-caption); color: var(--text-4); }
 .ax-row-new { color: var(--text-1); font-weight: 600; margin-bottom: var(--space-1); }
+.ax-row-music { color: var(--text-1); font-weight: 600; }
+.ax-app-logo { flex: none; width: 24px; height: 24px; margin-left: -2px; border-radius: var(--radius-sm); }
+.ax-rail .ax-app-logo { margin-left: 0; }
 .ax-new-dot { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: -3px; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-1); }
 .ax-side-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: var(--space-3); padding-bottom: var(--space-2); }
 .ax-overline { margin: var(--space-4) var(--space-3) var(--space-1); font-size: var(--type-overline); font-weight: 600; text-transform: uppercase; letter-spacing: var(--tracking-overline); color: var(--text-4); }

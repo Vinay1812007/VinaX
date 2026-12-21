@@ -488,6 +488,7 @@ const ML: Record<string, string> = {
   "Recent": "സമീപകാലത്തേത്",
   "Collapse sidebar": "സൈഡ്ബാർ ചുരുക്കുക",
   "VinaX AI": "VinaX AI",
+  "VinaX Music": "VinaX Music",
   "Open sidebar": "സൈഡ്ബാർ തുറക്കുക",
   "Close menu": "മെനു അടയ്ക്കുക",
   "VinaX AI menu": "VinaX AI മെനു",
@@ -1209,5 +1210,6 @@ const ML: Record<string, string> = {
   "Reply language": "മറുപടി ഭാഷ",
   "Replies are written in this language. Auto answers in the language you write in.": "മറുപടികൾ ഈ ഭാഷയിൽ എഴുതും. ഓട്ടോ ആണെങ്കിൽ നിങ്ങൾ എഴുതുന്ന ഭാഷയിൽ തന്നെ മറുപടി നൽകും.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "എല്ലാ ചാറ്റിലും മറുപടികൾ എങ്ങനെ എഴുതണം എന്നത്. ഒരു ചാറ്റിൽ മാത്രം മറ്റൊരു ശൈലി വേണമെങ്കിൽ, + മെനുവിലെ ശൈലിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക.",
+  "This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.": "ഈ ഉപകരണത്തിന് 3D കാണിക്കാനാവില്ല. ബ്രൗസറിൽ ഹാർഡ്‌വെയർ ആക്സിലറേഷൻ ഓണാക്കൂ, അല്ലെങ്കിൽ മറ്റൊരു ബ്രൗസറിലോ ഉപകരണത്തിലോ ശ്രമിക്കൂ.",
 };
 export default ML;

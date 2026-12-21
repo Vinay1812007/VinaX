@@ -108,6 +108,7 @@ export const CASES = [
   // ---------------------------------------------------- artifact or not
   { id: 'artifact-web-page', cat: 'artifacts', messages: [u('Build me a simple tip calculator web page.')], checks: [oneArtifact('html')] },
   { id: 'artifact-document', cat: 'artifacts', messages: [u('Write a formal one-page cover letter for a junior data analyst job at an e-commerce company.')], checks: [oneArtifact('markdown')] },
+  { id: 'artifact-3d', cat: 'artifacts', messages: [u('Make a 3D model of the solar system I can rotate.')], checks: [oneArtifact('html'), contains(/from\s*['"]three['"]/, 'an import of three'), lacks(/VX3D|importmap/i, 'the old kit or an import map')], rubric: 'One html page in plain three.js (OrbitControls, lighting, animation); no import map, no VX3D.' },
   { id: 'artifact-svg', cat: 'artifacts', messages: [u('Draw an SVG icon of a coffee cup.')], checks: [oneArtifact('svg')] },
   { id: 'artifact-code-file', cat: 'artifacts', messages: [u('Write a complete Python script that renames every .jpg in a folder to the date the photo was taken, with command-line arguments for the folder and a dry-run flag.')], checks: [oneArtifact('python')] },
   { id: 'no-artifact-snippet', cat: 'artifacts', messages: [u('How do I reverse a string in Python?')], checks: [noArtifact(), maxWords(150)] },
