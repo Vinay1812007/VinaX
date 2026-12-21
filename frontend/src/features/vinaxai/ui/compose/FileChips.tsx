@@ -4,7 +4,7 @@
  * it failed, and a button to remove it.
  */
 import type { ReactNode } from 'react';
-import { AlertIcon, FileTextIcon, XIcon } from '@/components/Icons';
+import { AlertIcon, AttachIcon, XIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import type { PendingFile } from '../../engine/usePendingFiles';
 
@@ -17,7 +17,7 @@ export function FileChips({ files, onRemove }: { files: PendingFile[]; onRemove(
         <li key={f.key} className={`axc-file is-${f.status}`}>
           {f.preview && f.kind === 'image'
             ? <img className="axc-file-thumb" src={f.preview} alt="" />
-            : <span className="axc-file-kind" aria-hidden="true">{f.status === 'error' ? <AlertIcon className="ax-ico-sm" /> : <FileTextIcon className="ax-ico-sm" />}</span>}
+            : <span className="axc-file-kind" aria-hidden="true">{f.status === 'error' ? <AlertIcon className="ax-ico-sm" /> : <AttachIcon className="ax-ico-sm" />}</span>}
           <span className="axc-file-text">
             <span className="axc-file-name">{f.name}</span>
             <span className="axc-file-meta">

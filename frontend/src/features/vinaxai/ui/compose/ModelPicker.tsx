@@ -5,7 +5,7 @@
  * then how hard it thinks: the levels the picked model really has.
  */
 import type { ReactNode } from 'react';
-import { ChevronDownIcon, LockIcon, ThinkingIcon } from '@/components/Icons';
+import { ChevronDownIcon, IdeaIcon, ShieldIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { usePrefs } from '../../engine/prefs';
 import { THINKING_CHOICES, type ModelsResponse, type PickerModel, type ThinkingChoice, type ThinkingLevel } from '../../engine/types';
@@ -74,14 +74,14 @@ export function ModelPicker({ models, disabled }: { models: ModelsResponse; disa
         kind: 'group', id: `g-${g}`, label: t(GROUP_LABELS[g] ?? g),
         entries: inGroup.map((m): MenuEntry => ({
           kind: 'radio', id: m.id, label: m.name, hint: reason(m), checked: picked?.id === m.id, disabled: !canPick(m),
-          icon: m.locked ? <LockIcon className="ax-ico-sm" /> : undefined,
+          icon: m.locked ? <ShieldIcon className="ax-ico-sm" /> : undefined,
           onSelect: () => choose(m.id),
         })),
       });
     }
     if (choices.length > 1) {
       out.push({ kind: 'sep', id: 'sep' }, {
-        kind: 'sub', id: 'thinking', label: t('Thinking'), value: t(THINKING_LABELS[level][0]), icon: <ThinkingIcon className="ax-ico-sm" />,
+        kind: 'sub', id: 'thinking', label: t('Thinking'), value: t(THINKING_LABELS[level][0]), icon: <IdeaIcon className="ax-ico-sm" />,
         entries: () => choices.map((c): MenuEntry => ({ kind: 'radio', id: `think-${c}`, label: t(THINKING_LABELS[c][0]), hint: t(THINKING_LABELS[c][1]), checked: level === c, onSelect: () => set({ thinking: c }) })),
       });
     }
@@ -99,7 +99,7 @@ export function ModelPicker({ models, disabled }: { models: ModelsResponse; disa
         <button type="button" {...p} className="axc-model-btn" disabled={disabled}>
           <span className="sr-only">{t('Model:')} </span>
           <span className="axc-model-name">{name}</span>
-          {level !== 'auto' && <span className="axc-model-level"><span className="sr-only">, {t('Thinking')}: </span>{t(THINKING_LABELS[level][0])}</span>}
+          {level !== 'auto' && <span className="axc-model-level"><span className="axc-model-dot" aria-hidden="true">·</span><span className="sr-only">, {t('Thinking')}: </span>{t(THINKING_LABELS[level][0])}</span>}
           <ChevronDownIcon className="ax-ico-xs" />
         </button>
       )}

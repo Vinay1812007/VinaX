@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
-import { ChevronDownIcon, DotsIcon, MoveToIcon, ShareIcon, StarIcon, TrashIcon, WriteIcon } from '@/components/Icons';
+import { ChevronDownIcon, DotsIcon, FolderIcon, ShareIcon, StarIcon, TrashIcon, WriteIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { deleteConversation, deleteConversations, listConversations, patchConversation } from '../../engine/api';
 import { resetChat, useChatStore } from '../../engine/store';
@@ -156,7 +156,7 @@ function entriesFor(chat: ChatRef, t: (k: string) => string, star: (on: boolean)
     { kind: 'item', id: 'star', label: chat.starred ? t('Unstar') : t('Star'), icon: <StarIcon className="ax-ico-sm" filled={chat.starred} />, onSelect: () => star(!chat.starred) },
   ];
   if (x.onShare) out.push({ kind: 'item', id: 'share', label: t('Share'), icon: <ShareIcon className="ax-ico-sm" />, onSelect: pick(() => x.onShare!(chat.id)) });
-  if (x.onMoveToProject) out.push({ kind: 'item', id: 'move', label: t('Move to project'), icon: <MoveToIcon className="ax-ico-sm" />, onSelect: pick(() => x.onMoveToProject!(chat.id)) });
+  if (x.onMoveToProject) out.push({ kind: 'item', id: 'move', label: t('Move to project'), icon: <FolderIcon className="ax-ico-sm" />, onSelect: pick(() => x.onMoveToProject!(chat.id)) });
   out.push({ kind: 'sep', id: 'sep' }, { kind: 'item', id: 'delete', label: t('Delete'), danger: true, icon: <TrashIcon className="ax-ico-sm" />, onSelect: pick(() => openChatDialog('delete', chat)) });
   return out;
 }

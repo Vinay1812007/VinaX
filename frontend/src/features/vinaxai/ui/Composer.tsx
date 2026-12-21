@@ -11,7 +11,7 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ImageIcon, ResearchIcon, SendIcon, SkillIcon, StopIcon, XIcon } from '@/components/Icons';
+import { CompassIcon, ImageIcon, SendIcon, SparkleIcon, StopIcon, XIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { listSkills, SKILLS_KEY } from '../engine/api';
 import { ACCEPT } from '../engine/files';
@@ -169,12 +169,12 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
           <div className="axc-tools">
             {research && (
               <button type="button" className="axc-tool" onClick={() => onResearch(false)}>
-                <ResearchIcon className="ax-ico-xs" />{t('Research')}<span className="sr-only">, {t('turn off')}</span><XIcon className="ax-ico-xs axc-tool-x" />
+                <CompassIcon className="ax-ico-xs" />{t('Research')}<span className="sr-only">, {t('turn off')}</span><XIcon className="ax-ico-xs axc-tool-x" />
               </button>
             )}
             {pinnedName && (
               <button type="button" className="axc-tool" onClick={() => pinSkill(null)}>
-                <SkillIcon className="ax-ico-xs" />{pinnedName}<span className="sr-only">, {t('remove skill')}</span><XIcon className="ax-ico-xs axc-tool-x" />
+                <SparkleIcon className="ax-ico-xs" />{pinnedName}<span className="sr-only">, {t('remove skill')}</span><XIcon className="ax-ico-xs axc-tool-x" />
               </button>
             )}
             {imageMode && (

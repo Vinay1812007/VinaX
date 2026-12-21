@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/Icons';
+import { CheckIcon, ChevronRightIcon } from '@/components/Icons';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
@@ -67,6 +67,7 @@ export function Menu({ label, trigger, entries, align = 'start', placement = 'to
   const menuId = useId();
   const focusFirst = useRef<'first' | 'last' | 'back' | null>(null);
   const typed = useRef({ text: '', at: 0 });
+  const returnTo = useRef<string | null>(null);
 
   const close = useCallback((refocus = true) => {
     setOpen(false);
@@ -119,11 +120,16 @@ export function Menu({ label, trigger, entries, align = 'start', placement = 'to
     const items = [...list.current.querySelectorAll<HTMLElement>(ITEM)];
     const where = focusFirst.current ?? 'first';
     focusFirst.current = null;
-    const target = where === 'last' ? items[items.length - 1] : items[0];
+    // In a submenu: the picked choice, else the first item after Back.
+    const from = returnTo.current ? list.current.querySelector<HTMLElement>(`[data-sub="${CSS.escape(returnTo.current)}"]`) : null;
+    returnTo.current = null;
+    const checked = path.length ? list.current.querySelector<HTMLElement>('[aria-checked="true"]') : null;
+    const target = where === 'last' ? items[items.length - 1] : from ?? checked ?? (path.length ? items[1] : items[0]) ?? items[0];
     target?.focus({ preventScroll: false });
   }, [open, path]);
 
-  const back = () => { focusFirst.current = 'first'; setPath((p) => p.slice(0, -1)); };
+  // Back lands on the submenu's own item in the list above.
+  const back = () => { returnTo.current = path[path.length - 1] ?? null; focusFirst.current = 'first'; setPath((p) => p.slice(0, -1)); };
   // Escape is caught before anything else hears it (a drawer behind the menu would close too).
   const escape = useRef(() => {});
   escape.current = () => (path.length ? back() : close());
@@ -223,7 +229,7 @@ export function Menu({ label, trigger, entries, align = 'start', placement = 'to
         );
       case 'sub':
         return (
-          <button key={e.id} type="button" role="menuitem" tabIndex={-1} data-label={e.label} className="axc-mi" aria-haspopup="menu"
+          <button key={e.id} type="button" role="menuitem" tabIndex={-1} data-label={e.label} data-sub={e.id} className="axc-mi" aria-haspopup="menu"
             onClick={() => { focusFirst.current = 'first'; setPath((p) => [...p, e.id]); }}
             onKeyDown={(k) => { if (k.key === 'ArrowRight') { k.preventDefault(); focusFirst.current = 'first'; setPath((p) => [...p, e.id]); } }}>
             {content(e, <>
@@ -248,7 +254,7 @@ export function Menu({ label, trigger, entries, align = 'start', placement = 'to
       {phone && <div className="axc-sheet-title" aria-hidden="true">{sub ? sub.label : label}</div>}
       {sub && (
         <button type="button" role="menuitem" tabIndex={-1} data-label={t('Back')} className="axc-mi axc-back" onClick={back}>
-          <span className="axc-mi-icon" aria-hidden="true"><ChevronLeftIcon className="ax-ico-sm" /></span>
+          <span className="axc-mi-icon" aria-hidden="true"><ChevronRightIcon className="ax-ico-sm axc-flip" /></span>
           <span className="axc-mi-text"><span className="axc-mi-label">{t('Back')}</span><span className="sr-only">{parentLabel}</span></span>
         </button>
       )}

@@ -71,7 +71,7 @@
 .axc-model-btn:hover, .axc-model-btn[aria-expanded='true'] { background: var(--surface-3); color: var(--text-1); }
 .axc-model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .axc-model-level { flex: none; color: var(--text-3); font-weight: 500; }
-.axc-model-level::before { content: '·'; margin: 0 var(--space-1); }
+.axc-model-dot { margin: 0 var(--space-1); }
 @media (max-width: 599px) { .axc-model-btn { max-width: 132px; padding: 0 var(--space-2); } .axc-model-level { display: none; } }
 
 /* ---- menus (popover; bottom sheet on a phone) --------------------------- */
@@ -134,6 +134,7 @@
 .axc-group { display: grid; }
 .axc-group-label { padding: var(--space-3) var(--space-3) var(--space-1); font-size: var(--type-overline); font-weight: 600; text-transform: uppercase; letter-spacing: var(--tracking-overline); color: var(--text-3); }
 .axc-back { color: var(--text-2); }
+.axc-flip { transform: scaleX(-1); }
 @keyframes axc-fade { from { opacity: 0; } }
 @keyframes axc-pop { from { opacity: 0; transform: scale(0.97); } }
 @keyframes axc-rise { from { transform: translateY(100%); } }

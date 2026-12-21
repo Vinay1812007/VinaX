@@ -5,7 +5,7 @@
  */
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AttachIcon, CameraIcon, ConnectorIcon, GlobeIcon, ImageIcon, PlusIcon, ResearchIcon, SettingsIcon, SkillIcon, StyleIcon } from '@/components/Icons';
+import { AttachIcon, CameraIcon, CompassIcon, ConnectorIcon, GlobeIcon, ImageIcon, PlusIcon, SettingsIcon, SparkleIcon, WriteIcon } from '@/components/Icons';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { CONNECTORS_KEY, listConnectors, listSkills, SKILLS_KEY } from '../../engine/api';
@@ -64,15 +64,15 @@ export function PlusMenu({ models, onAddFiles, onTakePhoto, research, onResearch
       });
     }
     if (models?.research) {
-      out.push({ kind: 'check', id: 'research', label: t('Research'), hint: t('Several searches, then a report with sources'), icon: <ResearchIcon className="ax-ico-sm" />, checked: research, switch: true, onToggle: () => onResearch(!research) });
+      out.push({ kind: 'check', id: 'research', label: t('Research'), hint: t('Several searches, then a report with sources'), icon: <CompassIcon className="ax-ico-sm" />, checked: research, switch: true, onToggle: () => onResearch(!research) });
     }
     out.push({
-      kind: 'sub', id: 'style', label: t('Style'), value: t(STYLE_LABELS[prefs.style][0]), icon: <StyleIcon className="ax-ico-sm" />,
+      kind: 'sub', id: 'style', label: t('Style'), value: t(STYLE_LABELS[prefs.style][0]), icon: <WriteIcon className="ax-ico-sm" />,
       entries: () => REPLY_STYLES.map((s): MenuEntry => ({ kind: 'radio', id: `style-${s}`, label: t(STYLE_LABELS[s][0]), hint: t(STYLE_LABELS[s][1]), checked: prefs.style === s, onSelect: () => prefs.set({ style: s }) })),
     });
     const list = pickableSkills(skills.data, prefs.skillsOff);
     out.push({
-      kind: 'sub', id: 'skills', label: t('Skills'), value: list.find((s) => s.id === pinned)?.name, icon: <SkillIcon className="ax-ico-sm" />,
+      kind: 'sub', id: 'skills', label: t('Skills'), value: list.find((s) => s.id === pinned)?.name, icon: <SparkleIcon className="ax-ico-sm" />,
       entries: () => [
         { kind: 'radio', id: 'skill-none', label: t('No skill'), hint: prefs.skillsAuto ? t('VinaX AI picks one when it fits') : undefined, checked: !pinned, onSelect: () => pinSkill(null) },
         ...(skills.isPending ? [{ kind: 'item' as const, id: 'skill-wait', label: t('Loading'), disabled: true, onSelect: () => undefined }] : []),
