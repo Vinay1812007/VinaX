@@ -1,17 +1,20 @@
 /**
- * VinaX AI Live voice — where an open call lives: mounted by AppLayout while
- * a call is open (liveCall.ts), so the call survives moving between pages.
- * When it ends, the chat it was saved into is refreshed; if the listener is
- * in VinaX AI, that chat opens (as it did before the call could go to the
- * background); elsewhere they stay where they are.
+ * VinaX AI voice — where an open Live voice call lives: mounted by AppLayout
+ * while a call is open (engine/live/liveCall.ts), so the call survives moving
+ * between pages. When it ends, the chat it was saved into is refreshed; if
+ * the person is in VinaX AI, that chat opens; elsewhere they stay where they
+ * are (the chat is in their list).
  */
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import '@/styles/pages/vinaxai-live.css';
+import '@/styles/pages/vinaxai-voice.css';
 import LiveView from './LiveView';
-import { useLiveCall } from '../engine/live/liveCall';
-import { resetChat } from '../engine/store';
+import { useLiveCall } from '../../engine/live/liveCall';
+import { resetChat } from '../../engine/store';
+
+/** Whether a Live voice call that ended at `pathname` opens its chat (only inside VinaX AI's chat views). */
+export const opensChatAt = (pathname: string): boolean => pathname === '/vinaxai' || pathname.startsWith('/vinaxai/c/');
 
 export default function LiveHost(): ReactNode {
   const call = useLiveCall((s) => s.call);
@@ -27,7 +30,7 @@ export default function LiveHost(): ReactNode {
     void qc.invalidateQueries({ queryKey: ['vinaxai', 'conversations'] });
     // Reload the chat so the spoken turns show in the thread (not from a cached copy of it).
     qc.removeQueries({ queryKey: ['vinaxai', 'conversation', savedTo] });
-    if (pathname === '/vinaxai' || pathname.startsWith('/vinaxai/c/')) {
+    if (opensChatAt(pathname)) {
       resetChat();
       navigate(`/vinaxai/c/${savedTo}`, { replace: pathname === `/vinaxai/c/${savedTo}` });
     }

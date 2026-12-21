@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Live voice's loudspeaker / earpiece button: only in an Android app that has
- * the route plugin, remembered for next time; an older app says how to get it;
- * the web shows neither.
+ * The redesigned Live voice view (ported from the old view's tests): the
+ * loudspeaker / earpiece button only in an Android app that has the route
+ * plugin, remembered; an older app says how to get it; the web shows neither.
+ * The pickers behind Voice options, captions, the slim bar in the background,
+ * music muting the mic, sharing, the keepalive transcript, and the wording.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -29,16 +31,17 @@ vi.mock('@capacitor/core', () => ({
   },
   registerPlugin: () => ({}),
 }));
-vi.mock('../engine/musicHold', () => ({ holdMusic: () => () => undefined }));
-vi.mock('../engine/api', () => ({ saveLiveTranscript: h.save, voiceNotice: (c: string) => c }));
-vi.mock('../engine/keepOnLeave', () => ({ sendKeepalive: h.keep, transcriptKeepaliveBody: (b: unknown) => JSON.stringify(b) }));
-vi.mock('../engine/live/liveSession', () => ({
+vi.mock('../../engine/musicHold', () => ({ holdMusic: () => () => undefined }));
+vi.mock('../../engine/api', () => ({ saveLiveTranscript: h.save, voiceNotice: (c: string) => c }));
+vi.mock('../../engine/keepOnLeave', () => ({ sendKeepalive: h.keep, transcriptKeepaliveBody: (b: unknown) => JSON.stringify(b) }));
+vi.mock('../../engine/live/liveSession', () => ({
   LiveSession: class {
     transcript = { turns: () => h.turns };
     model = h.model;
     search = false;
-    constructor(opts: { speaker?: boolean }, private readonly cb: { onRoute?(r: string | null): void; onState(s: string): void }) {
+    constructor(opts: { speaker?: boolean; search?: boolean }, private readonly cb: { onRoute?(r: string | null): void; onState(s: string): void }) {
       h.opts = opts;
+      this.search = !!opts.search;
     }
     setOptions = h.setOptions;
     async start() {
@@ -58,8 +61,8 @@ vi.mock('../engine/live/liveSession', () => ({
   },
 }));
 
-import LiveView from './LiveView';
-import { PREFS_KEY, usePrefs } from '../engine/prefs';
+import LiveView, { endMessage, statusOf } from './LiveView';
+import { PREFS_KEY, usePrefs } from '../../engine/prefs';
 import { usePlayerStore } from '@/store/playerStore';
 
 const view = () => render(<LiveView conversationId={null} parentMessageId={null} thinking={false} voice="Kore" model="auto" micId="" onClose={() => undefined} />);
@@ -134,6 +137,11 @@ describe('Live voice: model, voice and language pickers, captions', () => {
     withInfo();
     await screen.findByText('Connecting…');
     expect(h.opts).toMatchObject({ language: 'en', voice: 'Kore' });
+    // The pickers sit behind Voice options.
+    expect(screen.queryByRole('combobox', { name: 'Voice' })).toBeNull();
+    const options = screen.getByRole('button', { name: 'Voice options' });
+    fireEvent.click(options);
+    expect(options.getAttribute('aria-expanded')).toBe('true');
     const voice = screen.getByRole('combobox', { name: 'Voice' });
     expect(screen.getByRole('option', { name: 'Puck · Upbeat' })).toBeTruthy();
     fireEvent.change(voice, { target: { value: 'Puck' } });
@@ -172,7 +180,7 @@ describe('Live voice: in the background, with music, and showing things', () => 
     r.rerender(<LiveView conversationId={null} parentMessageId={null} thinking={false} voice="Kore" model="auto" micId="" onClose={onClose} onMinimize={onMinimize} onExpand={onExpand} minimized />);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('region', { name: 'Live voice' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Live voice' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Live voice/ }));
     expect(onExpand).toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End' })); });
     expect(onClose).toHaveBeenCalledWith(null);
@@ -211,5 +219,42 @@ describe('Live voice: in the background, with music, and showing things', () => 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End' })); });
     expect(h.save).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('Live voice: web search and wording', () => {
+  beforeEach(() => { h.cap.native = false; });
+
+  it('the web search switch sits in Voice options, only when the owner allows it, and is remembered', async () => {
+    const r = render(<LiveView conversationId={null} parentMessageId={null} thinking={false} voice="Kore" model="auto" micId="" searchAllowed search onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'End' });
+    expect(screen.getByText(/It may search the web for what you ask/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voice options' }));
+    const sw = screen.getByRole('switch', { name: /Search the web/ });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(sw);
+    expect(screen.getByRole('switch', { name: /Search the web/ }).getAttribute('aria-checked')).toBe('false');
+    expect(usePrefs.getState().liveSearch).toBe(false);
+    expect(screen.queryByText(/It may search the web/)).toBeNull();
+    r.unmount();
+    render(<LiveView conversationId={null} parentMessageId={null} thinking={false} voice="Kore" model="auto" micId="" onClose={() => undefined} />);
+    await screen.findByRole('button', { name: 'End' });
+    expect(screen.queryByRole('button', { name: 'Voice options' })).toBeNull();
+  });
+
+  it('says what is happening in short plain words', () => {
+    const base = { ended: false, musicMuted: false, muted: false, searching: false, state: 'listening' as const };
+    expect(statusOf(base)).toBe('Listening');
+    expect(statusOf({ ...base, state: 'speaking' })).toBe('VinaX AI is speaking');
+    expect(statusOf({ ...base, searching: true })).toBe('Searching the web…');
+    expect(statusOf({ ...base, searching: true, state: 'connecting' })).toBe('Connecting…');
+    expect(statusOf({ ...base, muted: true, searching: true })).toBe('Muted');
+    expect(statusOf({ ...base, muted: true, musicMuted: true })).toBe('Muted while music plays');
+    expect(statusOf({ ...base, ended: true, muted: true })).toBe('Live voice ended');
+    expect(endMessage('closed')).toBeNull();
+    expect(endMessage('time')).toBe('Live voice stops after about ten minutes. Start again to keep talking.');
+    expect(endMessage('dropped')).toBe('The connection dropped. Start again to keep talking.');
+    expect(endMessage('failed', 'unsupported')).toBe('Live voice doesn’t work in this browser.');
+    expect(endMessage('failed', 'voice_busy')).toBe('voice_busy');
   });
 });

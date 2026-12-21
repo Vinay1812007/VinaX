@@ -28,6 +28,8 @@ import { NowPlaying } from './NowPlaying';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { Thread, type ThreadHandle } from './Thread';
+import { VoiceControls } from './voice/VoiceControls';
+import type { VoiceInfo } from '../engine/types';
 
 type View = 'chat' | 'chats' | 'projects' | 'project' | 'artifacts' | 'settings';
 
@@ -85,7 +87,7 @@ function notifyReplyDone(title: string | null, text: string): void {
   } catch { /* not supported here */ }
 }
 
-function ChatView({ id, firstName, composerRef }: { id: string | undefined; firstName: string | null; composerRef: React.RefObject<ComposerHandle | null> }): ReactNode {
+function ChatView({ id, firstName, composerRef, voice }: { id: string | undefined; firstName: string | null; composerRef: React.RefObject<ComposerHandle | null>; voice?: VoiceInfo }): ReactNode {
   const t = useT();
   const navigate = useNavigate();
   const conversationId = useChatStore((s) => s.conversationId);
@@ -145,6 +147,8 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
     threadRef.current?.pin();
     void sendMessage(text).then((r) => { if (!r.ok && r.beforeStart) setDraft((d) => d || text); });
   };
+  // Dictated words join the draft (never sent on their own); the box keeps focus.
+  const addDictation = (text: string) => { setDraft((d) => (d.trim() ? `${d.replace(/\s+$/, '')} ${text}` : text)); composerRef.current?.focus(); };
   const retry = (userId: string) => { threadRef.current?.pin(); void retryReply(userId); };
   const noticeEl = notice && (
     <div className="ax-notice" role="alert">
@@ -180,7 +184,7 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
       <div className="ax-dock">
         {!empty && <NowPlaying shape="pill" />}
         {noticeEl}
-        <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus />
+        <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus voice={<VoiceControls voice={voice} draft={draft} streaming={streaming} onText={addDictation} />} />
         {empty && (
           <div className="ax-starters">
             {STARTERS.map(({ label, text, Icon }) => (
@@ -257,7 +261,7 @@ export function AiApp(): ReactNode {
   else if (view === 'projects' || view === 'project') body = <Rebuilding title={t('Projects')} />;
   else if (view === 'artifacts') body = <Rebuilding title={t('Artifacts')} />;
   else if (view === 'settings') body = <Rebuilding title={t('Settings')} />;
-  else body = <ChatView id={id} firstName={firstName} composerRef={composerRef} />;
+  else body = <ChatView id={id} firstName={firstName} composerRef={composerRef} voice={models.data.voice} />;
 
   const currentId = view === 'chat' ? conversationId : null;
   const sideProps = { currentId, onSearch: openSearch };

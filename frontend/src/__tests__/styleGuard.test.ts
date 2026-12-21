@@ -39,8 +39,6 @@ const BASELINE: Record<string, [number, number]> = {
   'pages/together.css': [5, 2],
   'pages/tracklist.css': [2, 5],
   'pages/vinaxai.css': [0, 0],
-  /** The Live voice view's styles from the old VinaX AI page, until the voice redesign replaces it. */
-  'pages/vinaxai-live.css': [24, 11],
   'shell.css': [1, 0],
   'signin.css': [3, 0],
   'templates/base.css': [0, 1],

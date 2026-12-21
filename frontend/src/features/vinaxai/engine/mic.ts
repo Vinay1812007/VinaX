@@ -10,6 +10,7 @@
  * and nothing moved and nothing was heard.
  */
 import { nativeMicPermission } from '@/features/voice/stt';
+import { tr } from '@/i18n';
 import { isNativePlatform } from '@/services/native';
 
 export type MicProblem = 'unsupported' | 'denied' | 'no_mic' | 'busy';
@@ -28,17 +29,17 @@ export function micNotice(problem: MicProblem): string {
   switch (problem) {
     case 'denied':
       return isNativePlatform()
-        ? 'VinaX can’t use your microphone. Allow it for VinaX in your phone’s settings, and update the app if it asks.'
-        : 'VinaX AI can’t use your microphone. Allow it in your browser’s site settings, then try again.';
-    case 'no_mic': return 'No microphone was found.';
-    case 'busy': return 'Your microphone is in use by another app.';
-    default: return 'Voice isn’t supported here. Try a current browser or the VinaX app.';
+        ? tr('VinaX can’t use your microphone. Allow it in your phone’s settings for VinaX.')
+        : tr('VinaX AI can’t use your microphone. Allow it in your browser’s site settings, then try again.');
+    case 'no_mic': return tr('No microphone was found.');
+    case 'busy': return tr('Another app is using your microphone.');
+    default: return tr('Voice doesn’t work here. Try a current browser or the VinaX app.');
   }
 }
 
 /** What to say when the mic gave pure silence (a muted or virtual device). */
-export const silentMicNotice = (label: string, next = 'Pick another microphone in VinaX AI settings.'): string =>
-  `No sound is reaching VinaX AI${label ? ` from “${label}”` : ''}. ${next}`;
+export const silentMicNotice = (label: string, next = tr('Choose another microphone in Settings › Voice.')): string =>
+  `${label ? tr('No sound is coming from “{name}”.', { name: label }) : tr('No sound is coming from your microphone.')} ${next}`;
 
 // ---------- devices ----------
 

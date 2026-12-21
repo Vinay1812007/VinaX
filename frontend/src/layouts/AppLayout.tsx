@@ -118,8 +118,8 @@ const RecsDebugPanel = lazy(() => import('@/features/recommendation/RecsDebugPan
 // 10.0 — Listen Together runs app-wide while a session is live (see
 // services/together/session.ts); the engine and its pill load only then.
 const TogetherController = lazy(() => import('@/features/together/TogetherController'));
-// VinaX AI Live voice, app-wide so a call goes on while the listener browses (features/vinaxai/live/liveCall.ts).
-const LiveHost = lazy(() => import('@/features/vinaxai/live/LiveHost'));
+// VinaX AI Live voice, app-wide so a call goes on while the listener browses (features/vinaxai/engine/live/liveCall.ts).
+const LiveHost = lazy(() => import('@/features/vinaxai/ui/voice/LiveHost'));
 // Read once: the debug view is opt-in (?debug=recs / localStorage flag) or a dev build.
 const recsDebugWanted = recsDebugEnabled();
 
@@ -634,7 +634,7 @@ export function AppLayout() {
       </PlayerErrorBoundary>
       <Toasts />
       {liveOn && (
-        <Suspense fallback={<div className="vx-ai-live" role="status" aria-label="Opening Live voice" />}>
+        <Suspense fallback={<div className="axv-live" role="status" aria-label="Opening Live voice" />}>
           <LiveHost />
         </Suspense>
       )}

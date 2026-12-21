@@ -372,16 +372,16 @@ export const saveLiveTranscript = (body: { conversationId: string | null; parent
 /** What a failed voice request means for the listener. */
 export function voiceNotice(code: string): string {
   switch (code) {
-    case 'voice_busy': return 'Voice is busy right now. Try again in a minute.';
-    case 'language_unavailable': return 'Can’t read this language aloud right now. Try again later.';
-    case 'rate_limited': return 'That’s a lot of voice requests at once. Wait a minute, then try again.';
-    case 'too_large': return 'That recording is too long. Keep it under two minutes.';
-    case 'unsupported_type': return 'That recording couldn’t be read. Try again.';
-    case 'network': return 'You seem to be offline. Check your connection and try again.';
+    case 'voice_busy': return tr('Voice is busy. Try again in a minute.');
+    case 'language_unavailable': return tr('This language can’t be read aloud yet.');
+    case 'rate_limited': return tr('Too many voice requests. Wait a minute and try again.');
+    case 'too_large': return tr('That recording is too long. Keep it under two minutes.');
+    case 'unsupported_type': return tr('That recording couldn’t be read. Try again.');
+    case 'network': return tr('You’re offline. Check your connection and try again.');
     case 'signed_out':
     case 'ai_disabled':
     case 'ai_not_configured': return noticeFor(code);
-    default: return 'Voice isn’t available right now. Try again later.';
+    default: return tr('Voice isn’t available right now. Try again later.');
   }
 }
 

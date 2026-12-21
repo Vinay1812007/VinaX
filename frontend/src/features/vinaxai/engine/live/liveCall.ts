@@ -3,7 +3,7 @@
  * the listener browses VinaX. The page opens a call here; LiveHost (mounted by AppLayout while a call is
  * open) shows it full screen or as a small bar (`minimized`). This module is
  * tiny on purpose: AppLayout imports it in the first-load bundle; the call
- * itself (LiveHost → LiveView → liveSession) loads only when one opens.
+ * itself (ui/voice/LiveHost → LiveView → liveSession) loads only when one opens.
  */
 import { create } from 'zustand';
 import type { VoiceInfo } from '../types';

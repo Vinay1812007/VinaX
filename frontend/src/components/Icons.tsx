@@ -12,6 +12,7 @@ import {
   AudioWaveform,
   Bell,
   Bookmark,
+  Captions,
   Check,
   ChevronDown,
   ChevronRight,
@@ -26,6 +27,7 @@ import {
   GripVertical,
   Heart,
   House,
+  Image,
   LayoutGrid,
   Library,
   Lightbulb,
@@ -34,6 +36,7 @@ import {
   Maximize2,
   Megaphone,
   Mic,
+  MicOff,
   MonitorSmartphone,
   Moon,
   Music,
@@ -43,6 +46,7 @@ import {
   Plus,
   Repeat,
   RefreshCw,
+  ScreenShare,
   Search,
   Settings,
   Share2,
@@ -200,3 +204,9 @@ export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
 export const SignInIcon = /* @__PURE__ */ icon(LogIn);
 export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
 export const CopyIcon = /* @__PURE__ */ icon(Copy);
+
+// VinaX AI voice (features/vinaxai/ui/voice).
+export const MicOffIcon = /* @__PURE__ */ icon(MicOff);
+export const CaptionsIcon = /* @__PURE__ */ icon(Captions);
+export const ScreenShareIcon = /* @__PURE__ */ icon(ScreenShare);
+export const PhotoIcon = /* @__PURE__ */ icon(Image);

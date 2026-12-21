@@ -105,6 +105,13 @@ const WRAPPED = [
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
   'features/vinaxai/engine/api.ts',
+  'features/vinaxai/ui/voice/VoiceControls.tsx',
+  'features/vinaxai/ui/voice/LiveView.tsx',
+  'features/vinaxai/ui/voice/ReadAloudButton.tsx',
+  'features/vinaxai/ui/voice/VoiceSettings.tsx',
+  'features/vinaxai/engine/mic.ts',
+  'features/vinaxai/engine/useVoiceDictation.ts',
+  'features/vinaxai/engine/readAloud.ts',
 ];
 
 /** Every plain `t('…')`, `tx('…')` and `tr('…')` key in a source file. */

@@ -12,7 +12,7 @@
  * replace a kept part, never the other way round.
  *
  * Live voice uses `sendKeepalive` for its transcript on pagehide too
- * (LiveView.tsx). Backgrounding the app is not leaving: nothing here
+ * (ui/voice/LiveView.tsx). Backgrounding the app is not leaving: nothing here
  * listens to visibilitychange.
  */
 import { currentAccount } from '@/services/auth/google';

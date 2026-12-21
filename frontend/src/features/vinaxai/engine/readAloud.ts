@@ -5,6 +5,7 @@
  * quietly, until the reading ends or is stopped.
  */
 import { create } from 'zustand';
+import { tr } from '@/i18n';
 import { AiError, speakText, voiceNotice } from './api';
 import { holdMusic } from './musicHold';
 import { usePrefs } from './prefs';
@@ -53,7 +54,7 @@ export async function readAloud(messageId: string, reply: string): Promise<void>
   const live = () => mine === run;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) {
-    useReadAloud.setState({ notice: 'Read aloud isn’t supported in this browser.' });
+    useReadAloud.setState({ notice: tr('Read aloud doesn’t work in this browser.') });
     return;
   }
   ctx = new AC();

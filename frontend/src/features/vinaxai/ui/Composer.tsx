@@ -18,12 +18,14 @@ interface Props {
   streaming: boolean;
   placeholder: string;
   autoFocus?: boolean;
+  /** The voice controls (mic, Live voice), shown just left of Send. */
+  voice?: ReactNode;
 }
 
 /** The box grows to this height, then scrolls. */
 const MAX_HEIGHT = 240;
 
-export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, placeholder, autoFocus }, ref): ReactNode {
+export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ value, onChange, onSend, onStop, streaming, placeholder, autoFocus, voice }, ref): ReactNode {
   const t = useT();
   const box = useRef<HTMLTextAreaElement>(null);
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
@@ -60,6 +62,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
       />
       <div className="ax-composer-row">
         <span className="ax-grow" />
+        {voice}
         <button
           type={streaming ? 'button' : 'submit'}
           className={streaming ? 'ax-send is-stop' : 'ax-send'}

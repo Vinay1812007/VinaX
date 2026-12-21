@@ -11,6 +11,7 @@
  * added), the phone's own speech recogniser takes the dictation instead.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { tr } from '@/i18n';
 import { createSttSession, type SttSession } from '@/features/voice/stt';
 import { isNativePlatform } from '@/services/native';
 import { AiError, transcribeClip, voiceNotice } from './api';
@@ -116,14 +117,14 @@ export function useVoiceDictation(onText: (text: string) => void): Dictation {
       if (Date.now() - s.started < 400 || clip.size < 200) {
         end();
         setPhase('idle');
-        setNotice('Hold on a little longer: that was too short to hear.');
+        setNotice(tr('That was too short to hear. Hold on a little longer.'));
         return;
       }
       try {
         const text = await transcribeClip(clip, s.abort.signal);
         if (s.abort.signal.aborted) return;
         if (text.trim() && !/^[\s.…,!?-]*$/.test(text)) onTextRef.current(text.trim());
-        else setNotice('Nothing was heard. Try again a little closer to the mic.', true);
+        else setNotice(tr('Nothing was heard. Try again a little closer to the microphone.'), true);
       } catch (e) {
         if (s.abort.signal.aborted) return;
         setNotice(voiceNotice(e instanceof AiError ? e.code : 'voice_unavailable'));
@@ -149,7 +150,7 @@ export function useVoiceDictation(onText: (text: string) => void): Dictation {
         setPhase('idle');
         if (text) onTextRef.current(text);
         else if (fatal === 'denied') setNotice(micNotice('denied'), true);
-        else setNotice('Nothing was heard. Try again a little closer to the mic.', true);
+        else setNotice(tr('Nothing was heard. Try again a little closer to the microphone.'), true);
       },
     });
     if (!native) return false;

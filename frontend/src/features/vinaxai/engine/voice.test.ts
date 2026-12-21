@@ -13,7 +13,7 @@ import { voiceNotice } from './api';
 
 describe('voiceNotice: what a failed voice request says', () => {
   it('a reply in a language Read aloud can’t voice right now says so', () => {
-    expect(voiceNotice('language_unavailable')).toBe('Can’t read this language aloud right now. Try again later.');
+    expect(voiceNotice('language_unavailable')).toBe('This language can’t be read aloud yet.');
     expect(voiceNotice('voice_unavailable')).toBe('Voice isn’t available right now. Try again later.');
   });
 });
