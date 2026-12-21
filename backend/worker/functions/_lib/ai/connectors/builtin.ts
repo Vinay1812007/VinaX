@@ -7,11 +7,12 @@
  *                 answer at once and the page does the playing (an `action`
  *                 event, run by the page's music tools).
  *   web           search the web through the search API (search.ts, counted
- *                 against the same daily allowance) and read a page's text.
+ *                 against the same daily allowance and the person's own,
+ *                 takePersonSearch) and read a page's text.
  *
  * The owner switches each on or off (`vinax-ai.connectors`).
  */
-import { searchWeb, topicOf, searchConfigured } from '../search';
+import { searchWeb, topicOf, searchConfigured, takeDaily } from '../search';
 import type { AiEnv } from '../types';
 import { allowedUrl } from './urlGuard';
 import type { ActiveConnector, ToolDef, ToolOutcome } from './types';
@@ -65,6 +66,17 @@ const WEB_TOOLS: ToolDef[] = [
 export const SEARCH_TOOL_ID = 'web-search';
 /** Searches one reply may run through the tool. */
 export const SEARCH_TOOL_CALLS = 3;
+
+/**
+ * One of the person's own searches today, for the searches a model runs
+ * itself (web_search, the Web connector's search): ai_take_daily kind
+ * `search:<account>`, capped by the owner's limits.toolSearchesPerDay, on top
+ * of the shared allowance searchWeb takes. False when spent.
+ */
+export const takePersonSearch = (env: AiEnv, account: string, limit: number): Promise<boolean> => takeDaily(env, `search:${account}`, limit);
+
+/** What the model is told when the person's own searches for today are spent. */
+export const PERSON_SEARCHES_SPENT = 'This person’s web searches for today are used up. Answer from what you know and say it may be out of date.';
 
 export function searchToolConnector(): ActiveConnector {
   return {
@@ -185,7 +197,7 @@ async function readPage(raw: string, fetcher: typeof fetch): Promise<ToolOutcome
 }
 
 /** Run one tool of a built-in connector. */
-export async function runBuiltinTool(env: AiEnv, connectorId: string, name: string, args: Record<string, unknown>, opts: { fetcher?: typeof fetch; ownerCap?: number | null } = {}): Promise<ToolOutcome> {
+export async function runBuiltinTool(env: AiEnv, connectorId: string, name: string, args: Record<string, unknown>, opts: { fetcher?: typeof fetch; ownerCap?: number | null; account?: string; perPerson?: number } = {}): Promise<ToolOutcome> {
   const fetcher = opts.fetcher ?? fetch;
   if (connectorId === MUSIC_ID) {
     if (name === 'search_songs') {
@@ -207,6 +219,7 @@ export async function runBuiltinTool(env: AiEnv, connectorId: string, name: stri
     if (name === 'search') {
       const query = str(args.query).slice(0, 300);
       if (!query) return { text: 'Say what to search for.', error: true };
+      if (opts.account && !(await takePersonSearch(env, opts.account, opts.perPerson ?? 0))) return { text: PERSON_SEARCHES_SPENT, error: true };
       const r = await searchWeb(env, query, topicOf(query), Date.now(), opts.ownerCap ?? null);
       if (!r.ok) return { text: r.reason === 'daily_limit' ? 'Today’s web search allowance is used up.' : 'The web search did not answer.', error: true };
       return { text: r.sources.map((s) => `${s.n}. ${s.title}\n${s.url}\n${s.snippet ?? ''}`).join('\n\n') };

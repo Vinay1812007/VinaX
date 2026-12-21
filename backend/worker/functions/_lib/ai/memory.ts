@@ -146,8 +146,15 @@ export async function readPrefs(env: DbEnv, accountId: string): Promise<{ ok: tr
   return { ok: true, value: r.value ? { use: r.value.use_memory !== false, learn: r.value.learn !== false, referenceChats: r.value.reference_chats === true } : { ...DEFAULT_PREFS } };
 }
 
-export function writePrefs(env: DbEnv, accountId: string, prefs: MemoryPrefs): Promise<Rows<unknown>> {
-  return db.upsert(env, 'ai_memory_prefs', { account_id: accountId, use_memory: prefs.use, learn: prefs.learn, reference_chats: prefs.referenceChats, updated_at: new Date().toISOString() }, 'account_id');
+/**
+ * Save the switches. reference_chats is written only when it is part of the
+ * change (`withReference`), so an older page's use/learn switches keep
+ * working on a database still before schema 33 (no such column there).
+ */
+export function writePrefs(env: DbEnv, accountId: string, prefs: MemoryPrefs, withReference = true): Promise<Rows<unknown>> {
+  return db.upsert(env, 'ai_memory_prefs', {
+    account_id: accountId, use_memory: prefs.use, learn: prefs.learn, ...(withReference ? { reference_chats: prefs.referenceChats } : {}), updated_at: new Date().toISOString(),
+  }, 'account_id');
 }
 
 /** Is the chat incognito (no memory read or written)? Fails closed: an error reads as incognito. */

@@ -183,6 +183,92 @@
       ]
     },
     {
+      "why": "older reply: an svg without a title is an Illustration, as it was saved",
+      "text": "Here:\n```svg\n<svg viewBox=\"0 0 10 10\"><circle r=\"4\"/></svg>\n```",
+      "artifacts": [
+        {
+          "id": "illustration",
+          "type": "svg",
+          "title": "Illustration",
+          "language": null,
+          "first": "<svg viewBox=\"0 0 10 10\"><circle r=\"4\"/></svg>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: the artifact tag keeps its old id rule (an id without Latin letters is not replaced by the title)",
+      "text": "<artifact id=\"पेज\" type=\"html\" title=\"Hello page\"><p>Hi</p></artifact>",
+      "artifacts": [
+        {
+          "id": "artifact-1",
+          "type": "html",
+          "title": "Hello page",
+          "language": null,
+          "first": "<p>Hi</p>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: the artifact tag without an id is named by its title",
+      "text": "<artifact type=\"code\" language=\"python\" title=\"Word count\">print(1)</artifact>",
+      "artifacts": [
+        {
+          "id": "word-count",
+          "type": "code",
+          "title": "Word count",
+          "language": "python",
+          "first": "print(1)",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: two untitled diagrams keep one plain id (versions of one artifact)",
+      "text": "```mermaid\ngraph TD\n  A-->B\n```\nThen:\n```mermaid\ngraph TD\n  A-->C\n```",
+      "artifacts": [
+        {
+          "id": "diagram",
+          "type": "mermaid",
+          "title": "Diagram",
+          "language": null,
+          "first": "graph TD",
+          "incomplete": false
+        },
+        {
+          "id": "diagram",
+          "type": "mermaid",
+          "title": "Diagram",
+          "language": null,
+          "first": "graph TD",
+          "incomplete": false
+        }
+      ]
+    },
+    {
+      "why": "older reply: two artifact tags with one id keep it",
+      "text": "<artifact id=\"page\" type=\"html\" title=\"Page\"><p>1</p></artifact>\n<artifact id=\"page\" type=\"html\" title=\"Page\"><p>2</p></artifact>",
+      "artifacts": [
+        {
+          "id": "page",
+          "type": "html",
+          "title": "Page",
+          "language": null,
+          "first": "<p>1</p>",
+          "incomplete": false
+        },
+        {
+          "id": "page",
+          "type": "html",
+          "title": "Page",
+          "language": null,
+          "first": "<p>2</p>",
+          "incomplete": false
+        }
+      ]
+    },
+    {
       "why": "a markdown artifact may hold fenced code; only its own bare fence closes it",
       "text": "```markdown id=readme title=\"README\"\n# Tool\nInstall:\n```bash\nnpm i\n```\nDone.\n```\nAfter.",
       "artifacts": [

@@ -7,13 +7,15 @@
  *     search: true,               // web search (phase 3)
  *     instructions: "…",          // the owner's instructions for every model (≤ 4,000 chars)
  *     limits: { messagesPerMinute, imagesPerMessage, filesPerMessage, filesPerChat,
- *               pdfMB, pdfPages, textMB, researchPerDay, searchesPerDay },   // see LIMIT_RANGES
+ *               pdfMB, pdfPages, textMB, researchPerDay, toolSearchesPerDay,
+ *               searchesPerDay },   // see LIMIT_RANGES
  *     models: { "<model id>": { enabled, order } },
  *     dailyLimit: 25,             // messages per person per day (UTC); missing = no limit
  *     images: { enabled, perDay },  // Create image (images.ts): off unless enabled; perDay per person (default 10)
  *     connectors: { enabled, custom, maxPerAccount, music, web },  // connectors/: all on unless switched off
- *     tasks: { enabled, maxPerAccount, perDay } }  // scheduled tasks (tasks.ts): off unless enabled; at most 3 a
- *                                                  // person; perDay = runs a day for everyone together (default 100)
+ *     tasks: { enabled, maxPerAccount, perDay, perAccountPerDay } }  // scheduled tasks (tasks.ts): off unless
+ *                                                  // enabled; at most 3 a person; perDay = runs a day for everyone
+ *                                                  // together (default 100); perAccountPerDay = one person's runs a day (default 5)
  *
  * Values are sanitised here, so a bad value can never break the chat. An
  * old `discover` key (model discovery, removed 2026-11-17) is ignored: a
@@ -58,6 +60,8 @@ export interface AiLimits {
   textMB: number;
   /** Research (research.ts) runs per person per day; each runs up to four searches. 0 = Research off. */
   researchPerDay: number;
+  /** Searches the model runs itself (the web_search tool, the Web connector's search) per person per day; 0 = none. */
+  toolSearchesPerDay: number;
   /** null = the Worker's SEARCH_DAILY_LIMIT (else 100); 0 = the search API off. */
   searchesPerDay: number | null;
 }
@@ -72,6 +76,7 @@ export const LIMIT_RANGES = Object.freeze({
   pdfPages: [1, 1_000, 500],
   textMB: [1, 5, 2],
   researchPerDay: [0, 100, 10],
+  toolSearchesPerDay: [0, 500, 30],
 } as const);
 export const MAX_SEARCHES_PER_DAY = 2_000;
 export const MAX_OWNER_INSTRUCTIONS = 4_000;
@@ -107,19 +112,27 @@ export interface TaskSettings {
   maxPerAccount: number;
   /** Task runs a day for everyone together; 0 = none run. */
   perDay: number;
+  /** One person's task runs a day (edits and new tasks cannot make one run all day); 0 = none run. */
+  perAccountPerDay: number;
 }
 
-export const TASK_LIMITS = Object.freeze({ maxPerAccount: 3, perDayMax: 2_000, perDayDefault: 100, title: 80, prompt: 2_000 });
-export const DEFAULT_TASK_SETTINGS: TaskSettings = Object.freeze({ enabled: false, maxPerAccount: TASK_LIMITS.maxPerAccount, perDay: TASK_LIMITS.perDayDefault });
+export const TASK_LIMITS = Object.freeze({
+  maxPerAccount: 3, perDayMax: 2_000, perDayDefault: 100, perAccountPerDayMax: 50, perAccountPerDayDefault: 5, title: 80, prompt: 2_000,
+  /** A task never runs again sooner than this after its last run (an edit or resume moves the next run past it). */
+  minGapMinutes: 30,
+});
+export const DEFAULT_TASK_SETTINGS: TaskSettings = Object.freeze({ enabled: false, maxPerAccount: TASK_LIMITS.maxPerAccount, perDay: TASK_LIMITS.perDayDefault, perAccountPerDay: TASK_LIMITS.perAccountPerDayDefault });
 
 export function sanitizeTaskSettings(raw: unknown): TaskSettings {
   const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const max = Number(v.maxPerAccount);
   const day = Number(v.perDay);
+  const mine = Number(v.perAccountPerDay);
   return {
     enabled: v.enabled === true,
     maxPerAccount: v.maxPerAccount != null && Number.isFinite(max) ? Math.min(TASK_LIMITS.maxPerAccount, Math.max(0, Math.round(max))) : DEFAULT_TASK_SETTINGS.maxPerAccount,
     perDay: v.perDay != null && Number.isFinite(day) ? Math.min(TASK_LIMITS.perDayMax, Math.max(0, Math.round(day))) : DEFAULT_TASK_SETTINGS.perDay,
+    perAccountPerDay: v.perAccountPerDay != null && v.perAccountPerDay !== '' && Number.isFinite(mine) ? Math.min(TASK_LIMITS.perAccountPerDayMax, Math.max(0, Math.round(mine))) : DEFAULT_TASK_SETTINGS.perAccountPerDay,
   };
 }
 

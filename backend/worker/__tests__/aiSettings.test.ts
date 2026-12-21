@@ -10,9 +10,9 @@ import worker from '../index';
 import { onRequestPost as chatPost } from '../functions/api/ai/chat';
 import { onRequestGet as settingsGet, onRequestPut as settingsPut } from '../functions/api/ai/settings';
 import { onRequestPut as prefsPut } from '../functions/api/ai/memories/prefs';
-import { applySettingsPatch, EMPTY_SETTINGS, mergePersonal, SETTINGS_LIMITS, settingsOf } from '../functions/_lib/ai/userSettings';
+import { applySettingsPatch, EMPTY_SETTINGS, MERGED_LIMITS, mergePersonal, SETTINGS_LIMITS, settingsOf } from '../functions/_lib/ai/userSettings';
 import { recallQuery, refersToPastChats } from '../functions/_lib/ai/recall';
-import { earlierChatsBlock } from '../functions/_lib/ai/instructions';
+import { earlierChatsBlock, sanitizePersonal } from '../functions/_lib/ai/instructions';
 import { issueSession } from '../functions/_lib/googleAuth';
 import { resetSettingsMemo } from '../functions/_lib/settings';
 import { _resetRateLimitsForTests } from '../functions/_lib/ratelimit';
@@ -138,6 +138,44 @@ describe('saved settings in a reply', () => {
     expect(mergePersonal({ name: 'Asha' }, settingsOf({ preferences: null, style: 'concise', custom_styles: [] }))).toEqual({ name: 'Asha', style: 'concise' });
     expect(mergePersonal(null, settingsOf(null))).toBeNull();
     expect(mergePersonal({ name: 'Asha' }, null)).toEqual({ name: 'Asha' });
+  });
+
+  it('mergePersonal: a style picked for this chat (styleSet) wins, even normal; without it the saved style fills a normal one', () => {
+    const saved = settingsOf(SAVED);
+    // Old pages never send styleSet: today's behaviour.
+    expect(mergePersonal(sanitizePersonal({ style: 'normal', about: 'Drummer' }), saved)).toEqual(expect.objectContaining({ customStyle: { name: 'Plain', text: 'Plain words, no lists.' } }));
+    // Normal picked for this chat: no saved style, and the flag itself never reaches the prompt.
+    const normal = mergePersonal(sanitizePersonal({ style: 'normal', styleSet: true }), saved)!;
+    expect(normal.customStyle ?? null).toBeNull();
+    expect(normal.style).toBe('normal');
+    expect(normal).not.toHaveProperty('styleSet');
+    expect(normal.instructions).toBe('I teach Carnatic music.');
+    expect(mergePersonal(sanitizePersonal({ style: 'normal', styleSet: true }), settingsOf({ preferences: null, style: 'concise', custom_styles: [] }))).toBeNull();
+    // A custom style picked for this chat wins over the saved one.
+    expect(mergePersonal(sanitizePersonal({ styleSet: true, customStyle: { name: 'Poet', text: 'Rhyme.' } }), saved)!.customStyle).toEqual({ name: 'Poet', text: 'Rhyme.' });
+    expect(mergePersonal(sanitizePersonal({ styleSet: true, style: 'learning' }), saved)).toEqual(expect.objectContaining({ style: 'learning', customStyle: null }));
+    // sanitizePersonal keeps the flag only when it is true.
+    expect(sanitizePersonal({ styleSet: true })).toEqual(expect.objectContaining({ style: 'normal', styleSet: true }));
+    expect(sanitizePersonal({ styleSet: 'yes' })).toBeNull();
+  });
+
+  it('mergePersonal caps the merged instructions and about', () => {
+    const long = settingsOf({ preferences: 'p'.repeat(SETTINGS_LIMITS.preferences), style: null, custom_styles: [] });
+    expect(mergePersonal(null, long)!.instructions!.length).toBe(MERGED_LIMITS.instructions);
+    const sent = { about: 'a'.repeat(5_000), instructions: 'i'.repeat(9_000) };
+    const merged = mergePersonal(sent, long)!;
+    expect(merged.instructions!.length).toBeLessThanOrEqual(MERGED_LIMITS.instructions);
+    expect(merged.about!.length).toBeLessThanOrEqual(MERGED_LIMITS.about);
+    expect(mergePersonal(sent, null)!.about!.length).toBe(MERGED_LIMITS.about);
+  });
+
+  it('a style picked for this chat in the request wins over the saved one in the reply', async () => {
+    const { seen } = seed({ ai_settings: [SAVED] });
+    await readEvents(await chat(ask('Explain a raga', { personal: { style: 'normal', styleSet: true } })));
+    const system = systemOf(seen);
+    expect(system).toContain('I teach Carnatic music.');
+    expect(system).not.toContain('Plain words, no lists.');
+    expect(system).not.toContain('Style they picked');
   });
 
   it('a request without personal gets the saved preferences and custom style', async () => {

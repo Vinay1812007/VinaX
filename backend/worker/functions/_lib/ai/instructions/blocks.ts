@@ -15,9 +15,12 @@ export interface SearchBlock {
   sources: Source[];
 }
 
+/** Text from a web page, as one line without the block's own tags (a page cannot close the block early). */
+const resultText = (v: string, max: number): string => v.replace(/<\/?search_results\s*>/gi, ' ').replace(/\s+/g, ' ').slice(0, max);
+
 /** The search results, marked as material. */
 export function searchResultsBlock(s: SearchBlock): string {
-  const lines = s.sources.map((src) => `[${src.n}] ${src.title.replace(/\s+/g, ' ').slice(0, 200)} (${src.url})\n${(src.snippet ?? '').replace(/\s+/g, ' ').slice(0, 600)}`);
+  const lines = s.sources.map((src) => `[${src.n}] ${resultText(src.title, 200)} (${resultText(src.url, 500)})\n${resultText(src.snippet ?? '', 600)}`);
   return `<search_results>\n${lines.join('\n')}\n</search_results>`;
 }
 
@@ -96,6 +99,12 @@ export interface Personal {
   customStyle?: { name: string; text: string } | null;
   /** The language every reply is written in (a LIVE_LANGUAGES code), or null: the language they write in. */
   language?: string | null;
+  /**
+   * The person picked a style for this chat (the + menu): `style` (even
+   * 'normal') or `customStyle` is that pick and wins over the saved style.
+   * Older pages never send it; then the saved style fills a normal one.
+   */
+  styleSet?: boolean;
 }
 
 export const PERSONAL_LIMITS = Object.freeze({ name: 40, about: 1_500, instructions: 1_500, styleName: 40, styleText: 1_500 });
@@ -121,8 +130,9 @@ export function sanitizePersonal(raw: unknown): Personal | null {
   const csText = cs ? cleanField(cs.text, PERSONAL_LIMITS.styleText) : null;
   const customStyle = csName && csText ? { name: csName, text: csText } : null;
   const language = LIVE_LANGUAGES.some((l) => l.code === v.language) ? (v.language as string) : null;
-  if (!name && !about && !instructions && style === 'normal' && !customStyle && !language) return null;
-  return { name, about, instructions, style, customStyle, language };
+  const styleSet = v.styleSet === true;
+  if (!name && !about && !instructions && style === 'normal' && !customStyle && !language && !styleSet) return null;
+  return { name, about, instructions, style, customStyle, language, ...(styleSet ? { styleSet } : {}) };
 }
 
 /** The person's preferences and style, marked as theirs. Null when nothing is set. */

@@ -13,8 +13,9 @@
  *     thinking?: "auto" | "fast" | "standard" | "extended" | "max",   // thinking.ts
  *     webSearch?, artifacts? (default true), timezone?, locale?,
  *     research?: true,                    // Research (research.ts): several planned searches, then a cited report
- *     personal?: { name?, about?, instructions?, style?, language? },    // VinaX AI settings → Personalisation; used for this reply only, never stored;
- *                                          // fields left out come from the account's saved settings (ai_settings, userSettings.ts)
+ *     personal?: { name?, about?, instructions?, style?, customStyle?, language?, styleSet? },    // VinaX AI settings → Personalisation; used for this reply only, never stored;
+ *                                          // fields left out come from the account's saved settings (ai_settings, userSettings.ts);
+ *                                          // styleSet: true = style/customStyle is this chat's pick and wins, even 'normal'
  *     projectId?: uuid,                   // a new conversation starts in this project (its instructions and files join every reply)
  *     incognito?: true,                    // a chat that never reads or writes memory; kept on a new chat (memory.ts)
  *     connectors?: ["vinax-music" | "web" | <connector uuid>],   // connectors/: tools this reply may call
@@ -100,7 +101,7 @@ import { ProviderError } from '../../_lib/ai/errors';
 import { orderByRest } from '../../_lib/ai/router';
 import { activeSkill, BUILTIN_SKILL_IDS, cleanSkillId, type ActiveSkill } from '../../_lib/ai/skills';
 import {
-  activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, mcpErrorText, runBuiltinTool, runToolLoop, SEARCH_TOOL_CALLS, SEARCH_TOOL_ID, searchToolConnector, searchToolText, supportsToolLoop, WEB_ID,
+  activeConnectors, authHeaders, BUILTIN_IDS, cleanConnectorIds, McpClient, mcpErrorText, PERSON_SEARCHES_SPENT, runBuiltinTool, runToolLoop, SEARCH_TOOL_CALLS, SEARCH_TOOL_ID, searchToolConnector, searchToolText, supportsToolLoop, takePersonSearch, WEB_ID,
   type ActiveConnector, type ToolCallRecord, type ToolOutcome,
 } from '../../_lib/ai/connectors';
 import type { AiEnv, MessagePart, ModelSpec, Source } from '../../_lib/ai/types';
@@ -714,6 +715,11 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
           const q_ = (typeof args.query === 'string' ? args.query : '').replace(/\s+/g, ' ').trim().slice(0, QUERY_MAX);
           if (!q_) return { text: 'Say what to search for.', error: true };
           if (++searches > SEARCH_TOOL_CALLS) return { text: 'No more searches in this reply: answer from the results you have.', error: true };
+          // The person's own searches today, on top of the shared allowance.
+          if (!(await takePersonSearch(env, sub, settings.limits.toolSearchesPerDay))) {
+            searchLog = { via: 'tool', ok: false, searches, reason: 'person_limit' };
+            return { text: PERSON_SEARCHES_SPENT, error: true };
+          }
           send('status', { step: 'searching', query: q_ });
           const r = await searchWeb(env, q_, topicOf(q_), Date.now(), settings.limits.searchesPerDay);
           searchLog = { via: 'tool', ok: r.ok, searches, ...(r.ok ? { count: found.length + r.sources.length, cached: r.cached, provider: r.provider } : { reason: r.reason }) };
@@ -732,7 +738,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
         const clients = new Map<string, Promise<McpClient | null>>();
         const run = async (connectorId: string, tool: string, args: Record<string, unknown>): Promise<ToolOutcome> => {
           if (connectorId === SEARCH_TOOL_ID) return runSearchTool(args);
-          if (BUILTIN_IDS.includes(connectorId)) return runBuiltinTool(env, connectorId, tool, args, { ownerCap: settings.limits.searchesPerDay });
+          if (BUILTIN_IDS.includes(connectorId)) return runBuiltinTool(env, connectorId, tool, args, { ownerCap: settings.limits.searchesPerDay, account: sub, perPerson: settings.limits.toolSearchesPerDay });
           const c = connectors.find((x) => x.id === connectorId);
           if (!c?.url) return { text: 'Unknown connector.', error: true };
           let client = clients.get(connectorId);

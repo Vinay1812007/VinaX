@@ -37,7 +37,7 @@ export const onRequestPut = async (ctx: Ctx): Promise<Response> => {
   if (!now.ok) return json({ error: 'unavailable' }, 503);
   const pick = (k: (typeof keys)[number]): boolean => (typeof b[k] === 'boolean' ? (b[k] as boolean) : now.value[k]);
   const prefs = { use: pick('use'), learn: pick('learn'), referenceChats: pick('referenceChats') };
-  const w = await writePrefs(ctx.env, sub, prefs);
+  const w = await writePrefs(ctx.env, sub, prefs, has('referenceChats'));
   if (!w.ok) return w.code === '23503' ? json({ error: 'signed_out' }, 401) : json({ error: 'unavailable' }, 503);
   return json({ prefs });
 };

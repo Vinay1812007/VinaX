@@ -7,6 +7,7 @@
  *   POST /api/ai/tasks { title, prompt, schedule: { kind: daily|weekly|once, time: "HH:MM", weekday?, date?, tz }, conversationId? }
  *        → 201 { task }
  *        → 400 bad_request | bad_title | bad_prompt | bad_schedule (a one-off in the past) · 403 tasks_off · 409 too_many { max }
+ *          (the count is checked again after the insert, so two requests at once cannot pass it together)
  *   Both: 401 signed_out · 429 rate_limited · 503 unavailable | ai_disabled
  */
 import { bearer, readSession } from '../../_lib/googleAuth';
@@ -15,7 +16,7 @@ import { readJsonCapped } from '../../_lib/body';
 import { rateLimitAsync } from '../../_lib/ratelimit';
 import { db, dbConfigured } from '../../_lib/db';
 import { aiOpenFor, aiSettings, type AiSettings } from '../../_lib/ai/config';
-import { cleanPrompt, cleanSchedule, cleanTitle, listTasks, nextRunAt, publicTask, type TaskRow, type TaskSchedule } from '../../_lib/ai/tasks';
+import { cleanPrompt, cleanSchedule, cleanTitle, deleteTask, listTasks, nextRunAt, publicTask, type TaskRow, type TaskSchedule } from '../../_lib/ai/tasks';
 import { isUuid } from '../../_lib/ai/store';
 import type { AiEnv } from '../../_lib/ai/types';
 
@@ -76,5 +77,11 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
   };
   const made = await db.insert<TaskRow>(ctx.env, 'ai_tasks', row, { returning: true });
   if (!made.ok) return made.code === '23503' ? json({ error: 'signed_out' }, 401) : json({ error: 'unavailable' }, 503);
+  // Two requests at once could both pass the check above: count again with this one in, and take it back when over.
+  const after = await listTasks(ctx.env, g.sub);
+  if (!after.ok || after.rows.length > max) {
+    await deleteTask(ctx.env, g.sub, row.id);
+    return after.ok ? json({ error: 'too_many', max }, 409) : json({ error: 'unavailable' }, 503);
+  }
   return json({ task: publicTask(made.rows[0] ?? row) }, 201);
 };

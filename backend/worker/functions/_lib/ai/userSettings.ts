@@ -2,8 +2,9 @@
  * VinaX AI — the person's settings that follow the account (schema 33,
  * ai_settings): their preferences (free text), the reply style they picked
  * and their own styles. GET/PUT /api/ai/settings reads and writes them; the
- * chat route fills the reply's Personal from them when the page does not
- * send those fields itself (an older page keeps sending its own).
+ * chat route, Live voice (live-token.ts) and scheduled tasks (tasks.ts) fill
+ * the reply's Personal from them when the page does not send those fields
+ * itself (an older page keeps sending its own).
  */
 import { db, q, type DbEnv, type Rows } from '../db';
 import { cleanField, REPLY_STYLES, type Personal, type ReplyStyle } from './instructions';
@@ -100,20 +101,33 @@ export function applySettingsPatch(now: UserSettings, body: Record<string, unkno
 }
 
 /**
+ * The most a reply's Personal carries once merged: saved preferences may be
+ * longer than what a page sends (SETTINGS_LIMITS.preferences), so the merge
+ * caps them again.
+ */
+export const MERGED_LIMITS = Object.freeze({ instructions: 4_000, about: 1_500 });
+
+/**
  * The reply's Personal: what the page sent wins field by field (an older
  * page sends its own instructions and style); the account's saved
- * preferences and style fill what it left out. Null when nothing is set.
+ * preferences and style fill what it left out. A style the page marks as
+ * picked for this chat (`styleSet`) wins even when it is 'normal'. Null when
+ * nothing is set.
  */
 export function mergePersonal(sent: Personal | null, saved: UserSettings | null): Personal | null {
-  if (!saved) return sent;
-  const out: Personal = { ...(sent ?? {}) };
-  if (!out.instructions && saved.preferences.trim()) out.instructions = saved.preferences.trim();
-  const sentStyle = !!out.customStyle || (!!out.style && out.style !== 'normal');
-  if (!sentStyle) {
-    const custom = saved.customStyles.find((c) => c.id === saved.style);
-    if (custom) out.customStyle = { name: custom.name, text: custom.text };
-    else if (REPLY_STYLES.includes(saved.style as ReplyStyle) && saved.style !== 'normal') out.style = saved.style as ReplyStyle;
+  const { styleSet, ...rest } = sent ?? {};
+  const out: Personal = rest;
+  if (saved) {
+    if (!out.instructions && saved.preferences.trim()) out.instructions = saved.preferences.trim();
+    const sentStyle = styleSet === true || !!out.customStyle || (!!out.style && out.style !== 'normal');
+    if (!sentStyle) {
+      const custom = saved.customStyles.find((c) => c.id === saved.style);
+      if (custom) out.customStyle = { name: custom.name, text: custom.text };
+      else if (REPLY_STYLES.includes(saved.style as ReplyStyle) && saved.style !== 'normal') out.style = saved.style as ReplyStyle;
+    }
   }
+  if (out.instructions) out.instructions = out.instructions.slice(0, MERGED_LIMITS.instructions);
+  if (out.about) out.about = out.about.slice(0, MERGED_LIMITS.about);
   const any = out.name || out.about || out.instructions || (out.style && out.style !== 'normal') || out.customStyle || out.language;
   return any ? out : null;
 }

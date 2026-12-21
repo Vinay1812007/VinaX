@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onRequestPost as chatPost, keptToolsOf } from '../functions/api/ai/chat';
 import {
-  dataLines, geminiDeclarations, geminiSchema, readAnthropicStream, readGeminiChunks, readOpenAiStream, resultTurns, runToolLoop, searchToolConnector, STREAM_PARSE_MAX_CHARS, toolCatalog,
+  dataLines, geminiDeclarations, geminiSchema, PERSON_SEARCHES_SPENT, readAnthropicStream, readGeminiChunks, readOpenAiStream, resultTurns, runBuiltinTool, runToolLoop, searchToolConnector, STREAM_PARSE_MAX_CHARS, takePersonSearch, toolCatalog,
   type ActiveConnector, type LoopEvent,
 } from '../functions/_lib/ai/connectors';
 import { toolsBlock } from '../functions/_lib/ai/instructions';
@@ -280,6 +280,41 @@ describe('the model\'s own web search', () => {
     expect(last.queries).toHaveLength(3);
     const done = events.filter((e) => e.event === 'tool' && e.data.status !== 'calling');
     expect(done.filter((e) => e.data.status === 'error')).toHaveLength(1);
+  });
+
+  it('each person has their own daily allowance of the model\'s searches, on top of the shared one', async () => {
+    let n = 0;
+    let searched = 0;
+    const second: string[] = [];
+    const fake = fakeDb({ accounts: [{ id: '1001' }], settings: [{ key: 'vinax-ai', value: { enabled: true, limits: { toolSearchesPerDay: 7 } }, updated_at: 'x', updated_by: 'o' }] }, (url, init) => {
+      const body = String(init?.body ?? '');
+      if (body.includes('Name a chat.')) return sseResponse(openAiSse('T'));
+      if (url.includes('tavily')) { searched++; return new Response(TAVILY, { status: 200 }); }
+      n++;
+      if (n === 1) return sseResponse(openAiToolSse([{ id: 's1', name: 'web_search', args: { query: 'final result today' } }]));
+      second.push(String((JSON.parse(body).messages as Array<{ content: string }>).at(-1)?.content));
+      return sseResponse(openAiSse('From what I know.'));
+    });
+    const kinds: Array<{ p_kind: string; p_limit: number }> = [];
+    // The person's own allowance is spent; the shared one is not.
+    fake.answer('rpc/ai_take_daily', (call) => { const b = call.body as { p_kind: string; p_limit: number }; kinds.push(b); return json(!b.p_kind.startsWith('search:')); });
+    const events = await readEvents(await chat({ conversationId: null, content: [{ type: 'text', text: 'Who won the final today?' }], mode: 'auto' }, SEARCH_ENV));
+    await Promise.all(pending);
+    expect(kinds).toContainEqual({ p_kind: 'search:1001', p_limit: 7 });
+    expect(kinds.some((k) => k.p_kind === 'search')).toBe(false);
+    expect(searched).toBe(0);
+    expect(second[0]).toContain(PERSON_SEARCHES_SPENT);
+    expect(events.filter((e) => e.event === 'tool' && e.data.status === 'error')).toHaveLength(1);
+    expect(events.at(-1)).toMatchObject({ event: 'done' });
+  });
+
+  it('the Web connector\'s search counts against the person\'s allowance too', async () => {
+    const fake = fakeDb({ accounts: [{ id: '1001' }] });
+    fake.answer('rpc/ai_take_daily', () => json(false));
+    const r = await runBuiltinTool(SEARCH_ENV as AiEnv, 'web', 'search', { query: 'news' }, { account: '1001', perPerson: 5 });
+    expect(r).toEqual({ text: PERSON_SEARCHES_SPENT, error: true });
+    expect(fake.calls.filter((c) => c.table === 'rpc/ai_take_daily').map((c) => c.body)).toEqual([{ p_kind: 'search:1001', p_limit: 5 }]);
+    expect(await takePersonSearch(SEARCH_ENV as AiEnv, '1001', 0)).toBe(false);
   });
 
   it('the Web connector no longer turns automatic search off: web_search is offered and the connector keeps read_page', async () => {

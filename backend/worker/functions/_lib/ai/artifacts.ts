@@ -42,7 +42,7 @@ const TYPE_OF: Readonly<Record<string, ArtifactType>> = {
 /** Blocks the page shows its own way; never artifacts. */
 const NEVER = new Set(['vinax-playlist', 'questions', 'quiz', 'text', 'plaintext', 'txt', 'output', 'console', '']);
 const DEFAULT_TITLE: Readonly<Record<ArtifactType, string>> = {
-  html: 'Page', svg: 'Picture', mermaid: 'Diagram', markdown: 'Document', csv: 'Table', slides: 'Slides', react: 'App', code: 'Code',
+  html: 'Page', svg: 'Illustration', mermaid: 'Diagram', markdown: 'Document', csv: 'Table', slides: 'Slides', react: 'App', code: 'Code',
 };
 /** A whole page, not a snippet in a lesson: these tags, or a long block. */
 const PAGE_HINT = /<!doctype|<html[\s>]|<body[\s>]|<head[\s>]|<script[\s>]|<style[\s>]|<canvas[\s>]/i;
@@ -82,8 +82,8 @@ function isPage(content: string, incomplete: boolean): boolean {
   return incomplete && '<!doctype html>'.startsWith(content.trimStart().toLowerCase().slice(0, 15));
 }
 
-/** What an opening fence makes, or null when it stays an ordinary code block. */
-function fenceArtifact(info: string, body: string, incomplete: boolean): Omit<Artifact, 'content' | 'incomplete'> | null {
+/** What an opening fence makes (`explicit`: its info string has an id), or null when it stays an ordinary code block. */
+function fenceArtifact(info: string, body: string, incomplete: boolean): (Omit<Artifact, 'content' | 'incomplete'> & { explicit: boolean }) | null {
   const lang = (info.trim().split(/\s+/)[0] ?? '').toLowerCase();
   if (NEVER.has(lang) || lang.includes('=')) return null;
   const a = attrs(info.trim().replace(/^\S+/, ''));
@@ -92,21 +92,24 @@ function fenceArtifact(info: string, body: string, incomplete: boolean): Omit<Ar
   // Without an id only the older visual blocks count: an html page, svg, mermaid.
   if (!explicit && !(type === 'svg' || type === 'mermaid' || (type === 'html' && isPage(body, incomplete)))) return null;
   const title = (a.title ? decode(a.title).slice(0, 80) : '') || contentTitle(type, body) || DEFAULT_TITLE[type];
-  return { id: slug(a.id ?? '') || slug(title) || type, type, title, language: type === 'code' ? lang : null };
+  return { id: slug(a.id ?? '') || slug(title) || type, type, title, language: type === 'code' ? lang : null, explicit };
 }
 
 /** Info strings of artifacts whose content may hold fenced code: a markdown or slides block with an id. */
 const NESTS = /^\s*(?:markdown|md|slides)\s[^\n]*\bid=/i;
 
-function splitFenced(text: string): Segment[] {
+/** `explicit` collects the artifacts whose fence has an id (the new format). */
+function splitFenced(text: string, explicit: Set<Artifact>): Segment[] {
   const out: Segment[] = [];
   const re = /^ {0,3}(`{3,}|~{3,})[ \t]*([^\n`]*)$/gm;
   let pos = 0;
   let open: { mark: string; info: string; at: number; body: number; nests: boolean; depth: number } | null = null;
-  const push = (made: Omit<Artifact, 'content' | 'incomplete'>, body: string, start: number, incomplete: boolean) => {
+  const push = ({ explicit: isNew, ...made }: Omit<Artifact, 'content' | 'incomplete'> & { explicit: boolean }, body: string, start: number, incomplete: boolean) => {
     const before = text.slice(pos, start);
     if (before.trim()) out.push({ kind: 'text', text: before });
-    out.push({ kind: 'artifact', artifact: { ...made, content: body.replace(/\r?\n$/, ''), incomplete } });
+    const artifact: Artifact = { ...made, content: body.replace(/\r?\n$/, ''), incomplete };
+    if (isNew) explicit.add(artifact);
+    out.push({ kind: 'artifact', artifact });
   };
   for (let m = re.exec(text); m; m = re.exec(text)) {
     if (!open) {
@@ -186,7 +189,7 @@ function parseTagged(text: string): Segment[] {
     segs.push({
       kind: 'artifact',
       artifact: {
-        id: slug(a.id ?? '') || slug(title) || `artifact-${n}`,
+        id: slug(a.id || title) || `artifact-${n}`,
         type,
         title: title || DEFAULT_TITLE[type],
         language: a.language || null,
@@ -208,16 +211,21 @@ function parseTagged(text: string): Segment[] {
 export const mayHaveArtifacts = (text: string): boolean =>
   text.includes('<artifact') || /^ {0,3}(?:`{3,}|~{3,})[ \t]*(?:(?:html|svg|mermaid)\b|[\w+#.-]+[ \t]+[^\n]*\bid=)/im.test(text);
 
-/** A reply as text and artifacts, in order. Two artifacts with one id in a reply get -2, -3… */
+/**
+ * A reply as text and artifacts, in order. A fence with an id whose id came
+ * earlier in the reply gets -2, -3…; the older shapes (no id, the tag) keep
+ * the plain ids replies were saved with.
+ */
 export function parseArtifacts(text: string): Segment[] {
   const tagged = text.includes('<artifact') ? parseTagged(text) : [{ kind: 'text' as const, text }];
-  const segs = tagged.flatMap((s) => (s.kind === 'text' ? splitFenced(s.text) : [s]));
+  const explicit = new Set<Artifact>();
+  const segs = tagged.flatMap((s) => (s.kind === 'text' ? splitFenced(s.text, explicit) : [s]));
   const seen = new Map<string, number>();
   for (const s of segs) {
     if (s.kind !== 'artifact') continue;
     const n = (seen.get(s.artifact.id) ?? 0) + 1;
     seen.set(s.artifact.id, n);
-    if (n > 1) s.artifact.id = `${s.artifact.id}-${n}`.slice(0, 64);
+    if (n > 1 && explicit.has(s.artifact)) s.artifact.id = `${s.artifact.id}-${n}`.slice(0, 64);
   }
   return segs.length ? segs : [{ kind: 'text', text }];
 }
