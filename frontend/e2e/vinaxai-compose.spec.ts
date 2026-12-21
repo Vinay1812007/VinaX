@@ -296,6 +296,8 @@ test('on the Chats page, Starred filters and Select deletes several chats at onc
 test('Ctrl+K opens the search dialog: recent chats, live results, Enter opens, Escape closes', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
+  // The page's shortcut handler mounts with the lazy VinaX AI page: press only once it is there.
+  await expect(box(page)).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   const dialog = page.getByRole('dialog', { name: 'Search chats' });
   const input = dialog.getByRole('combobox', { name: 'Search chats' });

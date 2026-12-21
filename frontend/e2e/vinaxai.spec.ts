@@ -187,6 +187,8 @@ test('the sidebar lists starred and recent chats and opens one', async ({ page }
 test('Ctrl+K opens the chat search; the Chats page search narrows the list', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai');
+  // The page's shortcut handler mounts with the lazy VinaX AI page: press only once it is there.
+  await expect(box(page)).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByRole('dialog', { name: 'Search chats' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -203,6 +205,8 @@ test('the listed keyboard shortcuts work: new chat, settings, the shortcuts list
   await setup(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/vinaxai/c/${CONV}`);
+  // The page's shortcut handler mounts with the lazy VinaX AI page: press only once it is there.
+  await expect(box(page)).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Shift+O');
   await expect(page).toHaveURL(/\/vinaxai$/);
   await page.keyboard.press('ControlOrMeta+,');
