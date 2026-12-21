@@ -56,6 +56,36 @@ const WEB_TOOLS: ToolDef[] = [
   },
 ];
 
+/**
+ * The built-in web search a model may choose (search on Auto, a model that
+ * takes tools): the chat runs it through the search API (search.ts, the same
+ * daily allowance), numbers the results across the reply's searches, and
+ * sends them as the reply's sources. Never named by the page.
+ */
+export const SEARCH_TOOL_ID = 'web-search';
+/** Searches one reply may run through the tool. */
+export const SEARCH_TOOL_CALLS = 3;
+
+export function searchToolConnector(): ActiveConnector {
+  return {
+    id: SEARCH_TOOL_ID,
+    slug: 'web_search',
+    name: 'Web search',
+    kind: 'builtin',
+    bare: true,
+    tools: [{
+      name: 'web_search',
+      description: 'Search the web. Use it for anything recent or time-sensitive (news, prices, scores, schedules, releases, weather) and for facts you are not sure of; skip it for what you know well. Returns up to 6 numbered results; put [n] after each sentence that uses result n.',
+      inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'The query, as a person would type it, in a few words.' } }, required: ['query'] },
+    }],
+  };
+}
+
+/** The numbered results as the model reads them. */
+export function searchToolText(items: ReadonlyArray<{ n: number; title: string; url: string; snippet?: string }>): string {
+  return items.map((s) => `[${s.n}] ${s.title.replace(/\s+/g, ' ').slice(0, 200)} (${s.url})\n${(s.snippet ?? '').replace(/\s+/g, ' ').slice(0, 600)}`).join('\n\n');
+}
+
 export interface BuiltinSettings {
   music: boolean;
   web: boolean;

@@ -99,7 +99,8 @@ const gemini = (upstream: string, name: string, group: ModelGroup | null, tier: 
     params: /^gemini-3/.test(upstream) ? gemini3Think : geminiThink,
     highParams: geminiThinkHigh,
     ...rest,
-    flags: { vision: true, pdf: true, reasoning: true, artifacts: true, thinkFormat: 'parts', grounding: grounding === true, ...flags },
+    // Function calling (connectors/toolLoop.ts) on the Gemini chat models; not Gemma or the robotics model.
+    flags: { vision: true, pdf: true, reasoning: true, artifacts: true, thinkFormat: 'parts', grounding: grounding === true, tools: /^gemini-/.test(upstream) && !/robotics/.test(upstream), ...flags },
   });
 };
 

@@ -22,7 +22,7 @@ export interface ModelFlags {
   artifacts: boolean;
   /** Accepts a system role; false means the system text is put in front of the first user turn. */
   systemRole: boolean;
-  /** Takes function calling (OpenAI `tools` or Anthropic `tools`), so connectors may be used with it (connectors/toolLoop.ts). */
+  /** Takes function calling (OpenAI `tools`, Anthropic `tools` or Gemini `functionDeclarations`), so tools may be used with it (connectors/toolLoop.ts). */
   tools: boolean;
   thinkFormat: ThinkFormat;
 }

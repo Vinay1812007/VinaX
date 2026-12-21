@@ -369,6 +369,12 @@ describe('POST /api/ai/speak', () => {
 describe('POST /api/ai/live-token', () => {
   const ask = async (body: unknown = {}, env: Record<string, unknown> = ENV) =>
     liveToken({ request: await req('/api/ai/live-token', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }), env });
+  /** The system instruction the latest token was locked to (the page no longer gets it). */
+  const promptSent = (): string => {
+    const last = [...seen].reverse().find((x) => x.url.endsWith('/auth_tokens'));
+    const sent = JSON.parse(String(last!.init!.body));
+    return (sent.liveConnectConstraints?.config ?? sent.bidiGenerateContentSetup).systemInstruction.parts[0].text as string;
+  };
 
   it('mints a one-use token locked to the Live setup, and never returns the key', async () => {
     seed();
@@ -383,12 +389,29 @@ describe('POST /api/ai/live-token', () => {
     expect(body.setup.model).toBe('models/gemini-3.8-live');
     expect(body.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('Aoede');
     expect(body.setup.inputAudioTranscription).toEqual({});
-    expect(body.setup.systemInstruction.parts[0].text).toContain('out loud');
-    expect(body.setup.systemInstruction.parts[0].text).toContain('Asha');
+    expect(promptSent()).toContain('out loud');
+    expect(promptSent()).toContain('Asha');
+    // The token carries the instructions; the page's setup goes without them.
+    expect(body.locked).toBe(true);
+    expect(body.setup.systemInstruction).toBeUndefined();
+    expect(text).not.toContain('out loud');
     const sent = JSON.parse(String(seen[0].init!.body));
     expect(sent.uses).toBe(1);
     expect(sent.liveConnectConstraints.model).toBe('models/gemini-3.8-live');
     expect((seen[0].init!.headers as Record<string, string>)['x-goog-api-key']).toBe('gem-test');
+  });
+
+  it('an unlocked token (Google refused both locked shapes) gives the page the whole setup, instructions included', async () => {
+    seed();
+    upstream = (url, init) => {
+      if (!url.endsWith('/v1beta/auth_tokens')) return new Response('', { status: 500 });
+      const sent = JSON.parse(String(init?.body));
+      return sent.liveConnectConstraints || sent.bidiGenerateContentSetup ? json({ error: { message: 'Unknown name' } }, 400) : json({ name: 'tok-plain' });
+    };
+    const body = await (await ask({})).json();
+    expect(body.token).toBe('tok-plain');
+    expect(body.locked).toBe(false);
+    expect(body.setup.systemInstruction.parts[0].text).toContain('out loud');
   });
 
   it('tries the next body shape when Google refuses one', async () => {
@@ -458,13 +481,13 @@ describe('POST /api/ai/live-token', () => {
   it('holds replies to the picked language; Auto follows the user without hopping between languages', async () => {
     seed();
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
-    const te = (await (await ask({ language: 'te' })).json()).setup.systemInstruction.parts[0].text as string;
+    const te = (await ask({ language: 'te' }), promptSent()) as string;
     expect(te).toContain('ALWAYS REPLY IN TELUGU');
     expect(te).toContain('Switch only if they clearly ask for another language');
     // First and last, so the language heard doesn't win.
     expect(te.startsWith('Language: ALWAYS REPLY IN TELUGU')).toBe(true);
     expect(te.trimEnd().endsWith('reply only in Telugu, unless they clearly ask to switch.')).toBe(true);
-    const auto = (await (await ask({ language: 'auto' })).json()).setup.systemInstruction.parts[0].text as string;
+    const auto = (await ask({ language: 'auto' }), promptSent()) as string;
     expect(auto).toContain("Don't switch because of an accent");
     expect(auto).not.toContain('ALWAYS REPLY IN');
     expect(auto).not.toContain('Reminder:');
@@ -492,12 +515,12 @@ describe('POST /api/ai/live-token', () => {
   it('carries on from the typed chat, with the listener’s preferences and the owner’s instructions, before the call recap', async () => {
     seed({}, { enabled: true, instructions: 'Mention VinaX Premium never.' });
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
-    const body = await (await ask({
+    await (await ask({
       context: [{ role: 'user', text: 'Plan a trip to Goa' }, { role: 'assistant', text: 'Sure: three days.' }],
       personal: { name: 'Vin', about: 'I play drums', style: 'concise' },
       recap: [{ role: 'user', text: 'And the beaches?' }],
     })).json();
-    const text = body.setup.systemInstruction.parts[0].text as string;
+    const text = promptSent() as string;
     expect(text).toContain('Their name is Vin.');
     expect(text).toContain('<this_chat_so_far>');
     expect(text).toContain('Them: Plan a trip to Goa\nYou: Sure: three days.');
@@ -546,7 +569,7 @@ describe('POST /api/ai/live-token', () => {
     const names = body.setup.tools.flatMap((t: { functionDeclarations?: Array<{ name: string }> }) => t.functionDeclarations?.map((f) => f.name) ?? []);
     expect(names).toEqual(['play_music', 'pause_music', 'resume_music', 'next_song', 'previous_song', 'now_playing']);
     expect(body.setup.tools).toContainEqual({ googleSearch: {} });
-    const text = body.setup.systemInstruction.parts[0].text as string;
+    const text = promptSent() as string;
     expect(text).toContain("You can control VinaX's music with your tools");
     expect(text).not.toContain("can't play, pause or change the music");
     expect(text).toContain('You have web search');
@@ -555,7 +578,7 @@ describe('POST /api/ai/live-token', () => {
     const lean = await (await ask({ music: true, lean: true })).json();
     expect(lean.music).toBe(false);
     expect(lean.setup.tools).toBeUndefined();
-    expect(lean.setup.systemInstruction.parts[0].text).toContain("You can't search the web in this call");
+    expect(promptSent()).toContain("You can't search the web in this call");
   });
 
   it('music without search keeps "can\'t search the web"; every Live prompt says when it can see', () => {
@@ -574,8 +597,8 @@ describe('POST /api/ai/live-token', () => {
     expect(body.search).toBe(true);
     expect(body.model.id).toBe('gemini-2.5-flash-native-audio-latest');
     expect(body.setup.tools).toEqual([{ googleSearch: {} }]);
-    expect(body.setup.systemInstruction.parts[0].text).toContain('You have web search');
-    expect(body.setup.systemInstruction.parts[0].text).not.toContain("You can't search the web");
+    expect(promptSent()).toContain('You have web search');
+    expect(promptSent()).not.toContain("You can't search the web");
     expect(JSON.parse(String(seen[0].init!.body)).liveConnectConstraints.config.tools).toEqual([{ googleSearch: {} }]);
   });
 
@@ -587,17 +610,17 @@ describe('POST /api/ai/live-token', () => {
       ai_attachments: [{ id: 'f1', account_id: '1001', project_id: PROJ, extracted_text: 'SECRET KNOWLEDGE' }],
     });
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
-    const text = (await (await ask({ conversationId: CONV })).json()).setup.systemInstruction.parts[0].text as string;
+    const text = (await ask({ conversationId: CONV }), promptSent()) as string;
     expect(text).toContain('## Project: Wedding playlist');
     expect(text).toContain('<project_instructions>\nAlways answer in two sentences.\n</project_instructions>');
     expect(text).toContain('not part of a Live voice call');
     expect(text).not.toContain('SECRET KNOWLEDGE');
     expect(db.calls.some((c) => c.table === 'ai_attachments')).toBe(false);
     // No chat, or a chat outside a project: no project block.
-    expect((await (await ask({})).json()).setup.systemInstruction.parts[0].text).not.toContain('## Project:');
+    expect((await ask({}), promptSent())).not.toContain('## Project:');
     // Someone else's chat brings nothing.
-    const other = await (await liveToken({ request: await req('/api/ai/live-token', { method: 'POST', sub: '2002', body: JSON.stringify({ conversationId: CONV }), headers: { 'content-type': 'application/json' } }), env: ENV })).json();
-    expect(other.setup.systemInstruction.parts[0].text).not.toContain('## Project:');
+    await (await liveToken({ request: await req('/api/ai/live-token', { method: 'POST', sub: '2002', body: JSON.stringify({ conversationId: CONV }), headers: { 'content-type': 'application/json' } }), env: ENV })).json();
+    expect(promptSent()).not.toContain('## Project:');
   });
 
   it('long project instructions are cut to about 2,000 characters for Live', () => {
@@ -611,13 +634,13 @@ describe('POST /api/ai/live-token', () => {
   it('a reconnect carries what was said so far into the new prompt', async () => {
     seed();
     upstream = (url) => (url.endsWith('/v1beta/auth_tokens') ? json({ name: 'tok' }) : new Response('', { status: 500 }));
-    const body = await (await ask({ search: true, recap: [{ role: 'user', text: 'Who is touring?' }, { role: 'assistant', text: 'Let me check.' }] })).json();
-    const text = body.setup.systemInstruction.parts[0].text as string;
+    await (await ask({ search: true, recap: [{ role: 'user', text: 'Who is touring?' }, { role: 'assistant', text: 'Let me check.' }] })).json();
+    const text = promptSent() as string;
     expect(text).toContain('<earlier_in_this_call>');
     expect(text).toContain('Them: Who is touring?\nYou: Let me check.');
     expect(text.indexOf('You have web search')).toBeLessThan(text.indexOf('<earlier_in_this_call>'));
-    const plain = await (await ask({})).json();
-    expect(plain.setup.systemInstruction.parts[0].text).not.toContain('earlier_in_this_call');
+    await (await ask({})).json();
+    expect(promptSent()).not.toContain('earlier_in_this_call');
   });
 
   it('the recap keeps the latest turns, under its size, as context only', () => {
@@ -641,7 +664,7 @@ describe('POST /api/ai/live-token', () => {
       const body = await (await ask(asked)).json();
       expect(body.search).toBe(false);
       expect(body.setup.tools).toBeUndefined();
-      expect(body.setup.systemInstruction.parts[0].text).toContain("You can't search the web in this call");
+      expect(promptSent()).toContain("You can't search the web in this call");
       expect(JSON.parse(String(seen[0].init!.body)).liveConnectConstraints.config.tools).toBeUndefined();
     }
   });

@@ -35,6 +35,21 @@ export function openAiSse(answer: string, opts: { reasoning?: string; finish?: s
   return frames.map((f) => `data: ${f}\n\n`).join('') + 'data: [DONE]\n\n';
 }
 
+/** OpenAI-style SSE for a round that calls tools (the arguments cut in two deltas), with optional words first. */
+export function openAiToolSse(calls: Array<{ id: string; name: string; args: Record<string, unknown> }>, opts: { text?: string; reasoning?: string } = {}): string {
+  const frames: string[] = [];
+  if (opts.reasoning) frames.push(JSON.stringify({ choices: [{ index: 0, delta: { reasoning: opts.reasoning } }] }));
+  if (opts.text) frames.push(JSON.stringify({ choices: [{ index: 0, delta: { content: opts.text } }] }));
+  calls.forEach((c, i) => {
+    const args = JSON.stringify(c.args);
+    const half = Math.floor(args.length / 2);
+    frames.push(JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: i, id: c.id, type: 'function', function: { name: c.name, arguments: args.slice(0, half) } }] } }] }));
+    frames.push(JSON.stringify({ choices: [{ index: 0, delta: { tool_calls: [{ index: i, function: { arguments: args.slice(half) } }] } }] }));
+  });
+  frames.push(JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 4, completion_tokens: 2 } }));
+  return frames.map((f) => `data: ${f}\n\n`).join('') + 'data: [DONE]\n\n';
+}
+
 /** Anthropic Messages API SSE for an answer (one text delta per word), with optional thinking. */
 export function anthropicSse(answer: string, opts: { thinking?: string; stop?: string; input?: number; output?: number } = {}): string {
   const ev = (type: string, data: Record<string, unknown>) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;

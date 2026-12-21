@@ -21,7 +21,7 @@ import { resetSettingsMemo } from '../functions/_lib/settings';
 import { _resetRateLimitsForTests } from '../functions/_lib/ratelimit';
 import { _resetCooldowns } from '../functions/_lib/ai/cooldown';
 import { DB_ENV, fakeDb } from './helpers/fakeDb';
-import { readEvents, sseResponse, openAiSse } from './helpers/aiStreams';
+import { readEvents, sseResponse, openAiSse, openAiToolSse } from './helpers/aiStreams';
 import type { AiEnv } from '../functions/_lib/ai/types';
 
 const ENV = { GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com', AUTH_SECRET: 'auth-secret', GROQ_API_KEY: 'gsk_test', NVIDIA_API_KEY: 'nv', ...DB_ENV };
@@ -173,7 +173,9 @@ describe('the tool loop', () => {
     const p = buildSystemPrompt({ spec: groq, vars: { now: new Date(), timezone: 'UTC', locale: 'en', firstName: null, modelName: 'x', providerName: 'y' }, artifacts: false, connectors: [{ name: 'Notes', tools: ['a'] }] });
     expect(p).toContain('## Tools');
     expect(supportsToolLoop(groq)).toBe(true);
-    expect(supportsToolLoop(modelById(MODELS, 'gemini:gemini-3.1-flash-lite')!)).toBe(false);
+    expect(supportsToolLoop(modelById(MODELS, 'gemini:gemini-3.1-flash-lite')!)).toBe(true);
+    expect(supportsToolLoop(modelById(MODELS, 'gemini:gemini-robotics-er-2-preview')!)).toBe(false);
+    expect(supportsToolLoop(modelById(MODELS, 'cloudflare:@cf/openai/gpt-oss-120b')!)).toBe(false);
   });
 
   it('OpenAI-compatible: calls the tool, feeds the answer back, returns the final text and the calls made', async () => {
@@ -314,9 +316,10 @@ describe('a chat with a connector on', () => {
       if (String(url).includes('musicapi')) return json({ data: { results: [{ id: 'dG7VkQKS', name: 'Raavana', artists: { primary: [{ name: 'Divya Kumar' }] } }] } });
       n++;
       const b = JSON.parse(body);
-      expect(b.stream).toBe(false);
-      if (b.tools && n === 1) return json({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', function: { name: 'vinax_music__search_songs', arguments: '{"query":"raavana"}' } }] }, finish_reason: 'tool_calls' }] });
-      return json({ choices: [{ message: { content: 'Raavana is sung by Divya Kumar.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 2 } });
+      // Every round streams to the page.
+      expect(b.stream).toBe(true);
+      if (b.tools && n === 1) return sseResponse(openAiToolSse([{ id: 'c1', name: 'vinax_music__search_songs', args: { query: 'raavana' } }]));
+      return sseResponse(openAiSse('Raavana is sung by Divya Kumar.'));
     });
     const res = await chatPost({
       request: await req('/api/ai/chat', { method: 'POST', body: JSON.stringify({ conversationId: null, content: [{ type: 'text', text: 'Who sang Raavana?' }], mode: 'auto', connectors: ['vinax-music'] }) }),
@@ -342,7 +345,7 @@ describe('a chat with a connector on', () => {
   it('a picked model that takes no tools answers without them and the page is told', async () => {
     fakeDb({ accounts: [{ id: '1001', name: 'Asha' }], settings: [{ key: 'vinax-ai', value: { enabled: true }, updated_at: 'x', updated_by: 'o' }] }, (_url, init) => (String(init?.body ?? '').includes('Name a chat.') ? sseResponse(openAiSse('T')) : sseResponse(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hi.' }] }, finishReason: 'STOP' }] })}\n\n`)));
     const res = await chatPost({
-      request: await req('/api/ai/chat', { method: 'POST', body: JSON.stringify({ conversationId: null, content: [{ type: 'text', text: 'hi' }], mode: 'model', model: 'gemini:gemini-3.1-flash-lite', connectors: ['web'] }) }),
+      request: await req('/api/ai/chat', { method: 'POST', body: JSON.stringify({ conversationId: null, content: [{ type: 'text', text: 'hi' }], mode: 'model', model: 'gemini:gemini-robotics-er-2-preview', connectors: ['web'] }) }),
       env: { ...ENV, GEMINI_API_KEY: 'g' } as never, waitUntil: (p) => { pending.push(p); },
     });
     const events = await readEvents(res);
