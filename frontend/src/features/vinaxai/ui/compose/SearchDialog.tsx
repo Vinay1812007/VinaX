@@ -9,8 +9,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChatsIcon, SearchIcon, StarIcon } from '../aiIcons';
 import { useT } from '@/i18n';
-import { listConversations } from '../../engine/api';
-import { Dialog } from './Dialog';
+import { CONVERSATIONS_KEY, listConversations } from '../../engine/api';
+import { Dialog } from '../Dialog';
 
 /** Recent chats shown before anything is typed. */
 const RECENT_SHOWN = 8;
@@ -24,7 +24,7 @@ export function SearchDialog({ onClose }: { onClose(): void }): ReactNode {
   const [active, setActive] = useState(0);
   useEffect(() => { const id = setTimeout(() => setQuery(q.trim()), 200); return () => clearTimeout(id); }, [q]);
   const list = useQuery({
-    queryKey: ['vinaxai', 'conversations', query ? 'search' : 'recent', ...(query ? [query] : [])],
+    queryKey: [...CONVERSATIONS_KEY, query ? 'search' : 'recent', ...(query ? [query] : [])],
     queryFn: () => listConversations(query ? { q: query } : {}),
     staleTime: 15_000,
     placeholderData: (prev) => prev,
@@ -45,7 +45,7 @@ export function SearchDialog({ onClose }: { onClose(): void }): ReactNode {
   const fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
   const optionId = (i: number) => `${listId}-${i}`;
   return (
-    <Dialog title={t('Search chats')} onClose={onClose} showTitle={false} className="axc-search-dialog">
+    <Dialog title={t('Search chats')} onClose={onClose} showTitle={false} top className="axc-search-dialog">
       <div className="axc-search-box">
         <SearchIcon className="ax-ico axc-search-ico" />
         <input

@@ -7,7 +7,6 @@
    ========================================================================= */
 
 /* ---- card in a reply ----------------------------------------------------- */
-.ax-art-slot { display: flex; }
 .ax-art-card {
   display: flex; align-items: center; gap: var(--space-3);
   width: min(420px, 100%); min-height: calc(var(--control-h) + var(--space-4));
@@ -97,30 +96,23 @@
 .ax-art-row { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; justify-content: center; }
 
 /* ---- preview runner (engine/RunnerFrame) --------------------------------- */
-.vx-ai-runner { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.vx-ai-runner-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--surface-1); }
-.vx-ai-runner-missing { margin: auto; padding: var(--space-8); text-align: center; font-size: var(--type-body); color: var(--text-1); }
-.vx-ai-runner-missing p { margin: 0 0 var(--space-1); }
-.vx-ai-opt-sub { font-size: var(--type-meta); color: var(--text-3); }
-.vx-ai-runner-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); background: var(--surface-1); font-size: var(--type-meta); color: var(--text-3); }
-.vx-ai-runner-spin { width: 16px; height: 16px; border-radius: var(--radius-pill); border: 2px solid currentColor; border-right-color: transparent; animation: ax-art-spin calc(var(--dur-slow) * 2.5) linear infinite; }
-.vx-ai-runner-error { flex: none; display: grid; gap: var(--space-2); margin: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--danger); font-size: var(--type-meta); color: var(--text-1); }
-.vx-ai-runner-error-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.vx-ai-runner-error-row p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.vx-ai-runner-error summary { cursor: pointer; color: var(--text-2); min-height: var(--control-h-sm); display: flex; align-items: center; }
-.vx-ai-runner-error pre { margin: var(--space-2) 0 0; max-height: 160px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: var(--type-caption); color: var(--text-2); }
+.ax-art-runner { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ax-art-runner-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--surface-1); }
+.ax-art-runner-missing { margin: auto; padding: var(--space-8); text-align: center; font-size: var(--type-body); color: var(--text-1); }
+.ax-art-runner-missing p { margin: 0 0 var(--space-1); }
+.ax-art-runner-sub { font-size: var(--type-meta); color: var(--text-3); }
+.ax-art-runner-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); background: var(--surface-1); font-size: var(--type-meta); color: var(--text-3); }
+.ax-art-runner-spin { width: 16px; height: 16px; border-radius: var(--radius-pill); border: 2px solid currentColor; border-right-color: transparent; animation: ax-art-spin calc(var(--dur-slow) * 2.5) linear infinite; }
+.ax-art-runner-error { flex: none; display: grid; gap: var(--space-2); margin: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--danger); font-size: var(--type-meta); color: var(--text-1); }
+.ax-art-runner-error-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ax-art-runner-error-row p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ax-art-runner-error summary { cursor: pointer; color: var(--text-2); min-height: var(--control-h-sm); display: flex; align-items: center; }
+.ax-art-runner-error pre { margin: var(--space-2) 0 0; max-height: 160px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: var(--type-caption); color: var(--text-2); }
 
 /* ---- code view ----------------------------------------------------------- */
 .ax-art-code { display: flex; min-height: 100%; font-family: ui-monospace, monospace; font-size: var(--type-meta); line-height: 1.6; }
 .ax-art-gutter { flex: none; margin: 0; padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); text-align: right; color: var(--text-4); user-select: none; font: inherit; }
 .ax-art-src { flex: 1; min-width: 0; margin: 0; padding: var(--space-4) var(--space-5) var(--space-4) var(--space-2); overflow-x: auto; font: inherit; color: var(--text-1); tab-size: 2; }
-.ax-art-src .hljs-keyword, .ax-art-src .hljs-selector-tag, .ax-art-src .hljs-built_in, .ax-art-src .hljs-name, .ax-art-src .hljs-tag { color: var(--accent-text); }
-.ax-art-src .hljs-string, .ax-art-src .hljs-attr, .ax-art-src .hljs-attribute, .ax-art-src .hljs-regexp { color: var(--positive); }
-.ax-art-src .hljs-number, .ax-art-src .hljs-literal, .ax-art-src .hljs-symbol { color: var(--warning); }
-.ax-art-src .hljs-title, .ax-art-src .hljs-section, .ax-art-src .hljs-function { color: var(--info); }
-.ax-art-src .hljs-comment, .ax-art-src .hljs-quote, .ax-art-src .hljs-meta { color: var(--text-3); font-style: italic; }
-.ax-art-src .hljs-emphasis { font-style: italic; }
-.ax-art-src .hljs-strong { font-weight: 700; }
 
 /* ---- run code ------------------------------------------------------------ */
 .ax-art-runbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--surface-1); border-bottom: 1px solid var(--line-1); }
@@ -199,9 +191,9 @@
 /* ---- motion: both switches (OS and in-app) ------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   .ax-art-col, .ax-art-sheet, .ax-art-card, .ax-art-tile, .ax-art-tab, .ax-art-filter, .ax-art-resize::after { animation: none; transition: none; }
-  .ax-art-spin, .vx-ai-runner-spin { animation-duration: calc(var(--dur-slow) * 8); }
+  .ax-art-spin, .ax-art-runner-spin { animation-duration: calc(var(--dur-slow) * 8); }
 }
 html.reduce-motion .ax-art-col, html.reduce-motion .ax-art-sheet, html.reduce-motion .ax-art-card, html.reduce-motion .ax-art-tile,
 html.reduce-motion .ax-art-tab, html.reduce-motion .ax-art-filter, html.reduce-motion .ax-art-resize::after { animation: none; transition: none; }
-html.reduce-motion .ax-art-spin, html.reduce-motion .vx-ai-runner-spin { animation-duration: calc(var(--dur-slow) * 8); }
+html.reduce-motion .ax-art-spin, html.reduce-motion .ax-art-runner-spin { animation-duration: calc(var(--dur-slow) * 8); }
 .ax-flip { transform: scaleX(-1); }

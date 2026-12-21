@@ -8,10 +8,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { SearchIcon, StarIcon, TrashIcon } from './aiIcons';
 import { useT } from '@/i18n';
-import { listConversations } from '../engine/api';
+import { CONVERSATIONS_KEY, listConversations } from '../engine/api';
 import { ChatRowMenu, useChatActions } from './compose/ChatMenus';
-import { ConfirmDialog } from './compose/Dialog';
-import { CONVERSATIONS_KEY } from './Sidebar';
+import { ConfirmDialog } from './Dialog';
 import { Skeleton, StateView } from './StateView';
 import '@/styles/pages/vinaxai-compose.css';
 

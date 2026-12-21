@@ -14,7 +14,6 @@ import {
   Code,
   Copy,
   FolderClosed,
-  Hourglass,
   Image,
   Image as ImageGlyph,
   LogIn,
@@ -56,7 +55,6 @@ export const CodeIcon = /* @__PURE__ */ icon(Code);
 export const SongIcon = /* @__PURE__ */ icon(Music2);
 export const AlertIcon = /* @__PURE__ */ icon(CircleAlert);
 export const PowerOffIcon = /* @__PURE__ */ icon(PowerOff);
-export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
 export const SignInIcon = /* @__PURE__ */ icon(LogIn);
 export const IncognitoIcon = /* @__PURE__ */ icon(VenetianMask);
 export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);

@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { KEYS } from '@/constants/storage-keys';
 import { DRAFT_CHARS, DRAFTS_MAX, clearDraft, loadDraft, saveDraft, useComposerDraft } from './drafts';
 import { LONG_PASTE_CHARS, filesOf, isLongPaste, pastedTextFile } from './paste';
+import { chatStyleName, savedStyleName } from './PlusMenu';
 
 describe('composer drafts', () => {
   beforeEach(() => localStorage.clear());
@@ -82,5 +83,22 @@ describe('long paste', () => {
     expect(filesOf({ files: [img] as unknown as FileList, items: [] as unknown as DataTransferItemList } as DataTransfer)).toEqual([img]);
     const items = [{ kind: 'string', getAsFile: () => null }, { kind: 'file', getAsFile: () => img }];
     expect(filesOf({ files: [] as unknown as FileList, items: items as unknown as DataTransferItemList } as DataTransfer)).toEqual([img]);
+  });
+});
+
+describe('the + menu\u2019s Style for this chat', () => {
+  const t = (k: string, v?: Record<string, string>) => k.replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? '');
+  const settings = { preferences: '', style: 's1', customStyles: [{ id: 's1', name: 'Plain words', text: 'Short.' }] };
+
+  it('names the saved style as the default, built-in or the account\u2019s own', () => {
+    expect(chatStyleName(null, settings, t)).toBe('Default (Plain words)');
+    expect(chatStyleName(null, { ...settings, style: 'concise' }, t)).toBe('Default (Concise)');
+    expect(chatStyleName(null, undefined, t)).toBe('Default (Normal)');
+    expect(savedStyleName({ ...settings, style: 'gone' }, t)).toBe('Normal');
+  });
+
+  it('names a style picked for the chat', () => {
+    expect(chatStyleName({ kind: 'builtin', id: 'formal' }, settings, t)).toBe('Formal');
+    expect(chatStyleName({ kind: 'custom', id: 's1', name: 'Plain words', text: 'Short.' }, settings, t)).toBe('Plain words');
   });
 });

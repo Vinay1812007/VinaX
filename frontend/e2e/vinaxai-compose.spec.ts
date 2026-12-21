@@ -116,11 +116,11 @@ test('the + menu offers what the server has, and its choices go with the next me
   await page.getByRole('menuitemradio', { name: /^On/ }).click();
   await expect(menu).toHaveCount(0);
   await expect(plus(page)).toBeFocused();
-  // Style, by keyboard: a submenu opens with the right arrow, Escape steps back.
+  // Style for this chat, by keyboard: a submenu opens with the right arrow; the saved style is the default.
   await plus(page).click();
   await plusMenu(page).getByRole('menuitem', { name: /Style/ }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('menuitemradio', { name: /Normal/ })).toBeFocused();
+  await expect(page.getByRole('menuitemradio', { name: /Default \(Normal\)/ })).toBeFocused();
   await page.getByRole('menuitemradio', { name: /Concise/ }).click();
   // Research stays on until it is turned off; it shows as a chip.
   await plus(page).click();
@@ -138,7 +138,16 @@ test('the + menu offers what the server has, and its choices go with the next me
   await box(page).fill('What is new in Goa');
   await box(page).press('Enter');
   await expect.poll(() => api.posts().length).toBe(1);
-  expect(api.posts()[0]).toMatchObject({ webSearch: 'on', research: true, connectors: ['weather'], personal: { style: 'concise' } });
+  expect(api.posts()[0]).toMatchObject({ webSearch: 'on', research: true, connectors: ['weather'], personal: { style: 'concise', styleSet: true } });
+  // Research and Style belong to that chat: another chat starts without them (the saved style applies).
+  await page.getByRole('link', { name: /Goa trip in March/ }).first().click();
+  await expect(page.getByText('About Goa trip in March')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Research ?, turn off/ })).toHaveCount(0);
+  await box(page).fill('And the beaches');
+  await box(page).press('Enter');
+  await expect.poll(() => api.posts().length).toBe(2);
+  expect(api.posts()[1].research).toBeUndefined();
+  expect((api.posts()[1].personal as { styleSet?: boolean } | undefined)?.styleSet).toBeUndefined();
 });
 
 test('without search, research, images or connectors on the server, the + menu leaves them out', async ({ page }) => {

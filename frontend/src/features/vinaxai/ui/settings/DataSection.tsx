@@ -6,11 +6,10 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useT } from '@/i18n';
-import { AiError, deleteConversations, noticeFor } from '../../engine/api';
+import { AiError, CONVERSATIONS_KEY, deleteConversations, GALLERY_KEY, noticeFor } from '../../engine/api';
 import { downloadAiChats } from '../../engine/exportChats';
 import { isMac, keyLabel, SHORTCUTS } from '../../engine/shortcuts';
 import { resetChat } from '../../engine/store';
-import { CONVERSATIONS_KEY } from '../Sidebar';
 import { ConfirmButton, Group, Note, useFlash } from './controls';
 import { SharedLinksList } from '../projects/SharedLinksList';
 
@@ -37,6 +36,7 @@ export function DataSection(): ReactNode {
             await deleteConversations({ all: true });
             resetChat();
             await qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
+            void qc.invalidateQueries({ queryKey: GALLERY_KEY }).catch(() => undefined);
           }, t('All chats deleted'))}
         />
       </Group>

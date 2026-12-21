@@ -79,16 +79,16 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
   }, [state, kind, content]);
 
   return (
-    <div className={`vx-ai-runner${error ? ' has-error' : ''}`} aria-busy={state === 'loading' || (state === 'ready' && !drawn)}>
+    <div className={`ax-art-runner${error ? ' has-error' : ''}`} aria-busy={state === 'loading' || (state === 'ready' && !drawn)}>
       {state === 'missing' ? (
-        <div className="vx-ai-runner-missing" role="status">
+        <div className="ax-art-runner-missing" role="status">
           <p>{t('Preview isn’t available right now.')}</p>
-          <p className="vx-ai-opt-sub">{t('Code, Copy and Download still work.')}</p>
+          <p className="ax-art-runner-sub">{t('Code, Copy and Download still work.')}</p>
         </div>
       ) : (
         <iframe
           ref={frame}
-          className="vx-ai-runner-frame"
+          className="ax-art-runner-frame"
           src={`${SANDBOX_ORIGIN}/`}
           title={t('Preview: {title}', { title })}
           sandbox="allow-scripts allow-modals"
@@ -97,14 +97,14 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
         />
       )}
       {state !== 'missing' && !drawn && (
-        <div className="vx-ai-runner-loading" role="status">
-          <span className="vx-ai-runner-spin" aria-hidden />
+        <div className="ax-art-runner-loading" role="status">
+          <span className="ax-art-runner-spin" aria-hidden />
           <span>{t('Loading preview…')}</span>
         </div>
       )}
       {error && (
-        <div className="vx-ai-runner-error" role="alert">
-          <div className="vx-ai-runner-error-row">
+        <div className="ax-art-runner-error" role="alert">
+          <div className="ax-art-runner-error-row">
             <p>{error.split('\n')[0]}</p>
             {onFix && <button type="button" className="ax-chip is-primary" onClick={() => onFix(error)}>{t('Fix it')}</button>}
           </div>

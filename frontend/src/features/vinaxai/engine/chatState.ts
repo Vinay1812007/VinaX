@@ -41,7 +41,16 @@ export interface ChatState {
   resume: { id: string; text: string; stopReason: ChatMessage['stopReason']; error: ChatMessage['error'] } | null;
   /** An incognito chat: it never reads or adds to VinaX AI's memory (chosen before the first message). */
   incognito: boolean;
+  /** The + menu's Research switch for this chat: on, messages ask for several searches and a report. */
+  research: boolean;
+  /** The reply style picked for this chat in the + menu; null = the account's saved style. */
+  style: ChatStyle | null;
+  /** The open chat is starred (from the loaded conversation; the chat menu changes it). */
+  starred: boolean;
 }
+
+/** A style picked for one chat: a built-in one by id, or one of the account's own styles. */
+export type ChatStyle = { kind: 'builtin'; id: string } | { kind: 'custom'; id: string; name: string; text: string };
 
 export type ChatAction =
   | { type: 'reset' }
@@ -58,11 +67,14 @@ export type ChatAction =
   | { type: 'dismiss' }
   | { type: 'project'; projectId: string | null }
   | { type: 'incognito'; on: boolean }
+  | { type: 'research'; on: boolean }
+  | { type: 'style'; style: ChatStyle | null }
+  | { type: 'starred'; id: string; starred: boolean }
   /** The listener rated a reply (or took the rating back). */
   | { type: 'feedback'; messageId: string; feedback: MessageFeedback | null };
 
 export const initialChat = (): ChatState => ({
-  conversationId: null, title: null, projectId: null, messages: {}, leafId: null, streaming: false, replyId: null, thinkingStartedAt: null, notice: null, finished: 0, resume: null, incognito: false,
+  conversationId: null, title: null, projectId: null, messages: {}, leafId: null, streaming: false, replyId: null, thinkingStartedAt: null, notice: null, finished: 0, resume: null, incognito: false, research: false, style: null, starred: false,
 });
 
 const blank = (id: string, parentId: string | null, role: 'user' | 'assistant', text: string, now: string): ChatMessage => ({
@@ -208,12 +220,18 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       // Only a chat that has not started yet can change.
       if (state.conversationId || state.streaming || Object.keys(state.messages).length) return state;
       return { ...state, incognito: action.on };
+    case 'research':
+      return { ...state, research: action.on };
+    case 'style':
+      return { ...state, style: action.style };
+    case 'starred':
+      return state.conversationId === action.id ? { ...state, starred: action.starred } : state;
 
     case 'load': {
       const messages: Record<string, ChatMessage> = {};
       for (const m of action.messages) messages[m.id] = fromServer(m);
       const leaf = action.conversation.activeLeafId && messages[action.conversation.activeLeafId] ? action.conversation.activeLeafId : latestLeaf(messages);
-      return { ...initialChat(), conversationId: action.conversation.id, title: action.conversation.title, projectId: action.conversation.projectId ?? null, messages, leafId: leaf, finished: state.finished, incognito: action.conversation.incognito === true };
+      return { ...initialChat(), conversationId: action.conversation.id, title: action.conversation.title, projectId: action.conversation.projectId ?? null, messages, leafId: leaf, finished: state.finished, incognito: action.conversation.incognito === true, starred: action.conversation.starred === true };
     }
 
     case 'send': {

@@ -14,11 +14,10 @@ import { useAccount } from '@/components/useAccount';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useT } from '@/i18n';
-import { listConversations } from '../engine/api';
+import { CONVERSATIONS_KEY, listConversations } from '../engine/api';
 import { ChatRowMenu } from './compose/ChatMenus';
 import { NowPlaying } from './NowPlaying';
 
-export const CONVERSATIONS_KEY = ['vinaxai', 'conversations'] as const;
 /** How many chats the sidebar lists; the rest are on the Chats page. */
 const RECENT_MAX = 30;
 

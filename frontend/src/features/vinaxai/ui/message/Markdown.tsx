@@ -16,6 +16,7 @@ import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { remarkCitations } from '../../engine/citations';
+import { safeUrl } from './safeUrl';
 import { escapeCurrency, normalizeMathDelimiters } from '../../engine/mathText';
 import type { TreeNode } from '../../engine/tableCsv';
 import type { Source } from '../../engine/types';
@@ -29,11 +30,7 @@ export interface MarkdownParts {
   loadMath(): Promise<{ remarkMath: unknown; renderMath(tex: string, display: boolean): string }>;
 }
 
-/** Only web and mail links; everything else (javascript:, data:, relative paths) is dropped. */
-export function safeUrl(url: string): string {
-  const u = url.trim();
-  return /^(https?:\/\/|mailto:)/i.test(u) ? u : '';
-}
+export { safeUrl };
 
 type Plugin = NonNullable<Options['remarkPlugins']>[number];
 type MathPlugins = { remarkMath: Plugin; renderMath(tex: string, display: boolean): string };

@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import '@/styles/pages/vinaxai-voice.css';
 import LiveView from './LiveView';
 import { useLiveCall } from '../../engine/live/liveCall';
+import { CONVERSATIONS_KEY } from '../../engine/api';
 import { resetChat } from '../../engine/store';
 
 /** Whether a Live voice call that ended at `pathname` opens its chat (only inside VinaX AI's chat views). */
@@ -27,7 +28,7 @@ export default function LiveHost(): ReactNode {
   const onClose = (savedTo: string | null) => {
     useLiveCall.getState().close();
     if (!savedTo) return;
-    void qc.invalidateQueries({ queryKey: ['vinaxai', 'conversations'] });
+    void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     // Reload the chat so the spoken turns show in the thread (not from a cached copy of it).
     qc.removeQueries({ queryKey: ['vinaxai', 'conversation', savedTo] });
     if (opensChatAt(pathname)) {

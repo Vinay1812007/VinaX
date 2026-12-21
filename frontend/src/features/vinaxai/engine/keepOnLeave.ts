@@ -17,7 +17,7 @@
  */
 import { currentAccount } from '@/services/auth/google';
 import { queryClient } from '@/services/queryClient';
-import { AI_BASE, AiError, keepReply, type KeepBody } from './api';
+import { AI_BASE, AiError, CONVERSATIONS_KEY, keepReply, type KeepBody } from './api';
 
 /** keepalive requests share a 64 KiB body budget per page; stay under it. */
 export const KEEPALIVE_MAX_BYTES = 60_000;
@@ -179,7 +179,7 @@ async function finishAll(): Promise<string | null> {
       if (!retryable(e)) dropDraft(d.body.assistantMessageId);
     }
   }
-  if (last) void queryClient.invalidateQueries({ queryKey: ['vinaxai', 'conversations'] }).catch(() => undefined);
+  if (last) void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY }).catch(() => undefined);
   return last;
 }
 

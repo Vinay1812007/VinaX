@@ -15,7 +15,7 @@ import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useT } from '@/i18n';
 import { artifactsOf, hasPreview, mayHaveArtifacts, type Artifact } from '../../engine/artifacts';
 import { pathTo } from '../../engine/chatState';
-import { sendMessage, useChatStore } from '../../engine/store';
+import { selectBranch, sendMessage, useChatStore } from '../../engine/store';
 import type { ChatMessage } from '../../engine/types';
 import { ArtifactVersions, type Versions } from './ArtifactCard';
 import type { ArtifactPanelProps, PanelVersion } from './ArtifactPanel';
@@ -155,11 +155,24 @@ export function ArtifactHost({ wide, children }: { wide: boolean; children: Reac
   useEffect(() => {
     if (!wantA || !conversationId) return;
     const key = `${conversationId}:${wantA}:${wantM ?? ''}`;
+    if (linked.current === key) return;
+    // The reply it names is on another branch (an older version of a message): show that branch first.
+    const st = useChatStore.getState();
+    if (wantM && st.messages[wantM] && !pathTo(st.messages, st.leafId).some((m) => m.id === wantM)) {
+      if (!st.streaming) selectBranch(wantM);
+      return;
+    }
     const list = versions.get(wantA);
-    if (linked.current === key || !list?.length) return;
+    if (!list?.length) return;
     linked.current = key;
     const at = pickVersion(list, wantM);
     show(wantA, list[at].messageId, { tab: hasPreview(list[at].artifact.type) ? 'preview' : 'code' });
+    // Bring the reply that wrote it into view.
+    const id = list[at].messageId;
+    requestAnimationFrame(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-message-id]')].find((n) => n.dataset.messageId === id);
+      el?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
   }, [wantA, wantM, conversationId, versions, show]);
 
   // A reply writing an artifact (wide screens): open on it once, follow it, then show its preview.

@@ -17,7 +17,7 @@ import { listSkills, SKILLS_KEY } from '../engine/api';
 import { ACCEPT } from '../engine/files';
 import { usePrefs } from '../engine/prefs';
 import { pickableSkills, pinSkill } from '../engine/skills';
-import { isResearchOn, setResearch } from '../engine/store';
+import { setResearch, useChatStore } from '../engine/store';
 import type { FileRef, ModelsResponse } from '../engine/types';
 import { usePendingFiles } from '../engine/usePendingFiles';
 import { FileChips } from './compose/FileChips';
@@ -66,7 +66,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const pending = usePendingFiles(conversationId, filesInChat);
-  const [research, setResearchOn] = useState(isResearchOn);
+  const research = useChatStore((s) => s.research);
   const [imageMode, setImageMode] = useState(false);
   const [drag, setDrag] = useState(false);
   const [pasteNote, setPasteNote] = useState(false);
@@ -78,8 +78,8 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
   const pinnedName = pinned ? pickableSkills(skills.data, skillsOff).find((s) => s.id === pinned)?.name ?? null : null;
 
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus(), restoreFiles: pending.restore }), [pending.restore]);
-  // A new chat (resetChat) turns Research off; the switch here follows.
-  useEffect(() => { setResearchOn(isResearchOn()); setImageMode(false); }, [conversationId]);
+  // Another chat leaves Create image (Research and Style are held per chat in the store).
+  useEffect(() => { setImageMode(false); }, [conversationId]);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -121,7 +121,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ va
     }
   };
   const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files');
-  const onResearch = (on: boolean) => { setResearch(on); setResearchOn(on); };
+  const onResearch = (on: boolean) => setResearch(on);
 
   return (
     <div className="axc-wrap">
