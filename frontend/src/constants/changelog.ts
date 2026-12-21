@@ -25,6 +25,16 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.36.0': {
+    title: 'VinaX AI, rebuilt: a new look, clearer answers and work you can open beside the chat',
+    changes: [
+      { type: 'new', text: 'VinaX AI has a new look on phone and desktop, with chats, projects, artifacts and tasks in one sidebar.' },
+      { type: 'improved', text: 'Replies answer first, in the language you write in; pages, documents, tables and slides open in a side panel with every version.' },
+      { type: 'improved', text: 'Download documents, tables and slides as Word, Excel or PowerPoint, and run Python or JavaScript right in the panel.' },
+      { type: 'improved', text: 'Your preferences and reply style follow your account, and your music keeps playing while you chat.' },
+      { type: 'improved', text: 'VinaX AI settings gain scheduled tasks (vinax-ai.tasks, off by default) and a per-person limit on the searches the model runs itself (limits.toolSearchesPerDay).', audience: 'admin' },
+    ],
+  },
   '1.35.12': {
     title: 'Faster Users pages and a What\'s new window in the admin console',
     changes: [
