@@ -8,7 +8,7 @@
  *   /vinaxai/chats             every chat, with search
  *   /vinaxai/projects, /project/:projectId, /artifacts, /settings/:section
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AiSparkIcon, LearnIcon, MenuIcon, NewChatIcon, CodeIcon, SongIcon, WriteIcon } from '@/components/Icons';
@@ -22,12 +22,17 @@ import { pathTo } from '../engine/chatState';
 import { finishDraft } from '../engine/keepOnLeave';
 import { usePrefs } from '../engine/prefs';
 import { resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../engine/store';
+import { ArtifactHost } from './artifacts/ArtifactHost';
+import { renderArtifactCard } from './artifacts/ArtifactCard';
+import { ArtifactSlot } from './message/artifactSlot';
 import { Composer, type ComposerHandle } from './Composer';
 import { ChatsPage } from './ChatsPage';
 import { NowPlaying } from './NowPlaying';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { Thread, type ThreadHandle } from './Thread';
+
+const Gallery = lazy(() => import('./artifacts/Gallery'));
 
 type View = 'chat' | 'chats' | 'projects' | 'project' | 'artifacts' | 'settings';
 
@@ -255,9 +260,9 @@ export function AiApp(): ReactNode {
   else if (!models.data.enabled) body = <StateView kind="off" title={t('VinaX AI is switched off for now')} body={t('It will be back soon. Your music keeps playing.')} />;
   else if (view === 'chats') body = <ChatsPage />;
   else if (view === 'projects' || view === 'project') body = <Rebuilding title={t('Projects')} />;
-  else if (view === 'artifacts') body = <Rebuilding title={t('Artifacts')} />;
+  else if (view === 'artifacts') body = <Suspense fallback={<Skeleton shape="list" />}><Gallery /></Suspense>;
   else if (view === 'settings') body = <Rebuilding title={t('Settings')} />;
-  else body = <ChatView id={id} firstName={firstName} composerRef={composerRef} />;
+  else body = <ArtifactSlot.Provider value={renderArtifactCard}><ArtifactHost wide={wide}><ChatView id={id} firstName={firstName} composerRef={composerRef} /></ArtifactHost></ArtifactSlot.Provider>;
 
   const currentId = view === 'chat' ? conversationId : null;
   const sideProps = { currentId, onSearch: openSearch };

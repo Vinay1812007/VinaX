@@ -63,17 +63,17 @@ export const deleteConversations = (which: { ids: string[] } | { all: true }): P
 // ---------- artifacts gallery ----------
 
 export const listArtifacts = (opts: { kind?: GalleryItem['kind'] | null; q?: string; cursor?: string | null } = {}): Promise<{ items: GalleryItem[]; nextCursor: string | null }> => {
-  const p = new URLSearchParams();
+  // v=2: csv and slides come as themselves (older pages get them as code).
+  const p = new URLSearchParams({ v: '2' });
   if (opts.kind) p.set('kind', opts.kind);
   if (opts.q) p.set('q', opts.q);
   if (opts.cursor) p.set('cursor', opts.cursor);
-  const qs = p.toString();
-  return call(`/artifacts${qs ? `?${qs}` : ''}`);
+  return call(`/artifacts?${p.toString()}`);
 };
 
 /** One artifact with every version's content. */
 export const getArtifact = (conversationId: string, artifactId: string): Promise<{ artifact: GalleryArtifact }> =>
-  call(`/artifacts/${encodeURIComponent(conversationId)}/${encodeURIComponent(artifactId)}`);
+  call(`/artifacts/${encodeURIComponent(conversationId)}/${encodeURIComponent(artifactId)}?v=2`);
 
 // ---------- projects ----------
 

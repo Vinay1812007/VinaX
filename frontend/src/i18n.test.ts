@@ -105,6 +105,12 @@ const WRAPPED = [
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
   'features/vinaxai/engine/api.ts',
+  'features/vinaxai/engine/RunnerFrame.tsx',
+  'features/vinaxai/ui/artifacts/ArtifactCard.tsx',
+  'features/vinaxai/ui/artifacts/ArtifactHost.tsx',
+  'features/vinaxai/ui/artifacts/ArtifactPanel.tsx',
+  'features/vinaxai/ui/artifacts/CodeView.tsx',
+  'features/vinaxai/ui/artifacts/Gallery.tsx',
 ];
 
 /** Every plain `t('…')`, `tx('…')` and `tr('…')` key in a source file. */

@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from '@/store/toastStore';
+import { tr, useT } from '@/i18n';
 import type { ArtifactType } from './artifacts';
 
 export const SANDBOX_ORIGIN: string = (import.meta.env.VITE_AI_SANDBOX_ORIGIN as string | undefined) || 'https://sandbox.vinaxmusic.online';
@@ -22,7 +23,7 @@ export const READY_MS = 8_000;
 export function openInNewTab(kind: ArtifactType, content: string, title: string): void {
   const tab = window.open(`${SANDBOX_ORIGIN}/`, '_blank');
   if (!tab) {
-    toast('Allow pop-ups for VinaX to open it in a new tab');
+    toast(tr('Allow pop-ups for VinaX to open it in a new tab'));
     return;
   }
   const done = (): void => { window.removeEventListener('message', onMessage); clearTimeout(timer); };
@@ -40,7 +41,7 @@ export function openInNewTab(kind: ArtifactType, content: string, title: string)
 const theme = (): 'dark' | 'light' => (document.documentElement.classList.contains('light') ? 'light' : 'dark');
 
 /**
- * `onFix`: offered with a failed preview ("Try fixing"), it asks VinaX AI for a corrected version.
+ * `onFix`: offered with a failed preview ("Fix it"), it asks VinaX AI for a corrected version.
  * `reload`: a new number starts the preview again from a blank page (the panel's Refresh).
  */
 export function RunnerFrame({ kind, content, title, onFix, reload = 0 }: { kind: ArtifactType; content: string; title: string; onFix?(error: string): void; reload?: number }): ReactNode {
@@ -48,6 +49,7 @@ export function RunnerFrame({ kind, content, title, onFix, reload = 0 }: { kind:
 }
 
 function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: string; title: string; onFix?(error: string): void }): ReactNode {
+  const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +63,12 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
       const d = e.data as { source?: string; type?: string; message?: string } | null;
       if (!d || d.source !== 'vinax-runner') return;
       if (d.type === 'ready') setState('ready');
-      else if (d.type === 'error') { setError(String(d.message ?? 'The preview failed.').slice(0, 300)); setDrawn(true); }
+      else if (d.type === 'error') { setError(String(d.message ?? tr('The preview failed.')).slice(0, 300)); setDrawn(true); }
       else if (d.type === 'rendered') { setError(null); setDrawn(true); }
     };
     window.addEventListener('message', onMessage);
-    const t = setTimeout(() => setState((s) => (s === 'loading' ? 'missing' : s)), READY_MS);
-    return () => { window.removeEventListener('message', onMessage); clearTimeout(t); };
+    const timer = setTimeout(() => setState((s) => (s === 'loading' ? 'missing' : s)), READY_MS);
+    return () => { window.removeEventListener('message', onMessage); clearTimeout(timer); };
   }, []);
 
   useEffect(() => {
@@ -80,15 +82,15 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
     <div className={`vx-ai-runner${error ? ' has-error' : ''}`} aria-busy={state === 'loading' || (state === 'ready' && !drawn)}>
       {state === 'missing' ? (
         <div className="vx-ai-runner-missing" role="status">
-          <p>Preview needs the sandbox host.</p>
-          <p className="vx-ai-opt-sub">Code, Copy and Download still work.</p>
+          <p>{t('Preview isn’t available right now.')}</p>
+          <p className="vx-ai-opt-sub">{t('Code, Copy and Download still work.')}</p>
         </div>
       ) : (
         <iframe
           ref={frame}
           className="vx-ai-runner-frame"
           src={`${SANDBOX_ORIGIN}/`}
-          title={`Preview: ${title}`}
+          title={t('Preview: {title}', { title })}
           sandbox="allow-scripts allow-modals"
           referrerPolicy="no-referrer"
           allow=""
@@ -97,18 +99,18 @@ function Runner({ kind, content, title, onFix }: { kind: ArtifactType; content: 
       {state !== 'missing' && !drawn && (
         <div className="vx-ai-runner-loading" role="status">
           <span className="vx-ai-runner-spin" aria-hidden />
-          <span>Loading preview…</span>
+          <span>{t('Loading preview…')}</span>
         </div>
       )}
       {error && (
         <div className="vx-ai-runner-error" role="alert">
           <div className="vx-ai-runner-error-row">
             <p>{error.split('\n')[0]}</p>
-            {onFix && <button type="button" className="vx-ai-chip is-primary" onClick={() => onFix(error)}>Try fixing</button>}
+            {onFix && <button type="button" className="ax-chip is-primary" onClick={() => onFix(error)}>{t('Fix it')}</button>}
           </div>
           {error.includes('\n') && (
             <details>
-              <summary>Details</summary>
+              <summary>{t('Details')}</summary>
               <pre>{error.slice(error.indexOf('\n') + 1).trim()}</pre>
             </details>
           )}

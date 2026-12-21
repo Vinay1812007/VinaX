@@ -346,7 +346,8 @@ export interface GalleryItem {
   conversationTitle: string | null;
   artifactId: string;
   messageId: string;
-  kind: 'code' | 'html' | 'svg' | 'mermaid' | 'markdown' | 'react';
+  /** With `v=2` (this page) csv and slides come as themselves; older pages get them as code. */
+  kind: 'code' | 'html' | 'svg' | 'mermaid' | 'markdown' | 'react' | 'csv' | 'slides';
   title: string;
   language: string | null;
   incomplete: boolean;

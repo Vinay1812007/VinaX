@@ -42,6 +42,13 @@ describe('the sandbox site', () => {
     // Opened in a tab of its own, the link back to VinaX is cut before an artifact runs.
     expect(runner).toContain('window.opener = null');
   });
+  it('runs code in a worker and builds office files only for the page that framed it; Python needs WebAssembly, nothing more', () => {
+    expect(/script-src ([^;]+)/.exec(sandbox)![1].split(/\s+/)).toContain("'wasm-unsafe-eval'");
+    expect(/worker-src ([^;]+)/.exec(sandbox)![1].trim()).toBe('blob:');
+    expect(runner).toContain("m.type === 'run' && !inTab");
+    expect(runner).toContain("m.type === 'export' && !inTab");
+    expect(runner).toContain('worker = new Worker(url)');
+  });
   it('puts the 3-D kit only in pages that use it, after one three.js r160 import map', () => {
     expect(runner).toContain('/* vx3d:start */');
     expect(runner).toContain("import * as THREE from 'three';");
