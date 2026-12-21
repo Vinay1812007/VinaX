@@ -8,6 +8,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/i18n';
 import type { Source, SourcesInfo } from '../../engine/types';
+import { webUrl } from './safeUrl';
 
 const monogram = (site: string): string => (site.replace(/^www\./, '')[0] ?? '?').toUpperCase();
 
@@ -17,11 +18,14 @@ export function CitationChip({ source }: { source: Source }): ReactNode {
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
   const tipId = useId();
+  // Only a web address opens; anything else shows the number without a link.
+  const href = webUrl(source.url);
+  if (!href) return <span className="axm-cite-wrap"><span className="axm-cite" title={source.title}>{source.n}</span></span>;
   return (
     <span className="axm-cite-wrap" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <a
         className="axm-cite"
-        href={source.url}
+        href={href}
         target="_blank"
         rel="noopener noreferrer nofollow"
         aria-label={t('Source {n}: {title}, {site}', { n: source.n, title: source.title, site: source.site })}
@@ -63,17 +67,23 @@ export function SourcesRow({ sources }: { sources: SourcesInfo }): ReactNode {
     <section className="axm-sources" aria-label={t('Sources')}>
       <h3 className="axm-sources-h">{t('Sources')}</h3>
       <ol className="axm-sources-list">
-        {shown.map((s) => (
-          <li key={s.n}>
-            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="axm-source">
+        {shown.map((s) => {
+          const href = webUrl(s.url);
+          const inner = (
+            <>
               <span className="axm-source-mono" aria-hidden="true">{monogram(s.site)}</span>
               <span className="axm-source-text">
                 <span className="axm-source-title">{s.n}. {s.title}</span>
                 <span className="axm-source-site">{s.site}</span>
               </span>
-            </a>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={s.n}>
+              {href ? <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="axm-source">{inner}</a> : <span className="axm-source">{inner}</span>}
+            </li>
+          );
+        })}
       </ol>
       {sources.items.length > FIRST && (
         <button type="button" className="axm-link-btn" aria-expanded={all} onClick={() => setAll((a) => !a)}>

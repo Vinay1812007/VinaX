@@ -180,6 +180,8 @@ test('capabilities: artifacts and a built-in connector switch on this device', a
 test('an old section address moves to where it lives now', async ({ page }) => {
   await setup(page);
   await page.goto('/vinaxai/settings/privacy');
+  await expect(page).toHaveURL(/\/vinaxai\/settings\/memory$/);
+  await page.goto('/vinaxai/settings/chats');
   await expect(page).toHaveURL(/\/vinaxai\/settings\/data$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Data' })).toBeVisible();
   await page.goto('/vinaxai/settings/connectors');

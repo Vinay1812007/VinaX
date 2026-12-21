@@ -12,39 +12,20 @@ import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useT } from '@/i18n';
 import { AiError, continueSharedChat, getSharedChat, noticeFor } from '../engine/api';
-import { parseArtifacts } from '../engine/artifacts';
+import { mayHaveArtifacts, parseArtifacts } from '../engine/artifacts';
 import type { SharedMessage } from '../engine/types';
+import { defaultCard } from './message/artifactSlot';
+import { SourcesRow } from './message/Citations';
+import { Md } from './message/LazyMarkdown';
 import { Skeleton, StateView } from './StateView';
-import { useAction } from './projects/common';
+import { useAction } from './useAction';
+import '@/styles/pages/vinaxai-message.css';
 import '@/styles/pages/vinaxai-projects.css';
 
-type Block = { kind: 'text'; text: string } | { kind: 'code'; lang: string; code: string; title?: string };
-
-/** A reply's text as paragraphs and code blocks (fenced blocks and artifacts); never HTML. */
-export function blocksOf(text: string): Block[] {
-  const out: Block[] = [];
-  const pushText = (s: string) => {
-    for (const p of s.split(/\n{2,}/)) if (p.trim()) out.push({ kind: 'text', text: p.trim() });
-  };
-  const segments = (() => { try { return parseArtifacts(text); } catch { return [{ kind: 'text' as const, text }]; } })();
-  for (const seg of segments) {
-    if (seg.kind === 'artifact') { out.push({ kind: 'code', lang: seg.artifact.language ?? seg.artifact.type, code: seg.artifact.content, title: seg.artifact.title }); continue; }
-    const fence = /^(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)(?:\n\1[ \t]*(?=\n|$)|$)/gm;
-    let at = 0;
-    for (let m = fence.exec(seg.text); m; m = fence.exec(seg.text)) {
-      pushText(seg.text.slice(at, m.index));
-      out.push({ kind: 'code', lang: m[2].trim().split(/\s+/)[0] ?? '', code: m[3] });
-      at = m.index + m[0].length;
-    }
-    pushText(seg.text.slice(at));
-  }
-  return out;
-}
-
+/** A shared reply, drawn by the chat's own renderer (safe links, HTML as text, citation chips); artifacts are read-only cards. */
 function Turn({ m }: { m: SharedMessage }): ReactNode {
   const t = useT();
   const files = Array.isArray(m.files) ? m.files : [];
-  const sources = m.sources?.items ?? [];
   if (m.role === 'user') {
     return (
       <div className="axp-shared-user">
@@ -53,24 +34,18 @@ function Turn({ m }: { m: SharedMessage }): ReactNode {
       </div>
     );
   }
+  const text = typeof m.text === 'string' ? m.text : '';
+  const sources = Array.isArray(m.sources?.items) ? m.sources.items : undefined;
+  const segments = mayHaveArtifacts(text) ? (() => { try { return parseArtifacts(text); } catch { return null; } })() : null;
   return (
-    <article className="ax-reply">
-      <div className="ax-prose">
-        {blocksOf(m.text).map((b, i) => b.kind === 'text'
-          ? <p key={i}>{b.text}</p>
-          : (
-            <figure key={i} className="axp-code">
-              {(b.title || b.lang) && <figcaption className="axp-code-cap">{b.title || b.lang}</figcaption>}
-              <pre tabIndex={0}><code>{b.code}</code></pre>
-            </figure>
-          ))}
-      </div>
-      {sources.length > 0 && (
-        <div className="axp-sources">
-          <p className="axp-label">{t('Sources')}</p>
-          <ol>{sources.map((s) => <li key={s.n}><a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="axp-link">{s.title || s.site || s.url}</a></li>)}</ol>
-        </div>
-      )}
+    <article className="ax-reply axm-reply">
+      <h2 className="sr-only">{t('VinaX AI said')}</h2>
+      {segments
+        ? segments.map((seg, i) => (seg.kind === 'text'
+          ? <Md key={i} text={seg.text} sources={sources} />
+          : <div key={i} className="axm-artifact-slot">{defaultCard(seg.artifact)}</div>))
+        : <Md text={text} sources={sources} />}
+      {m.sources && sources?.length ? <SourcesRow sources={{ ...m.sources, items: sources }} /> : null}
     </article>
   );
 }

@@ -1,6 +1,7 @@
 /**
- * Settings → Personalization: your preferences for every reply and the
- * reply style, with your own styles. They follow your account
+ * Settings → Personalization: your preferences for every reply, the reply
+ * language (this device) and the reply style, with your own styles. The
+ * preferences and styles follow your account
  * (GET/PUT /api/ai/settings); each change shows at once and goes back if
  * it can't be saved. What older versions kept on this device (about you,
  * instructions) is offered once as the starting text.
@@ -10,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAction } from '../useAction';
 import { useT } from '@/i18n';
 import { AI_SETTINGS_KEY, AI_SETTINGS_LIMITS, AiError, getAiSettings, saveAiSettings, settingsNotice, type AiSettings, type CustomStyle } from '../../engine/api';
+import { languageLabel, REPLY_LANGUAGES } from '../../engine/languages';
 import { usePrefs } from '../../engine/prefs';
 import { Skeleton, StateView } from '../StateView';
 import { ConfirmButton, Group, Note, useFlash } from './controls';
@@ -54,9 +56,8 @@ export function PersonalizationSection(): ReactNode {
     onSuccess: (saved, patch) => {
       qc.setQueryData(AI_SETTINGS_KEY, saved);
       setFlash(t('Saved'));
-      // The account's settings now speak for this device: what it kept before stops being sent.
+      // Saved with the account (the server adds it to every chat and to Live voice): the copy this device kept stops being sent.
       if ('preferences' in patch) setPrefs({ personalAbout: '', personalInstructions: '', personalWork: '' });
-      if ('style' in patch) setPrefs({ style: 'normal' });
     },
   });
 
@@ -66,6 +67,7 @@ export function PersonalizationSection(): ReactNode {
   return (
     <>
       <Preferences saved={data.preferences} busy={save.isPending} onSave={(preferences) => save.mutate({ preferences })} />
+      <ReplyLanguage />
       <Styles data={data} onPick={(style) => save.mutate({ style })} onStyles={(customStyles, style) => save.mutate(style === undefined ? { customStyles } : { customStyles, style })} />
       <Note text={error ?? flash} kind={error ? 'error' : 'info'} />
     </>
@@ -96,6 +98,26 @@ function Preferences({ saved, busy, onSave }: { saved: string; busy: boolean; on
   );
 }
 
+/** The language every reply is written in (this device; Auto = the language you write in). */
+function ReplyLanguage(): ReactNode {
+  const t = useT();
+  const id = useId();
+  const value = usePrefs((s) => s.replyLanguage);
+  const setPrefs = usePrefs((s) => s.set);
+  const known = value === 'auto' || REPLY_LANGUAGES.some((l) => l.code === value);
+  return (
+    <Group title={t('Reply language')}>
+      <div className="axs-field">
+        <span className="axs-row-hint" id={`${id}-h`}>{t('Replies are written in this language. Auto answers in the language you write in.')}</span>
+        <select className="axs-input" aria-label={t('Reply language')} aria-describedby={`${id}-h`} value={known ? value : 'auto'} onChange={(e) => setPrefs({ replyLanguage: e.target.value })}>
+          <option value="auto">{t('Auto')}</option>
+          {REPLY_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{languageLabel(l)}</option>)}
+        </select>
+      </div>
+    </Group>
+  );
+}
+
 function Styles({ data, onPick, onStyles }: { data: AiSettings; onPick: (style: string) => void; onStyles: (list: CustomStyle[], style?: string) => void }): ReactNode {
   const t = useT();
   const name = useId();
@@ -103,7 +125,7 @@ function Styles({ data, onPick, onStyles }: { data: AiSettings; onPick: (style: 
   const full = data.customStyles.length >= AI_SETTINGS_LIMITS.styles;
   const all = [...BUILTIN_STYLES.map((s) => ({ id: s.id, name: t(s.name), text: t(s.text), custom: false })), ...data.customStyles.map((s) => ({ ...s, custom: true }))];
   return (
-    <Group title={t('Reply style')} intro={t('How replies are written. You can also change it for one chat from the + menu.')}>
+    <Group title={t('Reply style')} intro={t('How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.')}>
       <div className="axs-styles" role="radiogroup" aria-label={t('Reply style')}>
         {all.map((s) => (
           <div key={s.id} className={s.id === data.style ? 'axs-style is-on' : 'axs-style'}>

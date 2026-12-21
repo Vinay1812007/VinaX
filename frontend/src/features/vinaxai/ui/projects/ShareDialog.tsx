@@ -11,12 +11,13 @@ import { useT } from '@/i18n';
 import { listShares, shareConversation, shareNotice, shareUrl, stopSharing } from '../../engine/api';
 import type { ShareSummary } from '../../engine/types';
 import { codeOf, copyToClipboard, sharesKey, useAction } from './common';
-import { Dialog } from './Dialog';
+import { Dialog } from '../Dialog';
+import '@/styles/pages/vinaxai-projects.css';
 
 export function ShareDialog({ conversationId, open, onClose }: { conversationId: string; open: boolean; onClose(): void }): ReactNode {
   const t = useT();
   return (
-    <Dialog open={open} onClose={onClose} title={t('Share chat')}>
+    <Dialog open={open} onClose={onClose} title={t('Share chat')} closeButton>
       {open && <ShareBody conversationId={conversationId} />}
     </Dialog>
   );

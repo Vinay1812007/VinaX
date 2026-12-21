@@ -85,7 +85,8 @@ export const UserMessage = memo(function UserMessage({ m, branch, busy, onEdit, 
       <h2 className="sr-only">{t('You said')}</h2>
       {m.files?.length ? <MessageFiles files={m.files} /> : null}
       {m.text && <div className="ax-user">{m.text}</div>}
-      <div className="axm-actions is-user">
+      {/* No empty row (a message of files only, nothing to switch between): it would only add space. */}
+      {(m.text || (branch && branch.count > 1)) && <div className="axm-actions is-user">
         <BranchNav branch={branch} disabled={busy} onSelect={onSelect} />
         {m.text && (
           <button type="button" className="axm-act" onClick={() => void copyText(m.text)} aria-label={t('Copy message')} title={t('Copy')}>
@@ -97,7 +98,7 @@ export const UserMessage = memo(function UserMessage({ m, branch, busy, onEdit, 
             <WriteIcon className="ax-ico-sm" />
           </button>
         )}
-      </div>
+      </div>}
     </div>
   );
 });

@@ -1203,5 +1203,12 @@ const ML: Record<string, string> = {
   "At most {n} files per message.": "ഒരു സന്ദേശത്തിൽ പരമാവധി {n} ഫയലുകൾ.",
   "A chat can hold {n} files. Start a new chat to add more.": "ഒരു ചാറ്റിൽ {n} ഫയലുകൾ വരെ. കൂടുതൽ ചേർക്കാൻ പുതിയ ചാറ്റ് തുടങ്ങൂ.",
   "At most {n} images per message.": "ഒരു സന്ദേശത്തിൽ പരമാവധി {n} ചിത്രങ്ങൾ.",
+  // VinaX AI fixes: the + menu's per-chat style, Settings › Personalization reply language and style hint.
+  "Default ({name})": "ഡിഫോൾട്ട് ({name})",
+  "Default": "ഡിഫോൾട്ട്",
+  "Your style from Settings": "ക്രമീകരണങ്ങളിൽ നിങ്ങൾ തിരഞ്ഞെടുത്ത ശൈലി",
+  "Reply language": "മറുപടി ഭാഷ",
+  "Replies are written in this language. Auto answers in the language you write in.": "മറുപടികൾ ഈ ഭാഷയിൽ എഴുതും. ഓട്ടോ ആണെങ്കിൽ നിങ്ങൾ എഴുതുന്ന ഭാഷയിൽ തന്നെ മറുപടി നൽകും.",
+  "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "എല്ലാ ചാറ്റിലും മറുപടികൾ എങ്ങനെ എഴുതണം എന്നത്. ഒരു ചാറ്റിൽ മാത്രം മറ്റൊരു ശൈലി വേണമെങ്കിൽ, + മെനുവിലെ ശൈലിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക.",
 };
 export default ML;

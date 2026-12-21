@@ -1199,5 +1199,12 @@ const HI: Record<string, string> = {
   "At most {n} files per message.": "एक संदेश में ज़्यादा से ज़्यादा {n} फ़ाइलें।",
   "A chat can hold {n} files. Start a new chat to add more.": "एक चैट में {n} फ़ाइलें रह सकती हैं। और जोड़ने के लिए नई चैट शुरू करें।",
   "At most {n} images per message.": "एक संदेश में ज़्यादा से ज़्यादा {n} तस्वीरें।",
+  // VinaX AI fixes: the + menu's per-chat style, Settings › Personalization reply language and style hint.
+  "Default ({name})": "डिफ़ॉल्ट ({name})",
+  "Default": "डिफ़ॉल्ट",
+  "Your style from Settings": "सेटिंग्स में चुनी गई आपकी शैली",
+  "Reply language": "जवाब की भाषा",
+  "Replies are written in this language. Auto answers in the language you write in.": "जवाब इसी भाषा में लिखे जाते हैं। ऑटो उसी भाषा में जवाब देता है जिसमें आप लिखते हैं।",
+  "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "हर चैट में जवाब कैसे लिखे जाएँ। किसी एक चैट में दूसरी शैली के लिए, + मेन्यू में शैली से चुनें।",
 };
 export default HI;

@@ -7,13 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useT } from '@/i18n';
-
-type Highlighter = (code: string, lang: string) => string | null;
-let loaded: Promise<Highlighter | null> | null = null;
-const loadHighlighter = (): Promise<Highlighter | null> => {
-  loaded ??= import('../../engine/highlight').then((m) => m.highlight, () => { loaded = null; return null; });
-  return loaded;
-};
+import { highlightLang, loadHighlighter } from '../../engine/highlightLoader';
 
 export function CodeView({ code, language, live }: { code: string; language: string; live: boolean }): ReactNode {
   const t = useT();
@@ -22,7 +16,7 @@ export function CodeView({ code, language, live }: { code: string; language: str
     if (live || !language) return;
     let on = true;
     void loadHighlighter().then((hl) => {
-      const out = hl?.(code, language) ?? null;
+      const out = hl?.(code, highlightLang(language)) ?? null;
       if (on && out != null) setHtml({ code, html: out });
     }).catch(() => { /* plain text stays */ });
     return () => { on = false; };

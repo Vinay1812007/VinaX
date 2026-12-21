@@ -57,3 +57,13 @@ export function matchShortcut(e: KeyLike, mac = isMac()): ShortcutId | null {
   if (key === '/') return 'help';
   return null;
 }
+
+/** A dialog, menu, drawer or sheet on screen (the hidden frames code runs in are not). */
+export const OVERLAY_SELECTOR = '[data-vx-overlay]:not(iframe), [role="dialog"][aria-modal="true"]';
+
+/**
+ * Page shortcuts wait while an overlay is open: its own keys (Escape,
+ * arrows, Enter) stay with it, and nothing opens behind it.
+ */
+export const overlayOpen = (root: ParentNode | null = typeof document !== 'undefined' ? document : null): boolean =>
+  !!root?.querySelector(OVERLAY_SELECTOR);

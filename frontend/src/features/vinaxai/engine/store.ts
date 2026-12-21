@@ -6,9 +6,9 @@
  */
 import { create } from 'zustand';
 import { queryClient } from '@/services/queryClient';
-import { AiError, createImageTurn, imageNotice, keepReply, noticeFor, patchConversation, streamChat, SKILLS_KEY, type ChatRequestBody, type KeepBody, type SkillsList } from './api';
+import { AiError, CONVERSATIONS_KEY, createImageTurn, imageNotice, keepReply, noticeFor, patchConversation, streamChat, SKILLS_KEY, type ChatPersonal, type ChatRequestBody, type KeepBody, type SkillsList } from './api';
 import { chooseSkill, pickableSkills, pinnedSkill, pinSkill, slashSkill } from './skills';
-import { chatReducer, initialChat, leafUnder, parentForNext, unansweredQuestion, type ChatAction, type ChatState } from './chatState';
+import { chatReducer, initialChat, leafUnder, parentForNext, unansweredQuestion, type ChatAction, type ChatState, type ChatStyle } from './chatState';
 import { personalOf, usePrefs } from './prefs';
 import { parseArtifacts, mayHaveArtifacts } from './artifacts';
 import { dropDraft, keepaliveBody, retryable, saveDraft, sendKeepalive } from './keepOnLeave';
@@ -41,7 +41,7 @@ function flush(): void {
 }
 
 /** The conversation list changes when a chat is created, titled or answered. */
-const refreshList = (): void => { void queryClient.invalidateQueries({ queryKey: ['vinaxai', 'conversations'] }).catch(() => undefined); };
+const refreshList = (): void => { void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY }).catch(() => undefined); };
 
 function enqueue(ev: StreamEvent): void {
   // A tool's request to the device (play, pause, skip) is done here, at once, in VinaX's own player.
@@ -56,19 +56,32 @@ function enqueue(ev: StreamEvent): void {
 /** Which model answers: the composer's choice, or an explicit one (Retry with…). */
 export type ModelChoice = { mode: 'auto' } | { mode: 'model'; model: string };
 
-/** The composer's Research switch (ChatView): on, the next messages ask for several searches and a report. */
-let researchOn = false;
-export const setResearch = (on: boolean): void => { researchOn = on; };
-export const isResearchOn = (): boolean => researchOn;
+/** The + menu's Research switch (ui/compose/PlusMenu.tsx), held per chat: opening another chat turns it off. */
+export const setResearch = (on: boolean): void => dispatch({ type: 'research', on });
+
+/** The + menu's Style for this chat; null goes back to the account's saved style. */
+export const setChatStyle = (style: ChatStyle | null): void => dispatch({ type: 'style', style });
+
+/**
+ * The Personalisation block: this device's part (prefs.ts personalOf) and,
+ * when a style was picked for the chat, that style with `styleSet` so the
+ * server uses it over the saved one. Without a pick no style is sent and the
+ * account's saved style applies.
+ */
+export function personalFor(device: ReturnType<typeof personalOf>, style: ChatStyle | null): ChatPersonal | undefined {
+  if (!style) return device;
+  const picked: ChatPersonal = style.kind === 'custom' ? { customStyle: { name: style.name, text: style.text } } : { style: style.id };
+  return { ...device, ...picked, styleSet: true };
+}
 
 function requestBase(choice?: ModelChoice): Pick<ChatRequestBody, 'mode' | 'model' | 'thinking' | 'webSearch' | 'research' | 'artifacts' | 'timezone' | 'locale' | 'personal' | 'incognito' | 'connectors'> {
   let timezone = 'UTC';
   try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { /* keep UTC */ }
   const prefs = usePrefs.getState();
   const pick: ModelChoice = choice ?? (prefs.model === 'auto' ? { mode: 'auto' } : { mode: 'model', model: prefs.model });
-  const personal = personalOf(prefs);
-  const incognito = useChatStore.getState().incognito;
-  return { ...pick, thinking: prefs.thinking, webSearch: prefs.webSearch, ...(researchOn ? { research: true } : {}), artifacts: prefs.artifacts, timezone, locale: typeof navigator !== 'undefined' ? navigator.language : 'en', ...(personal ? { personal } : {}), ...(incognito ? { incognito: true } : {}), ...(prefs.connectors.length ? { connectors: prefs.connectors } : {}) };
+  const { incognito, research, style } = useChatStore.getState();
+  const personal = personalFor(personalOf(prefs), style);
+  return { ...pick, thinking: prefs.thinking, webSearch: prefs.webSearch, ...(research ? { research: true } : {}), artifacts: prefs.artifacts, timezone, locale: typeof navigator !== 'undefined' ? navigator.language : 'en', ...(personal ? { personal } : {}), ...(incognito ? { incognito: true } : {}), ...(prefs.connectors.length ? { connectors: prefs.connectors } : {}) };
 }
 
 /**
@@ -300,8 +313,9 @@ export async function createImage(prompt: string, opts: { projectId?: string | n
   const ctl = new AbortController();
   inflight = ctl;
   const parent = parentForNext(s);
-  dispatch({ type: 'send', text: `${IMAGE_REQUEST_PREFIX}${text}`, parentId: parent, now: new Date().toISOString(), projectId: opts.projectId, image: true });
-  const projectId = s.conversationId ? null : opts.projectId ?? null;
+  // A new chat starts in the project it was sent from, or the one it was opened in (as sendMessage).
+  const projectId = s.conversationId ? null : opts.projectId !== undefined ? opts.projectId : s.projectId;
+  dispatch({ type: 'send', text: `${IMAGE_REQUEST_PREFIX}${text}`, parentId: parent, now: new Date().toISOString(), projectId, image: true });
   try {
     const r = await createImageTurn({
       prompt: text,
@@ -373,6 +387,5 @@ export function setIncognito(on: boolean): void {
 export function resetChat(): void {
   inflight?.abort();
   queue = [];
-  researchOn = false;
   dispatch({ type: 'reset' });
 }

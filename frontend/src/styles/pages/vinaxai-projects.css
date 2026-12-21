@@ -24,7 +24,7 @@
 .axp-actions.is-split { justify-content: space-between; }
 .axp-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 .axp-link:focus-visible, .axp-back:focus-visible, .axp-row-main:focus-visible, .axp-tile-main:focus-visible, .axp-option:focus-visible,
-.axp-newchat:focus-visible, .axp-badge-name:focus-visible, .axp-input:focus-visible, .axp-choice input:focus-visible, .axp-code pre:focus-visible {
+.axp-newchat:focus-visible, .axp-badge-name:focus-visible, .axp-input:focus-visible, .axp-choice input:focus-visible {
   outline: none; box-shadow: var(--focus-ring);
 }
 .ax-chip:disabled, .axp-option:disabled { opacity: 0.55; cursor: default; }
@@ -97,16 +97,6 @@
 .axp-row-meta { flex: none; font-size: var(--type-caption); color: var(--text-3); font-variant-numeric: var(--numeric); }
 
 /* ---- dialogs ---------------------------------------------------------- */
-.axp-dialog { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; padding: var(--space-4); font-family: var(--font-body); color: var(--text-1); }
-.axp-scrim { position: absolute; inset: 0; border: 0; background: var(--scrim); animation: axp-fade var(--dur-base) var(--ease-enter); }
-.axp-panel {
-  position: relative; width: min(460px, 100%); max-height: min(640px, 100% - var(--space-8)); overflow-y: auto;
-  display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5);
-  border-radius: var(--radius-2xl); background: var(--surface-1); box-shadow: var(--elev-4);
-  animation: axp-rise var(--dur-slow) var(--ease-enter);
-}
-.axp-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-right: calc(var(--space-2) * -1); }
-.axp-panel-title { margin: 0; font-size: var(--type-title); font-weight: 650; }
 .axp-linkbox { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-3); }
 .axp-linkbox:focus-within { box-shadow: var(--focus-ring); }
 .axp-linkbox input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--type-meta); color: var(--text-1); }
@@ -116,10 +106,6 @@
 .axp-option svg { color: var(--text-3); }
 .axp-option[aria-current] { background: var(--surface-2); }
 .axp-option[aria-current] svg:last-of-type { margin-left: auto; color: var(--accent-text); }
-@media (max-width: 599px) {
-  .axp-dialog { place-items: end stretch; padding: 0; }
-  .axp-panel { width: 100%; max-height: 88dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: max(var(--space-5), var(--safe-bottom)); }
-}
 
 /* ---- the new chat's project line --------------------------------------- */
 .axp-badge { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; font-size: var(--type-meta); color: var(--text-3); }
@@ -137,17 +123,10 @@
 .axp-shared-user { display: grid; justify-items: end; gap: var(--space-2); }
 .axp-filechips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .axp-filechips li { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--type-caption); color: var(--text-2); }
-.axp-code { margin: 0 0 var(--space-3); border-radius: var(--radius-lg); background: var(--surface-2); overflow: hidden; }
-.axp-code-cap { padding: var(--space-2) var(--space-4); font-size: var(--type-caption); color: var(--text-3); border-bottom: 1px solid var(--line-1); }
-.axp-code pre { margin: 0; padding: var(--space-3) var(--space-4); overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--type-meta); line-height: var(--leading-body); white-space: pre; }
-.axp-sources { display: grid; gap: var(--space-1); }
-.axp-sources ol { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--type-meta); }
 .axp-shared-foot { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0 0; border-top: 1px solid var(--line-1); text-align: center; }
 
-@keyframes axp-fade { from { opacity: 0; } }
-@keyframes axp-rise { from { opacity: 0; transform: translateY(var(--space-4)); } }
 @media (prefers-reduced-motion: reduce) {
-  .axp-dialog *, .axp-tile, .axp-newchat { animation: none !important; transition: none !important; }
+  .axp-tile, .axp-newchat { animation: none !important; transition: none !important; }
 }
-html.reduce-motion .axp-dialog *, html.reduce-motion .axp-tile, html.reduce-motion .axp-newchat { animation: none !important; transition: none !important; }
+html.reduce-motion .axp-tile, html.reduce-motion .axp-newchat { animation: none !important; transition: none !important; }
 .axp-danger-zone { justify-items: start; }

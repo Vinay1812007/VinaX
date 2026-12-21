@@ -7,18 +7,17 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { ChevronDownIcon, DotsIcon, DownloadIcon, FolderIcon, ShareIcon, StarIcon, TrashIcon, WriteIcon } from '../aiIcons';
 import { useT } from '@/i18n';
-import { deleteConversation, deleteConversations, listConversations, patchConversation } from '../../engine/api';
+import { CONVERSATIONS_KEY, deleteConversation, deleteConversations, GALLERY_KEY, patchConversation } from '../../engine/api';
 import { resetChat, useChatStore } from '../../engine/store';
 import type { ConversationSummary } from '../../engine/types';
 import { clearDraft } from './drafts';
-import { ConfirmDialog, Dialog } from './Dialog';
+import { ConfirmDialog, Dialog } from '../Dialog';
 import { Menu, type MenuEntry } from './Menu';
 
-const LIST_KEY = ['vinaxai', 'conversations'] as const;
 /** The longest title the server keeps. */
 export const TITLE_MAX = 120;
 /** The server deletes at most this many chats per request. */
@@ -30,9 +29,9 @@ type Lists = { items: ConversationSummary[]; nextCursor: string | null };
 
 /** Every cached chat list gets the change at once; then they are read again. */
 function patchLists(qc: QueryClient, fn: (items: ConversationSummary[]) => ConversationSummary[]): void {
-  qc.setQueriesData<Lists>({ queryKey: LIST_KEY }, (d) => (d && Array.isArray(d.items) ? { ...d, items: fn(d.items) } : d));
+  qc.setQueriesData<Lists>({ queryKey: CONVERSATIONS_KEY }, (d) => (d && Array.isArray(d.items) ? { ...d, items: fn(d.items) } : d));
 }
-const refresh = (qc: QueryClient): void => { void qc.invalidateQueries({ queryKey: LIST_KEY }).catch(() => undefined); };
+const refresh = (qc: QueryClient): void => { void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }).catch(() => undefined); };
 
 /** The open chat's title follows a rename (the same change a title event makes). */
 function retitleOpen(id: string, title: string): void {
@@ -53,8 +52,10 @@ export function useChatActions() {
       refresh(qc);
     },
     async star(id: string, starred: boolean): Promise<void> {
+      const dispatch = useChatStore.getState().dispatch;
       patchLists(qc, (items) => items.map((c) => (c.id === id ? { ...c, starred } : c)));
-      try { await patchConversation(id, { starred }); } finally { refresh(qc); }
+      dispatch({ type: 'starred', id, starred });
+      try { await patchConversation(id, { starred }); } catch (e) { dispatch({ type: 'starred', id, starred: !starred }); throw e; } finally { refresh(qc); }
     },
     async remove(ids: string[]): Promise<void> {
       if (!ids.length) return;
@@ -64,6 +65,8 @@ export function useChatActions() {
       ids.forEach(clearDraft);
       patchLists(qc, (items) => items.filter((c) => !gone.has(c.id)));
       refresh(qc);
+      // Their artifacts leave the gallery too.
+      void qc.invalidateQueries({ queryKey: GALLERY_KEY }).catch(() => undefined);
       const open = useChatStore.getState().conversationId;
       if (open && gone.has(open)) {
         resetChat();
@@ -104,8 +107,8 @@ function RenameDialog({ chat }: { chat: ChatRef }): ReactNode {
             onFocus={(e) => e.currentTarget.select()} aria-invalid={!value.trim() || undefined}
           />
         </label>
-        {error && <p className="axc-dialog-error" role="alert">{error}</p>}
-        <div className="axc-dialog-actions">
+        {error && <p className="ax-dialog-error" role="alert">{error}</p>}
+        <div className="ax-dialog-actions">
           <button type="button" className="ax-chip" onClick={closeDialogs}>{t('Cancel')}</button>
           <button type="submit" className="ax-chip is-primary" disabled={busy || !value.trim()}>{t('Save')}</button>
         </div>
@@ -163,11 +166,8 @@ function entriesFor(chat: ChatRef, t: (k: string) => string, star: (on: boolean)
   return out;
 }
 
-/** Whether the open chat is starred, from the chat lists already loaded. */
-function useStarred(id: string): boolean {
-  const recent = useQuery({ queryKey: [...LIST_KEY, 'recent'], queryFn: () => listConversations({}), staleTime: 30_000 });
-  return !!(Array.isArray(recent.data?.items) && recent.data.items.find((c) => c.id === id)?.starred);
-}
+/** Whether the open chat is starred: from the conversation as it was loaded, then each Star / Unstar. */
+const useStarred = (id: string): boolean => useChatStore((s) => s.conversationId === id && s.starred);
 
 /** The conversation's title as a menu button (above the thread, or in the phone's header). */
 export function ChatTitleMenu({ id, title, phone = false, ...extra }: { id: string; title: string | null; phone?: boolean } & Extra): ReactNode {

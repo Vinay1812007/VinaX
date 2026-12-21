@@ -1203,5 +1203,12 @@ const KN: Record<string, string> = {
   "At most {n} files per message.": "ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ {n} ಫೈಲ್‌ಗಳು.",
   "A chat can hold {n} files. Start a new chat to add more.": "ಒಂದು ಚಾಟ್‌ನಲ್ಲಿ {n} ಫೈಲ್‌ಗಳು ಇರಬಹುದು. ಇನ್ನಷ್ಟು ಸೇರಿಸಲು ಹೊಸ ಚಾಟ್ ಶುರು ಮಾಡಿ.",
   "At most {n} images per message.": "ಒಂದು ಸಂದೇಶಕ್ಕೆ ಗರಿಷ್ಠ {n} ಚಿತ್ರಗಳು.",
+  // VinaX AI fixes: the + menu's per-chat style, Settings › Personalization reply language and style hint.
+  "Default ({name})": "ಡೀಫಾಲ್ಟ್ ({name})",
+  "Default": "ಡೀಫಾಲ್ಟ್",
+  "Your style from Settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ನೀವು ಆರಿಸಿದ ಶೈಲಿ",
+  "Reply language": "ಉತ್ತರದ ಭಾಷೆ",
+  "Replies are written in this language. Auto answers in the language you write in.": "ಉತ್ತರಗಳು ಈ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತವೆ. ಸ್ವಯಂ ಆದರೆ ನೀವು ಬರೆಯುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ಪ್ರತಿ ಚಾಟ್‌ನಲ್ಲಿ ಉತ್ತರಗಳನ್ನು ಹೇಗೆ ಬರೆಯಬೇಕು. ಒಂದು ಚಾಟ್‌ನಲ್ಲಿ ಬೇರೆ ಶೈಲಿ ಬೇಕಿದ್ದರೆ, + ಮೆನುವಿನ ಶೈಲಿಯಿಂದ ಆರಿಸಿ.",
 };
 export default KN;

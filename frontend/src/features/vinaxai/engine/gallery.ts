@@ -4,11 +4,11 @@
  * what the chats already saved; nothing new is kept.
  */
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { AiError, getArtifact, listArtifacts } from './api';
+import { AiError, GALLERY_KEY, getArtifact, listArtifacts } from './api';
 import type { Artifact } from './artifacts';
 import type { GalleryArtifact, GalleryItem } from './types';
 
-export const GALLERY_KEY = ['vinaxai', 'artifacts'] as const;
+export { GALLERY_KEY };
 
 export type GalleryKind = GalleryItem['kind'];
 

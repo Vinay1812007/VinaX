@@ -140,18 +140,6 @@
 @keyframes axc-rise { from { transform: translateY(100%); } }
 
 /* ---- dialogs ------------------------------------------------------------ */
-.axc-dialog-layer { position: fixed; inset: 0; z-index: calc(var(--z-sheet) + 2); display: grid; place-items: start center; padding: max(12vh, var(--safe-top)) var(--space-4) var(--space-4); }
-.axc-dialog {
-  position: relative; width: min(440px, 100%);
-  padding: var(--space-5);
-  border-radius: var(--radius-xl); background: var(--surface-2);
-  box-shadow: var(--elev-4), var(--rim);
-  animation: axc-pop var(--dur-base) var(--ease-enter);
-}
-.axc-dialog-title { margin: 0 0 var(--space-3); font-size: var(--type-title); font-weight: 650; color: var(--text-1); }
-.axc-dialog-body { margin: 0; font-size: var(--type-body); line-height: var(--leading-body); color: var(--text-2); overflow-wrap: anywhere; }
-.axc-dialog-error { margin: var(--space-3) 0 0; font-size: var(--type-meta); color: var(--danger); }
-.axc-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
 .axc-danger { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 .axc-danger:hover:not(:disabled) { background: var(--surface-3); color: var(--danger); }
 .ax-chip:disabled { opacity: 0.5; cursor: default; }
@@ -196,7 +184,7 @@
 .axc-search-foot a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ---- search dialog ------------------------------------------------------ */
-.axc-dialog.axc-search-dialog { width: min(600px, 100%); padding: 0; overflow: hidden; }
+.ax-dialog.axc-search-dialog { display: block; width: min(600px, 100%); padding: 0; overflow: hidden; }
 .axc-search-box { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line-1); }
 .axc-search-ico { color: var(--text-3); }
 .axc-search-input { flex: 1; min-width: 0; min-height: var(--tap); border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--type-body-lg); color: var(--text-1); }
@@ -216,9 +204,6 @@
 .axc-search-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-body); }
 .axc-search-meta { font-size: var(--type-caption); color: var(--text-3); font-variant-numeric: var(--numeric); }
 .axc-search-foot { display: flex; justify-content: flex-end; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line-1); }
-@media (max-width: 599px) {
-  .axc-dialog-layer { padding-top: max(var(--space-4), var(--safe-top)); }
-}
 
 /* ---- Chats page: filter and selection ----------------------------------- */
 .axc-page-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
@@ -246,6 +231,6 @@
 
 /* ---- motion: both switches (OS and in-app) ------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .axc-layer *, .axc-dialog-layer *, .axc-wrap * { animation: none !important; transition: none !important; }
+  .axc-layer *, .axc-wrap * { animation: none !important; transition: none !important; }
 }
-html.reduce-motion .axc-layer *, html.reduce-motion .axc-dialog-layer *, html.reduce-motion .axc-wrap * { animation: none !important; transition: none !important; }
+html.reduce-motion .axc-layer *, html.reduce-motion .axc-wrap * { animation: none !important; transition: none !important; }

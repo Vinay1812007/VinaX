@@ -163,6 +163,3 @@ export const VolumeIcon = ({ className, muted }: IconProps & { muted?: boolean }
 /** VinaX AI's mark: one spark, in the partner colour. */
 export const AiSparkIcon = /* @__PURE__ */ icon(Sparkle);
 
-// VinaX AI voice (features/vinaxai/ui/voice).
-// VinaX AI composer and chat menus (features/vinaxai/ui/compose). Each icon here
-// is in the first-load chunk, so the composer reuses the ones above where it can.

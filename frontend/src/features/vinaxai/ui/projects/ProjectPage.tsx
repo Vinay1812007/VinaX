@@ -9,13 +9,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChatsIcon, FolderIcon, NewChatIcon, PlusIcon, ShareIcon, StarIcon, WriteIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
-import { AiError, deleteProject, getProject, patchProject, projectNotice, PROJECT_LIMITS, PROJECTS_KEY } from '../../engine/api';
+import { AiError, CONVERSATIONS_KEY, deleteProject, getProject, patchProject, projectNotice, PROJECT_LIMITS, PROJECTS_KEY } from '../../engine/api';
 import { ACCEPT, removeUpload } from '../../engine/files';
 import type { ConversationSummary, KnowledgeFile, ProjectDetail } from '../../engine/types';
-import { CONVERSATIONS_KEY } from '../Sidebar';
 import { Skeleton, StateView } from '../StateView';
 import { codeOf, formatSize, projectKey, startChatInProject, useAction } from './common';
-import { Dialog } from './Dialog';
+import { Dialog } from '../Dialog';
 import { knowledgeError, knowledgeRefusal, uploadKnowledge } from './knowledge';
 import { MoveToProjectDialog } from './MoveToProjectDialog';
 import { ShareDialog } from './ShareDialog';
@@ -238,7 +237,7 @@ function DeleteDialog({ detail, open, onClose }: { detail: ProjectDetail; open: 
     onError: (e) => setNotice(projectNotice(codeOf(e))),
   });
   return (
-    <Dialog open={open} onClose={onClose} title={t('Delete this project?')}>
+    <Dialog open={open} onClose={onClose} title={t('Delete this project?')} closeButton>
       <div className="axp-stack">
         <p className="axp-muted">{t('Its instructions and files are deleted. This can’t be undone.')}</p>
         {n > 0 && (

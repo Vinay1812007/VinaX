@@ -57,7 +57,7 @@ beforeEach(() => {
   api.settings = { preferences: '', style: 'normal', customStyles: [] };
   api.saved = [];
   api.prefsPut = [];
-  usePrefs.getState().set({ personalAbout: '', personalInstructions: '', personalWork: '', style: 'normal' });
+  usePrefs.getState().set({ personalAbout: '', personalInstructions: '', personalWork: '' });
 });
 afterEach(cleanup);
 
@@ -65,12 +65,12 @@ describe('settings sections', () => {
   it('old names map to the new sections; unknown names open General', () => {
     expect(SETTINGS_SECTIONS).toEqual(['general', 'personalization', 'memory', 'capabilities', 'voice', 'data', 'shortcuts']);
     expect(['account', 'personal', 'privacy', 'chats', 'connectors', 'chat', 'memory', 'nope', undefined].map(settingsSectionOf))
-      .toEqual(['general', 'general', 'data', 'data', 'capabilities', 'capabilities', 'memory', 'general', 'general']);
+      .toEqual(['general', 'general', 'memory', 'data', 'capabilities', 'capabilities', 'memory', 'general', 'general']);
     expect(settingsPath('memory')).toBe('/vinaxai/settings/memory');
   });
 
   it('an old address moves to the section it opens', async () => {
-    renderAt('/vinaxai/settings/privacy', true);
+    renderAt('/vinaxai/settings/chats', true);
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/vinaxai/settings/data'));
     expect(screen.getByRole('heading', { level: 2, name: 'Data' })).toBeTruthy();
   });
@@ -117,6 +117,15 @@ describe('personalization', () => {
     await waitFor(() => expect(api.saved).toEqual([{ customStyles: [{ id: '', name: 'Plain', text: 'Plain words.' }] }]));
     fireEvent.click(await screen.findByRole('radio', { name: /Concise/ }));
     await waitFor(() => expect(api.saved[1]).toEqual({ style: 'concise' }));
+  });
+
+  it('Reply language: Auto or a language, kept on this device', async () => {
+    renderAt('/vinaxai/settings/personalization', true);
+    const select = await screen.findByRole('combobox', { name: 'Reply language' });
+    expect((select as HTMLSelectElement).value).toBe('auto');
+    fireEvent.change(select, { target: { value: 'te' } });
+    expect(usePrefs.getState().replyLanguage).toBe('te');
+    usePrefs.getState().set({ replyLanguage: 'auto' });
   });
 });
 

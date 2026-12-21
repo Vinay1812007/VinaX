@@ -22,7 +22,8 @@
 .axm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: calc(var(--space-1) * -1); color: var(--text-3); }
 .axm-actions.is-user { justify-content: flex-end; opacity: 0; transition: opacity var(--dur-quick) var(--ease-standard); }
 .axm-user:hover .axm-actions.is-user, .axm-user:focus-within .axm-actions.is-user { opacity: 1; }
-@media (hover: none) { .axm-actions.is-user { opacity: 1; } }
+/* Touch: the row always shows; its 44px buttons reach into the space around it instead of adding to it. */
+@media (hover: none) { .axm-actions.is-user { opacity: 1; margin-top: calc(var(--space-2) * -1); margin-bottom: calc(var(--space-4) * -1); } }
 .axm-act {
   display: inline-grid; place-items: center; flex: none;
   width: var(--control-h-sm); height: var(--control-h-sm);
@@ -86,15 +87,6 @@
 @media (pointer: coarse) { .axm-tool { min-width: var(--tap); min-height: var(--tap); } }
 .axm-code pre { margin: 0; padding: var(--space-3) var(--space-4); overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--type-meta); line-height: 1.6; tab-size: 2; color: var(--text-1); }
 .axm-code.is-wrapped pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.axm-code .hljs-keyword, .axm-code .hljs-selector-tag, .axm-code .hljs-meta .hljs-keyword, .axm-code .hljs-doctag, .axm-code .hljs-type { color: var(--accent-text); }
-.axm-code .hljs-string, .axm-code .hljs-regexp, .axm-code .hljs-addition, .axm-code .hljs-attr, .axm-code .hljs-template-tag { color: var(--positive); }
-.axm-code .hljs-number, .axm-code .hljs-literal, .axm-code .hljs-symbol, .axm-code .hljs-bullet { color: var(--warning); }
-.axm-code .hljs-title, .axm-code .hljs-section, .axm-code .hljs-name, .axm-code .hljs-built_in, .axm-code .hljs-selector-class, .axm-code .hljs-selector-id { color: var(--info); }
-.axm-code .hljs-comment, .axm-code .hljs-quote, .axm-code .hljs-meta { color: var(--text-3); font-style: italic; }
-.axm-code .hljs-deletion { color: var(--danger); }
-/* Light: the success green is too pale on a light code panel; strings take the darker warning tone. */
-html.light .axm-code .hljs-string, html.light .axm-code .hljs-regexp, html.light .axm-code .hljs-addition, html.light .axm-code .hljs-attr, html.light .axm-code .hljs-template-tag { color: var(--warning); }
-html.light .axm-code .hljs-number, html.light .axm-code .hljs-literal, html.light .axm-code .hljs-symbol, html.light .axm-code .hljs-bullet { color: var(--danger); }
 
 /* ---- tables ----------------------------------------------------------------- */
 .axm-table { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }

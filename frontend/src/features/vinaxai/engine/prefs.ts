@@ -38,7 +38,6 @@ export interface ChatPrefs {
   personalName: string;
   personalAbout: string;
   personalInstructions: string;
-  style: ReplyStyle;
   /** Live voice may search the web (when the owner allows it). */
   liveSearch: boolean;
   /** Android app: Live voice plays on the loudspeaker (true) or the earpiece, like a phone call. */
@@ -78,6 +77,7 @@ export const PREFS_REV = 2;
 export type ChatFont = 'default' | 'system' | 'serif';
 export const CHAT_FONTS: readonly ChatFont[] = ['default', 'system', 'serif'];
 
+/** The built-in reply styles (the + menu and Settings › Personalization). */
 export type ReplyStyle = 'normal' | 'concise' | 'explanatory' | 'formal' | 'learning';
 export const REPLY_STYLES: readonly ReplyStyle[] = ['normal', 'concise', 'explanatory', 'formal', 'learning'];
 export const PERSONAL_MAX = Object.freeze({ name: 40, about: 1_500, instructions: 1_500 });
@@ -87,7 +87,7 @@ export const WORK_CHOICES: readonly string[] = ['Student', 'Software engineering
 const DEFAULTS: ChatPrefs = {
   liveLanguage: deviceLanguage(), liveCaptions: true, replyLanguage: 'auto', font: 'serif', largeText: false, notifyDone: false,
   model: 'auto', webSearch: 'auto', thinking: 'auto', sidebarCollapsed: false, voice: 'troy', liveVoice: 'Kore', liveModel: 'auto', micId: '',
-  artifacts: true, inlinePreviews: false, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal', liveSearch: true, liveSpeaker: true,
+  artifacts: true, inlinePreviews: false, personalName: '', personalAbout: '', personalInstructions: '', liveSearch: true, liveSpeaker: true,
   connectors: [], skillsAuto: true, skillsOff: [], personalWork: '', rev: PREFS_REV,
 };
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -115,7 +115,6 @@ function load(): ChatPrefs {
       personalName: text(raw.personalName, PERSONAL_MAX.name),
       personalAbout: text(raw.personalAbout, PERSONAL_MAX.about),
       personalInstructions: text(raw.personalInstructions, PERSONAL_MAX.instructions),
-      style: REPLY_STYLES.includes(raw.style as ReplyStyle) ? (raw.style as ReplyStyle) : 'normal',
       liveSearch: raw.liveSearch !== false,
       liveSpeaker: raw.liveSpeaker !== false,
       liveLanguage: typeof raw.liveLanguage === 'string' && LANGUAGE.test(raw.liveLanguage) ? raw.liveLanguage : DEFAULTS.liveLanguage,
@@ -140,14 +139,19 @@ interface PrefsStore extends ChatPrefs {
   set(patch: Partial<ChatPrefs>): void;
 }
 
-/** The Personalisation block a chat request carries, or undefined when nothing is set. */
-export function personalOf(p: Pick<ChatPrefs, 'personalName' | 'personalAbout' | 'personalInstructions' | 'style' | 'replyLanguage'> & { personalWork?: string }): { name?: string; about?: string; instructions?: string; style?: ReplyStyle; language?: string } | undefined {
+/**
+ * The Personalisation block a chat request carries from this device (name,
+ * what older versions kept here, the reply language), or undefined when
+ * nothing is set. The reply style is not sent from here: the account's saved
+ * style applies, or the one picked for the chat (engine/store.ts).
+ */
+export function personalOf(p: Pick<ChatPrefs, 'personalName' | 'personalAbout' | 'personalInstructions' | 'replyLanguage'> & { personalWork?: string }): { name?: string; about?: string; instructions?: string; language?: string } | undefined {
   const name = p.personalName.trim();
   const about = [p.personalWork ? `Work: ${p.personalWork}.` : '', p.personalAbout.trim()].filter(Boolean).join(' ').slice(0, PERSONAL_MAX.about);
   const instructions = p.personalInstructions.trim();
   const language = p.replyLanguage !== 'auto' ? p.replyLanguage : '';
-  if (!name && !about && !instructions && p.style === 'normal' && !language) return undefined;
-  return { ...(name ? { name } : {}), ...(about ? { about } : {}), ...(instructions ? { instructions } : {}), ...(p.style !== 'normal' ? { style: p.style } : {}), ...(language ? { language } : {}) };
+  if (!name && !about && !instructions && !language) return undefined;
+  return { ...(name ? { name } : {}), ...(about ? { about } : {}), ...(instructions ? { instructions } : {}), ...(language ? { language } : {}) };
 }
 
 export const usePrefs = create<PrefsStore>()((set, get) => ({

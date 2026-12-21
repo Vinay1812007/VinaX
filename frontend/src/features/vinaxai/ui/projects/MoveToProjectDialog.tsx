@@ -11,12 +11,13 @@ import { useT } from '@/i18n';
 import { listProjects, patchConversation, projectNotice, PROJECTS_KEY } from '../../engine/api';
 import { useChatStore } from '../../engine/store';
 import { codeOf, useAction } from './common';
-import { Dialog } from './Dialog';
+import { Dialog } from '../Dialog';
+import '@/styles/pages/vinaxai-projects.css';
 
 export function MoveToProjectDialog({ conversationId, currentProjectId, open, onClose }: { conversationId: string; currentProjectId: string | null; open: boolean; onClose(): void }): ReactNode {
   const t = useT();
   return (
-    <Dialog open={open} onClose={onClose} title={t('Move to project')}>
+    <Dialog open={open} onClose={onClose} title={t('Move to project')} closeButton>
       {open && <MoveBody conversationId={conversationId} currentProjectId={currentProjectId} onDone={onClose} />}
     </Dialog>
   );

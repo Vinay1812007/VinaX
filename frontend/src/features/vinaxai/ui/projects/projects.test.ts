@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectNotice, shareNotice } from '../../engine/api';
 import { resetChat, sendMessage, useChatStore } from '../../engine/store';
 import type { Project } from '../../engine/types';
-import { blocksOf } from '../SharedChat';
 import { formatSize, sortProjects, startChatInProject } from './common';
 import { chatToMarkdown, markdownFileName } from './exportChat';
 import { knowledgeError, knowledgeRefusal } from './knowledge';
@@ -106,20 +105,5 @@ describe('notices and order', () => {
   it('projects: starred first, then the most recently changed', () => {
     const p = (id: string, starred: boolean, updatedAt: string): Project => ({ id, name: id, description: null, instructions: null, starred, createdAt: updatedAt, updatedAt });
     expect(sortProjects([p('a', false, '2026-12-01'), p('b', true, '2026-11-01'), p('c', false, '2026-12-10')]).map((x) => x.id)).toEqual(['b', 'c', 'a']);
-  });
-});
-
-describe('the shared page’s safe rendering', () => {
-  it('splits paragraphs and fenced code, and keeps markup as text', () => {
-    expect(blocksOf('One\n\nTwo <b>bold</b>\n\n```js\nconst a = 1;\n```\n\nThree')).toEqual([
-      { kind: 'text', text: 'One' },
-      { kind: 'text', text: 'Two <b>bold</b>' },
-      { kind: 'code', lang: 'js', code: 'const a = 1;' },
-      { kind: 'text', text: 'Three' },
-    ]);
-  });
-
-  it('an unclosed fence runs to the end', () => {
-    expect(blocksOf('Look:\n\n```\nline')).toEqual([{ kind: 'text', text: 'Look:' }, { kind: 'code', lang: '', code: 'line' }]);
   });
 });

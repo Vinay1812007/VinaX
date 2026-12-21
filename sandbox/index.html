@@ -2743,6 +2743,8 @@ window.VX3D = { stage, material: mat, THREE, OrbitControls, GLTFLoader, CSS2DObj
   }
 
   window.addEventListener('message', async function (e) {
+    // Only messages a page really sent (never ones made up by a script here).
+    if (!e.isTrusted) return;
     // An HTML preview's own error, from the frame inside this page.
     var d = e.data;
     if (d && d.source === 'vinax-html' && d.type === 'error' && e.source === currentHtmlFrame) {

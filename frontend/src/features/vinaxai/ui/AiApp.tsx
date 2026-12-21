@@ -21,7 +21,7 @@ import { useT } from '@/i18n';
 import { AiError, getConversation, getModels, listSkills, SKILLS_KEY } from '../engine/api';
 import { pathTo } from '../engine/chatState';
 import { finishDraft } from '../engine/keepOnLeave';
-import { matchShortcut, type ShortcutId } from '../engine/shortcuts';
+import { matchShortcut, overlayOpen, type ShortcutId } from '../engine/shortcuts';
 import { usePrefs } from '../engine/prefs';
 import { createImage, resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../engine/store';
 import type { ModelsResponse } from '../engine/types';
@@ -297,6 +297,8 @@ export function AiApp(): ReactNode {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // With a dialog, menu or drawer open its keys (Escape too) stay with it.
+      if (overlayOpen()) return;
       const sc = matchShortcut(e);
       if (!sc) return;
       e.preventDefault();

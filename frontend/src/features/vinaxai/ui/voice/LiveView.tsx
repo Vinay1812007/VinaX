@@ -37,6 +37,7 @@ import { voiceLabel } from '../../engine/live/liveOptions';
 import { LiveSession, type LiveEndReason, type LiveState } from '../../engine/live/liveSession';
 import { cameraSupported, FrameShare, photoFrame, screenShareSupported, type ShareKind } from '../../engine/live/liveVideo';
 import type { SourcesInfo } from '../../engine/types';
+import { webUrl } from '../message/safeUrl';
 
 export type { LiveViewProps } from '../../engine/live/liveCall';
 
@@ -448,7 +449,7 @@ export default function LiveView({ conversationId, parentMessageId, thinking, vo
           <section className="axv-sources" aria-label={t('Sources')}>
             <ol>
               {web.sources.items.map((s) => (
-                <li key={s.n}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title || s.site}</a></li>
+                <li key={s.n}>{webUrl(s.url) ? <a href={webUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow">{s.title || s.site}</a> : <span>{s.title || s.site}</span>}</li>
               ))}
             </ol>
           </section>

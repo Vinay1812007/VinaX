@@ -243,8 +243,13 @@ export interface ChatRequestBody {
   artifacts?: boolean;
   timezone?: string;
   locale?: string;
-  /** VinaX AI settings → Personalisation; used for this reply only. */
-  personal?: { name?: string; about?: string; instructions?: string; style?: string; language?: string };
+  /**
+   * VinaX AI settings → Personalisation; used for this reply only. The
+   * account's saved preferences and style apply on the server; a style picked
+   * for this chat in the + menu comes as `style` (built-in) or `customStyle`
+   * (one of the account's own) with `styleSet: true`.
+   */
+  personal?: ChatPersonal;
   /** A new chat starts in this project. */
   projectId?: string;
   /** An incognito chat: no memory is read or written. */
@@ -260,6 +265,16 @@ export interface ChatRequestBody {
 // ---------- skills ----------
 
 export const SKILLS_KEY = ['vinaxai', 'skills'] as const;
+/** Every chat list (the sidebar's recent chats, the Chats page, search) sits under this key. */
+export const CONVERSATIONS_KEY = ['vinaxai', 'conversations'] as const;
+/** The artifacts gallery's lists and items (engine/gallery.ts); here so the chat can refresh them without loading the gallery. */
+export const GALLERY_KEY = ['vinaxai', 'artifacts'] as const;
+
+/** The Personalisation block a chat request carries. */
+export interface ChatPersonal {
+  name?: string; about?: string; instructions?: string; language?: string;
+  style?: string; customStyle?: { name: string; text: string }; styleSet?: boolean;
+}
 
 export interface BuiltinSkillInfo { id: string; name: string; description: string; triggers: string[] }
 export interface Skill { id: string; name: string; description: string; triggers: string[]; instructions: string; enabled: boolean; createdAt: string; updatedAt: string }

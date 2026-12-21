@@ -1199,5 +1199,12 @@ const TA: Record<string, string> = {
   "At most {n} files per message.": "ஒரு செய்திக்கு அதிகபட்சம் {n} கோப்புகள்.",
   "A chat can hold {n} files. Start a new chat to add more.": "ஒரு அரட்டையில் {n} கோப்புகள் இருக்கலாம். மேலும் சேர்க்க புதிய அரட்டையைத் தொடங்குங்கள்.",
   "At most {n} images per message.": "ஒரு செய்திக்கு அதிகபட்சம் {n} படங்கள்.",
+  // VinaX AI fixes: the + menu's per-chat style, Settings › Personalization reply language and style hint.
+  "Default ({name})": "இயல்புநிலை ({name})",
+  "Default": "இயல்புநிலை",
+  "Your style from Settings": "அமைப்புகளில் நீங்கள் தேர்ந்த நடை",
+  "Reply language": "பதில் மொழி",
+  "Replies are written in this language. Auto answers in the language you write in.": "பதில்கள் இந்த மொழியில் எழுதப்படும். தானியங்கி என்றால் நீங்கள் எழுதும் மொழியிலேயே பதில் வரும்.",
+  "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ஒவ்வொரு உரையாடலிலும் பதில்கள் எப்படி எழுதப்பட வேண்டும். ஒரு உரையாடலுக்கு மட்டும் வேறு நடை வேண்டுமெனில், + மெனுவில் உள்ள நடையிலிருந்து தேர்ந்தெடுக்கவும்.",
 };
 export default TA;

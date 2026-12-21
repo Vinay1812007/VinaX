@@ -1203,5 +1203,12 @@ const TE: Record<string, string> = {
   "At most {n} files per message.": "ఒక్కో సందేశానికి గరిష్ఠంగా {n} ఫైల్‌లు.",
   "A chat can hold {n} files. Start a new chat to add more.": "ఒక చాట్‌లో {n} ఫైల్‌లు మాత్రమే ఉంటాయి. మరిన్ని జోడించడానికి కొత్త చాట్ మొదలుపెట్టండి.",
   "At most {n} images per message.": "ఒక్కో సందేశానికి గరిష్ఠంగా {n} చిత్రాలు.",
+  // VinaX AI fixes: the + menu's per-chat style, Settings › Personalization reply language and style hint.
+  "Default ({name})": "డిఫాల్ట్ ({name})",
+  "Default": "డిఫాల్ట్",
+  "Your style from Settings": "సెట్టింగ్స్‌లో మీరు ఎంచుకున్న శైలి",
+  "Reply language": "జవాబు భాష",
+  "Replies are written in this language. Auto answers in the language you write in.": "జవాబులు ఈ భాషలో వస్తాయి. ఆటో అయితే మీరు రాసే భాషలోనే జవాబు ఇస్తుంది.",
+  "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ప్రతి చాట్‌లో జవాబులు ఎలా రాయాలో. ఒక చాట్‌లో వేరే శైలి కావాలంటే, + మెనూలోని శైలి నుండి ఎంచుకోండి.",
 };
 export default TE;

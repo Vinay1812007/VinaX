@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_CONTINUES, continueReply, resetChat, retryReply, sendMessage, stopReply, useChatStore } from './store';
+import { AUTO_CONTINUES, continueReply, createImage, resetChat, retryReply, sendMessage, setChatStyle, setResearch, stopReply, useChatStore } from './store';
 import { usePrefs } from './prefs';
 import { KEYS } from '@/constants/storage-keys';
 import { DRAFT_KEY, saveDraft } from './keepOnLeave';
 
 beforeEach(() => {
   resetChat();
-  usePrefs.setState({ model: 'auto', thinking: 'auto', webSearch: 'auto', artifacts: true, personalName: '', personalAbout: '', personalInstructions: '', style: 'normal' });
+  usePrefs.setState({ model: 'auto', thinking: 'auto', webSearch: 'auto', artifacts: true, personalName: '', personalAbout: '', personalInstructions: '' });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -51,10 +51,51 @@ describe('the chat controller', () => {
     expect(bodies[0].personal).toBeUndefined();
     expect(bodies[0].artifacts).toBe(true);
     resetChat();
-    usePrefs.setState({ personalName: ' Ash ', personalAbout: 'I play the sitar.', personalInstructions: '', style: 'concise', artifacts: false });
+    usePrefs.setState({ personalName: ' Ash ', personalAbout: 'I play the sitar.', personalInstructions: '', artifacts: false });
     await sendMessage('Hi again');
-    expect(bodies[1].personal).toEqual({ name: 'Ash', about: 'I play the sitar.', style: 'concise' });
+    // No style from the device: the account's saved style applies on the server.
+    expect(bodies[1].personal).toEqual({ name: 'Ash', about: 'I play the sitar.' });
     expect(bodies[1].artifacts).toBe(false);
+  });
+
+  it('a style picked for the chat is sent with styleSet; a new chat or another chat goes back to the saved one', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const ok = sse([['meta', { conversationId: 'c1', userMessageId: 'u1', assistantMessageId: 'a1', model: { id: 'm', name: 'M', provider: 'P' } }], ['done', { stopReason: 'end' }]]);
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return new Response(ok, { status: 200 }); }));
+    setChatStyle({ kind: 'builtin', id: 'concise' });
+    await sendMessage('Hi');
+    expect(bodies[0].personal).toEqual({ style: 'concise', styleSet: true });
+    setChatStyle({ kind: 'custom', id: 's1', name: 'Plain', text: 'Short words.' });
+    await sendMessage('More');
+    expect(bodies[1].personal).toEqual({ customStyle: { name: 'Plain', text: 'Short words.' }, styleSet: true });
+    resetChat();
+    expect(useChatStore.getState().style).toBeNull();
+    await sendMessage('New chat');
+    expect(bodies[2].personal).toBeUndefined();
+    setChatStyle({ kind: 'builtin', id: 'formal' });
+    useChatStore.getState().dispatch({ type: 'load', conversation: { id: 'c2', title: 'Other', starred: true, activeLeafId: null, createdAt: '', updatedAt: '' }, messages: [] });
+    expect(useChatStore.getState()).toMatchObject({ style: null, starred: true });
+  });
+
+  it('Research is held per chat: on for this chat, off when another chat opens', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const ok = sse([['meta', { conversationId: 'c1', userMessageId: 'u1', assistantMessageId: 'a1', model: { id: 'm', name: 'M', provider: 'P' } }], ['done', { stopReason: 'end' }]]);
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return new Response(ok, { status: 200 }); }));
+    setResearch(true);
+    await sendMessage('Look into this');
+    expect(bodies[0].research).toBe(true);
+    expect(useChatStore.getState().research).toBe(true);
+    useChatStore.getState().dispatch({ type: 'load', conversation: { id: 'c2', title: 'Other', starred: false, activeLeafId: null, createdAt: '', updatedAt: '' }, messages: [] });
+    expect(useChatStore.getState().research).toBe(false);
+  });
+
+  it('Create image in a new chat opened in a project starts it in that project', async () => {
+    const calls: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => { calls.push(JSON.parse(String(init.body))); return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 }); }));
+    useChatStore.getState().dispatch({ type: 'project', projectId: 'p1' });
+    await createImage('a sunset');
+    expect(calls[0]).toMatchObject({ prompt: 'a sunset', projectId: 'p1' });
+    expect(useChatStore.getState().projectId).toBe('p1');
   });
 
   it('a refused request hands the text back and leaves a notice', async () => {
