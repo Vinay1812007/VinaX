@@ -11,7 +11,7 @@ import { useT } from '@/i18n';
 import type { Artifact } from '../../engine/artifacts';
 
 const KIND: Record<Artifact['type'], string> = {
-  code: 'Code', html: 'Page', svg: 'Picture', mermaid: 'Diagram', markdown: 'Document', react: 'App', csv: 'Table', slides: 'Slides',
+  code: 'Code', html: 'Page', svg: 'Illustration', mermaid: 'Diagram', markdown: 'Document', react: 'App', csv: 'Table', slides: 'Slides',
 };
 
 function DefaultCard({ artifact }: { artifact: Artifact }): ReactNode {
