@@ -1211,5 +1211,11 @@ const KN: Record<string, string> = {
   "Replies are written in this language. Auto answers in the language you write in.": "ಉತ್ತರಗಳು ಈ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತವೆ. ಸ್ವಯಂ ಆದರೆ ನೀವು ಬರೆಯುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ಪ್ರತಿ ಚಾಟ್‌ನಲ್ಲಿ ಉತ್ತರಗಳನ್ನು ಹೇಗೆ ಬರೆಯಬೇಕು. ಒಂದು ಚಾಟ್‌ನಲ್ಲಿ ಬೇರೆ ಶೈಲಿ ಬೇಕಿದ್ದರೆ, + ಮೆನುವಿನ ಶೈಲಿಯಿಂದ ಆರಿಸಿ.",
   "This device can’t show 3D. Turn on hardware acceleration in your browser, or try another browser or device.": "ಈ ಸಾಧನ 3D ತೋರಿಸಲಾಗದು. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಾರ್ಡ್‌ವೇರ್ ಆಕ್ಸಿಲರೇಶನ್ ಆನ್ ಮಾಡಿ, ಅಥವಾ ಬೇರೆ ಬ್ರೌಸರ್ ಅಥವಾ ಸಾಧನದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.",
+  // VinaX AI model picker: search, empty state, thinking footer.
+  "Search models": "ಮಾದರಿಗಳನ್ನು ಹುಡುಕಿ",
+  "Clear search": "ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ",
+  "Models": "ಮಾದರಿಗಳು",
+  "No models match “{q}”": "“{q}” ಗೆ ಹೊಂದುವ ಮಾದರಿಗಳಿಲ್ಲ",
+  "This model has no thinking levels": "ಈ ಮಾದರಿಯಲ್ಲಿ ಯೋಚನೆಯ ಹಂತಗಳಿಲ್ಲ",
 };
 export default KN;
