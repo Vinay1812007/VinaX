@@ -288,12 +288,6 @@ export async function voteSkip(code: string, songId: string): Promise<number | n
   return r?.ok ? r.skipVotes ?? null : null;
 }
 
-/** 1.37 — the ICE servers the room's vibe cam connects through (null when the server cannot say). */
-export async function roomIce(code: string): Promise<unknown[] | null> {
-  const r = await post({ action: 'ice', code });
-  return Array.isArray(r?.iceServers) ? (r.iceServers as unknown[]) : null;
-}
-
 export async function heartbeat(code: string): Promise<void> {
   const m = me();
   // 1.14 — which app this is, so the room can say whose app is too old to keep in step.

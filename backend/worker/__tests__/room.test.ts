@@ -5,7 +5,7 @@
  * without a database both verbs answer 503 not_configured.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanIce, iceServers, liveLine, memberHandle, onRequestGet, onRequestOptions, onRequestPost, pushMoment, REACTION_EMOJI } from '../functions/api/room';
+import { liveLine, memberHandle, onRequestGet, onRequestOptions, onRequestPost, pushMoment, REACTION_EMOJI } from '../functions/api/room';
 import { DB_ENV, fakeDb } from './helpers/fakeDb';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -262,42 +262,5 @@ describe('/api/room as a jam (schema 22)', () => {
     const h = await memberHandle('ABC234', 'g1');
     await post({ action: 'update', code: 'ABC234', hostToken: 'host-secret', song: { id: 's1' }, position: 1, playing: true, queue: [{ song: { id: 'q1' }, by: 'Asha', h }, { song: { id: 'q2' }, by: 'X', h: 'g1' }] });
     expect(fake.rows('rooms')[0].queue).toEqual([{ song: { id: 'q1' }, by: 'Asha', h }, { song: { id: 'q2' }, by: 'X' }]);
-  });
-});
-
-describe('/api/room vibe cam ICE servers (1.37)', () => {
-  const room = () => ({ rooms: [{ code: 'CAM234', host_token: 'h', host_name: 'V', current: null, queue: [], requests: [], position: 0, playing: false, updated_at: new Date().toISOString() }] });
-
-  it('answers Google STUN for a room that exists, and nothing for one that does not', async () => {
-    const fake = fakeDb(room());
-    const ok = await post({ action: 'ice', code: 'cam234' });
-    expect(ok.status).toBe(200);
-    const out = (await ok.json()) as { iceServers: Array<{ urls: string[]; username?: string }> };
-    expect(out.iceServers).toEqual([{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]);
-    expect(fake.other).toEqual([]);
-    expect((await post({ action: 'ice', code: 'ZZZ999' })).status).toBe(404);
-  });
-
-  it('with our own TURN server, makes coturn REST credentials itself and fetches nothing', async () => {
-    const fake = fakeDb(room());
-    const env = { ...DB_ENV, TURN_URLS: 'turn:turn.example.org:3478?transport=udp, turns:turn.example.org:5349 javascript:alert(1)', TURN_SECRET: 'north' };
-    const a = (await (await post({ action: 'ice', code: 'CAM234' }, env)).json()) as { iceServers: Array<{ urls: string[]; username?: string; credential?: string }> };
-    expect(a.iceServers[0].urls.every((u) => u.startsWith('stun:stun') && u.includes('google'))).toBe(true);
-    expect(a.iceServers[1].urls).toEqual(['turn:turn.example.org:3478?transport=udp', 'turns:turn.example.org:5349']);
-    expect(a.iceServers[1].username).toMatch(/^\d+:vinax$/);
-    expect(fake.other).toEqual([]);
-    // The password is base64(HMAC-SHA1(secret, username)), as coturn checks it.
-    const fixed = (await iceServers(env, 1_700_000_000_000)) as Array<{ username?: string; credential?: string }>;
-    expect(fixed[1]).toMatchObject({ username: '1700021600:vinax', credential: 'IQ0ZJ6GnJbA+lLS49fMi2sE1XPk=' });
-  });
-
-  it('stays on STUN when the TURN server is half set up', async () => {
-    expect(await iceServers({ TURN_URLS: 'turn:turn.example.org:3478' })).toEqual([{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]);
-    expect(await iceServers({ TURN_URLS: 'https://nope', TURN_SECRET: 's' })).toHaveLength(1);
-  });
-
-  it('cleanIce keeps only stun/turn addresses and accepts the older single-object answer', () => {
-    expect(cleanIce({ urls: 'turn:x.example:3478', username: 'a', credential: 'b' })).toEqual([{ urls: ['turn:x.example:3478'], username: 'a', credential: 'b' }]);
-    expect(cleanIce([{ urls: ['https://evil'] }, null, 'x'])).toEqual([]);
   });
 });
