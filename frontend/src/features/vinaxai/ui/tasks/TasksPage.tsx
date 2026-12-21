@@ -8,7 +8,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAction } from '../useAction';
-import { ClockIcon, PlusIcon } from '@/components/Icons';
+import { ClockIcon, PlusIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { AiError } from '../../engine/api';
 import { Skeleton, StateView } from '../StateView';

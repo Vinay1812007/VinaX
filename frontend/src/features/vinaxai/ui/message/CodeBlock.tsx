@@ -5,7 +5,7 @@
  * text shows, and colours follow after a short pause.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { CopyIcon } from '@/components/Icons';
+import { CopyIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { copyText } from './copy';
 

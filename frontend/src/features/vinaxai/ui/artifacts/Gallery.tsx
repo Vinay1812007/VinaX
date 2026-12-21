@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { SearchIcon } from '@/components/Icons';
+import { SearchIcon } from '../aiIcons';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { chatLink, galleryDate, KIND_FILTERS, panelVersions, useGallery, useGalleryArtifact, type GalleryKind } from '../../engine/gallery';

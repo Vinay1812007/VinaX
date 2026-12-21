@@ -6,7 +6,7 @@
  * ui/AiApp.tsx).
  */
 import { createContext, type ReactNode } from 'react';
-import { CodeIcon } from '@/components/Icons';
+import { CodeIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import type { Artifact } from '../../engine/artifacts';
 

@@ -6,7 +6,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FolderIcon, PlusIcon, StarIcon } from '@/components/Icons';
+import { FolderIcon, PlusIcon, StarIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { createProject, listProjects, patchProject, projectNotice, PROJECT_LIMITS, PROJECTS_KEY } from '../../engine/api';
 import type { Project } from '../../engine/types';

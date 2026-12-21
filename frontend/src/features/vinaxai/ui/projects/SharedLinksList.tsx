@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, CopyIcon } from '@/components/Icons';
+import { CheckIcon, CopyIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { listShares, shareNotice, shareUrl, stopSharing } from '../../engine/api';
 import { codeOf, copyToClipboard, sharesKey, useAction } from './common';

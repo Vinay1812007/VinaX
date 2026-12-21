@@ -12,7 +12,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AiSparkIcon, LearnIcon, MenuIcon, NewChatIcon, CodeIcon, SongIcon, WriteIcon } from '@/components/Icons';
+import { AiSparkIcon, LearnIcon, MenuIcon, NewChatIcon, CodeIcon, SongIcon, WriteIcon } from './aiIcons';
 import { useAccount } from '@/components/useAccount';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';

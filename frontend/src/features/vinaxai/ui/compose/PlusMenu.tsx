@@ -5,7 +5,7 @@
  */
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AttachIcon, CameraIcon, CompassIcon, ConnectorIcon, GlobeIcon, ImageIcon, PlusIcon, SettingsIcon, SparkleIcon, WriteIcon } from '@/components/Icons';
+import { AttachIcon, CameraIcon, CompassIcon, ConnectorIcon, GlobeIcon, ImageIcon, PlusIcon, SettingsIcon, SparkleIcon, WriteIcon } from '../aiIcons';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { CONNECTORS_KEY, listConnectors, listSkills, SKILLS_KEY } from '../../engine/api';

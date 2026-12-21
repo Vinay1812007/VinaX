@@ -6,7 +6,7 @@
  */
 import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { XIcon } from '@/components/Icons';
+import { XIcon } from '../aiIcons';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useT } from '@/i18n';

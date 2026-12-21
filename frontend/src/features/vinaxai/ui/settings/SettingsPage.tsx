@@ -7,7 +7,7 @@
  */
 import { useEffect, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRightIcon } from '@/components/Icons';
+import { ChevronRightIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { SETTINGS_SECTIONS, settingsPath, settingsSectionOf, type SettingsSection } from '../../engine/settingsPages';
 import { CapabilitiesSection } from './CapabilitiesSection';

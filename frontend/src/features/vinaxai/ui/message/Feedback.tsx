@@ -5,7 +5,7 @@
  * background (engine/api.ts sendFeedback); if saving fails it goes back.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { ThumbDownIcon, ThumbUpIcon } from '@/components/Icons';
+import { ThumbDownIcon, ThumbUpIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { sendFeedback } from '../../engine/api';
 import { useChatStore } from '../../engine/store';

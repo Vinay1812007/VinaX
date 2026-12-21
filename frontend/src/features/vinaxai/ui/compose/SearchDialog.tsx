@@ -7,7 +7,7 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChatsIcon, SearchIcon, StarIcon } from '@/components/Icons';
+import { ChatsIcon, SearchIcon, StarIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { listConversations } from '../../engine/api';
 import { Dialog } from './Dialog';

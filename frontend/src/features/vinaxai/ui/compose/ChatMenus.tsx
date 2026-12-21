@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
-import { ChevronDownIcon, DotsIcon, DownloadIcon, FolderIcon, ShareIcon, StarIcon, TrashIcon, WriteIcon } from '@/components/Icons';
+import { ChevronDownIcon, DotsIcon, DownloadIcon, FolderIcon, ShareIcon, StarIcon, TrashIcon, WriteIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { deleteConversation, deleteConversations, listConversations, patchConversation } from '../../engine/api';
 import { resetChat, useChatStore } from '../../engine/store';

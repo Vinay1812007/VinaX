@@ -8,7 +8,7 @@
  * Its own chunk: loaded the first time an artifact opens.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ChevronRightIcon, CopyIcon, DownloadIcon, ExpandIcon, PlayIcon, ShareIcon, StopIcon, XIcon } from '@/components/Icons';
+import { ChevronRightIcon, CopyIcon, DownloadIcon, ExpandIcon, PlayIcon, ShareIcon, StopIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toastStore';
 import { codeLanguage, downloadName, hasPreview, runsInSandbox, type Artifact } from '../../engine/artifacts';

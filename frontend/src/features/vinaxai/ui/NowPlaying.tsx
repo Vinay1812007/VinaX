@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { PauseIcon, PlayIcon, WaveIcon } from '@/components/Icons';
+import { PauseIcon, PlayIcon, WaveIcon } from './aiIcons';
 import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
 import { bestImage } from '@/utils/images';
 import { useT } from '@/i18n';

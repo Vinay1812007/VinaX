@@ -5,7 +5,7 @@
  * then how hard it thinks: the levels the picked model really has.
  */
 import type { ReactNode } from 'react';
-import { ChevronDownIcon, IdeaIcon, ShieldIcon } from '@/components/Icons';
+import { ChevronDownIcon, IdeaIcon, ShieldIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { usePrefs } from '../../engine/prefs';
 import { THINKING_CHOICES, type ModelsResponse, type PickerModel, type ThinkingChoice, type ThinkingLevel } from '../../engine/types';

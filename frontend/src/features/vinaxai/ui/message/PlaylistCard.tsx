@@ -9,7 +9,7 @@
  */
 import { useReducer, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlayIcon, PlusIcon, QueueIcon, SongIcon } from '@/components/Icons';
+import { PlayIcon, PlusIcon, QueueIcon, SongIcon } from '../aiIcons';
 import { tr, useT } from '@/i18n';
 import { toast } from '@/store/toastStore';
 import type { Song } from '@/types';

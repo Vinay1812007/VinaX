@@ -12,7 +12,6 @@ import {
   AudioWaveform,
   Bell,
   Bookmark,
-  Captions,
   Check,
   ChevronDown,
   ChevronRight,
@@ -27,7 +26,6 @@ import {
   GripVertical,
   Heart,
   House,
-  Image,
   LayoutGrid,
   Library,
   Lightbulb,
@@ -36,7 +34,6 @@ import {
   Maximize2,
   Megaphone,
   Mic,
-  MicOff,
   MonitorSmartphone,
   Moon,
   Music,
@@ -46,7 +43,6 @@ import {
   Plus,
   Repeat,
   RefreshCw,
-  ScreenShare,
   Search,
   Settings,
   Share2,
@@ -63,35 +59,7 @@ import {
   VolumeX,
   WifiOff,
   X,
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  CircleAlert,
-  Code,
-  Copy,
-  FolderClosed,
-  Hourglass,
-  LogIn,
-  Menu,
-  MessagesSquare,
-  Music2,
-  PanelLeft,
-  PenLine,
-  PowerOff,
-  RotateCcw,
   Sparkle,
-  Square,
-  SquarePen,
-  Star,
-  VenetianMask,
-  ThumbsDown,
-  ThumbsUp,
-  // VinaX AI composer and chat menus.
-  Camera,
-  Image as ImageGlyph,
-  Paperclip,
-  Plug,
-  Trash2,
 } from 'lucide-react';
 
 interface IconProps {
@@ -103,7 +71,7 @@ interface IconProps {
 const STROKE = 1.8;
 
 /** An app icon from a Lucide glyph. `solid`: `filled` fills it completely (else a soft tint inside the outline). */
-function icon(Glyph: LucideIcon, opts: { solid?: boolean; alwaysFilled?: boolean } = {}) {
+export function icon(Glyph: LucideIcon, opts: { solid?: boolean; alwaysFilled?: boolean } = {}) {
   const Icon = ({ className, filled }: IconProps) => {
     const on = opts.alwaysFilled || filled;
     return (
@@ -194,39 +162,7 @@ export const VolumeIcon = ({ className, muted }: IconProps & { muted?: boolean }
 // VinaX AI (features/vinaxai/ui).
 /** VinaX AI's mark: one spark, in the partner colour. */
 export const AiSparkIcon = /* @__PURE__ */ icon(Sparkle);
-export const NewChatIcon = /* @__PURE__ */ icon(SquarePen);
-export const ChatsIcon = /* @__PURE__ */ icon(MessagesSquare);
-export const FolderIcon = /* @__PURE__ */ icon(FolderClosed);
-export const PanelLeftIcon = /* @__PURE__ */ icon(PanelLeft);
-export const MenuIcon = /* @__PURE__ */ icon(Menu);
-export const StarIcon = /* @__PURE__ */ icon(Star, { solid: true });
-export const SendIcon = /* @__PURE__ */ icon(ArrowUp);
-export const StopIcon = /* @__PURE__ */ icon(Square, { alwaysFilled: true });
-export const ArrowDownIcon = /* @__PURE__ */ icon(ArrowDown);
-export const WriteIcon = /* @__PURE__ */ icon(PenLine);
-export const LearnIcon = /* @__PURE__ */ icon(BookOpen);
-export const CodeIcon = /* @__PURE__ */ icon(Code);
-export const SongIcon = /* @__PURE__ */ icon(Music2);
-export const AlertIcon = /* @__PURE__ */ icon(CircleAlert);
-export const PowerOffIcon = /* @__PURE__ */ icon(PowerOff);
-export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
-export const SignInIcon = /* @__PURE__ */ icon(LogIn);
-/** VinaX AI: an incognito chat. */
-export const IncognitoIcon = /* @__PURE__ */ icon(VenetianMask);
-export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
-export const CopyIcon = /* @__PURE__ */ icon(Copy);
 
 // VinaX AI voice (features/vinaxai/ui/voice).
-export const MicOffIcon = /* @__PURE__ */ icon(MicOff);
-export const CaptionsIcon = /* @__PURE__ */ icon(Captions);
-export const ScreenShareIcon = /* @__PURE__ */ icon(ScreenShare);
-export const PhotoIcon = /* @__PURE__ */ icon(Image);
-export const ThumbUpIcon = /* @__PURE__ */ icon(ThumbsUp);
-export const ThumbDownIcon = /* @__PURE__ */ icon(ThumbsDown);
 // VinaX AI composer and chat menus (features/vinaxai/ui/compose). Each icon here
 // is in the first-load chunk, so the composer reuses the ones above where it can.
-export const AttachIcon = /* @__PURE__ */ icon(Paperclip);
-export const CameraIcon = /* @__PURE__ */ icon(Camera);
-export const ConnectorIcon = /* @__PURE__ */ icon(Plug);
-export const ImageIcon = /* @__PURE__ */ icon(ImageGlyph);
-export const TrashIcon = /* @__PURE__ */ icon(Trash2);

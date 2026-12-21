@@ -4,7 +4,7 @@
  * changes memory (engine/store.ts setIncognito; the Worker keeps the flag).
  */
 import type { ReactNode } from 'react';
-import { IncognitoIcon } from '@/components/Icons';
+import { IncognitoIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { setIncognito, useChatStore } from '../../engine/store';
 import '@/styles/pages/vinaxai-settings.css';

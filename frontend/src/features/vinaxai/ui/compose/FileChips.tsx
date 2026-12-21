@@ -4,7 +4,7 @@
  * it failed, and a button to remove it.
  */
 import type { ReactNode } from 'react';
-import { AlertIcon, AttachIcon, XIcon } from '@/components/Icons';
+import { AlertIcon, AttachIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import type { PendingFile } from '../../engine/usePendingFiles';
 

@@ -5,7 +5,7 @@
  * quietly, while it reads. A reading that fails says why, next to the button.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { StopIcon, VolumeIcon } from '@/components/Icons';
+import { StopIcon, VolumeIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import '@/styles/pages/vinaxai-voice.css';
 import { dismissReadNotice, readAloud, stopReading, useReadAloud } from '../../engine/readAloud';

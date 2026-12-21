@@ -9,7 +9,7 @@
  */
 import { memo, useContext, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import '@/styles/pages/vinaxai-message.css';
-import { ChevronRightIcon, CopyIcon, RetryIcon, StopIcon, VolumeIcon, WriteIcon } from '@/components/Icons';
+import { ChevronRightIcon, CopyIcon, RetryIcon, StopIcon, VolumeIcon, WriteIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { mayHaveArtifacts, parseArtifacts } from '../../engine/artifacts';
 import { isImageReply } from '../../engine/chatState';

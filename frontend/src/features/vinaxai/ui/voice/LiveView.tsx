@@ -21,7 +21,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CaptionsIcon, ChevronDownIcon, MicIcon, MicOffIcon, PhotoIcon, RetryIcon, ScreenShareIcon, SettingsIcon, VideoIcon, VolumeIcon,
-} from '@/components/Icons';
+} from '../aiIcons';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { tr, useT } from '@/i18n';
 import { usePlayerStore } from '@/store/playerStore';

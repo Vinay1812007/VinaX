@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AiSparkIcon, ChatsIcon } from '@/components/Icons';
+import { AiSparkIcon, ChatsIcon } from './aiIcons';
 import { useAccount } from '@/components/useAccount';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useT } from '@/i18n';

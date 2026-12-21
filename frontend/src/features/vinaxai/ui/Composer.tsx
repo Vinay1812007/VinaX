@@ -11,7 +11,7 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CompassIcon, ImageIcon, SendIcon, SparkleIcon, StopIcon, XIcon } from '@/components/Icons';
+import { CompassIcon, ImageIcon, SendIcon, SparkleIcon, StopIcon, XIcon } from './aiIcons';
 import { useT } from '@/i18n';
 import { listSkills, SKILLS_KEY } from '../engine/api';
 import { ACCEPT } from '../engine/files';

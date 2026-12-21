@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDownIcon } from '@/components/Icons';
+import { ArrowDownIcon } from './aiIcons';
 import { useT } from '@/i18n';
 import { scrollBehavior } from '@/utils/motion';
 import { dismissReadNotice, useReadAloud } from '../engine/readAloud';

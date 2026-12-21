@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChatsIcon, FolderIcon, NewChatIcon, PlusIcon, ShareIcon, StarIcon, WriteIcon, XIcon } from '@/components/Icons';
+import { ChatsIcon, FolderIcon, NewChatIcon, PlusIcon, ShareIcon, StarIcon, WriteIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { AiError, deleteProject, getProject, patchProject, projectNotice, PROJECT_LIMITS, PROJECTS_KEY } from '../../engine/api';
 import { ACCEPT, removeUpload } from '../../engine/files';

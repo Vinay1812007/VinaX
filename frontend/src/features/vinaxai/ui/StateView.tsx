@@ -5,7 +5,7 @@
  * heading (`level` 1); one inside a page sits under that page's heading.
  */
 import type { ReactNode } from 'react';
-import { AiSparkIcon, AlertIcon, OfflineIcon, PowerOffIcon, SignInIcon } from '@/components/Icons';
+import { AiSparkIcon, AlertIcon, OfflineIcon, PowerOffIcon, SignInIcon } from './aiIcons';
 import { useT } from '@/i18n';
 
 export type StateKind = 'empty' | 'error' | 'offline' | 'off' | 'signed-out';

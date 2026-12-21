@@ -11,7 +11,7 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckIcon, MicIcon, WaveformIcon, XIcon } from '@/components/Icons';
+import { CheckIcon, MicIcon, WaveformIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import '@/styles/pages/vinaxai-voice.css';
 import type { VoiceInfo } from '../../engine/types';

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { SearchIcon, StarIcon, TrashIcon } from '@/components/Icons';
+import { SearchIcon, StarIcon, TrashIcon } from './aiIcons';
 import { useT } from '@/i18n';
 import { listConversations } from '../engine/api';
 import { ChatRowMenu, useChatActions } from './compose/ChatMenus';

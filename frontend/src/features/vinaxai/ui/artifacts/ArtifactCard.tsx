@@ -6,7 +6,7 @@
  * the card says so.
  */
 import { createContext, useContext, type ReactNode } from 'react';
-import { CodeIcon, FilmIcon, GlobeIcon, GridIcon, ListIcon, SparkleIcon, WaveIcon, WriteIcon } from '@/components/Icons';
+import { CodeIcon, FilmIcon, GlobeIcon, GridIcon, ListIcon, SparkleIcon, WaveIcon, WriteIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import type { Artifact, ArtifactType } from '../../engine/artifacts';
 import { KIND_NAME } from '../../engine/gallery';

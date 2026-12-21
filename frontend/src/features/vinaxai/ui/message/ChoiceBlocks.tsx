@@ -6,7 +6,7 @@
  *              pick, a score at the end.
  */
 import { useContext, useId, useMemo, useState, type ReactNode } from 'react';
-import { CheckIcon, RetryIcon, XIcon } from '@/components/Icons';
+import { CheckIcon, RetryIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { CodeBlock } from './CodeBlock';
 import { answersText, parseBlockJson, ReplyActionsContext, toQuestions, toQuiz } from './blocks';

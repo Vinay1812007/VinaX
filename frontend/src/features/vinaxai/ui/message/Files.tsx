@@ -4,7 +4,7 @@
  * placeholder while one is being made.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { DownloadIcon, FolderIcon } from '@/components/Icons';
+import { DownloadIcon, FolderIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { fileUrl } from '../../engine/files';
 import type { FileRef } from '../../engine/types';

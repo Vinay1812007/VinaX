@@ -6,7 +6,7 @@
  * searches, and each tool call as a row that opens to what it sent and got.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckIcon, ChevronDownIcon, FolderIcon, GlobeIcon, IdeaIcon, SettingsIcon, XIcon } from '@/components/Icons';
+import { CheckIcon, ChevronDownIcon, FolderIcon, GlobeIcon, IdeaIcon, SettingsIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import type { ChatMessage, ReplyProgress, SearchStatus, SourcesInfo, ToolCall } from '../../engine/types';
 import { durationText, progressText, searchedText, statusLive, statusText, thoughtSeconds, toolLine } from './text';

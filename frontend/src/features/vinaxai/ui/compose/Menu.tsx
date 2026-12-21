@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { CheckIcon, ChevronRightIcon } from '@/components/Icons';
+import { CheckIcon, ChevronRightIcon } from '../aiIcons';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';

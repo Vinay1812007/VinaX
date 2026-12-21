@@ -9,7 +9,7 @@ import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AiSparkIcon, ChatsIcon, ClockIcon, FolderIcon, GridIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon } from '@/components/Icons';
+import { AiSparkIcon, ChatsIcon, ClockIcon, FolderIcon, GridIcon, PanelLeftIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon } from './aiIcons';
 import { useAccount } from '@/components/useAccount';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useDismissOnBack } from '@/hooks/useDismissOnBack';

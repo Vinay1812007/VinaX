@@ -4,7 +4,7 @@
  * Copy as CSV, and citation chips.
  */
 import type { ReactNode } from 'react';
-import { CopyIcon } from '@/components/Icons';
+import { CopyIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { tableToCsv, type TreeNode } from '../../engine/tableCsv';
 import type { Source } from '../../engine/types';

@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FolderIcon, XIcon } from '@/components/Icons';
+import { FolderIcon, XIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { listProjects, PROJECTS_KEY } from '../../engine/api';
 import { useChatStore } from '../../engine/store';

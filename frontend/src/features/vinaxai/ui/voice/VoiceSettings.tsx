@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MicIcon } from '@/components/Icons';
+import { MicIcon } from '../aiIcons';
 import { useAccount } from '@/components/useAccount';
 import { useT } from '@/i18n';
 import '@/styles/pages/vinaxai-voice.css';
