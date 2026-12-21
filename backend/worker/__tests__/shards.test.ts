@@ -331,7 +331,7 @@ describe('core functions that reach a moved group', () => {
     const neonDeletes = pg.filter((c) => c.host === 'neon.test' && c.method === 'DELETE').map((c) => `${c.path}?${c.query}`);
     expect(neonDeletes).toContain(`/ai_conversations?account_id=eq.${a}`);
     expect(neonDeletes).toContain(`/ai_feedback?account_id=eq.${a}`);
-    expect(neonDeletes).toHaveLength(9); // every ai table with an account column; messages follow their chat
+    expect(neonDeletes).toHaveLength(11); // every ai table with an account column; messages follow their chat
   });
 
   it('delete_listener finds the account first, then cascades', async () => {

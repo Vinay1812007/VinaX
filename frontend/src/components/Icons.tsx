@@ -83,6 +83,7 @@ import {
   Square,
   SquarePen,
   Star,
+  VenetianMask,
 } from 'lucide-react';
 
 interface IconProps {
@@ -202,6 +203,8 @@ export const AlertIcon = /* @__PURE__ */ icon(CircleAlert);
 export const PowerOffIcon = /* @__PURE__ */ icon(PowerOff);
 export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
 export const SignInIcon = /* @__PURE__ */ icon(LogIn);
+/** VinaX AI: an incognito chat. */
+export const IncognitoIcon = /* @__PURE__ */ icon(VenetianMask);
 export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
 export const CopyIcon = /* @__PURE__ */ icon(Copy);
 

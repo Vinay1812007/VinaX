@@ -143,7 +143,7 @@ export async function getMemory(): Promise<MemoryState> {
   const r = await call<Partial<MemoryState>>('/memories');
   return {
     enabled: r.enabled !== false,
-    prefs: { use: r.prefs?.use !== false, learn: r.prefs?.learn !== false },
+    prefs: { use: r.prefs?.use !== false, learn: r.prefs?.learn !== false, referenceChats: r.prefs?.referenceChats === true },
     items: Array.isArray(r.items) ? r.items : [],
     max: typeof r.max === 'number' ? r.max : 50,
   };
@@ -165,13 +165,56 @@ export const setMemoryPrefs = (patch: Partial<MemoryPrefs>): Promise<{ prefs: Me
 /** What a failed memory request means for the listener. */
 export function memoryNotice(code: string): string {
   switch (code) {
-    case 'sensitive': return 'That looks like a password, a number or contact details. Memory doesn’t keep those.';
-    case 'full': return 'Memory is full. Delete a memory to add another.';
-    case 'memory_off': return 'Memory is switched off for VinaX AI right now.';
-    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
-    case 'signed_out': return 'Your sign-in has expired. Sign in again to change your memory.';
-    case 'not_found': return 'That memory is already gone.';
-    default: return 'Something went wrong. Try again.';
+    case 'sensitive': return tr('Memory doesn’t keep passwords, numbers or contact details.');
+    case 'full': return tr('Memory is full. Delete one to add another.');
+    case 'memory_off': return tr('Memory is off for everyone right now.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to change this.');
+    case 'not_found': return tr('That memory is already gone.');
+    default: return tr('Something went wrong. Try again.');
+  }
+}
+
+// ---------- settings that follow the account (schema 33) ----------
+
+export const AI_SETTINGS_KEY = ['vinaxai', 'settings'] as const;
+
+export interface CustomStyle { id: string; name: string; text: string }
+export interface AiSettings {
+  preferences: string;
+  /** A built-in style id ('normal' = none) or a custom style's id. */
+  style: string;
+  customStyles: CustomStyle[];
+  builtinStyles?: string[];
+  limits?: { preferences: number; styles: number; styleName: number; styleText: number };
+}
+export const AI_SETTINGS_LIMITS = { preferences: 4_000, styles: 20, styleName: 40, styleText: 1_500 } as const;
+
+/** The saved preferences and styles; a partial answer reads as nothing set. */
+export async function getAiSettings(): Promise<AiSettings> {
+  const r = await call<Partial<AiSettings>>('/settings');
+  return {
+    preferences: typeof r.preferences === 'string' ? r.preferences : '',
+    style: typeof r.style === 'string' ? r.style : 'normal',
+    customStyles: Array.isArray(r.customStyles) ? r.customStyles.filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.text === 'string') : [],
+    builtinStyles: Array.isArray(r.builtinStyles) ? r.builtinStyles : undefined,
+    limits: r.limits,
+  };
+}
+
+/** Save some of them (each field sent replaces the saved one); the answer is all of them. */
+export const saveAiSettings = (patch: { preferences?: string; style?: string; customStyles?: Array<{ id?: string; name: string; text: string }> }): Promise<AiSettings> =>
+  call<AiSettings>('/settings', { method: 'PUT', body: JSON.stringify(patch) });
+
+/** What a failed settings request means for the listener. */
+export function settingsNotice(code: string): string {
+  switch (code) {
+    case 'too_long': return tr('That’s too long to save. Make it shorter.');
+    case 'too_many': return tr('You have 20 styles, the most there can be. Delete one to add another.');
+    case 'bad_style': return tr('Give the style a name and a description.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to change this.');
+    default: return tr('That couldn’t be saved. Try again.');
   }
 }
 
@@ -236,19 +279,19 @@ export const importSkill = (source: string): Promise<{ text: string; url: string
 /** What a failed skill request means for the listener. */
 export function skillNotice(code: string): string {
   switch (code) {
-    case 'bad_name': return 'Give the skill a name.';
-    case 'bad_description': return 'Add a one-line description: it is how VinaX AI knows when to use the skill.';
-    case 'bad_instructions': return 'Add the instructions VinaX AI should follow.';
-    case 'duplicate': return 'You already have a skill with that name.';
-    case 'too_many': return 'You have as many skills as you can add. Remove one to add another.';
-    case 'not_found': return 'That skill is already gone.';
-    case 'bad_source': return 'Paste a GitHub link to a skill (its SKILL.md file or its folder), or an install command like “npx skills add NVIDIA/skills --skill rag-eval”.';
-    case 'skill_not_found': return 'No SKILL.md was found there. Check the link or the skill’s name.';
-    case 'too_large': return 'That skill is too large to add (64 KB at most).';
-    case 'unreachable': return 'GitHub didn’t answer. Try again in a moment.';
-    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
-    case 'signed_out': return 'Your sign-in has expired. Sign in again to manage skills.';
-    default: return 'Something went wrong. Try again.';
+    case 'bad_name': return tr('Give the skill a name.');
+    case 'bad_description': return tr('Add a one-line description. It tells VinaX AI when to use the skill.');
+    case 'bad_instructions': return tr('Add the instructions VinaX AI should follow.');
+    case 'duplicate': return tr('You already have a skill with that name.');
+    case 'too_many': return tr('You have the most skills you can add. Remove one to add another.');
+    case 'not_found': return tr('That skill is already gone.');
+    case 'bad_source': return tr('Paste a link to a skill’s SKILL.md file or its folder.');
+    case 'skill_not_found': return tr('No SKILL.md was found there. Check the link.');
+    case 'too_large': return tr('That skill is too large to add (64 KB at most).');
+    case 'unreachable': return tr('That site didn’t answer. Try again in a moment.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to change this.');
+    default: return tr('Something went wrong. Try again.');
   }
 }
 
@@ -282,16 +325,16 @@ export const deleteConnector = (id: string): Promise<{ ok: true }> => call(`/con
 /** What a failed connector request means for the listener. */
 export function connectorNotice(code: string, reason?: string): string {
   switch (code) {
-    case 'bad_url': return 'That address can’t be used. It must be a public https address, like https://example.com/mcp.';
-    case 'bad_auth': return 'That key couldn’t be saved. Check it and try again.';
-    case 'cannot_connect': return reason === 'refused' ? 'The server refused the key. Check it and try again.' : reason === 'timeout' ? 'The server didn’t answer in time.' : reason === 'protocol' ? 'That address doesn’t answer like an MCP server.' : 'Couldn’t reach that server. Check the address and try again.';
-    case 'too_many': return 'You have as many connectors as you can add. Remove one to add another.';
-    case 'duplicate': return 'That server is already one of your connectors.';
-    case 'connectors_off': return 'Adding connectors is switched off right now.';
-    case 'not_found': return 'That connector is already gone.';
-    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
-    case 'signed_out': return 'Your sign-in has expired. Sign in again to manage connectors.';
-    default: return 'Something went wrong. Try again.';
+    case 'bad_url': return tr('Use a public https address, like https://example.com/mcp.');
+    case 'bad_auth': return tr('That key couldn’t be saved. Check it and try again.');
+    case 'cannot_connect': return reason === 'refused' ? tr('The server refused the key. Check it and try again.') : reason === 'timeout' ? tr('The server didn’t answer in time.') : reason === 'protocol' ? tr('That address doesn’t answer like an MCP server.') : tr('Couldn’t reach that server. Check the address and try again.');
+    case 'too_many': return tr('You have the most connectors you can add. Remove one to add another.');
+    case 'duplicate': return tr('That server is already one of your connectors.');
+    case 'connectors_off': return tr('Adding connectors is off right now.');
+    case 'not_found': return tr('That connector is already gone.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to change this.');
+    default: return tr('Something went wrong. Try again.');
   }
 }
 

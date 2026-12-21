@@ -2,8 +2,8 @@
  * VinaX AI — the listener's memory switches, kept with the account because
  * learning runs on the server.
  *
- *   GET /api/ai/memories/prefs → 200 { prefs: { use, learn } }   (no row yet = both on)
- *   PUT /api/ai/memories/prefs { use?, learn? } → 200 { prefs }
+ *   GET /api/ai/memories/prefs → 200 { prefs: { use, learn, referenceChats } }   (no row yet = use and learn on, referenceChats off)
+ *   PUT /api/ai/memories/prefs { use?, learn?, referenceChats? } → 200 { prefs }
  *   → 400 bad_request · 401 signed_out · 429 rate_limited · 503 unavailable
  */
 import { CORS, json } from '../../../_lib/authShared';
@@ -30,11 +30,13 @@ export const onRequestPut = async (ctx: Ctx): Promise<Response> => {
   if (!read.ok || !read.value || typeof read.value !== 'object' || Array.isArray(read.value)) return json({ error: 'bad_request' }, 400);
   const b = read.value;
   const has = (k: string) => k in b;
-  if (!has('use') && !has('learn')) return json({ error: 'bad_request' }, 400);
-  if ((has('use') && typeof b.use !== 'boolean') || (has('learn') && typeof b.learn !== 'boolean')) return json({ error: 'bad_request' }, 400);
+  const keys = ['use', 'learn', 'referenceChats'] as const;
+  if (!keys.some(has)) return json({ error: 'bad_request' }, 400);
+  if (keys.some((k) => has(k) && typeof b[k] !== 'boolean')) return json({ error: 'bad_request' }, 400);
   const now = await readPrefs(ctx.env, sub);
   if (!now.ok) return json({ error: 'unavailable' }, 503);
-  const prefs = { use: typeof b.use === 'boolean' ? b.use : now.value.use, learn: typeof b.learn === 'boolean' ? b.learn : now.value.learn };
+  const pick = (k: (typeof keys)[number]): boolean => (typeof b[k] === 'boolean' ? (b[k] as boolean) : now.value[k]);
+  const prefs = { use: pick('use'), learn: pick('learn'), referenceChats: pick('referenceChats') };
   const w = await writePrefs(ctx.env, sub, prefs);
   if (!w.ok) return w.code === '23503' ? json({ error: 'signed_out' }, 401) : json({ error: 'unavailable' }, 503);
   return json({ prefs });

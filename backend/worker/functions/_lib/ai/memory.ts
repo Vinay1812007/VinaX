@@ -52,9 +52,11 @@ export interface MemoryPrefs {
   use: boolean;
   /** Learn new notes from chats. Missing row = on. */
   learn: boolean;
+  /** Reference past chats (schema 33): a message about an earlier chat gets snippets of it (recall.ts). Missing row = off. */
+  referenceChats: boolean;
 }
 
-export const DEFAULT_PREFS: MemoryPrefs = Object.freeze({ use: true, learn: true });
+export const DEFAULT_PREFS: MemoryPrefs = Object.freeze({ use: true, learn: true, referenceChats: false });
 
 const COLS = 'id,text,origin,conversation_id,created_at,updated_at';
 
@@ -137,13 +139,15 @@ export function listMemories(env: DbEnv, accountId: string): Promise<Rows<Memory
 }
 
 export async function readPrefs(env: DbEnv, accountId: string): Promise<{ ok: true; value: MemoryPrefs } | { ok: false }> {
-  const r = await db.one<{ use_memory: boolean; learn: boolean }>(env, 'ai_memory_prefs', q().eq('account_id', accountId).select('use_memory,learn'));
+  let r = await db.one<{ use_memory: boolean; learn: boolean; reference_chats?: boolean }>(env, 'ai_memory_prefs', q().eq('account_id', accountId).select('use_memory,learn,reference_chats'));
+  // A database still before schema 33 has no reference_chats: read the two switches it has.
+  if (!r.ok) r = await db.one<{ use_memory: boolean; learn: boolean }>(env, 'ai_memory_prefs', q().eq('account_id', accountId).select('use_memory,learn'));
   if (!r.ok) return { ok: false };
-  return { ok: true, value: r.value ? { use: r.value.use_memory !== false, learn: r.value.learn !== false } : { ...DEFAULT_PREFS } };
+  return { ok: true, value: r.value ? { use: r.value.use_memory !== false, learn: r.value.learn !== false, referenceChats: r.value.reference_chats === true } : { ...DEFAULT_PREFS } };
 }
 
 export function writePrefs(env: DbEnv, accountId: string, prefs: MemoryPrefs): Promise<Rows<unknown>> {
-  return db.upsert(env, 'ai_memory_prefs', { account_id: accountId, use_memory: prefs.use, learn: prefs.learn, updated_at: new Date().toISOString() }, 'account_id');
+  return db.upsert(env, 'ai_memory_prefs', { account_id: accountId, use_memory: prefs.use, learn: prefs.learn, reference_chats: prefs.referenceChats, updated_at: new Date().toISOString() }, 'account_id');
 }
 
 /** Is the chat incognito (no memory read or written)? Fails closed: an error reads as incognito. */
@@ -177,6 +181,8 @@ export interface MemoryContext {
   /** Learning may run after this reply. */
   learn: boolean;
   items: Array<Pick<MemoryRow, 'id' | 'text'>>;
+  /** Past chats may be referenced (recall.ts): the person's switch, never in an incognito chat or with the owner's memory off. */
+  recall?: boolean;
 }
 
 export const NO_MEMORY: MemoryContext = Object.freeze({ use: false, learn: false, items: [] });
@@ -193,8 +199,10 @@ export async function memoryFor(env: DbEnv, accountId: string, conversationId: s
     conversationId ? isIncognito(env, accountId, conversationId) : Promise.resolve(false),
     listMemories(env, accountId),
   ]);
-  if (!prefs.ok || inc || !prefs.value.use || !items.ok) return NO_MEMORY;
-  return { use: true, learn: prefs.value.learn, items: items.rows.slice(0, MEMORY_MAX_ITEMS).map((r) => ({ id: r.id, text: r.text })) };
+  if (!prefs.ok || inc) return NO_MEMORY;
+  const recall = prefs.value.referenceChats;
+  if (!prefs.value.use || !items.ok) return recall ? { ...NO_MEMORY, recall } : NO_MEMORY;
+  return { use: true, learn: prefs.value.learn, items: items.rows.slice(0, MEMORY_MAX_ITEMS).map((r) => ({ id: r.id, text: r.text })), ...(recall ? { recall } : {}) };
 }
 
 /**

@@ -180,6 +180,39 @@ begin
   end;
   assert (select count(*) from ai_skills where account_id = 'check_a1') = 1, 'ai_skills: one skill';
 
+  -- version 33: VinaX AI settings, scheduled tasks, "Reference past chats" and the recall
+  insert into ai_settings (account_id, preferences, style, custom_styles) values
+    ('check_a1', 'Short answers.', 'concise', '[{"id": "s1", "name": "Plain", "text": "Plain words."}]');
+  begin
+    insert into ai_settings (account_id, preferences) values ('check_a2', repeat('x', 4001));
+    raise exception 'ai_settings_preferences_len did not refuse 4001 characters';
+  exception when check_violation then null;
+  end;
+  begin
+    update ai_settings set custom_styles = '{"not": "a list"}' where account_id = 'check_a1';
+    raise exception 'ai_settings_custom_styles_shape did not refuse an object';
+  exception when check_violation then null;
+  end;
+  select reference_chats into b from ai_memory_prefs where account_id = 'check_a1';
+  assert not b, 'ai_memory_prefs.reference_chats: off by default';
+  insert into ai_tasks (account_id, title, prompt, schedule, next_run_at) values
+    ('check_a1', 'Check task due', 'Say hello.', '{"kind": "daily", "time": "08:30", "tz": "Asia/Kolkata"}', now() - interval '1 minute'),
+    ('check_a1', 'Check task later', 'Say hello.', '{"kind": "once", "time": "09:00", "date": "2099-01-01", "tz": "Asia/Kolkata"}', now() + interval '1 day');
+  insert into ai_tasks (account_id, title, prompt, schedule, enabled, next_run_at) values
+    ('check_a1', 'Check task off', 'Say hello.', '{"kind": "weekly", "time": "07:00", "weekday": 1, "tz": "UTC"}', false, now() - interval '1 hour');
+  begin
+    insert into ai_tasks (account_id, title, prompt, schedule) values ('check_a1', 'Bad', 'x', '{"kind": "hourly", "time": "08:00"}');
+    raise exception 'ai_tasks_schedule_shape did not refuse an unknown kind';
+  exception when check_violation then null;
+  end;
+  select count(*) into n from ai_tasks_due(now(), 10) where account_id = 'check_a1';
+  assert n = 1 and (select title from ai_tasks_due(now(), 10) where account_id = 'check_a1') = 'Check task due', 'ai_tasks_due: only the enabled task whose time has come';
+  select count(*) into n from ai_chat_recall('check_a1', 'raga yaman', 5) where title = 'Check chat about ragas' and snippet ilike '%raga%';
+  assert n = 1, 'ai_chat_recall: the matching chat with a snippet';
+  select count(*) into n from ai_chat_recall('check_a1', 'zzzz qqqq', 5);
+  assert n = 0, 'ai_chat_recall: nothing for words no chat has';
+  assert not has_function_privilege('anon', 'public.ai_chat_recall(text, text, integer)', 'execute'), 'anon cannot call ai_chat_recall';
+
   v := stats_music(7, 25);
   assert jsonb_array_length(v -> 'songs') > 0 and jsonb_array_length(v -> 'artists') > 0 and jsonb_array_length(v -> 'languages') > 0, 'stats_music';
 
@@ -721,6 +754,8 @@ begin
   assert not b, 'delete_listener: VinaX AI memory went with the account';
   select exists (select 1 from ai_memory_prefs where account_id = 'check_a1') into b;
   assert not b, 'delete_listener: VinaX AI memory switches went with the account';
+  select exists (select 1 from ai_settings where account_id = 'check_a1') or exists (select 1 from ai_tasks where account_id = 'check_a1') into b;
+  assert not b, 'delete_listener: VinaX AI settings and tasks went with the account';
   v := delete_listener(null, 'check_a2');
   assert (v ->> 'account')::int = 1 and (v ->> 'listener')::int = 0, 'delete_listener by account';
 
@@ -743,7 +778,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 32, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 33, 'meta.schema.version';
   -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
   -- kept when the chat goes, gone with the account, locked like every table.
   insert into accounts (id, email) values ('check_fb', 'fb@example.com');

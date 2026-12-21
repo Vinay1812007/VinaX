@@ -382,6 +382,114 @@ alter table ai_skills enable row level security;
 alter table ai_skills force row level security;
 comment on table ai_skills is 'A listener''s own VinaX AI skills (v29): instructions used for a reply when picked. Cascades with the account.';
 
+-- Version 33: VinaX AI settings that follow the account (Settings →
+-- Personalization): the person's preferences (free text, at most 4000
+-- characters), the reply style they picked (a built-in style id, or the id of
+-- one of their own styles) and their own styles (at most 20 of
+-- { id, name ≤ 40, text ≤ 1500 }, checked by the Worker). One row per
+-- account, no row = nothing set. Goes with the account.
+create table if not exists ai_settings (
+  account_id     text primary key,
+  preferences    text,
+  style          text,
+  custom_styles  jsonb not null default '[]'::jsonb,
+  updated_at     timestamptz not null default now(),
+  constraint ai_settings_preferences_len check (preferences is null or char_length(preferences) <= 4000),
+  constraint ai_settings_style_len check (style is null or char_length(style) between 1 and 64),
+  constraint ai_settings_custom_styles_shape check (
+    case when jsonb_typeof(custom_styles) = 'array' then jsonb_array_length(custom_styles) <= 20 and octet_length(custom_styles::text) <= 80000 else false end)
+);
+
+-- Version 33: VinaX AI scheduled tasks. A prompt the Worker runs for the
+-- person on a schedule ({ kind: 'daily' | 'weekly' | 'once', time: 'HH:MM',
+-- weekday?: 0–6, date?: 'YYYY-MM-DD', tz }), writing the reply into
+-- conversation_id (a new chat when that is null or the chat was deleted).
+-- next_run_at is worked out by the Worker after each run; ai_tasks_due hands
+-- it the tasks whose time has come. Goes with the account.
+create table if not exists ai_tasks (
+  id               uuid primary key default gen_random_uuid(),
+  account_id       text not null,
+  conversation_id  uuid references ai_conversations (id) on delete set null,
+  title            text not null,
+  prompt           text not null,
+  schedule         jsonb not null,
+  enabled          boolean not null default true,
+  next_run_at      timestamptz,
+  last_run_at      timestamptz,
+  last_status      text,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  constraint ai_tasks_title_len check (char_length(title) between 1 and 80),
+  constraint ai_tasks_prompt_len check (char_length(prompt) between 1 and 2000),
+  constraint ai_tasks_schedule_shape check (
+    jsonb_typeof(schedule) = 'object'
+    and coalesce(schedule ->> 'kind', '') in ('daily', 'weekly', 'once')
+    and coalesce(schedule ->> 'time', '') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  constraint ai_tasks_status_len check (last_status is null or char_length(last_status) <= 200)
+);
+create index if not exists ai_tasks_due_idx on ai_tasks (enabled, next_run_at);
+create index if not exists ai_tasks_account_idx on ai_tasks (account_id, created_at);
+
+-- The enabled tasks whose next run is at or before p_now, the longest
+-- waiting first, at most p_limit (1–100).
+create or replace function ai_tasks_due(p_now timestamptz, p_limit integer default 20)
+returns setof ai_tasks
+language sql stable set search_path = public, pg_temp as $$
+  select t.*
+  from ai_tasks t
+  where t.enabled
+    and t.next_run_at is not null
+    and t.next_run_at <= coalesce(p_now, now())
+  order by t.next_run_at
+  limit greatest(1, least(coalesce(p_limit, 20), 100));
+$$;
+
+-- Version 33: "Reference past chats" (Settings → Memory). Off by default:
+-- when on, a message that refers to an earlier chat ("last time", "we talked
+-- about") gets short snippets of the matching chats (ai_chat_recall).
+alter table ai_memory_prefs add column if not exists reference_chats boolean not null default false;
+
+-- The person's earlier chats that best match p_query (the Worker sends a few
+-- plain words): one row per chat, the message that matches the most words
+-- (then the newest), with about 320 characters around the first match.
+-- Deleted and incognito chats are left out. At most p_limit (1–10) rows.
+create or replace function ai_chat_recall(p_account text, p_query text, p_limit integer default 5)
+returns table (conversation_id uuid, title text, snippet text, created_at timestamptz)
+language sql stable set search_path = public, pg_temp as $$
+  with words as (
+    select distinct lower(w) as w
+    from regexp_split_to_table(coalesce(p_query, ''), '\s+') as w
+    where char_length(w) between 3 and 40
+    limit 8
+  ),
+  hits as (
+    select c.id as cid, c.title as ctitle, m.created_at as at, t.body, s.score, s.pos
+    from ai_conversations c
+    join ai_messages m on m.conversation_id = c.id
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(m.content) = 'array' then m.content else '[]'::jsonb end) e
+    cross join lateral (select e ->> 'text' as body) t
+    cross join lateral (
+      select count(*)::integer as score, min(position(wd.w in lower(t.body))) as pos
+      from words wd
+      where position(wd.w in lower(t.body)) > 0
+    ) s
+    where c.account_id = p_account
+      and c.deleted_at is null
+      and c.incognito is not true
+      and t.body is not null
+      and s.score > 0
+  ),
+  best as (
+    select distinct on (h.cid) h.cid, h.ctitle, h.at, h.body, h.score, h.pos
+    from hits h
+    order by h.cid, h.score desc, h.at desc
+  )
+  select b.cid, b.ctitle, substr(b.body, greatest(1, b.pos - 120), 320), b.at
+  from best b
+  order by b.score desc, b.at desc
+  limit greatest(1, least(coalesce(p_limit, 5), 10));
+$$;
+
 -- Each model's thumbs in the last p_days days (1–365): [{ model, up, down,
 -- reasons: { wrong, not_helpful, too_slow, other } }], most rated first.
 create or replace function ai_feedback_stats(p_days integer default 30)
