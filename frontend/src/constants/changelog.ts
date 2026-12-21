@@ -25,6 +25,13 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.37.1': {
+    title: 'Listen Together: Vibe cam taken out for now',
+    changes: [
+      { type: 'fixed', text: 'The Vibe cam is no longer in Listen Together while it is reworked.' },
+      { type: 'improved', text: 'Rooms, chat, the shared queue and listening in step work as before.' },
+    ],
+  },
   '1.37.0': {
     title: 'Listen Together: Vibe cam — see each other while you listen',
     changes: [
