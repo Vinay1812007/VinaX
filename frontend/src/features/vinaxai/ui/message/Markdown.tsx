@@ -6,7 +6,7 @@
  *   - only http(s) and mailto links survive, opening in a new tab,
  *   - images are never loaded from other hosts; they show as links.
  * Maths ($…$, $$…$$, \(…\), \[…\]) renders once KaTeX has loaded
- * (engine/math.ts, loaded the first time a text has a dollar sign), and
+ * (engine/math.ts, loaded through parts the first time a text has a dollar sign), and
  * prices stay prices (engine/mathText.ts). [n] markers become citation
  * chips when the reply has sources. Code blocks, tables and citation chips
  * are drawn by the parts passed in (parts.tsx): this chunk imports no app
@@ -25,6 +25,8 @@ export interface MarkdownParts {
   block(lang: string, body: string): ReactNode;
   table(node: TreeNode, children: ReactNode): ReactNode;
   cite(source: Source): ReactNode;
+  /** The maths module (engine/math.ts: remark-math, KaTeX and its CSS). */
+  loadMath(): Promise<{ remarkMath: unknown; renderMath(tex: string, display: boolean): string }>;
 }
 
 /** Only web and mail links; everything else (javascript:, data:, relative paths) is dropped. */
@@ -34,12 +36,12 @@ export function safeUrl(url: string): string {
 }
 
 type Plugin = NonNullable<Options['remarkPlugins']>[number];
-type MathPlugins = { remarkMath: Plugin; rehypeKatex: Plugin };
+type MathPlugins = { remarkMath: Plugin; renderMath(tex: string, display: boolean): string };
 let mathPlugins: MathPlugins | null = null;
 let mathLoading: Promise<MathPlugins | null> | null = null;
-const loadMath = (): Promise<MathPlugins | null> => {
-  mathLoading ??= import('../../engine/math')
-    .then((m) => (mathPlugins = { remarkMath: m.remarkMath as Plugin, rehypeKatex: m.rehypeKatex as Plugin }))
+const loadMath = (load: MarkdownParts['loadMath']): Promise<MathPlugins | null> => {
+  mathLoading ??= load()
+    .then((m) => (mathPlugins = { remarkMath: m.remarkMath as Plugin, renderMath: m.renderMath }))
     .catch(() => {
       mathLoading = null;
       return null;
@@ -48,15 +50,15 @@ const loadMath = (): Promise<MathPlugins | null> => {
 };
 
 /** The maths plugins once a text needs them (null until then, or when they failed to load). */
-function useMath(text: string): MathPlugins | null {
+function useMath(text: string, load: MarkdownParts['loadMath']): MathPlugins | null {
   const wanted = text.includes('$');
   const [plugins, setPlugins] = useState<MathPlugins | null>(mathPlugins);
   useEffect(() => {
     if (!wanted || plugins) return;
     let live = true;
-    void loadMath().then((p) => { if (live && p) setPlugins(p); }).catch(() => undefined);
+    void loadMath(load).then((p) => { if (live && p) setPlugins(p); }).catch(() => undefined);
     return () => { live = false; };
-  }, [wanted, plugins]);
+  }, [wanted, plugins, load]);
   return wanted ? plugins : null;
 }
 
@@ -86,7 +88,8 @@ function ImageLink({ src, alt }: { src?: unknown; alt?: string }): ReactNode {
   return url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow">{alt || url}</a> : <span>{alt}</span>;
 }
 
-function componentsFor(parts: MarkdownParts, sources: Source[] | undefined): Components {
+function componentsFor(parts: MarkdownParts, sources: Source[] | undefined, math: MathPlugins | null): Components {
+  const classes = (n: HastNode | undefined): string[] => { const c = n?.properties?.className; return Array.isArray(c) ? c.map(String) : []; };
   return {
     a: ({ href, children }) => (href ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a> : <span>{children}</span>),
     img: ({ src, alt }) => <ImageLink src={src} alt={alt} />,
@@ -94,8 +97,14 @@ function componentsFor(parts: MarkdownParts, sources: Source[] | undefined): Com
       const code = (node as HastNode | undefined)?.children?.find((c) => c.tagName === 'code');
       const cls = code?.properties?.className;
       const lang = ((Array.isArray(cls) ? cls.map(String) : []).find((c) => c.startsWith('language-'))?.slice(9) ?? '').toLowerCase();
-      return parts.block(lang, textOf(code).replace(/\n$/, ''));
+      const body = textOf(code).replace(/\n$/, '');
+      // KaTeX escapes the formula itself and trust is off: its output is safe to insert.
+      if (math && lang === 'math') return <div className="axm-math-display" dangerouslySetInnerHTML={{ __html: math.renderMath(body, true) }} />;
+      return parts.block(lang, body);
     },
+    code: ({ node, children, ...rest }) => (math && classes(node as HastNode).includes('math-inline')
+      ? <span className="axm-math" dangerouslySetInnerHTML={{ __html: math.renderMath(textOf(node as HastNode), false) }} />
+      : <code {...rest}>{children}</code>),
     table: ({ node, children }) => parts.table((node ?? { type: 'root' }) as TreeNode, children),
     sup: ({ node, children, ...rest }) => {
       const n = Number((node as HastNode | undefined)?.properties?.dataCite);
@@ -105,20 +114,17 @@ function componentsFor(parts: MarkdownParts, sources: Source[] | undefined): Com
   };
 }
 
-const KATEX = { throwOnError: false, strict: 'ignore', trust: false, maxSize: 20, maxExpand: 200 };
-
 export const Markdown = memo(function Markdown({ text: raw, sources, parts }: { text: string; sources?: Source[]; parts: MarkdownParts }): ReactNode {
   const text = useMemo(() => normalizeMathDelimiters(raw), [raw]);
-  const math = useMath(text);
+  const math = useMath(text, parts.loadMath);
   const count = sources?.length ?? 0;
   const remark = useMemo<Options['remarkPlugins']>(() => {
     const base: Plugin[] = math ? [remarkGfm, math.remarkMath, remarkHtmlAsText] : [remarkGfm, remarkHtmlAsText];
     return count ? [...base, [remarkCitations, { count }] as Plugin] : base;
   }, [math, count]);
-  const rehype = useMemo<Options['rehypePlugins']>(() => (math ? [[math.rehypeKatex as never, KATEX]] : undefined), [math]);
-  const components = useMemo(() => componentsFor(parts, sources), [parts, sources]);
+  const components = useMemo(() => componentsFor(parts, sources, math), [parts, sources, math]);
   return (
-    <ReactMarkdown remarkPlugins={remark} rehypePlugins={rehype} components={components} urlTransform={safeUrl}>
+    <ReactMarkdown remarkPlugins={remark} components={components} urlTransform={safeUrl}>
       {math ? escapeCurrency(text) : text}
     </ReactMarkdown>
   );

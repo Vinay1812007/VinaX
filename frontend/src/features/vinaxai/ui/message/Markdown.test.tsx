@@ -72,4 +72,12 @@ describe('<Markdown />: model output is untrusted', () => {
     expect(c.querySelectorAll('.axm-playlist-list li')).toHaveLength(2);
     expect(c.querySelector('.axm-code-lang')?.textContent).toBe('json');
   });
+
+  it('draws maths once KaTeX has loaded, and keeps prices as prices', async () => {
+    const c = html('Area is $\\pi r^2$ and tickets cost $5 and $10.\n\n$$\nE = mc^2\n$$');
+    await waitFor(() => expect(c.querySelector('.axm-math .katex')).not.toBeNull(), { timeout: 5000 });
+    expect(c.querySelector('.axm-math-display .katex-display')).not.toBeNull();
+    expect(c.querySelector('math')).not.toBeNull();
+    expect(c.textContent).toContain('tickets cost $5 and $10.');
+  });
 });

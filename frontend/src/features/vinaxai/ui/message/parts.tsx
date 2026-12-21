@@ -38,4 +38,5 @@ export const PARTS: MarkdownParts = {
   },
   table: (node, children) => <Table node={node}>{children}</Table>,
   cite: (source: Source) => <CitationChip source={source} />,
+  loadMath: () => import('../../engine/math'),
 };
