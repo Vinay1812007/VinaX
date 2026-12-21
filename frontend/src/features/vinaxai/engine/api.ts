@@ -93,14 +93,16 @@ export const deleteProject = (id: string, chats: 'keep' | 'delete'): Promise<{ o
 /** What a failed project request means for the listener. */
 export function projectNotice(code: string): string {
   switch (code) {
-    case 'too_many_projects': return 'You have 100 projects, the most there can be. Delete one to make another.';
-    case 'too_many_files': return `A project can hold ${PROJECT_LIMITS.files} files. Remove one to add another.`;
-    case 'knowledge_full': return 'That would put the project over its 200,000-character limit for file text. Remove a file or add a shorter one.';
-    case 'not_found': return 'This project isn’t available any more.';
-    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
-    case 'signed_out': return 'Your sign-in has expired. Sign in again to keep going.';
-    case 'bad_request': return 'That couldn’t be saved. Check the name and the lengths, then try again.';
-    default: return 'Something went wrong. Try again.';
+    case 'too_many_projects': return tr('You have the most projects you can have. Delete one to make another.');
+    case 'too_many_files': return tr('A project holds {n} files at most. Remove one to add another.', { n: PROJECT_LIMITS.files });
+    case 'knowledge_full': return tr('That file would make the project’s files too long. Remove a file or add a shorter one.');
+    case 'not_found': return tr('This project isn’t available.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to keep going.');
+    case 'bad_request':
+    case 'too_large': return tr('That couldn’t be saved. Check the lengths and try again.');
+    case 'network': return tr('You’re offline. Check your connection and try again.');
+    default: return tr('Something went wrong. Try again.');
   }
 }
 
@@ -127,12 +129,13 @@ export const shareUrl = (id: string): string => `${ORIGIN || window.location.ori
 /** What a failed share request means for the listener. */
 export function shareNotice(code: string): string {
   switch (code) {
-    case 'too_large': return 'This chat is too long to share. Start a new chat and share that instead.';
-    case 'empty': return 'There’s nothing in this chat to share yet.';
-    case 'not_found': return 'This chat isn’t available any more.';
-    case 'rate_limited': return 'That’s a lot of changes at once. Wait a minute, then try again.';
-    case 'signed_out': return 'Your sign-in has expired. Sign in again to share.';
-    default: return 'Something went wrong. Try again.';
+    case 'too_large': return tr('This chat is too long to share. Share a shorter chat instead.');
+    case 'empty': return tr('There’s nothing in this chat to share yet.');
+    case 'not_found': return tr('This chat isn’t available.');
+    case 'rate_limited': return tr('Too many changes at once. Wait a minute and try again.');
+    case 'signed_out': return tr('You’ve been signed out. Sign in again to share.');
+    case 'network': return tr('You’re offline. Check your connection and try again.');
+    default: return tr('Something went wrong. Try again.');
   }
 }
 

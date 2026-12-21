@@ -29,6 +29,9 @@ import { ArtifactSlot } from './message/artifactSlot';
 import { Composer, type ComposerHandle } from './Composer';
 import { ChatsPage } from './ChatsPage';
 import { NowPlaying } from './NowPlaying';
+import { ProjectBadge } from './projects/ProjectBadge';
+import { ProjectPage } from './projects/ProjectPage';
+import { ProjectsPage } from './projects/ProjectsPage';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { IncognitoNote, IncognitoToggle } from './settings/Incognito';
@@ -200,6 +203,7 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
         {!empty && <NowPlaying shape="pill" />}
         {!empty && <IncognitoNote shape="chat" />}
         {noticeEl}
+        {empty && <ProjectBadge />}
         <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus voice={<VoiceControls voice={voice} draft={draft} streaming={streaming} onText={addDictation} />} />
         {empty && (
           <div className="ax-starters">
@@ -213,11 +217,6 @@ function ChatView({ id, firstName, composerRef, voice }: { id: string | undefine
       </div>
     </div>
   );
-}
-
-function Rebuilding({ title }: { title: string }): ReactNode {
-  const t = useT();
-  return <StateView kind="empty" title={title} body={t('This part of VinaX AI is being rebuilt. Your saved work is safe.')} />;
 }
 
 export function AiApp(): ReactNode {
@@ -275,7 +274,8 @@ export function AiApp(): ReactNode {
   else if (!models.data.enabled) body = <StateView kind="off" title={t('VinaX AI is switched off for now')} body={t('It will be back soon. Your music keeps playing.')} />;
   else if (view === 'chats') body = <ChatsPage />;
   else if (view === 'tasks') body = <TasksPage />;
-  else if (view === 'projects' || view === 'project') body = <Rebuilding title={t('Projects')} />;
+  else if (view === 'project' && projectId) body = <ProjectPage projectId={projectId} />;
+  else if (view === 'projects' || view === 'project') body = <ProjectsPage />;
   else if (view === 'artifacts') body = <Suspense fallback={<Skeleton shape="list" />}><Gallery /></Suspense>;
   else if (view === 'settings') body = <SettingsPage wide={wide} voice={<VoiceSettings voice={models.data.voice} />} />;
   else body = <ArtifactSlot.Provider value={renderArtifactCard}><ArtifactHost wide={wide}><ChatView id={id} firstName={firstName} composerRef={composerRef} voice={models.data.voice} /></ArtifactHost></ArtifactSlot.Provider>;

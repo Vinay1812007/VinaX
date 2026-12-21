@@ -127,6 +127,15 @@ const WRAPPED = [
   'features/vinaxai/ui/artifacts/ArtifactPanel.tsx',
   'features/vinaxai/ui/artifacts/CodeView.tsx',
   'features/vinaxai/ui/artifacts/Gallery.tsx',
+  'features/vinaxai/ui/projects/Dialog.tsx',
+  'features/vinaxai/ui/projects/ShareDialog.tsx',
+  'features/vinaxai/ui/projects/SharedLinksList.tsx',
+  'features/vinaxai/ui/projects/MoveToProjectDialog.tsx',
+  'features/vinaxai/ui/projects/ProjectsPage.tsx',
+  'features/vinaxai/ui/projects/ProjectPage.tsx',
+  'features/vinaxai/ui/projects/ProjectBadge.tsx',
+  'features/vinaxai/ui/projects/knowledge.ts',
+  'features/vinaxai/ui/projects/exportChat.ts',
 ];
 
 /** Every plain `t('…')`, `tx('…')` and `tr('…')` key in a source file. */

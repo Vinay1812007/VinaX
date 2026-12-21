@@ -269,9 +269,9 @@ export function sendMessage(text: string, opts: { parentId?: string | null; file
   const parent = opts.parentId !== undefined ? opts.parentId : parentForNext(s);
   const picked = skillFor(text, opts.parentId === undefined);
   text = picked.text;
-  dispatch({ type: 'send', text, parentId: parent, now: new Date().toISOString(), files, projectId: opts.projectId });
-  // A new chat starts in the project it was sent from.
-  const projectId = s.conversationId ? null : opts.projectId ?? null;
+  // A new chat starts in the project it was sent from (or the one it was opened in: "New chat in this project").
+  const projectId = s.conversationId ? null : opts.projectId !== undefined ? opts.projectId : s.projectId;
+  dispatch({ type: 'send', text, parentId: parent, now: new Date().toISOString(), files, projectId });
   return run({
     ...requestBase(opts.choice),
     ...(picked.skill ? { skill: picked.skill } : {}),

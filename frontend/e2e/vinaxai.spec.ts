@@ -221,12 +221,6 @@ test('on a phone the sidebar is a drawer: it opens from the menu and closes with
   await expect(box(page)).toBeVisible();
 });
 
-test('parts still being rebuilt say so calmly', async ({ page }) => {
-  await setup(page);
-  await page.goto('/vinaxai/projects');
-  await expect(page.getByText('This part of VinaX AI is being rebuilt. Your saved work is safe.')).toBeVisible();
-});
-
 test('the old /VinaXAI address lands on /vinaxai', async ({ page }) => {
   await setup(page);
   await page.goto('/VinaXAI');

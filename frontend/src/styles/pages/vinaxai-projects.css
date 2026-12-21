@@ -1,0 +1,153 @@
+/* ============================================================================
+   VinaX AI — projects, sharing and the shared chat page
+   (features/vinaxai/ui/projects, ui/SharedChat.tsx).
+
+   Same calm surfaces as the rest of VinaX AI (vinaxai.css): panels a step up,
+   the accent only on the one main action. Tokens only (styleGuard.test.ts).
+   ========================================================================= */
+
+/* ---- shared pieces ---------------------------------------------------- */
+.axp-stack { display: grid; gap: var(--space-3); }
+.axp-muted { margin: 0; font-size: var(--type-meta); line-height: var(--leading-body); color: var(--text-3); }
+.axp-small { font-size: var(--type-caption); }
+.axp-empty { padding: var(--space-3) 0; }
+.axp-label { font-size: var(--type-meta); font-weight: 600; color: var(--text-2); }
+.axp-h2 { margin: 0; font-size: var(--type-body-lg); font-weight: 650; color: var(--text-1); }
+.axp-ok { margin: 0; font-size: var(--type-meta); color: var(--positive); }
+.axp-notice {
+  margin: 0; padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg); background: var(--surface-2);
+  font-size: var(--type-meta); line-height: var(--leading-body); color: var(--text-1);
+}
+.axp-inline-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--type-meta); color: var(--text-2); }
+.axp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.axp-actions.is-split { justify-content: space-between; }
+.axp-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.axp-link:focus-visible, .axp-back:focus-visible, .axp-row-main:focus-visible, .axp-tile-main:focus-visible, .axp-option:focus-visible,
+.axp-newchat:focus-visible, .axp-badge-name:focus-visible, .axp-input:focus-visible, .axp-choice input:focus-visible, .axp-code pre:focus-visible {
+  outline: none; box-shadow: var(--focus-ring);
+}
+.ax-chip:disabled, .axp-option:disabled { opacity: 0.55; cursor: default; }
+.axp-danger { color: var(--danger); }
+.axp-danger.is-solid { background: color-mix(in srgb, var(--danger-solid) 16%, transparent); box-shadow: none; }
+.axp-danger.is-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-solid) 26%, transparent); }
+
+/* ---- fields ----------------------------------------------------------- */
+.axp-field { display: grid; gap: var(--space-1); }
+.axp-input {
+  width: 100%; box-sizing: border-box; min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-md);
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2);
+  font: inherit; font-size: var(--type-body); color: var(--text-1);
+}
+.axp-input::placeholder { color: var(--text-4); }
+.axp-textarea { min-height: calc(var(--space-16) * 2); resize: vertical; line-height: var(--leading-body); }
+.axp-textarea.is-short { min-height: var(--space-16); }
+.axp-card { padding: var(--space-4); border-radius: var(--radius-xl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-1); margin-bottom: var(--space-4); }
+.axp-choices { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; }
+.axp-choices legend { margin-bottom: var(--space-2); padding: 0; }
+.axp-choice { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); font-size: var(--type-body); color: var(--text-1); cursor: pointer; }
+.axp-choice input { width: 18px; height: 18px; accent-color: var(--accent); border-radius: var(--radius-pill); }
+
+/* ---- page heads ------------------------------------------------------- */
+.axp-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.axp-title { margin: 0; }
+.axp-head-text { min-width: 0; }
+.axp-head-tools { display: flex; gap: var(--space-1); flex: none; }
+.axp-desc { margin: var(--space-2) 0 0; font-size: var(--type-body); line-height: var(--leading-body); color: var(--text-3); overflow-wrap: anywhere; }
+.axp-back {
+  display: inline-flex; align-items: center; min-height: var(--tap); margin: calc(var(--space-3) * -1) 0 var(--space-2);
+  border-radius: var(--radius-sm); font-size: var(--type-meta); color: var(--text-3);
+}
+.axp-back::before { content: '‹'; margin-right: var(--space-1); }
+.axp-back:hover { color: var(--text-1); }
+.axp-star.is-on { color: var(--accent-text); }
+
+/* ---- projects list ---------------------------------------------------- */
+.axp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
+.axp-tile { position: relative; display: flex; border-radius: var(--radius-xl); background: var(--surface-2); transition: background-color var(--dur-quick) var(--ease-standard); }
+.axp-tile:hover { background: var(--surface-3); }
+.axp-tile-main { flex: 1; min-width: 0; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-4); padding-right: calc(var(--tap) + var(--space-2)); border-radius: var(--radius-xl); color: var(--text-1); }
+.axp-tile-name { display: flex; align-items: center; gap: var(--space-2); font-size: var(--type-body); font-weight: 600; overflow-wrap: anywhere; }
+.axp-tile-name svg { color: var(--text-3); }
+.axp-tile-desc { font-size: var(--type-meta); line-height: var(--leading-body); color: var(--text-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.axp-tile .axp-star { position: absolute; top: var(--space-1); right: var(--space-1); }
+
+/* ---- one project ------------------------------------------------------ */
+.axp-project { display: grid; gap: var(--space-2); }
+.axp-newchat {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%;
+  min-height: calc(var(--control-h) + var(--space-3)); padding: 0 var(--space-4); margin-bottom: var(--space-4);
+  border-radius: var(--radius-xl); background: var(--surface-2); box-shadow: var(--rim);
+  font-size: var(--type-body); color: var(--text-2); text-align: left;
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.axp-newchat:hover { background: var(--surface-3); color: var(--text-1); }
+.axp-section { display: grid; gap: var(--space-2); padding: var(--space-5) 0; border-top: 1px solid var(--line-1); }
+.axp-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+/* ---- rows (files, chats, shared links) -------------------------------- */
+.axp-rows { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: 2px; }
+.axp-row { display: flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-md); }
+.axp-row:hover { background: var(--surface-2); }
+.axp-row-main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--text-1); }
+.axp-row-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-body); }
+.axp-row-title svg { color: var(--text-3); }
+.axp-row-meta { flex: none; font-size: var(--type-caption); color: var(--text-3); font-variant-numeric: var(--numeric); }
+
+/* ---- dialogs ---------------------------------------------------------- */
+.axp-dialog { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; padding: var(--space-4); font-family: var(--font-body); color: var(--text-1); }
+.axp-scrim { position: absolute; inset: 0; border: 0; background: var(--scrim); animation: axp-fade var(--dur-base) var(--ease-enter); }
+.axp-panel {
+  position: relative; width: min(460px, 100%); max-height: min(640px, 100% - var(--space-8)); overflow-y: auto;
+  display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-2xl); background: var(--surface-1); box-shadow: var(--elev-4);
+  animation: axp-rise var(--dur-slow) var(--ease-enter);
+}
+.axp-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-right: calc(var(--space-2) * -1); }
+.axp-panel-title { margin: 0; font-size: var(--type-title); font-weight: 650; }
+.axp-linkbox { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-3); }
+.axp-linkbox:focus-within { box-shadow: var(--focus-ring); }
+.axp-linkbox input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--type-meta); color: var(--text-1); }
+.axp-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.axp-option { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--text-1); text-align: left; }
+.axp-option:hover:not(:disabled) { background: var(--surface-2); }
+.axp-option svg { color: var(--text-3); }
+.axp-option[aria-current] { background: var(--surface-2); }
+.axp-option[aria-current] svg:last-of-type { margin-left: auto; color: var(--accent-text); }
+@media (max-width: 599px) {
+  .axp-dialog { place-items: end stretch; padding: 0; }
+  .axp-panel { width: 100%; max-height: 88dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: max(var(--space-5), var(--safe-bottom)); }
+}
+
+/* ---- the new chat's project line --------------------------------------- */
+.axp-badge { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; font-size: var(--type-meta); color: var(--text-3); }
+.axp-badge-name { display: inline-flex; align-items: center; min-height: var(--tap); border-radius: var(--radius-sm); font-weight: 600; color: var(--text-1); }
+.axp-badge-name:hover { text-decoration: underline; }
+.axp-badge-x { width: var(--tap); height: var(--tap); }
+
+/* ---- the shared chat page --------------------------------------------- */
+.axp-shared { flex-direction: column; overflow-y: auto; height: 100dvh; }
+.axp-shared-bar { display: flex; align-items: center; padding: max(var(--space-3), var(--safe-top)) var(--gutter) var(--space-2); }
+.axp-shared-main { width: min(var(--ax-measure), 100% - 2 * var(--gutter)); margin: 0 auto; padding-bottom: max(var(--space-10), var(--safe-bottom)); }
+.axp-shared-head { padding: var(--space-6) 0 var(--space-2); border-bottom: 1px solid var(--line-1); }
+.axp-shared-title { margin: 0 0 var(--space-2); font-size: var(--type-title-lg); font-weight: 650; letter-spacing: var(--tracking-title); line-height: var(--leading-tight); overflow-wrap: anywhere; }
+.axp-shared-thread { width: 100%; }
+.axp-shared-user { display: grid; justify-items: end; gap: var(--space-2); }
+.axp-filechips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.axp-filechips li { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--type-caption); color: var(--text-2); }
+.axp-code { margin: 0 0 var(--space-3); border-radius: var(--radius-lg); background: var(--surface-2); overflow: hidden; }
+.axp-code-cap { padding: var(--space-2) var(--space-4); font-size: var(--type-caption); color: var(--text-3); border-bottom: 1px solid var(--line-1); }
+.axp-code pre { margin: 0; padding: var(--space-3) var(--space-4); overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--type-meta); line-height: var(--leading-body); white-space: pre; }
+.axp-sources { display: grid; gap: var(--space-1); }
+.axp-sources ol { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--type-meta); }
+.axp-shared-foot { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0 0; border-top: 1px solid var(--line-1); text-align: center; }
+
+@keyframes axp-fade { from { opacity: 0; } }
+@keyframes axp-rise { from { opacity: 0; transform: translateY(var(--space-4)); } }
+@media (prefers-reduced-motion: reduce) {
+  .axp-dialog *, .axp-tile, .axp-newchat { animation: none !important; transition: none !important; }
+}
+html.reduce-motion .axp-dialog *, html.reduce-motion .axp-tile, html.reduce-motion .axp-newchat { animation: none !important; transition: none !important; }
+.axp-danger-zone { justify-items: start; }
