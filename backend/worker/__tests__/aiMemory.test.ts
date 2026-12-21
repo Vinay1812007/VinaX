@@ -347,7 +347,7 @@ describe('the memory routes', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { enabled: boolean; prefs: unknown; items: Array<Record<string, unknown>>; max: number };
     expect(body.enabled).toBe(true);
-    expect(body.prefs).toEqual({ use: true, learn: true });
+    expect(body.prefs).toEqual({ use: true, learn: true, referenceChats: false });
     expect(body.max).toBe(MEMORY_MAX_ITEMS);
     expect(body.items.map((i) => i.text)).toEqual(['Is learning Carnatic vocals', 'Prefers answers in Telugu']);
     expect(body.items[1]).toEqual({ id: N2, text: 'Prefers answers in Telugu', origin: 'user', createdAt: expect.any(String) });
@@ -411,14 +411,14 @@ describe('the memory routes', () => {
   it('PUT prefs changes one switch at a time and keeps the other; bad bodies are 400', async () => {
     const { fake } = seed();
     const put = async (body: unknown) => prefsPut({ request: await req('/api/ai/memories/prefs', { method: 'PUT', body: JSON.stringify(body) }), env: ENV as never });
-    expect(await (await put({ learn: false })).json()).toEqual({ prefs: { use: true, learn: false } });
+    expect(await (await put({ learn: false })).json()).toEqual({ prefs: { use: true, learn: false, referenceChats: false } });
     expect(fake.rows('ai_memory_prefs')).toEqual([expect.objectContaining({ account_id: '1001', use_memory: true, learn: false })]);
-    expect(await (await put({ use: false })).json()).toEqual({ prefs: { use: false, learn: false } });
+    expect(await (await put({ use: false })).json()).toEqual({ prefs: { use: false, learn: false, referenceChats: false } });
     expect((await put({})).status).toBe(400);
     expect((await put({ use: 'yes' })).status).toBe(400);
     expect((await put([true])).status).toBe(400);
     const got = await prefsGet({ request: await req('/api/ai/memories/prefs'), env: ENV as never });
-    expect(await got.json()).toEqual({ prefs: { use: false, learn: false } });
+    expect(await got.json()).toEqual({ prefs: { use: false, learn: false, referenceChats: false } });
   });
 
   it('the routes are registered in the Worker', async () => {

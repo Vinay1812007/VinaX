@@ -13,7 +13,8 @@
  *     thinking?: "auto" | "fast" | "standard" | "extended" | "max",   // thinking.ts
  *     webSearch?, artifacts? (default true), timezone?, locale?,
  *     research?: true,                    // Research (research.ts): several planned searches, then a cited report
- *     personal?: { name?, about?, instructions?, style?, language? },    // VinaX AI settings → Personalisation; used for this reply only, never stored
+ *     personal?: { name?, about?, instructions?, style?, language? },    // VinaX AI settings → Personalisation; used for this reply only, never stored;
+ *                                          // fields left out come from the account's saved settings (ai_settings, userSettings.ts)
  *     projectId?: uuid,                   // a new conversation starts in this project (its instructions and files join every reply)
  *     incognito?: true,                    // a chat that never reads or writes memory; kept on a new chat (memory.ts)
  *     connectors?: ["vinax-music" | "web" | <connector uuid>],   // connectors/: tools this reply may call
@@ -86,6 +87,8 @@ import { sseFrame } from '../../_lib/ai/sse';
 import { artifactsInThread, artifactsOf } from '../../_lib/ai/artifacts';
 import { getProject, knowledgeFor, loadProjectContext, longKnowledge, withKnowledge } from '../../_lib/ai/projects';
 import { learnCandidates, learnFromChat, markIncognito, memoryBlock, memoryFor, NO_MEMORY, shouldLearn } from '../../_lib/ai/memory';
+import { mergePersonal, readUserSettings } from '../../_lib/ai/userSettings';
+import { recallChats, refersToPastChats } from '../../_lib/ai/recall';
 import {
   createConversation, getConversation, insertMessage, isUuid, listMessages, MAX_MESSAGES, replaceKeptPart, updateConversation, updateMessage,
   type ConversationRow, type MessageRow,
@@ -274,6 +277,8 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
   // Memory too, from the start: each database round trip from here is 300-500 ms
   // before the model is even asked (2026-11-12), so nothing that can wait is waited for.
   const memoryJob = memoryFor(env, sub, isUuid(body.conversationId) ? body.conversationId : null, body.incognito === true).catch(() => NO_MEMORY);
+  // The account's saved preferences and style (schema 33); a failed read means none.
+  const savedJob = readUserSettings(env, sub).then((r) => (r.ok ? r.value : null)).catch(() => null);
   let conv: ConversationRow | null = null;
   let rows: MessageRow[] = [];
   if (isUuid(body.conversationId)) {
@@ -403,6 +408,8 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
   const project = await loadProjectContext(env, sub, conversation.project_id);
   const threadSize = (project?.chars ?? 0) + turns.reduce((n, t) => n + t.text.length + t.files.reduce((m, id) => m + (fileRows.get(id)?.extracted_text?.length ?? 0), 0), 0);
   const latestText = typedText(userMsg.content);
+  // Reference past chats: snippets of earlier chats when this message refers to one (recall.ts).
+  const recallJob = memoryJob.then((m) => (m.recall && refersToPastChats(latestText) ? recallChats(env, sub, latestText, conversation.id) : [])).catch(() => []);
   // How hard this message looks, and the thinking level it gets (Auto) or was given.
   const task = assessTask({ text: latestText, hasImages: signals.hasImages, hasPdf: signals.hasPdf });
   const wanted: ThinkingLevel = thinkingChoice === 'auto' ? autoLevel(task) : thinkingChoice;
@@ -472,7 +479,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     }
   }
 
-  const [account, memory] = await Promise.all([accountJob, memoryJob]);
+  const [account, memory, saved, earlierChats] = await Promise.all([accountJob, memoryJob, savedJob, recallJob]);
   const memoryText = memoryBlock(memory, latestText);
   // Learning runs after a new message (not a retry or a Continue) on its turn.
   const learnNow = memory.learn && fresh && shouldLearn(pathRows.filter((r) => r.role === 'user').length, latestText);
@@ -482,7 +489,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     locale: safeLocale(body.locale),
     firstName: firstNameOf(account.ok ? account.value?.name : null),
   };
-  const personal = sanitizePersonal(body.personal);
+  const personal = mergePersonal(sanitizePersonal(body.personal), saved);
   // The chat's artifacts so far (newest version of each), so a revision keeps its id.
   const artifactsInChat = artifactsInThread(pathRows.filter((r) => r.role === 'assistant'));
   const slow = ladder === 'deep' || mode === 'model' || wanted === 'extended' || wanted === 'max';
@@ -542,7 +549,7 @@ export const onRequestPost = async (ctx: Ctx): Promise<Response> => {
     // The nearest level this model has, sent through its own switch (thinking.ts).
     const level = forceLevel ?? resolveLevel(spec, wanted);
     const asked = specAtLevel(spec, level);
-    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider], maker: makerOf(spec) }, artifacts: body.artifacts !== false, artifactsInChat, latestText, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })), skill });
+    const system = buildSystemPrompt({ spec, vars: { ...vars, modelName: spec.name, providerName: PROVIDER_NAMES[spec.provider], maker: makerOf(spec) }, artifacts: body.artifacts !== false, artifactsInChat, latestText, search, personal, owner: settings.instructions, project: knowledge?.prompt ?? null, memory: memoryText, earlierChats, thinking: level, research, connectors: connectors.map((c) => ({ name: c.name, tools: c.tools.map((t) => t.name) })), skill });
     const messages = withKnowledge(await materialize(env, turns, spec, fileRows, memo), knowledge);
     return {
       model: asked,

@@ -10,7 +10,9 @@
  *   5. the skill the reply uses;
  *   6. artifacts: the format, the artifacts already in the chat, and the 3D
  *      kit for a 3D request, for every model with room for them;
- *   7. memory (memory.ts), never in an incognito chat;
+ *   7. memory (memory.ts), never in an incognito chat, and snippets of
+ *      earlier chats when the message refers to one and the person turned
+ *      "Reference past chats" on (recall.ts);
  *   8. the chat's project: instructions and knowledge, cut to fit;
  *   9. the person's preferences and style;
  *  10. search results with the citation rules (and the report rules for
@@ -24,8 +26,8 @@
 import type { ModelSpec } from '../types';
 import { ARTIFACTS_BLOCK, artifactListBlock, artifactsOffered, KIT_3D_BLOCK, wants3d, type ArtifactRef } from './artifacts';
 import {
-  CITATION_RULES, KNOWLEDGE_SHARE, MIN_DOC_CHARS, modelNotes, ownerBlock, personalBlock, projectBlock, RESEARCH_RULES, searchResultsBlock, skillBlock, THINKING_BLOCKS, toolsBlock,
-  type Personal, type ProjectPrompt, type PromptConnector, type PromptSkill, type SearchBlock,
+  CITATION_RULES, earlierChatsBlock, KNOWLEDGE_SHARE, MIN_DOC_CHARS, modelNotes, ownerBlock, personalBlock, projectBlock, RESEARCH_RULES, searchResultsBlock, skillBlock, THINKING_BLOCKS, toolsBlock,
+  type Personal, type ProjectPrompt, type PromptConnector, type PromptSkill, type RecallSnippet, type SearchBlock,
 } from './blocks';
 import { CORE, fill, type PromptVars } from './core';
 
@@ -48,6 +50,8 @@ export interface BuildOptions {
   owner?: string | null;
   project?: ProjectPrompt | null;
   memory?: string | null;
+  /** Snippets of earlier chats (recall.ts), only when the message refers to one. */
+  earlierChats?: readonly RecallSnippet[] | null;
   thinking?: 'fast' | 'standard' | 'extended' | 'max';
   research?: boolean;
   connectors?: readonly PromptConnector[] | null;
@@ -77,9 +81,11 @@ export function buildSystemPrompt(o: BuildOptions): string {
   const share = Math.floor(o.spec.maxContextChars * KNOWLEDGE_SHARE);
   const art = o.artifacts && artifactsOffered(o.spec) ? artifactsPart(o) : '';
   const projectNeeds = o.project?.documents.length ? MIN_DOC_CHARS + 400 : 0;
-  const withArt = head.join('\n\n').length + art.length + (o.memory?.length ?? 0) + 2_000;
+  const earlier = earlierChatsBlock(o.earlierChats);
+  const withArt = head.join('\n\n').length + art.length + (o.memory?.length ?? 0) + (earlier?.length ?? 0) + 2_000;
   if (art && (!projectNeeds || share - withArt >= projectNeeds)) head.push(art);
   push(o.memory);
+  push(earlier);
 
   const tail: string[] = [];
   const personal = personalBlock(o.personal);

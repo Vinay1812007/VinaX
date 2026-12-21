@@ -5,7 +5,7 @@
  * group and never reach into another:
  *
  *   core    — everything else (accounts, listeners, events, stats…): Supabase, as before
- *   ai      — the ai_* tables and their five functions: ONE Postgres shard (Neon)
+ *   ai      — the ai_* tables and their functions: ONE Postgres shard (Neon)
  *   blobs   — account_backups and shared_playlists: hashed by key over N SQLite
  *             shards (Turso)
  *   archive — event_archive, the raw usage events older than the recent days:
@@ -68,7 +68,7 @@ export interface ShardMap {
 export const GROUP_TABLES: Record<GroupName, readonly string[]> = {
   ai: [
     'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects',
-    'ai_memories', 'ai_memory_prefs', 'ai_feedback', 'ai_connectors', 'ai_skills',
+    'ai_memories', 'ai_memory_prefs', 'ai_feedback', 'ai_connectors', 'ai_skills', 'ai_settings', 'ai_tasks',
   ],
   blobs: ['account_backups', 'shared_playlists'],
   archive: ['event_archive'],
@@ -76,7 +76,7 @@ export const GROUP_TABLES: Record<GroupName, readonly string[]> = {
 
 /** Functions that live with a group (the rest are core). */
 export const GROUP_FUNCTIONS: Record<GroupName, readonly string[]> = {
-  ai: ['ai_conversation_search', 'ai_artifact_list', 'ai_take_daily', 'ai_export', 'ai_feedback_stats'],
+  ai: ['ai_conversation_search', 'ai_artifact_list', 'ai_take_daily', 'ai_export', 'ai_feedback_stats', 'ai_tasks_due', 'ai_chat_recall'],
   blobs: [],
   archive: [],
 };
@@ -101,6 +101,8 @@ export const ACCOUNT_COLUMN: Record<string, string> = {
   ai_feedback: 'account_id',
   ai_connectors: 'account_id',
   ai_skills: 'account_id',
+  ai_settings: 'account_id',
+  ai_tasks: 'account_id',
 };
 
 const TABLE_GROUP = new Map<string, GroupName>();

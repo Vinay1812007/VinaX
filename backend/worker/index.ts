@@ -105,6 +105,7 @@ import * as m_api_ai_skill_id from './functions/api/ai/skills/[id]';
 import * as m_api_ai_skills_import from './functions/api/ai/skills/import';
 import * as m_api_ai_memory_prefs from './functions/api/ai/memories/prefs';
 import * as m_api_ai_memory_id from './functions/api/ai/memories/[id]';
+import * as m_api_ai_settings from './functions/api/ai/settings';
 // 15.0 — the social layer: profiles, follows, shared playlists.
 import * as m_api_profile from './functions/api/profile';
 import * as m_api_reactions from './functions/api/reactions';
@@ -232,6 +233,7 @@ const EXACT: Record<string, Mod> = {
   '/api/ai/skills': m_api_ai_skills,
   '/api/ai/skills/import': m_api_ai_skills_import,
   '/api/ai/memories/prefs': m_api_ai_memory_prefs,
+  '/api/ai/settings': m_api_ai_settings,
   '/api/profile': m_api_profile,
   '/api/reactions': m_api_reactions,
   '/api/follow': m_api_follow,

@@ -1,7 +1,7 @@
 /**
  * VinaX AI — the signed-in listener's memory (_lib/ai/memory.ts).
  *
- *   GET    /api/ai/memories → 200 { enabled, prefs: { use, learn }, items: [{ id, text, origin, createdAt }], max }
+ *   GET    /api/ai/memories → 200 { enabled, prefs: { use, learn, referenceChats }, items: [{ id, text, origin, createdAt }], max }
  *          enabled: false when the owner has turned memory off (the notes can still be seen and deleted)
  *   POST   /api/ai/memories { text } → 201 { item } · 200 { item } when the same note is already there
  *   POST   /api/ai/memories { texts: [string, …] } → 200 { items, added, skipped }   import: one note per line,
