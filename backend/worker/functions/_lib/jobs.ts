@@ -12,7 +12,8 @@
  *   alerts                   every run      Smart Alerts: errors rising, site down, no plays, new
  *                                           feedback, a job failing or late, the daily request allowance
  *                                           running low → one push to the admins' phones (_lib/alerts.ts)
- *   scheduled-notifications  every run      send notifications whose scheduled time has come
+ *   scheduled-notifications  every run      send notifications whose scheduled time has come, then answer
+ *                                           the VinaX AI scheduled tasks that are due (_lib/ai/tasks.ts)
  *   indexnow                 every 6 hours  tell Bing and the other IndexNow engines about new pages
  *                                           in the sitemaps (_lib/indexnow.ts)
  *   weekly-summary           hourly         Monday from 9 AM India time: last week's numbers emailed to
@@ -42,6 +43,7 @@ import { runIndexNow, type IndexNowEnv } from './indexnow';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
 import { runModelCheck } from './ai/modelCheck';
+import { runAiTasks } from './ai/tasks';
 import { purgeArchive, runEventArchive } from './eventArchive';
 import { isDue, jobSettings, JOBS, type JobContext, type JobId, type RecentRun, type RecentRuns } from './jobSpecs';
 
@@ -146,6 +148,13 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
  * hourly runs also catch up. A day that cannot leave fills the database, so it
  * is a failed run.
  */
+/** Scheduled notifications, then the due VinaX AI tasks (in the log only when the owner has tasks on). */
+async function scheduledSends(env: DbEnv, now: number): Promise<Record<string, unknown>> {
+  const sent = await runScheduledNotifications(env as never, now);
+  const tasks = await runAiTasks(env as never, now);
+  return { ...sent, ...(tasks.off === 'switch' ? {} : { aiTasks: tasks }) };
+}
+
 async function eventArchive(env: DbEnv): Promise<Record<string, unknown>> {
   const r = await runEventArchive(env);
   if (r.state === 'failed') throw new Error(r.error);
@@ -169,7 +178,8 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
   try {
     summary =
       job === 'status-tick' ? await statusTick(env, now)
-          : job === 'scheduled-notifications' ? { ...(await runScheduledNotifications(env as never, now)) }
+          // VinaX AI's scheduled tasks ride on this every-run job (_lib/ai/tasks.ts): no extra job, no extra run read.
+          : job === 'scheduled-notifications' ? await scheduledSends(env, now)
             : job === 'alerts' ? await alertsJob(env, now, jobs)
             : job === 'indexnow' ? await runIndexNow(env as IndexNowEnv)
             : job === 'weekly-summary' ? await runWeeklySummary(env as never, now)

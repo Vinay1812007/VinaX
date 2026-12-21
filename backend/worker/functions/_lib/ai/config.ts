@@ -11,7 +11,9 @@
  *     models: { "<model id>": { enabled, order } },
  *     dailyLimit: 25,             // messages per person per day (UTC); missing = no limit
  *     images: { enabled, perDay },  // Create image (images.ts): off unless enabled; perDay per person (default 10)
- *     connectors: { enabled, custom, maxPerAccount, music, web } }  // connectors/: all on unless switched off
+ *     connectors: { enabled, custom, maxPerAccount, music, web },  // connectors/: all on unless switched off
+ *     tasks: { enabled, maxPerAccount, perDay } }  // scheduled tasks (tasks.ts): off unless enabled; at most 3 a
+ *                                                  // person; perDay = runs a day for everyone together (default 100)
  *
  * Values are sanitised here, so a bad value can never break the chat. An
  * old `discover` key (model discovery, removed 2026-11-17) is ignored: a
@@ -41,6 +43,8 @@ export interface AiSettings {
   images: ImageSettings;
   /** Connectors (connectors/): the built-in ones and whether listeners may add their own MCP servers. */
   connectors: ConnectorSettings;
+  /** Scheduled tasks (tasks.ts): off unless the owner switches them on. */
+  tasks: TaskSettings;
 }
 
 /** The owner's limits for VinaX AI; each is clamped to its range, and a missing or bad value is the default. */
@@ -95,6 +99,30 @@ function cleanInstructions(raw: unknown): string {
   return raw.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_OWNER_INSTRUCTIONS);
 }
 
+/** Scheduled tasks (tasks.ts): `vinax-ai.tasks`. */
+export interface TaskSettings {
+  /** Scheduled tasks at all (off unless the owner switches them on). */
+  enabled: boolean;
+  /** Tasks one person may keep (at most 3). */
+  maxPerAccount: number;
+  /** Task runs a day for everyone together; 0 = none run. */
+  perDay: number;
+}
+
+export const TASK_LIMITS = Object.freeze({ maxPerAccount: 3, perDayMax: 2_000, perDayDefault: 100, title: 80, prompt: 2_000 });
+export const DEFAULT_TASK_SETTINGS: TaskSettings = Object.freeze({ enabled: false, maxPerAccount: TASK_LIMITS.maxPerAccount, perDay: TASK_LIMITS.perDayDefault });
+
+export function sanitizeTaskSettings(raw: unknown): TaskSettings {
+  const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const max = Number(v.maxPerAccount);
+  const day = Number(v.perDay);
+  return {
+    enabled: v.enabled === true,
+    maxPerAccount: v.maxPerAccount != null && Number.isFinite(max) ? Math.min(TASK_LIMITS.maxPerAccount, Math.max(0, Math.round(max))) : DEFAULT_TASK_SETTINGS.maxPerAccount,
+    perDay: v.perDay != null && Number.isFinite(day) ? Math.min(TASK_LIMITS.perDayMax, Math.max(0, Math.round(day))) : DEFAULT_TASK_SETTINGS.perDay,
+  };
+}
+
 export const AI_SETTING_KEY = 'vinax-ai';
 /** Written by the daily check of the paused models (modelCheck.ts). */
 export const MODEL_CHECK_KEY = 'ai-model-check';
@@ -118,7 +146,7 @@ export function sanitizeAiSettings(raw: unknown, check: unknown = null, now = Da
   const testers = Array.isArray(v.testers) ? v.testers.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length < 100).slice(0, 50) : [];
   const models = v.models && typeof v.models === 'object' && !Array.isArray(v.models) ? (v.models as Record<string, unknown>) : {};
   const lim = typeof v.dailyLimit === 'number' && Number.isFinite(v.dailyLimit) && v.dailyLimit >= 1 ? Math.min(10_000, Math.floor(v.dailyLimit)) : null;
-  return { enabled: v.enabled === true, testers, search: v.search !== false, models, instructions: cleanInstructions(v.instructions), limits: sanitizeLimits(v.limits), dailyLimit: lim, revived: revivedFrom(check, now), images: sanitizeImages(v.images), connectors: sanitizeConnectorSettings(v.connectors) };
+  return { enabled: v.enabled === true, testers, search: v.search !== false, models, instructions: cleanInstructions(v.instructions), limits: sanitizeLimits(v.limits), dailyLimit: lim, revived: revivedFrom(check, now), images: sanitizeImages(v.images), connectors: sanitizeConnectorSettings(v.connectors), tasks: sanitizeTaskSettings(v.tasks) };
 }
 
 export async function aiSettings(env: DbEnv): Promise<AiSettings> {
