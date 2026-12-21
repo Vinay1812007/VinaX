@@ -79,6 +79,8 @@ import {
   Square,
   SquarePen,
   Star,
+  ThumbsDown,
+  ThumbsUp,
 } from 'lucide-react';
 
 interface IconProps {
@@ -200,3 +202,5 @@ export const HourglassIcon = /* @__PURE__ */ icon(Hourglass);
 export const SignInIcon = /* @__PURE__ */ icon(LogIn);
 export const RetryIcon = /* @__PURE__ */ icon(RotateCcw);
 export const CopyIcon = /* @__PURE__ */ icon(Copy);
+export const ThumbUpIcon = /* @__PURE__ */ icon(ThumbsUp);
+export const ThumbDownIcon = /* @__PURE__ */ icon(ThumbsDown);

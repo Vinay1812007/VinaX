@@ -1,15 +1,19 @@
 /**
  * VinaX AI — the conversation (README.md (VinaX AI) "The page"): your
- * messages as bubbles, replies as prose. The view follows a reply as it is
+ * messages as bubbles, replies rendered by ui/message/. The view follows a reply as it is
  * written only while you are at the bottom; scroll up to read and it stays
  * put, with a button back to the latest. Sending pins it again. Screen
  * readers hear each reply once, when it is finished, not word by word.
  */
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type ReactNode } from 'react';
-import { ArrowDownIcon, RetryIcon } from '@/components/Icons';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowDownIcon } from '@/components/Icons';
 import { useT } from '@/i18n';
 import { scrollBehavior } from '@/utils/motion';
-import type { ChatMessage } from '../engine/types';
+import { dismissReadNotice, useReadAloud } from '../engine/readAloud';
+import { continueReply, retryReply, selectBranch, sendMessage, useChatStore, type ModelChoice } from '../engine/store';
+import type { ChatMessage, ModelsResponse } from '../engine/types';
+import { Reply, UserMessage, type BranchInfo } from './message/Message';
 
 /** Within this many pixels of the end counts as "at the bottom". */
 const NEAR_BOTTOM = 80;
@@ -57,39 +61,38 @@ export function useStickToBottom(dep: unknown): { ref: (el: HTMLDivElement | nul
   return { ref, atBottom, toBottom };
 }
 
-/** Plain text as paragraphs, keeping line breaks (the full Markdown renderer arrives with the conversation core). */
-function Prose({ text }: { text: string }): ReactNode {
-  const paras = text.split(/\n{2,}/).filter((p) => p.trim());
-  return <>{paras.map((p, i) => <p key={i}>{p}</p>)}</>;
+/** Where each message sits among its versions: one pass over every message of the chat. */
+export function branchMap(all: Record<string, ChatMessage>): Map<string, BranchInfo> {
+  const groups = new Map<string, ChatMessage[]>();
+  for (const m of Object.values(all)) {
+    const k = `${m.parentId ?? ''}\u0000${m.role}`;
+    const g = groups.get(k);
+    if (g) g.push(m); else groups.set(k, [m]);
+  }
+  const out = new Map<string, BranchInfo>();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+    g.forEach((m, i) => out.set(m.id, { n: i + 1, count: g.length, prev: g[i - 1]?.id ?? null, next: g[i + 1]?.id ?? null }));
+  }
+  return out;
 }
 
-function Reply({ m, writing, onRetry }: { m: ChatMessage; writing: boolean; onRetry?: () => void }): ReactNode {
+/** Read aloud is offered when the models answer says it has a voice. */
+function useReadAloudOffered(): boolean {
+  const qc = useQueryClient();
+  return qc.getQueriesData<ModelsResponse>({ queryKey: ['vinaxai', 'models'] }).some(([, d]) => !!d?.voice?.readAloud);
+}
+
+function ReadNotice(): ReactNode {
   const t = useT();
-  const thinkingNow = writing && !m.text && !!m.thinking;
-  const waiting = writing && !m.text && !m.thinking;
+  const notice = useReadAloud((s) => s.notice);
+  if (!notice) return null;
   return (
-    <article className="ax-reply" aria-busy={writing || undefined}>
-      {thinkingNow && <p className="ax-step">{t('Thinking')}</p>}
-      {!writing && m.thinkingMs != null && m.thinkingMs >= 1000 && (
-        <p className="ax-step">{t('Thought for {n} seconds', { n: Math.round(m.thinkingMs / 1000) })}</p>
-      )}
-      {waiting && (
-        <span className="ax-dots">
-          <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
-          <span className="sr-only">{t('Writing a reply')}</span>
-        </span>
-      )}
-      {m.text && <div className="ax-prose"><Prose text={m.text} /></div>}
-      {m.error && (
-        <div className="ax-inline-error" role="alert">
-          <span>{m.error.message}</span>
-          {m.error.retryable && onRetry && (
-            <button type="button" className="ax-chip" onClick={onRetry}><RetryIcon className="ax-ico-xs" />{t('Retry')}</button>
-          )}
-        </div>
-      )}
-      {!writing && m.stopReason === 'aborted' && !m.error && <p className="ax-step">{t('Stopped')}</p>}
-    </article>
+    <div className="ax-inline-error" role="alert">
+      <span>{t(notice)}</span>
+      <button type="button" className="ax-chip" onClick={dismissReadNotice}>{t('Dismiss')}</button>
+    </div>
   );
 }
 
@@ -120,12 +123,50 @@ export function Thread({ messages, replyId, streaming, finished, onRetry, handle
     const reply = [...messages].reverse().find((m) => m.role === 'assistant');
     if (reply?.text) setSaid(reply.text.slice(0, 600));
   }, [finished, messages]);
+
+  // Versions: worked out again only when the set of messages changes, not on every word.
+  const all = useChatStore((s) => s.messages);
+  const conversationId = useChatStore((s) => s.conversationId);
+  const shape = Object.keys(all).join();
+  const allRef = useRef(all);
+  allRef.current = all;
+  const branches = useMemo(() => branchMap(allRef.current), [shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canReadAloud = useReadAloudOffered();
+
+  // Stable callbacks, so finished messages are not drawn again while a reply streams.
+  const retryRef = useRef(onRetry);
+  retryRef.current = onRetry;
+  const pin = useRef(() => toBottom(false));
+  pin.current = () => toBottom(false);
+  const retry = useCallback((userId: string, choice?: ModelChoice) => {
+    if (choice) { pin.current(); void retryReply(userId, choice); } else retryRef.current(userId);
+  }, []);
+  const resume = useCallback((id: string) => { pin.current(); void continueReply(id); }, []);
+  const edit = useCallback((m: ChatMessage, text: string) => { pin.current(); void sendMessage(text, { parentId: m.parentId }); }, []);
+  const answer = useCallback((text: string) => { pin.current(); void sendMessage(text); }, []);
+  const select = useCallback((id: string) => selectBranch(id), []);
+
   return (
     <div className="ax-scroll" ref={ref}>
       <section className="ax-thread" aria-label={t('Conversation')}>
         {messages.map((m) => (m.role === 'user'
-          ? <div key={m.id} className="ax-user">{m.text}</div>
-          : <Reply key={m.id} m={m} writing={streaming && m.id === replyId} onRetry={m.parentId ? () => onRetry(m.parentId!) : undefined} />))}
+          ? <UserMessage key={m.id} m={m} branch={branches.get(m.id) ?? null} busy={streaming} onEdit={edit} onSelect={select} />
+          : (
+            <Reply
+              key={m.id}
+              m={m}
+              writing={streaming && m.id === replyId}
+              branch={branches.get(m.id) ?? null}
+              busy={streaming}
+              conversationId={conversationId}
+              canReadAloud={canReadAloud}
+              onRetry={retry}
+              onContinue={resume}
+              onSelect={select}
+              onAnswer={m === last ? answer : undefined}
+            />
+          )))}
+        <ReadNotice />
       </section>
       <div className="sr-only" aria-live="polite">{said}</div>
       {!atBottom && (

@@ -104,6 +104,18 @@ const WRAPPED = [
   'features/vinaxai/ui/Sidebar.tsx',
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
+  'features/vinaxai/ui/message/artifactSlot.tsx',
+  'features/vinaxai/ui/message/ChoiceBlocks.tsx',
+  'features/vinaxai/ui/message/Citations.tsx',
+  'features/vinaxai/ui/message/CodeBlock.tsx',
+  'features/vinaxai/ui/message/copy.ts',
+  'features/vinaxai/ui/message/Feedback.tsx',
+  'features/vinaxai/ui/message/Files.tsx',
+  'features/vinaxai/ui/message/Message.tsx',
+  'features/vinaxai/ui/message/parts.tsx',
+  'features/vinaxai/ui/message/PlaylistCard.tsx',
+  'features/vinaxai/ui/message/Steps.tsx',
+  'features/vinaxai/ui/message/text.ts',
   'features/vinaxai/engine/api.ts',
 ];
 
