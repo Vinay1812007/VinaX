@@ -1209,5 +1209,11 @@ const TE: Record<string, string> = {
   "Reply language": "జవాబు భాష",
   "Replies are written in this language. Auto answers in the language you write in.": "జవాబులు ఈ భాషలో వస్తాయి. ఆటో అయితే మీరు రాసే భాషలోనే జవాబు ఇస్తుంది.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ప్రతి చాట్‌లో జవాబులు ఎలా రాయాలో. ఒక చాట్‌లో వేరే శైలి కావాలంటే, + మెనూలోని శైలి నుండి ఎంచుకోండి.",
+  // VinaX AI model picker: search, empty state, thinking footer.
+  "Search models": "మోడళ్లను వెతకండి",
+  "Clear search": "శోధనను క్లియర్ చేయండి",
+  "Models": "మోడళ్లు",
+  "No models match “{q}”": "“{q}” కి సరిపోయే మోడళ్లు లేవు",
+  "This model has no thinking levels": "ఈ మోడల్‌కు ఆలోచన స్థాయిలు లేవు",
 };
 export default TE;

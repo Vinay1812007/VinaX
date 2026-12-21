@@ -1209,5 +1209,11 @@ const ML: Record<string, string> = {
   "Reply language": "മറുപടി ഭാഷ",
   "Replies are written in this language. Auto answers in the language you write in.": "മറുപടികൾ ഈ ഭാഷയിൽ എഴുതും. ഓട്ടോ ആണെങ്കിൽ നിങ്ങൾ എഴുതുന്ന ഭാഷയിൽ തന്നെ മറുപടി നൽകും.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "എല്ലാ ചാറ്റിലും മറുപടികൾ എങ്ങനെ എഴുതണം എന്നത്. ഒരു ചാറ്റിൽ മാത്രം മറ്റൊരു ശൈലി വേണമെങ്കിൽ, + മെനുവിലെ ശൈലിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക.",
+  // VinaX AI model picker: search, empty state, thinking footer.
+  "Search models": "മോഡലുകൾ തിരയുക",
+  "Clear search": "തിരയൽ മായ്ക്കുക",
+  "Models": "മോഡലുകൾ",
+  "No models match “{q}”": "“{q}” മായി ചേരുന്ന മോഡലുകളില്ല",
+  "This model has no thinking levels": "ഈ മോഡലിന് ചിന്താ നിലകളില്ല",
 };
 export default ML;

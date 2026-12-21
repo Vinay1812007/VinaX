@@ -1205,5 +1205,11 @@ const HI: Record<string, string> = {
   "Reply language": "जवाब की भाषा",
   "Replies are written in this language. Auto answers in the language you write in.": "जवाब इसी भाषा में लिखे जाते हैं। ऑटो उसी भाषा में जवाब देता है जिसमें आप लिखते हैं।",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "हर चैट में जवाब कैसे लिखे जाएँ। किसी एक चैट में दूसरी शैली के लिए, + मेन्यू में शैली से चुनें।",
+  // VinaX AI model picker: search, empty state, thinking footer.
+  "Search models": "मॉडल खोजें",
+  "Clear search": "खोज मिटाएँ",
+  "Models": "मॉडल",
+  "No models match “{q}”": "“{q}” से मेल खाता कोई मॉडल नहीं",
+  "This model has no thinking levels": "इस मॉडल में सोचने के स्तर नहीं हैं",
 };
 export default HI;

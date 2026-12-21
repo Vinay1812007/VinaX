@@ -1205,5 +1205,11 @@ const TA: Record<string, string> = {
   "Reply language": "பதில் மொழி",
   "Replies are written in this language. Auto answers in the language you write in.": "பதில்கள் இந்த மொழியில் எழுதப்படும். தானியங்கி என்றால் நீங்கள் எழுதும் மொழியிலேயே பதில் வரும்.",
   "How replies are written in every chat. To use another style in one chat, pick it from Style in the + menu.": "ஒவ்வொரு உரையாடலிலும் பதில்கள் எப்படி எழுதப்பட வேண்டும். ஒரு உரையாடலுக்கு மட்டும் வேறு நடை வேண்டுமெனில், + மெனுவில் உள்ள நடையிலிருந்து தேர்ந்தெடுக்கவும்.",
+  // VinaX AI model picker: search, empty state, thinking footer.
+  "Search models": "மாடல்களைத் தேடுங்கள்",
+  "Clear search": "தேடலை அழிக்கவும்",
+  "Models": "மாடல்கள்",
+  "No models match “{q}”": "“{q}” உடன் பொருந்தும் மாடல் இல்லை",
+  "This model has no thinking levels": "இந்த மாடலில் சிந்தனை நிலைகள் இல்லை",
 };
 export default TA;

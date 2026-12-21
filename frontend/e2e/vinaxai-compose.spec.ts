@@ -1,7 +1,7 @@
 /**
  * VinaX AI composer and chat management in a real browser, against the
  * built app, with every /api/ai/* call answered by the test: the + menu,
- * the model and thinking picker, attaching and removing a file, a long
+ * the model and thinking picker (search, keys, thinking footer, sheet), attaching and removing a file, a long
  * paste, a draft that survives a reload, rename / star / delete, bulk
  * delete on the Chats page, the search dialog, and accessibility scans.
  */
@@ -22,6 +22,21 @@ const MODELS = {
   models: [
     { id: GPT, name: 'GPT-OSS 120B', provider: 'Groq', group: 'balanced', description: 'Strong all-rounder', flags: FLAGS, available: true, thinkingLevels: ['standard', 'extended'] },
     { id: 'claude:haiku', name: 'Claude Haiku', provider: 'Anthropic', group: 'claude', description: '', flags: { ...FLAGS, vision: true }, available: false, locked: true, reason: 'locked' },
+  ],
+};
+/** Enough models to scroll, with a busy one, a locked one and one without thinking. */
+const MANY = {
+  ...MODELS,
+  groups: ['fast', 'balanced', 'code', 'claude', 'more'],
+  models: [
+    { id: 'f1', name: 'Fast Model 1', provider: 'Groq', group: 'fast', description: 'Quick replies', flags: { ...FLAGS, thinking: false }, available: true },
+    { id: 'busy', name: 'Busy Model', provider: 'Groq', group: 'fast', description: 'Quick replies', flags: FLAGS, available: false, reason: 'busy' },
+    { id: 'f2', name: 'Fast Model 2', provider: 'Groq', group: 'fast', description: 'Short answers', flags: FLAGS, available: true },
+    MODELS.models[0],
+    ...Array.from({ length: 8 }, (_, i) => ({ id: `b${i}`, name: `Balanced Model ${i + 1}`, provider: 'Groq', group: 'balanced', description: 'Everyday questions', flags: FLAGS, available: true })),
+    ...[1, 2, 3].map((i) => ({ id: `c${i}`, name: `Coder ${i}`, provider: 'Groq', group: 'code', description: 'Writes and fixes code', flags: FLAGS, available: true })),
+    MODELS.models[1],
+    { id: 'notes', name: 'Notes Model', provider: 'Groq', group: 'more', description: 'Résumés and notes', flags: FLAGS, available: true },
   ],
 };
 const BARE = { enabled: true, configured: true, groups: ['balanced'], models: [MODELS.models[0]] };
@@ -97,6 +112,7 @@ async function setup(page: Page, o: { models?: unknown; theme?: 'dark' | 'light'
 
 const box = (page: Page) => page.getByRole('textbox', { name: 'Message VinaX AI' });
 const plus = (page: Page) => page.getByRole('button', { name: 'Add files and more' });
+const pickerDialog = (page: Page) => page.getByRole('dialog', { name: 'Model and thinking' });
 const plusMenu = (page: Page) => page.getByRole('menu', { name: 'Add to your message' });
 
 async function scan(page: Page): Promise<string[]> {
@@ -166,24 +182,206 @@ test('the model picker: Auto first, locked models say why, thinking follows the 
   await page.goto('/vinaxai');
   const picker = page.getByRole('button', { name: /^Model: Auto/ });
   await picker.click();
-  const menu = page.getByRole('menu', { name: 'Model and thinking' });
-  await expect(menu.getByRole('menuitemradio', { name: /^Auto/ })).toHaveAttribute('aria-checked', 'true');
-  const locked = menu.getByRole('menuitemradio', { name: /Claude Haiku/ });
+  const dialog = pickerDialog(page);
+  await expect(dialog.getByRole('combobox', { name: 'Search models' })).toBeFocused();
+  await expect(dialog.getByRole('option').first()).toHaveAccessibleName(/^Auto/);
+  await expect(dialog.getByRole('option', { name: /^Auto/ })).toHaveAttribute('aria-selected', 'true');
+  const locked = dialog.getByRole('option', { name: /Claude Haiku/ });
   await expect(locked).toHaveAttribute('aria-disabled', 'true');
   await expect(locked).toContainText('Not open to your account');
   await locked.click({ force: true });
-  await expect(menu).toBeVisible();
-  await menu.getByRole('menuitemradio', { name: /GPT-OSS 120B/ }).click();
-  await expect(page.getByRole('button', { name: /^Model: GPT-OSS 120B/ })).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('option', { name: /GPT-OSS 120B/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Model: GPT-OSS 120B/ })).toBeFocused();
   await page.getByRole('button', { name: /^Model: GPT-OSS 120B/ }).click();
-  await page.getByRole('menuitem', { name: /Thinking/ }).click();
-  await expect(page.getByRole('menuitemradio')).toHaveText([/Auto/, /Standard/, /Extended/]);
-  await page.getByRole('menuitemradio', { name: /Extended/ }).click();
+  const think = pickerDialog(page).getByRole('radiogroup', { name: 'Thinking' });
+  await expect(think.getByRole('radio')).toHaveText(['Auto', 'Standard', 'Extended']);
+  await think.getByRole('radio', { name: 'Extended' }).click();
+  await expect(think.getByRole('radio', { name: 'Extended' })).toHaveAttribute('aria-checked', 'true');
+  await expect(pickerDialog(page)).toContainText('Thinks longer on hard questions');
+  await page.keyboard.press('Escape');
+  await expect(pickerDialog(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Model: GPT-OSS 120B ?, Thinking: Extended/ })).toBeVisible();
   await box(page).fill('Hello');
   await box(page).press('Enter');
   await expect.poll(() => api.posts().length).toBe(1);
   expect(api.posts()[0]).toMatchObject({ mode: 'model', model: GPT, thinking: 'extended' });
+});
+
+test('the model search narrows by name, description and group, says when nothing matches, and Clear brings all back', async ({ page }) => {
+  await setup(page, { models: MANY });
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: /^Model: Auto/ }).click();
+  const dialog = pickerDialog(page);
+  const search = dialog.getByRole('combobox', { name: 'Search models' });
+  const options = dialog.getByRole('option');
+  await expect(options).toHaveCount(MANY.models.length + 1);
+  await search.fill('gpt oss');
+  await expect(options).toHaveCount(1);
+  await expect(options.first()).toHaveAccessibleName(/GPT-OSS 120B/);
+  await expect(search).toHaveAttribute('aria-activedescendant', (await options.first().getAttribute('id'))!);
+  await search.fill('FIXES');
+  await expect(options).toHaveText([/Coder 1/, /Coder 2/, /Coder 3/]);
+  await search.fill('code');
+  await expect(dialog.getByRole('group', { name: 'Code' })).toBeVisible();
+  await expect(options).toHaveCount(3);
+  await search.fill('résumé');
+  await expect(options).toHaveText([/Notes Model/]);
+  await search.fill('nothing like this');
+  await expect(options).toHaveCount(0);
+  await expect(dialog.getByRole('status')).toHaveText('No models match “nothing like this”');
+  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Clear search' }).click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(options).toHaveCount(MANY.models.length + 1);
+});
+
+test('the model picker by keyboard: arrows skip what cannot be picked, Enter picks, Tab reaches thinking, Escape gives focus back', async ({ page }) => {
+  const api = await setup(page, { models: MANY });
+  await page.goto('/vinaxai');
+  await expect(box(page)).toBeVisible();
+  const picker = page.getByRole('button', { name: /^Model: Auto/ });
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  const dialog = pickerDialog(page);
+  const search = dialog.getByRole('combobox', { name: 'Search models' });
+  await expect(search).toBeFocused();
+  const active = async () => (await dialog.locator(`[id="${await search.getAttribute('aria-activedescendant')}"]`).textContent()) ?? '';
+  expect(await active()).toMatch(/^Auto/);
+  // Fast group: Busy Model (busy) is skipped on the way down and up.
+  await page.keyboard.press('ArrowDown');
+  expect(await active()).toMatch(/^Fast Model 1/);
+  await page.keyboard.press('ArrowDown');
+  expect(await active()).toMatch(/^Fast Model 2/);
+  await page.keyboard.press('ArrowDown');
+  expect(await active()).toMatch(/^GPT-OSS 120B/);
+  await page.keyboard.press('ArrowUp');
+  expect(await active()).toMatch(/^Fast Model 2/);
+  await page.keyboard.press('End');
+  expect(await active()).toMatch(/^Notes Model/);
+  await page.keyboard.press('Home');
+  expect(await active()).toMatch(/^Auto/);
+  // Escape closes and gives focus back to the button.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(picker).toBeFocused();
+  // Type, Enter picks the first match.
+  await page.keyboard.press('ArrowDown');
+  await expect(search).toBeFocused();
+  await page.keyboard.type('gpt');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  const gpt = page.getByRole('button', { name: /^Model: GPT-OSS 120B/ });
+  await expect(gpt).toBeFocused();
+  // Tab moves from the search box to the thinking choices; arrows change them.
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  const radios = dialog.getByRole('radiogroup', { name: 'Thinking' }).getByRole('radio');
+  await expect(radios.first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(radios.nth(2)).toBeFocused();
+  await expect(radios.nth(2)).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Shift+Tab');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Model: GPT-OSS 120B ?, Thinking: Extended/ })).toBeFocused();
+  await box(page).fill('Hello');
+  await box(page).press('Enter');
+  await expect.poll(() => api.posts().length).toBe(1);
+  expect(api.posts()[0]).toMatchObject({ model: GPT, thinking: 'extended' });
+});
+
+test('thinking in the footer follows the picked model; busy and locked models cannot be picked', async ({ page }) => {
+  await setup(page, { models: MANY });
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: /^Model: Auto/ }).click();
+  let dialog = pickerDialog(page);
+  await expect(dialog.getByRole('radiogroup', { name: 'Thinking' }).getByRole('radio')).toHaveText(['Auto', 'Fast', 'Standard', 'Extended']);
+  const busy = dialog.getByRole('option', { name: /Busy Model/ });
+  await expect(busy).toHaveAttribute('aria-disabled', 'true');
+  await expect(busy).toContainText('Busy right now');
+  await busy.click({ force: true });
+  await expect(dialog).toBeVisible();
+  await expect(busy).toHaveAttribute('aria-selected', 'false');
+  await expect(dialog.getByRole('option', { name: /Claude Haiku/ }).locator('svg').first()).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Extended' }).click();
+  await dialog.getByRole('option', { name: /Fast Model 1/ }).click();
+  // Fast Model 1 has no thinking levels: thinking goes back to Auto and the footer says so.
+  await expect(page.getByRole('button', { name: /^Model: Fast Model 1$/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Model: Fast Model 1/ }).click();
+  dialog = pickerDialog(page);
+  await expect(dialog.getByRole('radiogroup')).toHaveCount(0);
+  await expect(dialog).toContainText('This model has no thinking levels');
+});
+
+test('on the new-chat page the picker opens below its button, in a chat above it, always inside the window', async ({ page }) => {
+  await setup(page, { models: MANY });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/vinaxai');
+  const button = page.getByRole('button', { name: /^Model: Auto/ });
+  await button.click();
+  const dialog = pickerDialog(page);
+  await expect(dialog.getByRole('option', { name: /^Auto/ })).toBeVisible();
+  let b = (await button.boundingBox())!;
+  let d = (await dialog.boundingBox())!;
+  expect(d.y).toBeGreaterThan(b.y + b.height - 1);
+  expect(d.y + d.height).toBeLessThanOrEqual(900);
+  expect(d.width).toBeGreaterThan(340);
+  expect(d.width).toBeLessThanOrEqual(360);
+  // The list scrolls inside; the footer stays in view.
+  await expect(dialog.getByRole('radiogroup', { name: 'Thinking' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await page.goto(`/vinaxai/c/${CONV}`);
+  await expect(page.getByText('Here is what I know.')).toBeVisible();
+  await button.click();
+  await expect(dialog.getByRole('option', { name: /^Auto/ })).toBeVisible();
+  b = (await button.boundingBox())!;
+  d = (await dialog.boundingBox())!;
+  expect(d.y + d.height).toBeLessThanOrEqual(b.y + 1);
+  expect(d.y).toBeGreaterThanOrEqual(0);
+  // A press outside closes it.
+  await page.mouse.click(20, 450);
+  await expect(dialog).toHaveCount(0);
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`the open model picker with search and thinking has no WCAG A/AA violations (${theme})`, async ({ page }) => {
+    await setup(page, { models: MANY, theme });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/vinaxai');
+    await page.getByRole('button', { name: /^Model: Auto/ }).click();
+    const dialog = pickerDialog(page);
+    await expect(dialog.getByRole('option', { name: /Busy Model/ })).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+    await dialog.getByRole('combobox', { name: 'Search models' }).fill('zzz');
+    await expect(dialog.getByRole('status')).toBeVisible();
+    expect(await scan(page)).toEqual([]);
+  });
+}
+
+test('on a phone the model picker is a full-width bottom sheet that passes WCAG A/AA', async ({ page }) => {
+  await setup(page, { models: MANY });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/vinaxai');
+  await page.getByRole('button', { name: /^Model: Auto/ }).click();
+  const sheet = pickerDialog(page);
+  await expect(sheet.getByRole('option', { name: /^Auto/ })).toBeVisible();
+  const r = (await sheet.boundingBox())!;
+  expect(Math.round(r.x)).toBe(0);
+  expect(Math.round(r.width)).toBe(390);
+  expect(Math.round(r.y + r.height)).toBeGreaterThanOrEqual(843);
+  expect(r.y).toBeGreaterThan(0);
+  const opt = (await sheet.getByRole('option', { name: /^Auto/ }).boundingBox())!;
+  expect(opt.height).toBeGreaterThanOrEqual(44);
+  expect(await scan(page)).toEqual([]);
+  await sheet.getByRole('option', { name: /GPT-OSS 120B/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Model: GPT-OSS 120B/ })).toBeVisible();
 });
 
 test('a file is attached, removed, attached again and sent with the message', async ({ page }) => {
