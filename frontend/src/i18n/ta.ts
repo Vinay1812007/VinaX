@@ -745,7 +745,6 @@ const TA: Record<string, string> = {
   "For example: I teach Carnatic music. Keep answers short and use simple words.": "எ.கா: நான் கர்நாடக இசை கற்பிக்கிறேன். பதில்களைச் சுருக்கமாக, எளிய சொற்களில் தரவும்.",
   "We brought over what you set on this device before. Save to keep it with your account.": "இந்தச் சாதனத்தில் முன்பு நீங்கள் அமைத்தவற்றைக் கொண்டுவந்துள்ளோம். உங்கள் கணக்குடன் வைத்திருக்கச் சேமிக்கவும்.",
   "Reply style": "பதில் பாணி",
-  "How replies are written. You can also change it for one chat from the + menu.": "பதில்கள் எப்படி எழுதப்படுகின்றன. ஒரு சாட்டுக்கு மட்டும் + மெனுவிலிருந்தும் மாற்றலாம்.",
   "You have 20 styles": "உங்களிடம் 20 பாணிகள் உள்ளன",
   "Create a style": "பாணியை உருவாக்கு",
   "Edit style": "பாணியைத் திருத்து",

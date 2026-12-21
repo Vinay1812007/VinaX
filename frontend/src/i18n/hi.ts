@@ -745,7 +745,6 @@ const HI: Record<string, string> = {
   "For example: I teach Carnatic music. Keep answers short and use simple words.": "जैसे: मैं कर्नाटक संगीत सिखाता हूँ। जवाब छोटे और आसान शब्दों में दें।",
   "We brought over what you set on this device before. Save to keep it with your account.": "इस डिवाइस पर आपने पहले जो सेट किया था, हम उसे ले आए हैं। अपने खाते में रखने के लिए सेव करें।",
   "Reply style": "जवाब की शैली",
-  "How replies are written. You can also change it for one chat from the + menu.": "जवाब कैसे लिखे जाते हैं। एक चैट के लिए इसे + मेन्यू से भी बदल सकते हैं।",
   "You have 20 styles": "आपके पास 20 शैलियाँ हैं",
   "Create a style": "शैली बनाएँ",
   "Edit style": "शैली बदलें",

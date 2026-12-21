@@ -749,7 +749,6 @@ const KN: Record<string, string> = {
   "For example: I teach Carnatic music. Keep answers short and use simple words.": "ಉದಾಹರಣೆಗೆ: ನಾನು ಕರ್ನಾಟಕ ಸಂಗೀತ ಕಲಿಸುತ್ತೇನೆ. ಉತ್ತರಗಳನ್ನು ಚಿಕ್ಕದಾಗಿ, ಸರಳ ಪದಗಳಲ್ಲಿ ಕೊಡಿ.",
   "We brought over what you set on this device before. Save to keep it with your account.": "ಈ ಸಾಧನದಲ್ಲಿ ನೀವು ಮೊದಲು ಹೊಂದಿಸಿದ್ದನ್ನು ತಂದಿದ್ದೇವೆ. ನಿಮ್ಮ ಖಾತೆಯೊಂದಿಗೆ ಇಟ್ಟುಕೊಳ್ಳಲು ಉಳಿಸಿ.",
   "Reply style": "ಉತ್ತರದ ಶೈಲಿ",
-  "How replies are written. You can also change it for one chat from the + menu.": "ಉತ್ತರಗಳನ್ನು ಹೇಗೆ ಬರೆಯಲಾಗುತ್ತದೆ. ಒಂದು ಚಾಟ್‌ಗೆ ಮಾತ್ರ + ಮೆನುವಿನಿಂದಲೂ ಬದಲಿಸಬಹುದು.",
   "You have 20 styles": "ನಿಮ್ಮಲ್ಲಿ 20 ಶೈಲಿಗಳಿವೆ",
   "Create a style": "ಶೈಲಿ ರಚಿಸಿ",
   "Edit style": "ಶೈಲಿ ಎಡಿಟ್ ಮಾಡಿ",

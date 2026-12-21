@@ -749,7 +749,6 @@ const ML: Record<string, string> = {
   "For example: I teach Carnatic music. Keep answers short and use simple words.": "ഉദാഹരണത്തിന്: ഞാൻ കർണാടക സംഗീതം പഠിപ്പിക്കുന്നു. മറുപടികൾ ചെറുതായി, ലളിതമായ വാക്കുകളിൽ തരൂ.",
   "We brought over what you set on this device before. Save to keep it with your account.": "ഈ ഉപകരണത്തിൽ മുമ്പ് നിങ്ങൾ സജ്ജമാക്കിയവ ഞങ്ങൾ കൊണ്ടുവന്നിട്ടുണ്ട്. നിങ്ങളുടെ അക്കൗണ്ടിൽ നിലനിർത്താൻ സേവ് ചെയ്യുക.",
   "Reply style": "മറുപടി ശൈലി",
-  "How replies are written. You can also change it for one chat from the + menu.": "മറുപടികൾ എങ്ങനെ എഴുതണം. ഒരു ചാറ്റിന് മാത്രമായി + മെനുവിൽ നിന്നും മാറ്റാം.",
   "You have 20 styles": "നിങ്ങൾക്ക് 20 ശൈലികൾ ഉണ്ട്",
   "Create a style": "ശൈലി സൃഷ്ടിക്കുക",
   "Edit style": "ശൈലി എഡിറ്റ് ചെയ്യുക",

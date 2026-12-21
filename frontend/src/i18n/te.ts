@@ -749,7 +749,6 @@ const TE: Record<string, string> = {
   "For example: I teach Carnatic music. Keep answers short and use simple words.": "ఉదాహరణకు: నేను కర్ణాటక సంగీతం బోధిస్తాను. సమాధానాలు చిన్నగా, సులభమైన పదాలతో ఇవ్వండి.",
   "We brought over what you set on this device before. Save to keep it with your account.": "ఈ పరికరంలో మీరు ముందు ఏర్పాటు చేసినవి తీసుకువచ్చాం. మీ ఖాతాతో ఉంచుకోవడానికి సేవ్ చేయండి.",
   "Reply style": "సమాధానాల శైలి",
-  "How replies are written. You can also change it for one chat from the + menu.": "సమాధానాలు ఎలా రాయబడతాయి. ఒక చాట్ కోసం + మెనూ నుండి కూడా మార్చవచ్చు.",
   "You have 20 styles": "మీకు 20 శైలులు ఉన్నాయి",
   "Create a style": "శైలిని సృష్టించండి",
   "Edit style": "శైలిని ఎడిట్ చేయండి",
