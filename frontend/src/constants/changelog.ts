@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.37.0': {
+    title: 'Listen Together: Vibe cam — see each other while you listen',
+    changes: [
+      { type: 'improved', text: 'Listen Together has a Vibe cam: turn your camera on and everyone in the room sees you vibing.' },
+      { type: 'improved', text: 'It is camera only, never the microphone, so all anyone hears is the music.' },
+      { type: 'improved', text: 'Flip between front and back camera, and see who is watching you.' },
+      { type: 'improved', text: 'Your camera turns off by itself when you leave the room page or the app.' },
+    ],
+  },
   '1.36.1': {
     title: 'VinaX AI: an easier model picker, a way back to VinaX Music, better 3D scenes',
     changes: [
