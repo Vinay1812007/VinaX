@@ -507,7 +507,8 @@ describe('web search', () => {
     });
     // No grounding allowance today, so the search API answers.
     fake.answer('rpc/ai_take_daily', (call) => new Response(String((call.body as { p_kind: string }).p_kind === 'search'), { status: 200, headers: { 'content-type': 'application/json' } }));
-    const events = await readEvents(await post(ask('Who won the final today?'), { env: SEARCH_ENV }));
+    // Search on (the toggle): the search API runs before the model, whatever the model.
+    const events = await readEvents(await post(ask('Who won the final today?', { webSearch: 'on' }), { env: SEARCH_ENV }));
     await settle();
     const names = events.map((e) => e.event);
     expect(names.indexOf('status')).toBeLessThan(names.indexOf('sources'));
@@ -562,7 +563,7 @@ describe('web search', () => {
       return new Response('{}', { status: 500 });
     });
     take(fake, true);
-    const events = await readEvents(await post(ask('latest news on the final'), { env: SEARCH_ENV }));
+    const events = await readEvents(await post(ask('latest news on the final', { webSearch: 'on' }), { env: SEARCH_ENV }));
     await settle();
     expect(grounderAsked).toBe(1);
     expect(groqSystem).toContain('<search_results>');

@@ -112,6 +112,7 @@ const WRAPPED = [
   'features/vinaxai/ui/settings/DataSection.tsx',
   'features/vinaxai/ui/settings/Incognito.tsx',
   'features/vinaxai/ui/settings/controls.tsx',
+  'features/vinaxai/ui/tasks/TasksPage.tsx',
   'features/vinaxai/engine/api.ts',
   'features/vinaxai/ui/voice/VoiceControls.tsx',
   'features/vinaxai/ui/voice/LiveView.tsx',

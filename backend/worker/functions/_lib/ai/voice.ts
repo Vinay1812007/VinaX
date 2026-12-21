@@ -553,6 +553,21 @@ export function tokenBodies(setup: LiveSetup, now = Date.now()): Array<{ shape: 
 }
 
 /**
+ * The setup the page sends on the socket. A locked token (`constraints` or
+ * `setup` shape) already carries the whole config, system instruction
+ * included, and the constrained endpoint applies it; so the instructions
+ * (owner text, memory, the chat so far) stay on the server and the page gets
+ * the rest. An unlocked (`plain`) token needs the page to send everything.
+ * Old pages send whatever setup they are given, so both work for them.
+ */
+export function pageSetup(setup: LiveSetup, shape: string): LiveSetup | Omit<LiveSetup, 'systemInstruction'> {
+  if (shape === 'plain') return setup;
+  const rest: Partial<LiveSetup> = { ...setup };
+  delete rest.systemInstruction;
+  return rest as Omit<LiveSetup, 'systemInstruction'>;
+}
+
+/**
  * The body shape Google last accepted, tried first next time: a refused
  * shape costs a round trip before every Live session (kept per isolate).
  */

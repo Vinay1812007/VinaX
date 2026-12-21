@@ -47,6 +47,8 @@ export interface ActiveConnector {
   name: string;
   kind: 'builtin' | 'mcp';
   tools: ToolDef[];
+  /** Its tools reach the model under their own names, not `<slug>__<tool>` (the built-in `web_search`). */
+  bare?: boolean;
   /** An MCP server's address and key (kind `mcp`). */
   url?: string;
   auth?: ConnectorAuth | null;

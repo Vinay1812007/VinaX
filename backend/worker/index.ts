@@ -103,6 +103,8 @@ import * as m_api_ai_connector_id from './functions/api/ai/connectors/[id]';
 import * as m_api_ai_skills from './functions/api/ai/skills';
 import * as m_api_ai_skill_id from './functions/api/ai/skills/[id]';
 import * as m_api_ai_skills_import from './functions/api/ai/skills/import';
+import * as m_api_ai_tasks from './functions/api/ai/tasks';
+import * as m_api_ai_task_id from './functions/api/ai/tasks/[id]';
 import * as m_api_ai_memory_prefs from './functions/api/ai/memories/prefs';
 import * as m_api_ai_memory_id from './functions/api/ai/memories/[id]';
 import * as m_api_ai_settings from './functions/api/ai/settings';
@@ -232,6 +234,7 @@ const EXACT: Record<string, Mod> = {
   '/api/ai/connectors': m_api_ai_connectors,
   '/api/ai/skills': m_api_ai_skills,
   '/api/ai/skills/import': m_api_ai_skills_import,
+  '/api/ai/tasks': m_api_ai_tasks,
   '/api/ai/memories/prefs': m_api_ai_memory_prefs,
   '/api/ai/settings': m_api_ai_settings,
   '/api/profile': m_api_profile,
@@ -271,6 +274,7 @@ const DYNAMIC: Array<{ re: RegExp; mod: Mod; key: string }> = [
   { re: /^\/api\/ai\/memories\/([^/]+)\/?$/, mod: m_api_ai_memory_id, key: 'id' },
   { re: /^\/api\/ai\/connectors\/([^/]+)\/?$/, mod: m_api_ai_connector_id, key: 'id' },
   { re: /^\/api\/ai\/skills\/([^/]+)\/?$/, mod: m_api_ai_skill_id, key: 'id' },
+  { re: /^\/api\/ai\/tasks\/([^/]+)\/?$/, mod: m_api_ai_task_id, key: 'id' },
 ];
 
 /** Rewrite a URL's origin to the Pages deployment (when configured). */

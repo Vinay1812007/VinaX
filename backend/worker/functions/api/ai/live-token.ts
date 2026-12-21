@@ -17,9 +17,11 @@
  *                                  // project brings the project's instructions (LIVE_PROJECT_CHARS, no knowledge files)
  *     voice?: "<Gemini voice>", timezone?, locale? }
  *
- *   → 200 { token, url, setup, model: { id, name }, search, tuned, music, expiresAt }
+ *   → 200 { token, url, setup, model: { id, name }, search, tuned, music, locked, expiresAt }
  *         `setup` is the first message the page sends on the socket; the
- *         token is locked to it where Google allows that. `search` says
+ *         token is locked to it where Google allows that (`locked`), and
+ *         then the setup comes without its system instruction: the token
+ *         carries it, so the instructions never reach the page. `search` says
  *         whether the setup carries the search tool; `tuned` whether it
  *         carries the speed settings (quick end of turn, quick thinking).
  *   → 401 signed_out · 429 rate_limited | voice_busy
@@ -30,7 +32,7 @@ import { readJsonCapped } from '../../_lib/body';
 import { voiceFailure, voiceGate } from '../../_lib/ai/voiceGate';
 import { aiSettings } from '../../_lib/ai/config';
 import {
-  ALL_LIVE_MODELS, DEFAULT_LIVE_VOICE, LIVE_MODELS, LIVE_SEARCH_MODELS, LIVE_THINKING_MODEL, LIVE_VOICES, LIVE_WS_URL, liveSetup, mintLiveToken, noteVoiceFailure, voiceResting,
+  ALL_LIVE_MODELS, DEFAULT_LIVE_VOICE, LIVE_MODELS, LIVE_SEARCH_MODELS, LIVE_THINKING_MODEL, LIVE_VOICES, LIVE_WS_URL, liveSetup, mintLiveToken, noteVoiceFailure, pageSetup, voiceResting,
 } from '../../_lib/ai/voice';
 import { chatContextBlock, firstNameOf, languageReminder, transcriptionLanguages, ownerBlock, personalBlock, projectBlock, safeLocale, safeTimezone, sanitizePersonal, voicePrompt, voiceRecapBlock } from '../../_lib/ai/instructions';
 import { memoryBlock, memoryFor } from '../../_lib/ai/memory';
@@ -141,7 +143,8 @@ export const onRequestPost = async (ctx: { request: Request; env: AiEnv }): Prom
     try {
       const t = await mintLiveToken(env, setup);
       console.log(JSON.stringify({ route: 'ai-live-token', provider: 'gemini', model: model.id, shape: t.shape, search, tuned, music, ok: true }));
-      return json({ token: t.token, url: LIVE_WS_URL, setup, model, search, tuned, music, expiresAt: t.expiresAt });
+      // A locked token keeps the instructions on the server (voice.ts pageSetup).
+      return json({ token: t.token, url: LIVE_WS_URL, setup: pageSetup(setup, t.shape), model, search, tuned, music, locked: t.shape !== 'plain', expiresAt: t.expiresAt });
     } catch (e) {
       const err = asProviderError(e);
       kinds.push(err.kind);
