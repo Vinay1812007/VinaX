@@ -223,7 +223,7 @@ test('on a phone the sidebar is a drawer: it opens from the menu and closes with
 
 test('parts still being rebuilt say so calmly', async ({ page }) => {
   await setup(page);
-  await page.goto('/vinaxai/projects');
+  await page.goto('/vinaxai/artifacts');
   await expect(page.getByText('This part of VinaX AI is being rebuilt. Your saved work is safe.')).toBeVisible();
 });
 

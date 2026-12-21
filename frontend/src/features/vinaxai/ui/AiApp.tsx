@@ -25,6 +25,9 @@ import { resetChat, retryReply, sendMessage, stopReply, useChatStore } from '../
 import { Composer, type ComposerHandle } from './Composer';
 import { ChatsPage } from './ChatsPage';
 import { NowPlaying } from './NowPlaying';
+import { ProjectBadge } from './projects/ProjectBadge';
+import { ProjectPage } from './projects/ProjectPage';
+import { ProjectsPage } from './projects/ProjectsPage';
 import { Drawer, Rail, Sidebar } from './Sidebar';
 import { Skeleton, StateView } from './StateView';
 import { Thread, type ThreadHandle } from './Thread';
@@ -180,6 +183,7 @@ function ChatView({ id, firstName, composerRef }: { id: string | undefined; firs
       <div className="ax-dock">
         {!empty && <NowPlaying shape="pill" />}
         {noticeEl}
+        {empty && <ProjectBadge />}
         <Composer ref={composerRef} value={draft} onChange={setDraft} onSend={send} onStop={() => stopReply()} streaming={streaming} placeholder={empty ? t('Ask anything') : t('Reply to VinaX AI')} autoFocus />
         {empty && (
           <div className="ax-starters">
@@ -254,7 +258,8 @@ export function AiApp(): ReactNode {
   else if (models.isError || !models.data?.configured) body = <StateView kind="error" title={t('VinaX AI isn’t available right now')} body={t('Try again in a little while.')} action={<button type="button" className="ax-chip is-primary" onClick={() => void models.refetch()}>{t('Try again')}</button>} />;
   else if (!models.data.enabled) body = <StateView kind="off" title={t('VinaX AI is switched off for now')} body={t('It will be back soon. Your music keeps playing.')} />;
   else if (view === 'chats') body = <ChatsPage />;
-  else if (view === 'projects' || view === 'project') body = <Rebuilding title={t('Projects')} />;
+  else if (view === 'project' && projectId) body = <ProjectPage projectId={projectId} />;
+  else if (view === 'projects') body = <ProjectsPage />;
   else if (view === 'artifacts') body = <Rebuilding title={t('Artifacts')} />;
   else if (view === 'settings') body = <Rebuilding title={t('Settings')} />;
   else body = <ChatView id={id} firstName={firstName} composerRef={composerRef} />;
