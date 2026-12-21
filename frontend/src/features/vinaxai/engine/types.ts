@@ -281,6 +281,8 @@ export interface MemoryItem {
 export interface MemoryPrefs {
   use: boolean;
   learn: boolean;
+  /** Reference past chats (off by default): a message about an earlier chat gets snippets of it. */
+  referenceChats: boolean;
 }
 
 export interface MemoryState {

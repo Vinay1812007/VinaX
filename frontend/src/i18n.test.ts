@@ -104,6 +104,14 @@ const WRAPPED = [
   'features/vinaxai/ui/Sidebar.tsx',
   'features/vinaxai/ui/StateView.tsx',
   'features/vinaxai/ui/Thread.tsx',
+  'features/vinaxai/ui/settings/SettingsPage.tsx',
+  'features/vinaxai/ui/settings/GeneralSection.tsx',
+  'features/vinaxai/ui/settings/PersonalizationSection.tsx',
+  'features/vinaxai/ui/settings/MemorySection.tsx',
+  'features/vinaxai/ui/settings/CapabilitiesSection.tsx',
+  'features/vinaxai/ui/settings/DataSection.tsx',
+  'features/vinaxai/ui/settings/Incognito.tsx',
+  'features/vinaxai/ui/settings/controls.tsx',
   'features/vinaxai/engine/api.ts',
 ];
 
