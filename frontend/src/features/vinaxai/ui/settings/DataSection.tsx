@@ -70,13 +70,3 @@ export function ShortcutsSection(): ReactNode {
     </Group>
   );
 }
-
-/** Voice settings arrive with the voice redesign (the integrator puts them here). */
-export function VoicePlaceholder(): ReactNode {
-  const t = useT();
-  return (
-    <Group title={t('Voice')}>
-      <p className="axs-empty">{t('Voice settings are on their way. Dictation and read aloud keep working.')}</p>
-    </Group>
-  );
-}

@@ -698,7 +698,6 @@ const TE: Record<string, string> = {
   "On a keyboard, these work anywhere in VinaX AI.": "కీబోర్డ్‌లో, ఇవి VinaX AI లో ఎక్కడైనా పని చేస్తాయి.",
   "Send the message": "సందేశం పంపండి",
   "New line": "కొత్త లైన్",
-  "Voice settings are on their way. Dictation and read aloud keep working.": "వాయిస్ సెట్టింగ్‌లు త్వరలో వస్తాయి. డిక్టేషన్, చదివి వినిపించడం పని చేస్తూనే ఉంటాయి.",
   "This device can’t show notifications.": "ఈ పరికరం నోటిఫికేషన్‌లను చూపలేదు.",
   "Notifications are blocked for this site. Allow them in your browser settings, then try again.": "ఈ సైట్‌కు నోటిఫికేషన్‌లు బ్లాక్ చేయబడ్డాయి. మీ బ్రౌజర్ సెట్టింగ్‌లలో అనుమతించి, మళ్లీ ప్రయత్నించండి.",
   "What should VinaX AI call you?": "VinaX AI మిమ్మల్ని ఏమని పిలవాలి?",
@@ -1200,5 +1199,6 @@ const TE: Record<string, string> = {
   "Cloudflare": "Cloudflare",
   "APInex": "APInex",
   "Download as Markdown": "Markdown గా డౌన్‌లోడ్ చేయండి",
+  "Files in this message": "ఈ సందేశంలోని ఫైల్‌లు",
 };
 export default TE;

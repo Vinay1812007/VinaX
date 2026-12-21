@@ -90,7 +90,8 @@ const SECTIONS: Array<[string, string, string]> = [
   ['personalization', 'Personalization', 'Your preferences'],
   ['memory', 'Memory', 'Saved memories'],
   ['capabilities', 'Capabilities', 'Connectors'],
-  ['voice', 'Voice', 'Voice settings are on their way. Dictation and read aloud keep working.'],
+  // This spec's model list has no voice info, so the section says voice isn't available.
+  ['voice', 'Voice', 'Voice isn’t available right now. Try again later.'],
   ['data', 'Data', 'Delete all chats'],
   ['shortcuts', 'Shortcuts', 'Keyboard shortcuts'],
 ];

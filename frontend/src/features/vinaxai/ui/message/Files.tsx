@@ -31,7 +31,7 @@ function Thumb({ file }: { file: FileRef }): ReactNode {
 export function MessageFiles({ files }: { files: FileRef[] }): ReactNode {
   const t = useT();
   return (
-    <ul className="axm-files" aria-label={t('Attached files')}>
+    <ul className="axm-files" aria-label={t('Files in this message')}>
       {files.map((f) => (
         <li key={f.id}>
           {f.kind === 'image' ? <Thumb file={f} /> : (

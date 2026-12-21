@@ -698,7 +698,6 @@ const KN: Record<string, string> = {
   "On a keyboard, these work anywhere in VinaX AI.": "ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ, ಇವು VinaX AI ಯಲ್ಲಿ ಎಲ್ಲೆಡೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
   "Send the message": "ಸಂದೇಶ ಕಳುಹಿಸಿ",
   "New line": "ಹೊಸ ಸಾಲು",
-  "Voice settings are on their way. Dictation and read aloud keep working.": "ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬರಲಿವೆ. ಡಿಕ್ಟೇಶನ್ ಮತ್ತು ಗಟ್ಟಿಯಾಗಿ ಓದುವುದು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ.",
   "This device can’t show notifications.": "ಈ ಸಾಧನವು ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ತೋರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
   "Notifications are blocked for this site. Allow them in your browser settings, then try again.": "ಈ ಸೈಟ್‌ಗೆ ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "What should VinaX AI call you?": "VinaX AI ನಿಮ್ಮನ್ನು ಏನೆಂದು ಕರೆಯಬೇಕು?",
@@ -1200,5 +1199,6 @@ const KN: Record<string, string> = {
   "Cloudflare": "Cloudflare",
   "APInex": "APInex",
   "Download as Markdown": "Markdown ಆಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+  "Files in this message": "ಈ ಸಂದೇಶದ ಫೈಲ್‌ಗಳು",
 };
 export default KN;

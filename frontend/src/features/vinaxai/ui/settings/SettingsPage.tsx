@@ -11,7 +11,7 @@ import { ChevronRightIcon } from '../aiIcons';
 import { useT } from '@/i18n';
 import { SETTINGS_SECTIONS, settingsPath, settingsSectionOf, type SettingsSection } from '../../engine/settingsPages';
 import { CapabilitiesSection } from './CapabilitiesSection';
-import { DataSection, ShortcutsSection, VoicePlaceholder } from './DataSection';
+import { DataSection, ShortcutsSection } from './DataSection';
 import { GeneralSection } from './GeneralSection';
 import { MemorySection } from './MemorySection';
 import { PersonalizationSection } from './PersonalizationSection';
@@ -31,7 +31,7 @@ function Section({ id, voice }: { id: SettingsSection; voice?: ReactNode }): Rea
     case 'personalization': return <PersonalizationSection />;
     case 'memory': return <MemorySection />;
     case 'capabilities': return <CapabilitiesSection />;
-    case 'voice': return voice ?? <VoicePlaceholder />;
+    case 'voice': return voice;
     case 'data': return <DataSection />;
     case 'shortcuts': return <ShortcutsSection />;
   }

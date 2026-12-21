@@ -694,7 +694,6 @@ const TA: Record<string, string> = {
   "On a keyboard, these work anywhere in VinaX AI.": "விசைப்பலகையில், இவை VinaX AI-யில் எங்கும் வேலை செய்யும்.",
   "Send the message": "செய்தியை அனுப்பு",
   "New line": "புதிய வரி",
-  "Voice settings are on their way. Dictation and read aloud keep working.": "குரல் அமைப்புகள் விரைவில் வரும். டிக்டேஷனும் உரக்கப் படித்தலும் தொடர்ந்து வேலை செய்யும்.",
   "This device can’t show notifications.": "இந்தச் சாதனத்தில் அறிவிப்புகளைக் காட்ட முடியாது.",
   "Notifications are blocked for this site. Allow them in your browser settings, then try again.": "இந்தத் தளத்துக்கு அறிவிப்புகள் தடுக்கப்பட்டுள்ளன. உலாவி அமைப்புகளில் அனுமதித்து, மீண்டும் முயலுங்கள்.",
   "What should VinaX AI call you?": "VinaX AI உங்களை என்ன என்று அழைக்க வேண்டும்?",
@@ -1196,5 +1195,6 @@ const TA: Record<string, string> = {
   "Cloudflare": "Cloudflare",
   "APInex": "APInex",
   "Download as Markdown": "Markdown ஆகப் பதிவிறக்கு",
+  "Files in this message": "இந்தச் செய்தியின் கோப்புகள்",
 };
 export default TA;

@@ -698,7 +698,6 @@ const ML: Record<string, string> = {
   "On a keyboard, these work anywhere in VinaX AI.": "കീബോർഡിൽ, ഇവ VinaX AI യിൽ എവിടെയും പ്രവർത്തിക്കും.",
   "Send the message": "സന്ദേശം അയയ്ക്കുക",
   "New line": "പുതിയ വരി",
-  "Voice settings are on their way. Dictation and read aloud keep working.": "വോയ്സ് സെറ്റിംഗ്സ് ഉടൻ വരും. ഡിക്ടേഷനും ഉറക്കെ വായിക്കലും പ്രവർത്തിക്കുന്നത് തുടരും.",
   "This device can’t show notifications.": "ഈ ഉപകരണത്തിൽ നോട്ടിഫിക്കേഷനുകൾ കാണിക്കാൻ കഴിയില്ല.",
   "Notifications are blocked for this site. Allow them in your browser settings, then try again.": "ഈ സൈറ്റിന് നോട്ടിഫിക്കേഷനുകൾ ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു. ബ്രൗസർ സെറ്റിംഗ്സിൽ അനുവദിച്ച ശേഷം വീണ്ടും ശ്രമിക്കൂ.",
   "What should VinaX AI call you?": "VinaX AI നിങ്ങളെ എന്തു വിളിക്കണം?",
@@ -1200,5 +1199,6 @@ const ML: Record<string, string> = {
   "Cloudflare": "Cloudflare",
   "APInex": "APInex",
   "Download as Markdown": "Markdown ആയി ഡൗൺലോഡ് ചെയ്യുക",
+  "Files in this message": "ഈ സന്ദേശത്തിലെ ഫയലുകൾ",
 };
 export default ML;

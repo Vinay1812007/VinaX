@@ -88,7 +88,7 @@ test('create a weekly task: it is sent with this device’s time zone and appear
   await page.getByLabel('Day').selectOption('1');
   await page.getByLabel('Time').fill('07:30');
   await page.getByRole('button', { name: 'Save task' }).click();
-  await expect(page.getByText('Cricket news')).toBeVisible();
+  await expect(page.getByText('Cricket news', { exact: true })).toBeVisible();
   await expect(page.getByText('Every Monday at 07:30')).toBeVisible();
   expect(posted[0]).toMatchObject({ title: 'Cricket news', prompt: 'Give me the cricket news in three lines.', schedule: { kind: 'weekly', weekday: 1, time: '07:30', tz: expect.any(String) } });
 });

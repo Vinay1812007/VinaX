@@ -694,7 +694,6 @@ const HI: Record<string, string> = {
   "On a keyboard, these work anywhere in VinaX AI.": "कीबोर्ड पर, ये VinaX AI में कहीं भी काम करते हैं।",
   "Send the message": "संदेश भेजें",
   "New line": "नई पंक्ति",
-  "Voice settings are on their way. Dictation and read aloud keep working.": "आवाज़ की सेटिंग्स जल्द आ रही हैं। बोलकर लिखना और पढ़कर सुनाना काम करते रहेंगे।",
   "This device can’t show notifications.": "यह डिवाइस नोटिफ़िकेशन नहीं दिखा सकता।",
   "Notifications are blocked for this site. Allow them in your browser settings, then try again.": "इस साइट के लिए नोटिफ़िकेशन बंद हैं। अपने ब्राउज़र की सेटिंग्स में उन्हें इजाज़त दें, फिर दोबारा कोशिश करें।",
   "What should VinaX AI call you?": "VinaX AI आपको क्या कहकर बुलाए?",
@@ -1196,5 +1195,6 @@ const HI: Record<string, string> = {
   "Cloudflare": "Cloudflare",
   "APInex": "APInex",
   "Download as Markdown": "Markdown के रूप में डाउनलोड करें",
+  "Files in this message": "इस संदेश की फ़ाइलें",
 };
 export default HI;
