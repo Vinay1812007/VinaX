@@ -282,6 +282,16 @@ export function downloadUrls(song: Song, pref: AudioQualityPref = currentDownloa
   return [...new Set(urls)];
 }
 
+/** 1.37.3 — links to the same recording under another catalogue id, for a song whose own files are gone. */
+export async function twinUrls(song: Song): Promise<string[]> {
+  try {
+    const { findTwins } = await import('@/services/api/twin');
+    return (await findTwins(song)).flatMap((t) => downloadUrls(t));
+  } catch {
+    return [];
+  }
+}
+
 /** A saved file smaller than this cannot be a real song — it's an upstream
  *  error body (CDN "Access Denied" XML, an HTML error page) that arrived
  *  with a 200. Even a 10-second 48 kbps jingle is ~60 KB. */
@@ -629,7 +639,9 @@ async function runDownload(original: Song): Promise<boolean> {
     // Walk the bitrate ladder: a variant that doesn't exist (or answers with
     // an error body) moves on to the next; a dead network, a stall or a full
     // disk stops — every other variant would fail the same way.
-    for (const url of urls) {
+    let twinsAsked = false;
+    for (let i = 0; i < urls.length; i += 1) {
+      const url = urls[i];
       const path = `${FOLDER}/${safeId(song.id)}.${extOf(url)}`;
       for (const dirTag of SAVE_DIRS) {
         const directory = dirOf(Directory, dirTag);
@@ -647,6 +659,10 @@ async function runDownload(original: Song): Promise<boolean> {
         return true;
       }
       if (reason !== 'unavailable' && reason !== 'unknown') break;
+      if (i === urls.length - 1 && reason === 'unavailable' && !twinsAsked) {
+        twinsAsked = true;
+        urls.push(...(await twinUrls(song)));
+      }
     }
     if (isOffline()) reason = 'offline';
     return fail(song, reason, detail);

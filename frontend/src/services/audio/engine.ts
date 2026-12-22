@@ -62,8 +62,8 @@ export interface EngineCallbacks {
   onPlayState(playing: boolean): void;
   onBuffering(buffering: boolean): void;
   onEnded(): void;
-  /** All audio sources for the current song failed. */
-  onFatalError(songId: string): void;
+  /** All audio sources for the current song failed; `detail` is the last failure in words (absent when it only stalled). */
+  onFatalError(songId: string, detail?: string): void;
   /** Fired whenever the active stream changes — bitrate (kbps) or null if unknown/offline. */
   onSource?(bitrate: number | null): void;
   /** Autoplay was blocked by the browser (needs a user gesture). */
@@ -97,6 +97,8 @@ class AudioEngine {
   private lastTime = 0;
   private srcPlayedOk = false;
   private retriedCurrentSrc = false;
+  /** The current song's last media error, for the report if nothing plays it. */
+  private lastFailure: string | undefined;
   private pendingSeek = 0;
   private stallTimer: number | null = null;
   /** Bumped per applySource so a superseded play() promise can tell it is stale. */
@@ -460,6 +462,7 @@ class AudioEngine {
     this.handoff = false;
     if (!handoff) this.endTail();
     this.song = song;
+    this.lastFailure = undefined;
     this.pref = pref;
     this.watchConnection();
     this.lastInterruptionAt = 0; // a new load supersedes any pending auto-resume
@@ -550,16 +553,21 @@ class AudioEngine {
     if (!this.song) return;
     const action = recoveryAction(this.srcPlayedOk, this.retriedCurrentSrc);
     const detail = mediaErrorDetail(this.el?.error ?? null, this.sources[this.sourceIdx]);
-    const next = action === 'retry-same' ? 'retrying' : this.sourceIdx < this.sources.length - 1 ? 'next source' : 'no sources left';
+    this.lastFailure = detail;
     const failing = this.song;
     // 1.19.2 — a saved copy the player cannot read will not get better on a
     // retry: drop it so the next play skips it (see dropBrokenCachedAudio).
     const failedSrc = this.sources[this.sourceIdx] ?? '';
     const code = this.el?.error?.code;
     if (failedSrc.includes('/offline-audio/') && (code === 3 || code === 4)) void dropBrokenCachedAudio(failing.id);
-    void import('@/services/analytics/telemetry')
-      .then((m) => m.reportError('playback', `audio element error: ${detail}; ${next}`, failing))
-      .catch(() => undefined);
+    // 1.37.3 — a stream that fails is not reported here: the next source, fresh
+    // links or a twin usually play the song. The player store reports it once,
+    // when nothing could. A saved copy that will not play is always worth a row.
+    if (detail.includes('(saved song')) {
+      void import('@/services/analytics/telemetry')
+        .then((m) => m.reportError('playback', `audio element error: ${detail}; next source`, failing))
+        .catch(() => undefined);
+    }
     if (action === 'retry-same') {
       this.retriedCurrentSrc = true;
       this.srcPlayedOk = false;
@@ -580,7 +588,7 @@ class AudioEngine {
       this.applySource();
     } else {
       this.cb?.onBuffering(false);
-      this.cb?.onFatalError(this.song.id);
+      this.cb?.onFatalError(this.song.id, this.lastFailure);
     }
   }
 

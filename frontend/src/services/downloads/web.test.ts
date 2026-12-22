@@ -14,7 +14,9 @@ const h = vi.hoisted(() => ({
   standalone: false,
   getSong: vi.fn<(id: string) => Promise<Song>>(),
   navigate: vi.fn<(to: string) => void>(),
+  findTwins: vi.fn<(s: Song) => Promise<Song[]>>(),
 }));
+vi.mock('@/services/api/twin', () => ({ findTwins: h.findTwins }));
 vi.mock('@/services/native', () => ({ isNativePlatform: () => false }));
 vi.mock('@/services/api', () => ({ getSong: h.getSong }));
 vi.mock('@/services/analytics/telemetry', () => ({
@@ -77,6 +79,7 @@ beforeEach(() => {
   h.toasts = [];
   h.ios = false;
   h.standalone = false;
+  h.findTwins.mockReset().mockResolvedValue([]);
   h.getSong.mockReset().mockRejectedValue(new Error('not looked up'));
   useDownloadsStore.setState({ items: {}, downloading: {} });
   cache = fakeCaches();
@@ -145,6 +148,15 @@ describe('web saves', () => {
     fetchMock.mockImplementation((url) => Promise.resolve(url.includes('320') ? new Response('nope', { status: 404 }) : audioRes()));
     expect(await downloadSong(song('l'))).toBe(true);
     expect(fetchMock.mock.calls.map(([u]) => u)).toEqual(['https://aac.saavncdn.com/l_320kbps.mp4', 'https://aac.saavncdn.com/l_160kbps.mp4']);
+  });
+
+  it('saves the same recording from another catalogue entry when every file is gone', async () => {
+    h.findTwins.mockResolvedValue([song('live')]);
+    fetchMock.mockImplementation((url) => Promise.resolve(url.includes('/gone_') ? new Response('nope', { status: 404 }) : audioRes()));
+    expect(await downloadSong(song('gone'))).toBe(true);
+    expect(fetchMock.mock.calls.slice(-1)[0][0]).toBe('https://aac.saavncdn.com/live_320kbps.mp4');
+    expect(cache.bucket(AUDIO).get('/offline-audio/gone')).toBeDefined();
+    expect(h.errors).toEqual([]);
   });
 
   it('says "Not available to save" when the host refuses CORS, and stores nothing', async () => {

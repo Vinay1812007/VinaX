@@ -17,6 +17,7 @@ import {
   lastFailure,
   mimeForPath,
   removeDownload,
+  twinUrls,
   withStreams,
   type DownloadFailure,
 } from './index';
@@ -209,7 +210,9 @@ export async function saveWebSong(original: Song): Promise<boolean> {
     let detail = '';
     // Same ladder as Android: a missing variant moves on to the next; a dead
     // network, a stall, a full disk or a refusing host stops.
-    for (const url of urls) {
+    let twinsAsked = false;
+    for (let i = 0; i < urls.length; i += 1) {
+      const url = urls[i];
       try {
         const blob = await fetchAudio(url);
         await putAudio(song.id, blob, url);
@@ -222,6 +225,10 @@ export async function saveWebSong(original: Song): Promise<boolean> {
         reason = classifyDownloadError(e);
         detail = msgOf(e);
         if (reason !== 'unavailable' && reason !== 'unknown') break;
+      }
+      if (i === urls.length - 1 && reason === 'unavailable' && !twinsAsked) {
+        twinsAsked = true;
+        urls.push(...(await twinUrls(song)).filter((u) => savableUrl(u)));
       }
     }
     if (isOffline()) reason = 'offline';

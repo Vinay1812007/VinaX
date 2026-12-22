@@ -12,7 +12,7 @@ import type { Song } from '@/types';
 interface EngineHandlers {
   onTime(currentTime: number, duration: number): void;
   onEnded(): void;
-  onFatalError(songId: string): void;
+  onFatalError(songId: string, detail?: string): void;
   onPlayState(playing: boolean): void;
 }
 const engine = vi.hoisted(() => ({ handlers: null as EngineHandlers | null }));
@@ -24,19 +24,22 @@ vi.mock('@/services/audio/engine', () => ({
     reloadWithSources: vi.fn(() => true),
     currentSongId: null,
   },
-  orderedSources: () => ['https://cdn.test/a.mp3'],
+  orderedSources: (s?: Song) => (s?.audio.length ? s.audio.map((a) => a.url) : ['https://cdn.test/a.mp3']),
 }));
 vi.mock('@/services/media-session', () => ({ setMediaHandlers: vi.fn(), updateMediaMetadata: vi.fn(), updatePlaybackState: vi.fn(), updatePositionState: vi.fn() }));
 vi.mock('@/services/personalization/updater', () => ({ recordComplete: vi.fn(), recordPlay: vi.fn(), recordQueueAdd: vi.fn(), recordSkip: vi.fn() }));
 vi.mock('@/services/native', () => ({ checkNotificationOnFirstPlay: vi.fn(), haptic: vi.fn(), isNativePlatform: () => false, platformName: () => 'web' }));
 vi.mock('@/services/cast', () => ({ useCastStore: { getState: () => ({ connected: false }) }, castInterceptPlayPause: () => false, castInterceptSeek: () => false, castInterceptVolume: () => false, castMime: vi.fn() }));
-vi.mock('@/services/analytics/telemetry', () => ({ trackSkip: vi.fn(), trackComplete: vi.fn() }));
+vi.mock('@/services/analytics/telemetry', () => ({ trackSkip: vi.fn(), trackComplete: vi.fn(), reportError: (...a: unknown[]) => reportErrorMock(...a) }));
 vi.mock('@/services/recommendation/transitions', () => ({ recordTransition: vi.fn(), transitionScore: () => 0 }));
 const recommendMock = vi.fn(async (): Promise<Song[]> => []);
 vi.mock('@/services/autoplay', () => ({ onLike: () => () => undefined,
   findAutoplaySongs: () => recommendMock(),
   pickAutoplay: (songs: unknown[]) => songs,
 }));
+const reportErrorMock = vi.fn();
+const findTwinsMock = vi.fn<(s: Song) => Promise<Song[]>>();
+vi.mock('@/services/api/twin', () => ({ findTwins: (s: Song) => findTwinsMock(s) }));
 const getSongMock = vi.fn<(id: string) => Promise<Song>>();
 vi.mock('@/services/api', () => ({ getSong: (id: string) => getSongMock(id) }));
 
@@ -67,6 +70,8 @@ beforeEach(() => {
   recommendMock.mockReset();
   recommendMock.mockResolvedValue([]);
   getSongMock.mockReset();
+  findTwinsMock.mockReset();
+  findTwinsMock.mockResolvedValue([]);
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
@@ -184,6 +189,49 @@ describe('failed playback and stale async work', () => {
     await flush();
     await flush();
     expect(audioEngine.reloadWithSources).not.toHaveBeenCalled();
+  });
+});
+
+describe('a song whose files are gone (1.37.3)', () => {
+  const withAudio = (id: string, url: string): Song => ({ ...song(id), audio: [{ quality: '320kbps', url }] });
+  const fail = async (id: string): Promise<void> => {
+    engine.handlers?.onFatalError(id, 'unsupported source (cdn)');
+    for (let i = 0; i < 6; i += 1) await flush();
+  };
+  const current = (): string | undefined => usePlayerStore.getState().queue[usePlayerStore.getState().index]?.id;
+
+  it('plays the same recording from another entry, keeps its own row and reports nothing', async () => {
+    const dead = withAudio('dead', 'https://cdn/dead.mp4');
+    getSongMock.mockResolvedValue(dead);
+    findTwinsMock.mockResolvedValue([withAudio('live', 'https://cdn/live.mp4')]);
+    usePlayerStore.getState().playQueue([dead, song('b')], 0);
+    await fail('dead');
+    expect(vi.mocked(audioEngine.reloadWithSources).mock.calls).toEqual([[['https://cdn/live.mp4']]]);
+    expect(current()).toBe('dead');
+    expect(reportErrorMock).not.toHaveBeenCalled();
+  });
+
+  it('tries fresh links before a twin', async () => {
+    const stale = withAudio('s', 'https://cdn/old.mp4');
+    getSongMock.mockResolvedValue(withAudio('s', 'https://cdn/new.mp4'));
+    usePlayerStore.getState().playQueue([stale, song('b')], 0);
+    await fail('s');
+    expect(vi.mocked(audioEngine.reloadWithSources).mock.calls).toEqual([[['https://cdn/new.mp4']]]);
+    expect(findTwinsMock).not.toHaveBeenCalled();
+    await fail('s');
+    expect(findTwinsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no twin tries the links once more, then skips the song and reports it once', async () => {
+    const dead = withAudio('dead', 'https://cdn/dead.mp4');
+    getSongMock.mockResolvedValue(dead);
+    usePlayerStore.getState().playQueue([dead, song('b')], 0);
+    await fail('dead');
+    expect(vi.mocked(audioEngine.reloadWithSources).mock.calls).toEqual([[['https://cdn/dead.mp4']]]);
+    await fail('dead');
+    expect(current()).toBe('b');
+    expect(reportErrorMock).toHaveBeenCalledTimes(1);
+    expect(reportErrorMock.mock.calls[0][1]).toBe('audio element error: unsupported source (cdn); no sources left');
   });
 });
 

@@ -344,7 +344,7 @@ describe('AudioEngine', () => {
     el.fail(); // u1 had played → one same-source retry
     el.fail(); // retry spent → u2
     el.fail(); // u2 never played → fatal
-    expect(cb.onFatalError).toHaveBeenCalledWith('a');
+    expect(cb.onFatalError).toHaveBeenCalledWith('a', 'unsupported source (stream)');
     const playsBefore = el.plays.length;
     const loadsBefore = el.loads;
     audioEngine.play();

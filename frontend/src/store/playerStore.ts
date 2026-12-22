@@ -304,8 +304,10 @@ export const usePlayerStore = create<PlayerState>()(
       let playback: PlaybackInstance | null = null;
       /** Whether the current instance already has its history entry. */
       let playbackInHistory = false;
-      /** Instances that already had their one fresh-URL retry after every source failed. */
-      const refetchTried = new WeakSet<PlaybackInstance>();
+      /** What a playback whose sources all failed tries next: fresh links, then a twin's audio, then nothing. */
+      const rescueStep = new WeakMap<PlaybackInstance, 'fresh' | 'twins' | 'none'>();
+      /** The media error to report if nothing plays the song. */
+      const failureDetail = new WeakMap<PlaybackInstance, string>();
       /** Cancels an in-flight song-detail refetch when the track changes. */
       let refetchAbort: AbortController | null = null;
       /** Put the engine back at the listener's volume after a sleep fade was cancelled or finished. */
@@ -342,10 +344,17 @@ export const usePlayerStore = create<PlayerState>()(
         emitPlaybackEvent({ kind: 'end', instanceId: inst.id, song: inst.song, from: inst.from, heardSec: inst.heardSec, durationSec: inst.durationSec, reason: inst.endReason, run: inst.run, auto: autoMetaById.get(inst.song.id) ?? null });
       }
 
-      /** Every source failed for this instance (after its one refetch): skip it, if it is still the one playing. */
+      /** Every source failed for this instance (fresh links and twins too): report it once and skip it, if it is still the one playing. */
       function failPlayback(inst: PlaybackInstance): void {
         if (playback !== inst || inst.finalized) return;
         inst.failed = true;
+        const detail = failureDetail.get(inst);
+        // With no connection the failure is the phone's state, not the song's.
+        if (detail && navigator.onLine !== false) {
+          void import('@/services/analytics/telemetry')
+            .then((m) => m.reportError('playback', `audio element error: ${detail}; no sources left`, inst.song))
+            .catch(() => undefined);
+        }
         skipUnavailable();
       }
 
@@ -859,11 +868,11 @@ export const usePlayerStore = create<PlayerState>()(
               }
             },
             onEnded: handleEnded,
-            onFatalError: (songId) => {
+            onFatalError: (songId, detail) => {
               // Search-result download URLs are sometimes stale/empty. Before
-              // giving up, fetch the song's detail record for fresh URLs and
-              // retry once. Only skip (with a single, debounced toast) if that
-              // also fails.
+              // giving up, fetch the song's detail record for fresh URLs, then
+              // look for the same recording under another id. Only skip (with a
+              // single, debounced toast) if both fail.
               // 7.2.0 — the report and every async answer are checked against
               // the playback INSTANCE that failed (it changes whenever the
               // current track changes, including a replay of the same song), and
@@ -873,26 +882,39 @@ export const usePlayerStore = create<PlayerState>()(
               const inst = playback;
               const cur = get().queue[get().index];
               if (!inst || inst.finalized || !cur || cur.id !== songId || inst.song.id !== songId) return;
-              if (!refetchTried.has(inst)) {
-                refetchTried.add(inst);
-                refetchAbort?.abort();
-                const ctrl = new AbortController();
-                refetchAbort = ctrl;
-                const stillCurrent = (): boolean => !ctrl.signal.aborted && playback === inst && !inst.finalized;
-                void import('@/services/api')
-                  .then(({ getSong }) => getSong(songId))
-                  .then((fresh) => {
-                    if (!stillCurrent()) return;
-                    const urls = orderedSources(fresh, useSettingsStore.getState().audioQuality);
-                    if (urls.length && audioEngine.reloadWithSources(urls)) return;
-                    failPlayback(inst);
-                  })
-                  .catch(() => {
-                    if (stillCurrent()) failPlayback(inst);
-                  });
-                return;
-              }
-              failPlayback(inst);
+              if (detail) failureDetail.set(inst, detail);
+              const step = rescueStep.get(inst) ?? 'fresh';
+              if (step === 'none') return failPlayback(inst);
+              refetchAbort?.abort();
+              const ctrl = new AbortController();
+              refetchAbort = ctrl;
+              const stillCurrent = (): boolean => !ctrl.signal.aborted && playback === inst && !inst.finalized;
+              const pref = useSettingsStore.getState().audioQuality;
+              const reload = (urls: string[]): boolean => urls.length > 0 && audioEngine.reloadWithSources(urls);
+              // 1.37.3 — the file itself is gone (every quality answers 404): play the
+              // same recording from another catalogue entry before skipping the song.
+              const tryTwins = async (song: Song, last: string[]): Promise<void> => {
+                rescueStep.set(inst, 'none');
+                const { findTwins } = await import('@/services/api/twin');
+                const twins = await findTwins(song, ctrl.signal);
+                if (!stillCurrent()) return;
+                // No twin: the same links once more, in case only the connection blinked.
+                if (!reload(twins.flatMap((t) => orderedSources(t, pref))) && !reload(last)) failPlayback(inst);
+              };
+              const rescue = async (): Promise<void> => {
+                if (step === 'twins') return tryTwins(cur, []);
+                rescueStep.set(inst, 'twins');
+                const { getSong } = await import('@/services/api');
+                const fresh = await getSong(songId).catch(() => null);
+                if (!stillCurrent()) return;
+                const urls = fresh ? orderedSources(fresh, pref) : [];
+                const tried = new Set(orderedSources(cur, pref));
+                if (urls.some((u) => !tried.has(u)) && reload(urls)) return;
+                await tryTwins(fresh ?? cur, urls);
+              };
+              void rescue().catch(() => {
+                if (stillCurrent()) failPlayback(inst);
+              });
             },
           });
           const { volume, muted, rate } = get();

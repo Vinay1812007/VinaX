@@ -310,7 +310,7 @@ export function initTelemetry(): void {
     // 1.19.2 — the browser's note that a resize callback ran past one frame:
     // it delivers the rest next frame and nothing breaks (27 App Errors rows).
     if (isResizeObserverNotice(e.message)) return;
-    reportError('js', e.message || 'error');
+    reportError('js', (e.message || 'error').slice(0, 200) + crashSite((e.error as Error | null)?.stack));
   });
   window.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
     const r = e.reason as { message?: string } | undefined;
@@ -321,6 +321,20 @@ export function initTelemetry(): void {
     if (isSkippedTransition(msg)) return;
     reportError('promise', msg);
   });
+}
+
+/**
+ * 1.37.3 — where an uncaught error came from: the first frame in each of up
+ * to three of our files, without the build hash. React's own errors name only
+ * a number ("Minified React error #185"), which nobody could trace.
+ */
+export function crashSite(stack: string | undefined): string {
+  const files = new Map<string, string>();
+  for (const [, file, line, col] of (stack ?? '').matchAll(/\/([\w.-]+)\.js(?:\?[^\s:)]*)?:(\d+):(\d+)/g)) {
+    const name = file.replace(/-[\w-]{8}$/, '').slice(0, 24);
+    if (!files.has(name) && files.size < 3) files.set(name, `${name}:${line}:${col}`);
+  }
+  return files.size ? ` [${[...files.values()].join(' < ')}]` : '';
 }
 
 /** The browser's ResizeObserver notice ("loop limit exceeded" / "loop completed with undelivered notifications"), not an error. */

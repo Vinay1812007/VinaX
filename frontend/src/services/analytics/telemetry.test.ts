@@ -41,7 +41,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useHistoryStore } from '@/store/historyStore';
 import { resetSessionIntent } from '@/services/personalization/sessionIntent';
 import { KEYS } from '@/constants/storage-keys';
-import { applyUsageSharingDefault, consented, disposeTelemetry, initTelemetry, isResizeObserverNotice, META_MAX_BYTES, reportError, trackStructured } from './telemetry';
+import { applyUsageSharingDefault, consented, disposeTelemetry, initTelemetry, isResizeObserverNotice, META_MAX_BYTES, crashSite, reportError, trackStructured } from './telemetry';
 
 const song = (id: string): Song => ({ kind: 'song', id, title: id, subtitle: 'Artist', artists: [{ id: `a-${id}`, name: `Artist ${id}` }], album: null, images: [], audio: [], duration: 200, language: 'telugu', year: '2024', explicit: false, hasLyrics: false, playCount: null });
 const tick = (t: number, d = 200) => engine.handlers?.onTime(t, d);
@@ -130,6 +130,14 @@ describe('structured events', () => {
     consent(false);
     await trackStructured('rec_served', { n: 1 });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('crashSite', () => {
+  it('names our files, one frame each, without the build hash', () => {
+    const at = (f: string) => `    at x (https://www.vinaxmusic.online/assets/${f})`;
+    expect(crashSite(['Error: Minified React error #185', at('react-Ab12_-9z.js:9:100'), at('react-Ab12_-9z.js:9:200'), at('QueuePanel-Zz98yX12.js:1:50')].join('\n'))).toBe(' [react:9:100 < QueuePanel:1:50]');
+    expect(crashSite(undefined)).toBe('');
   });
 });
 

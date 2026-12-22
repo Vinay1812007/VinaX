@@ -27,7 +27,9 @@ const h = vi.hoisted(() => ({
   stat: vi.fn<(o: FileArgs) => Promise<{ size: number }>>(),
   httpGet: vi.fn<() => Promise<{ status: number; data: unknown }>>(),
   getSong: vi.fn<(id: string) => Promise<Song>>(),
+  findTwins: vi.fn<(s: Song) => Promise<Song[]>>(),
 }));
+vi.mock('@/services/api/twin', () => ({ findTwins: h.findTwins }));
 vi.mock('@/services/api', () => ({ getSong: h.getSong }));
 
 vi.mock('@capacitor/filesystem', () => ({
@@ -100,6 +102,7 @@ beforeEach(() => {
   h.readFile.mockReset().mockRejectedValue(new Error('unused'));
   h.stat.mockReset().mockResolvedValue({ size: 5_000_000 });
   h.httpGet.mockReset().mockResolvedValue({ status: 500, data: null });
+  h.findTwins.mockReset().mockResolvedValue([]);
   h.getSong.mockReset().mockRejectedValue(new Error('not looked up'));
 });
 
@@ -209,6 +212,15 @@ describe('downloadSong', () => {
     expect(await downloadSong(song('x'))).toBe(true);
     expect(h.downloadFile).toHaveBeenCalledTimes(2);
     expect(h.deleteFile).toHaveBeenCalledWith({ path: 'vinax-downloads/x.mp4', directory: 'DATA' });
+  });
+
+  it('saves the same recording from another catalogue entry when every file is gone', async () => {
+    h.findTwins.mockResolvedValue([song('live')]);
+    h.downloadFile.mockImplementation(({ url }) => (url.includes('/lost_') ? Promise.reject(notFound(url)) : Promise.resolve()));
+    expect(await downloadSong(song('lost'))).toBe(true);
+    expect(h.downloadFile.mock.calls.slice(-1)[0][0].url).toBe('https://cdn.test/live_320kbps.mp4');
+    expect(h.added).toEqual([{ id: 'lost', dir: 'DATA' }]);
+    expect(h.errors).toEqual([]);
   });
 
   it('reports "not available" when no variant exists', async () => {
