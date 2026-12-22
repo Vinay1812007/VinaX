@@ -52,6 +52,7 @@ import { useClientConfig } from '@/features/home/useAppConfig';
 import { useContinueListening, useTrendingNow } from '@/features/home/useHomeShelves';
 import { useNewAlbums } from '@/features/home/useCatalogFeeds';
 import { ArtistStationsRow, CityHotRow, EditorialRows, PodcastsRow, RadioStationsRow, TRENDING_NOW_BLOCK, TrendingNowRow } from '@/features/home/CatalogueRows';
+import { PuzzleHomeCard } from '@/features/daily/PuzzleHomeCard';
 import { GuestHome } from '@/features/home/GuestHome';
 import { useAccount } from '@/components/useAccount';
 import { useDailyMix } from '@/features/home/useDailyMix';
@@ -396,6 +397,7 @@ function SignedInHome() {
           {/* 1.27 — the catalogue's trending row follows the listener's own mix instead of leading the page. */}
           <TrendingNowRow songs={trendingNow.data} loading={trendingNow.isLoading} />
           {firstVisit && <HomeFeatures />}
+          <PuzzleHomeCard />
           {/* VinaX Recap: in season (1 Dec – 15 Jan) with enough plays, until hidden. */}
           <RecapHomeCard />
 

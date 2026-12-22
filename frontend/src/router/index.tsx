@@ -61,6 +61,7 @@ const BrowseCategoryPage = lazy(() => import('@/pages/BrowseCategoryPage'));
 const AzBrowsePage = lazy(() => import('@/pages/AzBrowsePage'));
 const PodcastsPage = lazy(() => import('@/pages/PodcastsPage'));
 const PodcastPage = lazy(() => import('@/pages/PodcastPage'));
+const DailyPuzzlePage = lazy(() => import('@/pages/DailyPuzzlePage'));
 const DownloadPage = lazy(() => import('@/pages/DownloadPage'));
 const DriveModePage = lazy(() => import('@/pages/DriveModePage'));
 const DiscoPage = lazy(() => import('@/pages/DiscoPage'));
@@ -172,6 +173,7 @@ export const router = createBrowserRouter([
       { path: 'trending', element: <ChartLandingPage variant="trending" /> },
       { path: 'most-searched', element: <ChartLandingPage variant="most-searched" /> },
       { path: 'new-releases', element: <NewReleasesPage /> },
+      { path: 'daily', element: <DailyPuzzlePage /> },
       { path: 'top-artists', element: <TopArtistsPage /> },
       { path: 'top-playlists', element: <TopPlaylistsPage /> },
       { path: 'made-for-you', element: <MadeForYouPage /> },

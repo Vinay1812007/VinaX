@@ -41,10 +41,10 @@ const PublicPage = lazy(() => import('./PublicPage'));
  *  rendered the same sign-in screen once the app had loaded. */
 export const PUBLIC_PATHS = new Set(['/privacy', '/terms', '/contact', '/about', '/help', '/download', '/dmca']);
 
-/** Public pages that need the live app even signed out: Help's feedback form
- *  and Get the app's download button. The rest read the same from the
+/** Public pages that need the live app even signed out: Help's feedback form,
+ *  Get the app's download button and the Daily Puzzle (a shared result is an invitation). The rest read the same from the
  *  server's text (13.5.0). */
-const LIVE_PUBLIC_PATHS = new Set(['/help', '/download']);
+const LIVE_PUBLIC_PATHS = new Set(['/help', '/download', '/daily']);
 
 /** 13.9 — pages a visitor may browse signed out; playing and saving ask them to sign in.
  *  /explore and /regions are old addresses that redirect to Discover and Languages. */

@@ -178,6 +178,14 @@ export const STATIC_PAGES: readonly PageSeo[] = [
     kind: 'collection', changefreq: 'weekly', priority: '0.6',
   },
   {
+    path: '/daily',
+    title: 'Guess the Song - Daily Telugu, Hindi & Tamil Puzzle',
+    description: 'Guess today’s song from its first seconds. A free daily music puzzle in Telugu, Hindi, Tamil, Kannada and Malayalam: six tries, the same song for everyone.',
+    h1: 'Daily Puzzle: guess the song',
+    more: 'You hear two seconds first, and a little more after every miss. A new song comes at midnight India time. No sign-in needed.',
+    kind: 'info', changefreq: 'daily', priority: '0.7',
+  },
+  {
     path: '/about',
     title: `About ${BRAND.fullName} - Free Music App for India`,
     description: `${BRAND.fullName} (Vinax) is a free music streaming app for India, on the web and Android: 12 languages, charts, lyrics and radio, with no subscription.`,
@@ -318,7 +326,7 @@ export const NAV_LINKS: ReadonlyArray<readonly [path: string, label: string]> = 
   ['/', 'Home'], ['/discover', 'Discover'], ['/charts', 'Top Charts'], ['/top-songs', 'Top Songs'], ['/trending', 'Trending'],
   ['/new-releases', 'New Releases'], ['/most-searched', 'Most Searched'], ['/moods', 'Moods'], ['/movies', 'Movies'], ['/languages', 'Languages'],
   ['/telugu-songs', 'Telugu Songs'], ['/hindi-songs', 'Hindi Songs'], ['/tamil-songs', 'Tamil Songs'],
-  ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/radio', 'Radio'], ['/videos', 'Videos'],
+  ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/daily', 'Daily Puzzle'], ['/radio', 'Radio'], ['/videos', 'Videos'],
   ['/songs', 'Songs A–Z'], ['/albums', 'Albums A–Z'], ['/artists', 'Artists A–Z'],
   ['/download', 'Get the app'], ['/about', 'About'], ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/contact', 'Contact'],
 ];

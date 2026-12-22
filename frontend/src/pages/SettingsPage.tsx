@@ -267,6 +267,7 @@ const ERASE_LABELS: Record<string, string> = {
   vxaiDrafts: 'VinaX AI unsent messages',
   analyticsConsent: 'Analytics consent choice',
   downloads: 'Downloads index',
+  dailyPuzzle: 'Daily Puzzle results',
   alarm: 'Wake alarm',
   lyricsOffset: 'Lyric sync offsets',
   karaoke: 'Karaoke history',

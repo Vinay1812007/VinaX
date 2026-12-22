@@ -40,6 +40,7 @@ export const BROWSE_NAV: NavItem[] = [
   { to: '/podcasts', label: 'Podcasts', icon: MicIcon },
   { to: '/top-artists', label: 'Top Artists', icon: UsersIcon },
   { to: '/radio', label: 'Radio', icon: WaveformIcon },
+  { to: '/daily', label: 'Daily Puzzle', icon: MusicIcon },
 ];
 
 /** One source of truth for the sidebar routes — also feeds the ⌘K palette. */

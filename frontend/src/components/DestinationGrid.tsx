@@ -11,6 +11,7 @@ import {
   HeartIcon,
   ListIcon,
   MicIcon,
+  MusicIcon,
   SparkleIcon,
   UsersIcon,
   VideoIcon,
@@ -23,6 +24,7 @@ import '@/styles/pages/browse.css';
 const DESTINATIONS: Array<{ to: string; title: string; meta: string; tone: number; icon: typeof WaveIcon }> = [
   // The browse lists, one tap from Discover on a phone (the desktop sidebar has them too).
   { to: '/new-releases', title: 'New Releases', meta: 'Fresh albums and songs', tone: 9, icon: SparkleIcon },
+  { to: '/daily', title: 'Daily Puzzle', meta: 'Guess today’s song', tone: 3, icon: MusicIcon },
   { to: '/top-playlists', title: 'Top Playlists', meta: 'Most played playlists', tone: 11, icon: ListIcon },
   { to: '/top-artists', title: 'Top Artists', meta: 'Who everyone plays', tone: 12, icon: UsersIcon },
   { to: '/radio', title: 'Radio', meta: 'Stations by language', tone: 1, icon: WaveIcon },

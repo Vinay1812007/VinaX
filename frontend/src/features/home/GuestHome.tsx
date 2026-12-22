@@ -13,6 +13,7 @@ import { Shelf } from '@/components/Shelf';
 import { MediaCard } from '@/components/MediaCard';
 import { albumPath } from '@/utils/slug';
 import { bestImage } from '@/utils/images';
+import { PuzzleHomeCard } from '@/features/daily/PuzzleHomeCard';
 import { HomeAbout } from './HomeAbout';
 
 /**
@@ -69,6 +70,7 @@ export function GuestHome() {
           <Link className="vxh-chip" to="/moods">Moods</Link>
           <Link className="vxh-chip" to="/podcasts">Podcasts</Link>
         </nav>
+        <PuzzleHomeCard />
         <TrendingNowRow songs={trending.data} loading={trending.isLoading} />
         <ChartsBlock />
         <DeferredBlock render={() => <NewAlbumsRow />} />

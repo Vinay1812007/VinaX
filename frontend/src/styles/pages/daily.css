@@ -1,0 +1,71 @@
+/* Daily Puzzle (pages/DailyPuzzlePage.tsx): one narrow column, the tries on top, the player and the guess box in thumb's reach. */
+.vx-daily { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
+.vx-daily-head { margin: 8px 0 16px; }
+.vx-daily-kicker { color: rgb(var(--ink-400)); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vx-daily h1 { color: rgb(var(--ink-100)); font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+.vx-daily-intro { margin-top: 6px; color: rgb(var(--ink-300)); font-size: 15px; text-wrap: pretty; }
+.vx-daily-langs { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
+.vx-daily-langs::-webkit-scrollbar { display: none; }
+.vx-daily-wait { min-height: 420px; }
+.vx-daily-note { color: rgb(var(--ink-400)); font-size: 14px; }
+
+.vx-daily-tries { display: grid; gap: 4px; margin-bottom: 12px; }
+.vx-daily-tries li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid rgb(var(--ink-100) / 0.12);
+  border-radius: var(--radius-md);
+  color: rgb(var(--ink-100));
+  font-size: 14px;
+}
+.vx-daily-tries li[data-mark='now'] { border-color: rgb(var(--ink-100) / 0.55); }
+.vx-daily-tries li[data-mark='wrong'], .vx-daily-tries li[data-mark='skipped'] { background: rgb(var(--ink-100) / 0.06); }
+.vx-daily-tries li[data-mark='film'] { border-color: transparent; background: rgb(234 179 8 / 0.28); }
+.vx-daily-tries li[data-mark='artist'] { border-color: transparent; background: rgb(59 130 246 / 0.26); }
+.vx-daily-tries li[data-mark='right'] { border-color: transparent; background: rgb(34 197 94 / 0.3); }
+.vx-daily-try { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.vx-daily-try small { font-size: 13px; font-weight: 400; }
+.vx-daily-mark { flex-shrink: 0; font-size: 13px; }
+
+.vx-daily-clues { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; color: rgb(var(--ink-200)); font-size: 14px; font-weight: 600; }
+
+.vx-daily-player { display: grid; justify-items: center; gap: 8px; margin: 14px 0; }
+.vx-daily-bar { position: relative; width: 100%; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.08); }
+.vx-daily-bar i { position: absolute; inset: 0; transform-origin: left; }
+.vx-daily-bar .is-open { background: rgb(var(--ink-100) / 0.16); transition: transform var(--dur-base) var(--ease-standard); }
+.vx-daily-bar .is-heard { background: rgb(var(--ember-500)); }
+.vx-daily-bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: rgb(var(--ink-900)); }
+.vx-daily-stop { width: 18px; height: 18px; border-radius: 3px; background: currentColor; }
+
+.vx-daily-guess { position: relative; display: grid; gap: 8px; scroll-margin-top: calc(var(--safe-top, 0px) + 72px); }
+.vx-daily-guess .vx-lfield { flex: none; max-width: none; }
+.vx-daily-guess .vx-lfield input { height: 48px; font-size: 16px; }
+.vx-daily-options { overflow: hidden; border: 1px solid var(--vx-border); border-radius: var(--radius-md); background: rgb(var(--ink-850)); }
+.vx-daily-options li { display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 6px 14px; cursor: pointer; }
+.vx-daily-options li[aria-selected='true'] { background: rgb(var(--ink-100) / 0.1); }
+.vx-daily-options span { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 600; }
+.vx-daily-options small { overflow: hidden; color: rgb(var(--ink-400)); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.vx-daily-skip { justify-self: center; }
+
+.vx-daily-result h2 { margin: 20px 0 12px; color: rgb(var(--ink-100)); font-size: 22px; font-weight: 800; }
+.vx-daily-answer { display: flex; align-items: center; gap: 16px; }
+.vx-daily-answer img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-md); object-fit: cover; }
+.vx-daily-title { color: rgb(var(--ink-100)); font-size: 18px; font-weight: 700; }
+.vx-daily-title a:hover { text-decoration: underline; }
+.vx-daily-sub { color: rgb(var(--ink-300)); font-size: 14px; }
+.vx-daily-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 24px; }
+.vx-daily-share { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--radius-pill); }
+.vx-daily-stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.vx-daily-stats div { display: flex; flex-direction: column-reverse; }
+.vx-daily-stats dt { color: rgb(var(--ink-400)); font-size: 13px; }
+.vx-daily-stats dd { color: rgb(var(--ink-100)); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.vx-daily-spread { display: grid; gap: 4px; margin: 20px 0; }
+.vx-daily-spread li { display: flex; align-items: center; gap: 10px; color: rgb(var(--ink-300)); font-size: 13px; font-variant-numeric: tabular-nums; }
+.vx-daily-spread i { padding: 2px 8px; border-radius: 4px; background: rgb(var(--ink-100) / 0.12); color: rgb(var(--ink-100)); font-style: normal; font-weight: 700; text-align: right; }
+.vx-daily-spread li[data-now] i { background: rgb(var(--ember-500)); color: var(--vx-on-accent); }
+.vx-daily-next { margin-bottom: 6px; color: rgb(var(--ink-200)); font-size: 15px; }
+.vx-daily-next b { font-variant-numeric: tabular-nums; }

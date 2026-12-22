@@ -41,6 +41,8 @@ export const KEYS = {
   recapHidden: `${STORAGE_PREFIX}.recap-hidden.v1`,
   /** 15.0 — which week's Weekly Mix the smart downloads hold, and its ids. */
   smartDownloads: `${STORAGE_PREFIX}.smart-downloads.v1`,
+  /** 1.38 — Daily Puzzle: the day's tries, streaks and wins, per language (features/daily). */
+  dailyPuzzle: `${STORAGE_PREFIX}.daily-puzzle.v1`,
   /** 15.0 — the own public profile and following list (features/social/store.ts). */
   social: `${STORAGE_PREFIX}.social.v1`,
   /** 15.0 — local playlist id → its shared copy (id, version, public). 1.15: travels in the library backup and the account sync. */

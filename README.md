@@ -89,6 +89,8 @@ Stack: React 19, react-router 6, zustand 4, React Query 5, Tailwind 3, Vite 8, T
 - **Catalogue client.** `services/api/client.ts` `orchestratedRequest()` ranks the bases (`constants/endpoints.ts`, `VITE_API_BASES`) by health and hedges interactive calls. Timeouts: 8 s per attempt, 20 s overall. React Query uses `retry: 0`.
 - **Audio.** `services/audio/engine.ts` owns one `<audio>` element; `effects.ts` is the lazy Web Audio chain (vocals, EQ, loudness about -14 LUFS, limiter). Casting lives in `services/cast/`; Android casting is unverified on a device.
 - **Listen Together.** `services/together/`, `features/together/`, served by `/api/room`. Phones poll, and Supabase Realtime (`REALTIME_URL`, `REALTIME_KEY`) gives an instant line, but the server stays the truth. A guest looks up and starts buffering the room's next song as soon as the queue names it, so a song change lands together. Measure sync with `node scripts/together-measure.mjs` after a build.
+- **Downloads.** `services/downloads/queue.ts` keeps the wanted lists and the waiting songs on the device (`downloadsStore`), three at a time; `web.ts` and the Android bridge store the files, `art.ts` the covers. `services/network.ts` is the one place that decides whether the device is offline.
+- **Daily Puzzle.** `features/daily/`: no server. Day n (from 22 December 2026, India time) plays entry n of `pool/<language>.json`, made by `scripts/daily-pool.mjs` (needs ffmpeg). The order of a list is its calendar: rerun the script to add songs, never reorder or remove entries. The lists hold 365 songs and then start over.
 - **Service worker.** `public/sw.js` never caches `/api/*`, the catalogue or audio streams. Downloads are served from `vinax-audio-v1`.
 
 ### API routes
@@ -1171,6 +1173,12 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
 - **Discovery:** Settings > Recommendations offers Familiar, Balanced or Discover, plus pinned and muted languages. Song menus have More/Less like this, Snooze and Never play.
 - **Search** by name, lyric line or voice.
 - **Flow:** swipe through music videos. Double-tap to like, and use **Play the song** or **Share**. It opens on reels saved from last time, ranks by what you like and play, leaves out jukeboxes, trailers and audio-only clips, and, when the video search fails, keeps **try again** on screen while it retries by itself (after 15 s, then twice as long each time up to 4 minutes, at once when the connection returns, never while hidden).
+- **Daily Puzzle** (`/daily`, no sign-in needed): guess the day's song from its first seconds, in six tries, in Telugu, Hindi, Tamil, Kannada or Malayalam. Everyone gets the same song; a new one comes at midnight India time. **Share result** sends coloured squares and a link, never the song.
+- **Downloads:**
+  - **Download** on an album, playlist, Liked songs or one of your own playlists saves all of it; songs you add later are saved too. A single song: ⋯ > **Download**.
+  - Close the app and the rest carries on the next time it is open. With no connection it waits, and starts again by itself.
+  - Offline, songs that are not saved are dimmed and the player goes from one saved song to the next.
+  - Library > **Downloads** shows what is saved, waiting or failed. Android: Settings has **Download on Wi-Fi only**.
 - **Listen Together:**
   - Library > Listen Together > Start a session, then share the code or link.
   - Rooms have chat, reactions and **Fine-tune this phone** for Bluetooth delay.
