@@ -25,6 +25,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.37.3': {
+    title: 'Songs that would not play now play from another copy',
+    changes: [
+      { type: 'improved', text: 'Songs whose audio file has gone missing now play from another copy of the same recording instead of being skipped.' },
+      { type: 'improved', text: 'Downloads of those songs work the same way.' },
+      { type: 'fixed', text: 'App Errors lists a streaming failure once, and only when the song could not be played at all; crash reports now say which part of the app they came from.', audience: 'admin' },
+    ],
+  },
   '1.37.2': {
     title: 'Fixes from the full QA run: a real Page not found, sign-in without leaving the app,…',
     changes: [
