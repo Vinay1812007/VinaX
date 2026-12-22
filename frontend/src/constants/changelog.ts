@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.37.2': {
+    title: 'Fixes from the full QA run: a real Page not found, sign-in without leaving the app,…',
+    changes: [
+      { type: 'fixed', text: 'A mistyped or old link now shows Page not found instead of the sign-in page.' },
+      { type: 'fixed', text: 'Signed out, Radio, Flow, VinaX AI and Your Library ask you to sign in right where you are.' },
+      { type: 'fixed', text: 'Home, Moods, Charts and Search no longer jump around while they load.' },
+      { type: 'fixed', text: 'Keyboard focus shows again on Ideas & bugs, the language button, chips and song cards.' },
+    ],
+  },
   '1.37.1': {
     title: 'Listen Together: Vibe cam taken out for now',
     changes: [
