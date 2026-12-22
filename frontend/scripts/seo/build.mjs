@@ -24,7 +24,7 @@
  *
  * Environment: PRERENDER_DIST, PRERENDER_ENTITIES, CF_PAGES, ENTITY_MIN_PAGES,
  * ENTITY_SONGS_PER_LANG, ENTITY_MAX_ALBUMS, ENTITY_MAX_ARTISTS,
- * ENTITY_MAX_HUB_SONGS, ENTITY_MAX_LINKED, ENTITY_CORPUS_DIR, ENTITY_SEED_FROM,
+ * ENTITY_MAX_HUB_SONGS, ENTITY_MAX_HOME, ENTITY_MAX_LINKED, ENTITY_CORPUS_DIR, ENTITY_SEED_FROM,
  * ENTITY_MAX_TOTAL, ENTITY_REFRESH, PAGES_FILE_LIMIT, ENTITY_CONCURRENCY,
  * ENTITY_BUDGET_MS, VINAX_ROBOTS_URL. README.md (SEO and indexing).
  */
@@ -52,6 +52,7 @@ const MAX_ALBUMS = num(process.env.ENTITY_MAX_ALBUMS, 400);
 const MAX_ARTISTS = num(process.env.ENTITY_MAX_ARTISTS, 400);
 const MAX_HUB_SONGS = num(process.env.ENTITY_MAX_HUB_SONGS, 1500);
 const MAX_LINKED = num0(process.env.ENTITY_MAX_LINKED, 300);
+const MAX_HOME = num0(process.env.ENTITY_MAX_HOME, 600);
 const CORPUS_DIR = resolve(process.env.ENTITY_CORPUS_DIR || 'node_modules/.cache/vinax/seo-corpus');
 const SEED_FROM = (process.env.ENTITY_SEED_FROM ?? ORIGIN).replace(/\/$/, '');
 const MAX_TOTAL = num(process.env.ENTITY_MAX_TOTAL, 18_800);
@@ -312,7 +313,13 @@ async function main() {
           return [];
         }
       };
-      const todo = [...readList('priority.txt'), ...fromHubs, ...picked.filter(([t, id]) => t !== 'song' || !have.has(id))];
+      // QA 2026-12-21 — what the live Home shows (guests' default languages first, then each
+      // language's Home), so its trending songs and top playlists stop answering 404.
+      const homeRefs = [];
+      for (const lang of ['english,hindi', ...LANGS]) homeRefs.push(...seo.homeFeedRefs(await catalog.json(`home?language=${encodeURIComponent(lang)}&limit=20`)));
+      const fromHome = [...new Map(homeRefs.map((r) => [seo.keyOf(r), r])).values()].slice(0, MAX_HOME);
+      log(`${fromHome.length} pages the live Home links to`);
+      const todo = [...readList('priority.txt'), ...fromHome, ...fromHubs, ...picked.filter(([t, id]) => t !== 'song' || !have.has(id))];
       const room = Math.max(0, seo.pageRoom(countFiles(DIST), MAX_TOTAL, FILE_LIMIT, FILE_MARGIN) - seo.AZ_FILE_RESERVE);
       const store = loadStore(seo.entityKey);
       liveCount = await seedFromLive(seo, store, new Set(todo.map(seo.keyOf)));

@@ -97,3 +97,11 @@ describe('malformed input (corrupt persisted state) — DQA-04', () => {
     expect(artSrcSet([null, { quality: '50x50' }] as never)).toBeUndefined();
   });
 });
+
+describe('catalogue placeholders (QA 2026-12-21)', () => {
+  it('treats the catalogue\'s blocked "no photo" pictures as no picture', () => {
+    const imgs = [{ quality: '500x500', url: 'https://www.jiosaavn.com/_i/3.0/artist-default-music.png' }];
+    expect(bestImage(imgs)).toBe(FALLBACK_ART);
+    expect(bestImage([{ quality: '150x150', url: 'https://www.jiosaavn.com/_i/3.0/artist-default-film.png' }, { quality: '500x500', url: 'https://c.saavncdn.com/a/b_500x500.jpg' }])).toBe('https://c.saavncdn.com/a/b_500x500.jpg');
+  });
+});

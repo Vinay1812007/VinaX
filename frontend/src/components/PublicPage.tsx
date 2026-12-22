@@ -41,7 +41,7 @@ export default function PublicPage({ page }: { page: ServerPage }): ReactNode {
         Skip to content
       </a>
       <header className="vx-public-bar">
-        <a href="/" className="vx-public-brand" aria-label="VinaX home">
+        <a href="/" className="vx-public-brand" aria-label="VinaX Music home">
           <img src="/icons/icon.svg" alt="" width={32} height={32} />
           <span>VinaX Music</span>
         </a>

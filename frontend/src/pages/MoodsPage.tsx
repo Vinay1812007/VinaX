@@ -162,13 +162,15 @@ export default function MoodsPage() {
           )}
         </section>
       )}
-      <CatalogueCategories />
       {hubLanguage && (
         <section className="vx-section" aria-label={`${languageLabel(hubLanguage)} mood pages`}>
           <SectionHeader title={`${languageLabel(hubLanguage)} by mood`} explanation="A page for each mood, ready to play" />
           <HubMoodTiles language={hubLanguage} />
         </section>
       )}
+      {/* QA 2026-12-21 — after the mood pages: the catalogue's categories arrive late, and above
+          them they pushed the language's mood tiles down as they landed (CLS 0.25). */}
+      <CatalogueCategories />
     </div>
   );
 }

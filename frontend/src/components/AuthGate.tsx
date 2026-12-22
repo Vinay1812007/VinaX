@@ -21,7 +21,7 @@
  * "Explore first" way into the live app.
  */
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useMatches } from 'react-router-dom';
 import { validateSession } from '@/services/auth/google';
 import { guestBrowseChosen, rememberGuestBrowse, setGuestBrowsing } from '@/services/auth/gate';
 import { serverPageFor } from '@/services/seo/serverPage';
@@ -80,12 +80,17 @@ export function AuthGate({ children }: { children: ReactNode }): ReactNode {
     return () => setGuestBrowsing(false);
   }, [account]);
   const path = pathname.replace(/\/+$/, '') || '/';
+  // QA 2026-12-21 — an address no page answers (a typo, an old link) is "Page
+  // not found" for everybody. It used to send a signed-out visitor to /login,
+  // which looked like a login wall and told search engines nothing.
+  const notFound = useMatches().some((m) => (m.handle as { notFound?: boolean } | undefined)?.notFound);
   if (account || LIVE_PUBLIC_PATHS.has(path)) return <>{children}</>;
   // 13.5.0 — signed out on a page the server published (Charts, Top songs,
   // language and mood hubs, About, Privacy…): that page's text with a
   // sign-in card, instead of the same sign-in screen on every URL. It loads
   // no app shell and makes no catalogue calls. Home is the live catalogue Home (1.11).
   const published = path !== '/' ? serverPageFor(pathname) : null;
+  if (notFound && !published) return <>{children}</>;
   // 13.9 — a browse page reached inside the app, or anywhere once the visitor
   // chose to explore: the live page, with play and save asking to sign in.
   if (browsableSignedOut(path, search) && (!published || guestBrowseChosen())) {

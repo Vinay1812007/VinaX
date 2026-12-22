@@ -306,6 +306,11 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
 }
 .vx-media-title a { color: rgb(var(--ink-100)); }
 .vx-media-title a:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* QA 2026-12-21 — the title is clipped (overflow: hidden), which cut its focus
+   outline down to a sliver at the end of the text. Ring the whole card instead,
+   and underline the title as a fallback. */
+.vx-media-title a:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 2px; }
+.vx-media-card:has(.vx-media-title a:focus-visible) { border-radius: var(--radius-md); box-shadow: var(--focus-ring); }
 .vx-media-subtitle {
   display: -webkit-box;
   margin-top: 2px;

@@ -124,7 +124,7 @@ describe('PodcastPage', () => {
     const list = [ep('a'), ep('b'), ep('c')];
     getEpisodePage.mockResolvedValue(list);
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Play Episode b' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Play .*Episode b\b/ }));
     expect(playQueue).toHaveBeenLastCalledWith(list.map((e) => e.song), 1);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
     expect(playQueue).toHaveBeenLastCalledWith(list.map((e) => e.song), 0);
@@ -155,7 +155,7 @@ describe('PodcastPage', () => {
     expect(getEpisodePage).toHaveBeenLastCalledWith('62', { season: 3, page: 2, limit: 20 });
     expect(screen.queryByRole('button', { name: 'Load more episodes' })).toBeNull();
     // A tap on a later episode queues everything listed.
-    fireEvent.click(screen.getByRole('button', { name: 'Play Episode e21' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Play .*Episode e21\b/ }));
     expect(playQueue.mock.calls[0][0]).toHaveLength(22);
     expect(playQueue.mock.calls[0][1]).toBe(20);
   });

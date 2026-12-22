@@ -231,6 +231,11 @@ html[data-template='stage'] :is(.vx-chip-on, .vx-lib-chip.is-on, .vx-lib-chip[ar
   font-weight: 600;
 }
 
+/* QA 2026-12-21 — the resets above (box-shadow: none) outrank each control's
+   own :focus-visible ring, so keyboard focus vanished on Ideas & bugs, the
+   language button, chips, secondary buttons and the play buttons. Put it back. */
+html[data-template='stage'] :is(.vx-play-fab, .card-play, .vx-topbar-play, .np-mini .np-mini-play, .vx-pb-play, .vx-np .vx-np-play, .btn-secondary, .vx-btn--tonal, .vxh-pill, .vx-chip-idle, .vxh-chip, .vx-lib-chip, .vx-langbtn, .vx-topbar-feedback, .vx-chip-on):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 /* --------------------------------------------------------- cards and rows */
 html[data-template='stage'] .vx-media-card { border-radius: var(--radius-md); }
 html[data-template='stage'] .vx-media-art { box-shadow: none; }

@@ -261,7 +261,8 @@ export const router = createBrowserRouter([
       { path: 'drive', element: <DriveModePage /> },
       { path: 'disco', element: <DiscoPage /> },
       { path: 'design', element: <DesignPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      // `notFound` lets AuthGate show this page signed out instead of the sign-in wall (QA 2026-12-21).
+      { path: '*', element: <NotFoundPage />, handle: { notFound: true } },
     ],
   },
 ]);

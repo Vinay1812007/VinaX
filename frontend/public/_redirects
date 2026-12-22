@@ -19,6 +19,11 @@ https://vinaxmusic.online/* https://www.vinaxmusic.online/:splat 301
 # there is no top-level 404.html.
 
 # Route aliases — legacy/guessable paths land on the real pages.
+# QA 2026-12-21: an artist's "All songs" page has no prerendered file of its
+# own, so a direct load answered the artists' 404 shell. Serve the artist's
+# page (its canonical is the artist, and the app shows All songs from the
+# address); an unbuilt artist still gets the 404 shell.
+/artist/:id/songs  /artist/:id  200
 /downloads  /offline  301
 /listen-together  /together  301
 # 8.4.0: the standalone Ads page is gone (placements now sit at the end of

@@ -87,9 +87,12 @@ const isAnswer = (status: number): boolean => status === 400 || status === 404 |
  * slow, errors, has nothing for this request, or answers something that is
  * not JSON. Null always means "try the next source".
  */
-async function viaWrapper(base: string, seg: string[], search: string): Promise<Response | null> {
+/** A wrapper's answer: its response, `null` when it said "no such thing"
+ *  (a 4xx answer: try the next source), or `'down'` when it could not answer
+ *  at all (benched, timed out, 5xx, not JSON). */
+async function viaWrapper(base: string, seg: string[], search: string): Promise<Response | null | 'down'> {
   const family = `${base} ${seg[0] ?? ''}`;
-  if (isBenched(base) || isBenched(family)) return null;
+  if (isBenched(base) || isBenched(family)) return 'down';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), WRAPPER_TIMEOUT_MS);
   try {
@@ -120,12 +123,12 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
   } catch {
     // Flow asks seven searches at once: when they all time out together that is
     // one failure of one kind of request, not seven of the whole wrapper.
-    if (isBenched(base) || isBenched(family)) return null;
+    if (isBenched(base) || isBenched(family)) return 'down';
     const n = (failures.get(base) ?? 0) + 1;
     failures.set(base, n);
     benched.set(n >= HOST_DOWN_AFTER ? base : family, Date.now() + BENCH_MS);
     if (n >= HOST_DOWN_AFTER) failures.delete(base);
-    return null;
+    return 'down';
   } finally {
     clearTimeout(timer);
   }
@@ -237,6 +240,7 @@ function json(data: unknown, sMaxAge = 600): Response {
   });
 }
 
+const unavailable = () => new Response(JSON.stringify({ success: false, data: null }), { status: 502, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const nf = () => new Response(JSON.stringify({ success: false, data: null }), { status: 404, headers: { 'content-type': 'application/json' } });
 
 export const onRequestGet = async (context: { request: Request; params: { path?: string[] }; env?: CatalogEnv }): Promise<Response> => {
@@ -252,9 +256,17 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
   // step needs no upstream and must stay deterministic for the edge cache).
   // Only the first page: on a later one, an empty list is the end.
   let empty: Response | null = null;
+  // QA 2026-12-21: a wrapper that could not answer left feeds only the
+  // wrappers serve (home, trending…) to the local code below, which does not
+  // know them and said 404 — "no such thing" — when the truth was "try again".
+  let wrapperDown = false;
   if (seg[0] !== 'stream') {
     for (const base of upstreamBases(context.env)) {
       const res = await viaWrapper(base, seg, url.search);
+      if (res === 'down') {
+        wrapperDown = true;
+        continue;
+      }
       if (!res) continue;
       if (page > 1 || !(await isEmptySearch(res, seg))) return res;
       empty ??= res;
@@ -419,14 +431,11 @@ export const onRequestGet = async (context: { request: Request; params: { path?:
       return json(j, 86400);
     }
 
-    return nf();
+    return wrapperDown ? unavailable() : nf();
   } catch {
     if (empty) return empty;
     // Upstream failure → 502 so the client's orchestrator moves down its
     // fallback ladder instead of treating an empty 200 as a real answer.
-    return new Response(JSON.stringify({ success: false, data: null }), {
-      status: 502,
-      headers: { 'content-type': 'application/json' },
-    });
+    return unavailable();
   }
 };

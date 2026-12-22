@@ -217,6 +217,21 @@ describe('/api/cat with CATALOG_UPSTREAMS', () => {
     expect(calls[0].startsWith('https://direct.example/api.php?')).toBe(true);
   });
 
+  it('QA 2026-12-21 — a feed only wrappers serve answers 502 (try again), not 404, while every wrapper is down', async () => {
+    const env = { CATALOG_UPSTREAMS: 'https://home-down.example/api' };
+    answer = () => new Response('busy', { status: 503 });
+    const down = await get('home?language=hindi&limit=20', env);
+    expect(down.status).toBe(502);
+    expect(down.headers.get('cache-control')).toBe('no-store');
+    // Benched now: still 502, never a cacheable "no such feed".
+    expect((await get('home?language=hindi&limit=20', env)).status).toBe(502);
+    // A wrapper that says "no such thing" (a JSON 404) is an answer: 404 stays 404.
+    answer = () => jsonRes({ success: false }, 404);
+    expect((await get('no-such-feed', { CATALOG_UPSTREAMS: 'https://home-answers.example/api' })).status).toBe(404);
+    // With no wrappers at all, an unknown route is simply not there.
+    expect((await get('no-such-feed')).status).toBe(404);
+  });
+
   it('/stream never goes to a wrapper', async () => {
     answer = () => jsonRes({});
     const res = await get('stream?e=junk&q=160', { CATALOG_UPSTREAMS: 'https://a.example/api' });

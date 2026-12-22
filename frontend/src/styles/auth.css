@@ -109,3 +109,7 @@
 @media (prefers-reduced-motion: reduce) {
   .vx-auth-field input, .vx-auth-submit { transition: none; }
 }
+
+/* QA 2026-12-21 — the footer links (About · Help · Get the app · Contact) were
+   17px tall and close together: at least 24px each (WCAG 2.5.8). */
+.vx-auth-links a { display: inline-block; padding: 4px 2px; }

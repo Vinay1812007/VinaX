@@ -56,6 +56,9 @@ export function useShelfLens(): ShelfLens {
  * when IntersectionObserver is unavailable. A block that is not mounted does
  * not fetch.
  */
+/** The placeholder's height (Tailwind h-56), held by a mounted block until it shows something. */
+const HELD = { minHeight: '14rem' } as const;
+
 export function DeferredBlock({ render }: { render?: () => ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
@@ -72,7 +75,48 @@ export function DeferredBlock({ render }: { render?: () => ReactNode }) {
     io.observe(el);
     return () => io.disconnect();
   }, [on]);
-  if (on) return <>{render?.()}</>;
+  // QA 2026-12-21 — a block mounts before its data: most render nothing while
+  // they load, so the placeholder's space vanished, then came back as a shelf,
+  // and every shelf under it jumped twice (Home CLS 0.21 on a tablet). A block
+  // that mounts on screen as the page opens keeps the placeholder's height
+  // until it shows something (or 6 s pass: one with nothing to show then folds
+  // away, once).
+  const [held, setHeld] = useState(true);
+  const box = useRef<HTMLDivElement>(null);
+  const born = useRef(typeof performance === 'undefined' ? 0 : performance.now());
+  useEffect(() => {
+    if (!on || !held) return;
+    const el = box.current;
+    if (!el) return;
+    const shows = (): boolean => [...el.children].some((c) => c.getBoundingClientRect().height > 0);
+    // Only a block on screen needs its space held: one still below the fold
+    // moves nothing the listener sees, and holding it would let the page's end
+    // shrink under a thumb that reached the bottom.
+    const belowFold = el.getBoundingClientRect().top >= window.innerHeight;
+    // Only while the page opens: a block reached by scrolling mounts ahead of
+    // the thumb, and one that ends up empty must not fold away under it.
+    const late = typeof performance === 'undefined' || performance.now() - born.current > 2_500;
+    if (late || belowFold || shows() || typeof MutationObserver === 'undefined') {
+      setHeld(false);
+      return;
+    }
+    const mo = new MutationObserver(() => {
+      if (shows()) setHeld(false);
+    });
+    mo.observe(el, { childList: true, subtree: true });
+    const t = window.setTimeout(() => setHeld(false), 6_000);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(t);
+    };
+  }, [on, held]);
+  if (on) {
+    return (
+      <div ref={box} className={held ? undefined : 'contents'} style={held ? HELD : undefined} aria-busy={held || undefined}>
+        {render?.()}
+      </div>
+    );
+  }
   return <div ref={ref} className="h-56" aria-hidden />;
 }
 

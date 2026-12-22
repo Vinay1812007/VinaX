@@ -11,6 +11,8 @@
          catalog API is now SELF-HOSTED (/api/cat) so it rides the page's own
          connection — only the artwork/audio CDNs need warming. -->
     <link rel="preconnect" href="https://c.saavncdn.com" />
+    <!-- QA 2026-12-21: Home's first shelf waits on the catalogue call; open the API's connection (CORS, so crossorigin) while the app loads. -->
+    <link rel="preconnect" href="https://api.vinaxmusic.online" crossorigin />
     <link rel="dns-prefetch" href="https://aac.saavncdn.com" />
     <link rel="dns-prefetch" href="https://lrclib.net" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

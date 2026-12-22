@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   albumPage, albumTitle, artistPage, artistTitle, auditHtml, BRAND, brandGraph, brandTitle, chooseChartSongs, entityHtml, entityKey, entitySitemap, fitDesc, fitTitle,
   fromCatalogAlbum, fromCatalogArtist, fromCatalogSong, fromAppSong, hubsSitemap, injectSection, LANGUAGE_PAGES, languagePageSeo, linkedEntities, llmsTxt, matchLanguagePage, matchMoodPage,
-  minimumPages, moodHtml, moodPage, moodPageSeo, MOOD_PAGES, MOOD_PATHS, nextPages, ORIGIN, pageRoom, pageSeo, pageTitle, parseRefList, playlistPage, pruneEntityLinks,
+  homeFeedRefs, minimumPages, moodHtml, moodPage, moodPageSeo, MOOD_PAGES, MOOD_PATHS, nextPages, ORIGIN, pageRoom, pageSeo, pageTitle, parseRefList, playlistPage, pruneEntityLinks,
   relatedRefs, shellOnly, sitemapIndex, sitemapPaths, songDesc, songIdsIn, songPage, songSections, songTitle, STATIC_PAGES, staticHtml, staticSitemap, wantedPages,
   type SeoSong,
 } from '../index';
@@ -313,5 +313,28 @@ describe('text rules', () => {
     expect(fitTitle(['word '.repeat(20)]).length).toBeLessThanOrEqual(70);
     expect(fitDesc(['One.', 'Two.', 'x'.repeat(200), 'Three.'])).toBe('One. Two. Three.');
     expect(fitDesc(['x'.repeat(170), 'Short second.'])).toBe('Short second.');
+  });
+});
+
+describe('homeFeedRefs (QA 2026-12-21)', () => {
+  it('lists what the live Home links to, most visible shelf first, once each', () => {
+    const feed = {
+      success: true,
+      data: {
+        podcasts: [{ id: 'p1', type: 'show' }],
+        newReleases: { songs: [{ id: 'n-1', type: 'song' }], albums: [{ id: '84870926', type: 'album' }] },
+        charts: [{ id: '945969391', type: 'playlist' }],
+        trending: { songs: [{ id: 'ISio-iOf', type: 'song' }, { id: 'n-1', type: 'song' }], playlists: [{ id: '1199709032', type: 'playlist' }] },
+        popularArtists: [{ id: '459320', type: 'artist' }, { id: 'bad id!', type: 'artist' }],
+        cityTrending: { items: [{ id: 'c1', type: 'song' }] },
+      },
+    };
+    expect(homeFeedRefs(feed)).toEqual([
+      ['song', 'ISio-iOf'], ['song', 'n-1'], ['playlist', '1199709032'], ['playlist', '945969391'], ['album', '84870926'], ['artist', '459320'], ['song', 'c1'],
+    ]);
+  });
+  it('a missing or broken feed is no pages', () => {
+    expect(homeFeedRefs(null)).toEqual([]);
+    expect(homeFeedRefs({ data: 'x' })).toEqual([]);
   });
 });

@@ -75,7 +75,6 @@ const EpisodeRow = memo(function EpisodeRow({ ep, list, index, progress }: { ep:
       <button
         type="button"
         className="vx-track-play"
-        aria-label={`Play ${song.title}`}
         aria-current={isCurrent ? 'true' : undefined}
         onClick={() => usePlayerStore.getState().playQueue(list.map((e) => e.song), index)}
       >
@@ -94,6 +93,7 @@ const EpisodeRow = memo(function EpisodeRow({ ep, list, index, progress }: { ep:
             <PlayIcon className="vx-track-art-glyph" />
           </span>
         </span>
+        <span className="sr-only">Play </span>
         <span className="vx-track-text">
           {meta && <span className="vx-episode-meta">{meta}</span>}
           <span className="vx-track-title">

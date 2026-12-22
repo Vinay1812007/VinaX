@@ -336,6 +336,20 @@ export default function SearchPage() {
     return () => window.clearTimeout(t);
   }, [q, addRecent]);
 
+  // QA 2026-12-21 — the address follows a query the listener rests on, so a
+  // copied link or a reload keeps the results (it used to change only on
+  // Enter). Same path as a commit: lastRouteApplied marks it as ours, so the
+  // route never writes back into the box while they type.
+  useEffect(() => {
+    const cq = q.trim();
+    if (cq.length < 2 || lyricsMode || normalizeQuery(routeQuery ?? '') === cq) return undefined;
+    const t = window.setTimeout(() => {
+      lastRouteApplied.current = cq;
+      navigate(`/search/${encodeURIComponent(cq)}`, { replace: true });
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [q, routeQuery, navigate, lyricsMode]);
+
   // Sync the box from the URL ONLY on a real external route change (deep link,
   // back/forward, a tapped chip) and ONLY while the box is not focused. While
   // the listener is typing the input is theirs alone — the route never writes
@@ -1097,11 +1111,11 @@ export default function SearchPage() {
 
       {active && !lyricsMode && (
         <div className="search-results">
-          {resultCount && (
-            <p className="search-count" role="status">
-              {resultCount}
-            </p>
-          )}
+          {/* QA 2026-12-21 — the line keeps its place before the count is in: it used to
+              appear a second in and push every result down (phone CLS 0.17). */}
+          <p className="search-count" role="status">
+            {resultCount || '\u00a0'}
+          </p>
           {tab === 'All' && (
             <>
               {all.isLoading && <ResultsSkeleton />}

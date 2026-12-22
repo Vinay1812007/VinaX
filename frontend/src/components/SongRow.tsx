@@ -89,7 +89,11 @@ function SongRowImpl({ song, songs, index, showArt = true, asSeed = false }: Pro
         !showArt && 'no-art',
       )}
     >
-      <button type="button" className="vx-track-play" onClick={onPlay} aria-label={`Play ${song.title} by ${song.subtitle}`} aria-current={isCurrent ? 'true' : undefined}>
+      {/* QA 2026-12-21 — the button is named by what it shows ("Play" + title, artist,
+          album), so the name holds the visible words (WCAG 2.5.3, axe label-content-name-mismatch):
+          "click Kesariya" in voice control finds it. It used to be "Play <title> by <artist>". */}
+      <button type="button" className="vx-track-play" onClick={onPlay} aria-current={isCurrent ? 'true' : undefined}>
+        <span className="sr-only">Play </span>
         {numbered && (
           // The # column lives inside the play target: on hover it becomes a
           // play glyph, and on the playing row an equaliser.

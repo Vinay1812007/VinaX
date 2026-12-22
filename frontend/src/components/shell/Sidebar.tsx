@@ -7,6 +7,7 @@ import { useT } from '@/i18n';
 import { cn } from '@/utils/cn';
 import { PanelIcon } from '../Icons';
 import '@/styles/shell/sidebar.css';
+import { useGuestNavClick } from './guestNav';
 
 // Its own chunk: the destinations paint first, the library right after.
 const LibraryPanel = lazy(() => import('./LibraryPanel').then((m) => ({ default: m.LibraryPanel })));
@@ -21,6 +22,7 @@ const LibraryPanel = lazy(() => import('./LibraryPanel').then((m) => ({ default:
  */
 export function Sidebar() {
   const t = useT();
+  const guestClick = useGuestNavClick();
   const { pathname } = useLocation();
   const folded = useSettingsStore((s) => s.sidebarCollapsed);
   const toggle = useSettingsStore((s) => s.toggleSidebar);
@@ -47,7 +49,7 @@ export function Sidebar() {
             const on = ownsPath(to, pathname);
             return (
               <li key={to}>
-                <NavLink to={to} end={to === '/'} className={cn('vx-nav-item', on && 'is-active')} title={collapsed ? t(label) : undefined}>
+                <NavLink to={to} end={to === '/'} onClick={(e) => guestClick(e, to)} className={cn('vx-nav-item', on && 'is-active')} title={collapsed ? t(label) : undefined}>
                   <Icon className="vx-nav-icon" filled={on} />
                   <span className="vx-nav-label">{t(label)}</span>
                 </NavLink>

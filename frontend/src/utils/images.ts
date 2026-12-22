@@ -12,11 +12,20 @@ function qualityPx(q: unknown): number {
   return m ? Number(m[1]) : 0;
 }
 
+/**
+ * QA 2026-12-21 — the catalogue's own "no photo" pictures
+ * (https://www.jiosaavn.com/_i/3.0/artist-default-music.png, …-film.png) are
+ * refused by the browser (ERR_BLOCKED_BY_ORB): a failed request per artist
+ * and an empty tile until onError stepped in. They count as no picture.
+ */
+const CATALOGUE_PLACEHOLDER = /jiosaavn\.com\/_i\/[^?#]*default/i;
+
 /** Entries can come from persisted/untrusted data — only keep usable ones. */
 function usableVariants(images: ImageVariant[] | undefined): ImageVariant[] {
   if (!Array.isArray(images)) return [];
   return images.filter(
-    (v): v is ImageVariant => !!v && typeof v === 'object' && typeof v.url === 'string' && v.url.length > 0,
+    (v): v is ImageVariant =>
+      !!v && typeof v === 'object' && typeof v.url === 'string' && v.url.length > 0 && !CATALOGUE_PLACEHOLDER.test(v.url),
   );
 }
 

@@ -309,7 +309,7 @@ function TopCharts({ onCharts }: { onCharts: (list: Playlist[]) => void }) {
       </div>
       {q.isLoading ? (
         <div className="vx-topcharts-grid" aria-hidden>
-          {Array.from({ length: 8 }, (_, i) => <div key={i} className="vx-topcharts-skel skeleton" />)}
+          {Array.from({ length: 16 }, (_, i) => <div key={i} className="vx-topcharts-skel skeleton" />)}
         </div>
       ) : q.isError || charts.length === 0 ? (
         <ErrorState retry={() => void q.refetch()} />

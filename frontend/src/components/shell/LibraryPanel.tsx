@@ -7,6 +7,8 @@ import { bestImage } from '@/utils/images';
 import { useT } from '@/i18n';
 import { BookmarkIcon, ClockIcon, DownloadIcon, HeartIcon, LibraryIcon, PlusIcon, SearchIcon, VolumeIcon, XIcon } from '../Icons';
 import { IconButton } from '../IconButton';
+import { useGuestNavClick } from './guestNav';
+import { requireAccount } from '@/services/auth/gate';
 
 type Kind = 'playlist' | 'album' | 'artist' | 'podcast';
 const FILTERS: ReadonlyArray<[Kind, string]> = [['playlist', 'Playlists'], ['album', 'Albums'], ['artist', 'Artists'], ['podcast', 'Podcasts']];
@@ -32,11 +34,13 @@ function Art({ image, glyph, tone, round }: { image?: string | null; glyph?: Rea
 function LibraryRow({ to, title, meta, art, collapsed }: Pick<Row, 'to' | 'title' | 'meta' | 'art'> & { collapsed: boolean }) {
   // A boolean per row, so a new song re-renders only the rows whose answer flips.
   const playing = usePlayerStore((s) => s.context?.path === to);
+  const guestClick = useGuestNavClick();
   return (
     <li>
       <NavLink
         to={to}
         end
+        onClick={(e) => guestClick(e, to)}
         className={({ isActive }) => cn('vx-lib-row', isActive && 'is-active', playing && 'is-playing')}
         title={collapsed ? title : undefined}
         aria-label={collapsed ? `${title}, ${meta}` : undefined}
@@ -116,6 +120,7 @@ function LibraryTools({ filter, setFilter, find, setFind, alpha, setAlpha }: {
 export function LibraryPanel({ collapsed }: { collapsed: boolean }) {
   const t = useT();
   const navigate = useNavigate();
+  const guestClick = useGuestNavClick();
   const favorites = useLibraryStore((s) => s.favorites.length);
   const later = useLibraryStore((s) => s.later.length);
   const collections = useLibraryStore((s) => s.collections);
@@ -127,6 +132,8 @@ export function LibraryPanel({ collapsed }: { collapsed: boolean }) {
   const only = collapsed ? null : filter;
 
   const createPlaylist = (): void => {
+    // A signed-out visitor is asked to sign in first; the playlist is made once they have.
+    if (!requireAccount('save', createPlaylist)) return;
     const id = useLibraryStore.getState().createCollection(`My playlist #${collections.length + 1}`);
     navigate(`/collection/${id}`);
   };
@@ -166,7 +173,7 @@ export function LibraryPanel({ collapsed }: { collapsed: boolean }) {
   return (
     <section className="vx-library" aria-label="Your library">
       <div className="vx-library-head">
-        <NavLink to="/library" end className={({ isActive }) => cn('vx-library-title', isActive && 'is-active')} aria-label={collapsed ? t('Library') : undefined} title={collapsed ? 'Your Library' : undefined}>
+        <NavLink to="/library" end onClick={(e) => guestClick(e, '/library')} className={({ isActive }) => cn('vx-library-title', isActive && 'is-active')} aria-label={collapsed ? t('Library') : undefined} title={collapsed ? 'Your Library' : undefined}>
           <LibraryIcon className="w-6 h-6 shrink-0" />
           {!collapsed && <span>Your Library</span>}
         </NavLink>

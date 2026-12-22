@@ -20,9 +20,13 @@
   display: flex; align-items: center; gap: 16px;
   padding: max(10px, var(--safe-top)) clamp(16px, 4vw, 40px) 10px;
   background: rgb(var(--ink-950) / 0.82);
+  /* QA 2026-12-21 — without a blur the page's text read through the bar as it scrolled under. */
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   border-bottom: 1px solid var(--vx-border);
 }
-.vx-public-brand { display: inline-flex; align-items: center; gap: 10px; color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+/* QA 2026-12-21 — nowrap: on a phone the name broke onto two lines beside Explore and Sign in. */
+.vx-public-brand { display: inline-flex; flex: none; align-items: center; gap: 10px; white-space: nowrap; color: rgb(var(--ink-100)); font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .vx-public-brand img { border-radius: var(--radius-sm); }
 .vx-public-nav { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vx-public-nav::-webkit-scrollbar { display: none; }
@@ -103,7 +107,7 @@
 .vx-public-fine a { color: rgb(var(--ink-200)); text-decoration: underline; text-underline-offset: 2px; }
 
 .vx-public-foot { padding: 24px 16px calc(96px + var(--safe-bottom)); text-align: center; font-size: 13px; color: rgb(var(--ink-400)); }
-.vx-public-foot a { color: rgb(var(--ink-300)); }
+.vx-public-foot a { display: inline-block; padding: 4px 2px; color: rgb(var(--ink-300)); } /* QA 2026-12-21: 24px tap height (WCAG 2.5.8) */
 .vx-public-foot a:hover { color: rgb(var(--ink-100)); }
 
 .vx-public-dock {
@@ -119,4 +123,7 @@
 }
 @media (max-width: 640px) {
   .vx-public-nav { display: none; }
+  /* The name on one line still leaves room for Explore and Sign in on a 360px phone. */
+  .vx-public-bar { gap: 10px; }
+  .vx-public-brand { gap: 8px; font-size: 18px; }
 }

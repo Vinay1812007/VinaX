@@ -74,6 +74,40 @@ export function songIdsIn(html: string): string[] {
   return out;
 }
 
+/** The Home feed's shelves, most visible first (QA 2026-12-21). */
+const HOME_SHELVES = ['trending', 'charts', 'newReleases', 'featuredPlaylists', 'popularArtists', 'cityTrending'];
+
+/**
+ * QA 2026-12-21 — the songs, albums, playlists and artists the live Home
+ * links to (the catalogue's `/home` feed), in shelf order. The nightly build
+ * renders these first: Home's "Trending now" songs and top playlists used to
+ * answer 404 on a direct load because no chart search had picked them.
+ */
+export function homeFeedRefs(feed: unknown): EntityRef[] {
+  const out: EntityRef[] = [];
+  const seen = new Set<string>();
+  const add = (v: unknown, depth = 0): void => {
+    if (depth > 3 || !v || typeof v !== 'object') return;
+    if (Array.isArray(v)) {
+      for (const x of v) add(x, depth + 1);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    if (typeof o.id === 'string' && typeof o.type === 'string' && /^(song|album|artist|playlist)$/.test(o.type) && /^[\w-]+$/.test(o.id)) {
+      const ref: EntityRef = [o.type as EntityKind, o.id];
+      if (!seen.has(keyOf(ref))) {
+        seen.add(keyOf(ref));
+        out.push(ref);
+      }
+      return;
+    }
+    for (const k of ['songs', 'albums', 'playlists', 'items']) add(o[k], depth + 1);
+  };
+  const root = feed && typeof feed === 'object' ? (feed as { data?: unknown }).data ?? feed : null;
+  if (root && typeof root === 'object') for (const k of HOME_SHELVES) add((root as Record<string, unknown>)[k]);
+  return out;
+}
+
 /** "song:<id>" lines → refs; comments, blanks and junk are skipped. */
 export function parseRefList(text: string): EntityRef[] {
   const out: EntityRef[] = [];
