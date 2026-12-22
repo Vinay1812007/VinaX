@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.38.1': {
+    title: 'Smoother pages, clearer controls and more room for song names',
+    changes: [
+      { type: 'new', text: 'Pages hold still while they load: Radio, Search, Trending, Top Playlists, New Releases, and the language and mood pages.' },
+      { type: 'improved', text: 'On phones the mini player gives the song\'s name more room and has a Next button. Swipe right for the previous song.' },
+      { type: 'improved', text: 'Karaoke and Drive mode stay dark in light mode, and Karaoke shows which vocal level is on.' },
+      { type: 'improved', text: 'Lyrics are easier to read, sliders always show their handle, and small text and small buttons are bigger.' },
+    ],
+  },
   '1.38.0': {
     title: 'Daily Puzzle, and downloads that keep whole playlists and albums',
     changes: [
