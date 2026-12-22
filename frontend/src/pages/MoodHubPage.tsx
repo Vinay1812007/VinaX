@@ -66,10 +66,11 @@ export default function MoodHubPage({ language, mood }: { language: string; mood
           description={<span className="bx-cap">{mood.blurb}.</span>}
           meta={<EntityMeta items={[label, songs.length > 0 && songsLabel(songs.length)]} />}
           actions={
-            songs.length > 0 && (
+            // On show while the songs load, so the list below does not drop when they land.
+            (q.isLoading || songs.length > 0) && (
               <>
-                <PlayFab label="Play all" onClick={() => playQueue(songs, 0, { all: true })} />
-                <EntityAction label="Shuffle" onClick={() => playQueue(songs, 0, { shuffle: true })}>
+                <PlayFab label="Play all" disabled={!songs.length} onClick={() => playQueue(songs, 0, { all: true })} />
+                <EntityAction label="Shuffle" disabled={!songs.length} onClick={() => playQueue(songs, 0, { shuffle: true })}>
                   <ShuffleIcon />
                 </EntityAction>
               </>

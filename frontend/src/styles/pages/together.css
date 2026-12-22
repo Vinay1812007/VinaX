@@ -260,7 +260,7 @@ html.reduce-motion .vx-lt-tap { animation: none; }
 .vx-lt-x:hover { background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-100)); }
 .vx-person .vx-lt-x, .vx-lt-person-ask { margin-left: auto; }
 .vx-lt-person-ask { display: inline-flex; gap: 6px; }
-.vx-lt-tag { flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); color: var(--accent-text); font-size: 11.5px; font-weight: 700; }
+.vx-lt-tag { flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); color: var(--accent-text); font-size: 12px; font-weight: 700; }
 .vx-lt-tag.is-you { background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-300)); }
 .vx-lt-tag.is-old { background: rgb(var(--ink-100) / 0.08); color: var(--danger); }
 /* 1.14 — the guest's sync check, and the warning when someone's app is too old to keep in step. */
@@ -400,7 +400,7 @@ html.reduce-motion .vx-lt-pill { animation: none; }
 .vx-lt-msg[data-mine] .vx-lt-bubble { background: var(--vx-logo-fill, rgb(var(--ember-500))); color: var(--vx-on-accent); }
 .vx-lt-msg[data-state='sending'] .vx-lt-bubble { opacity: 0.7; }
 .vx-lt-msg[data-state='failed'] .vx-lt-bubble { opacity: 0.6; }
-.vx-lt-msg-meta { margin: 4px 10px 0; color: rgb(var(--ink-400)); font-size: 11px; font-variant-numeric: tabular-nums; }
+.vx-lt-msg-meta { margin: 4px 10px 0; color: rgb(var(--ink-400)); font-size: 12px; font-variant-numeric: tabular-nums; }
 .vx-lt-msg-retry { min-height: 36px; padding: 0 10px; color: rgb(var(--tide-400)); font-size: 12.5px; font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .vx-lt-msg { animation: vx-lt-msg-in var(--dur-quick) var(--ease-standard) both; }
@@ -433,7 +433,7 @@ html.reduce-motion .vx-lt-typing-dots i { animation: none; }
 .vx-lt-send:disabled { opacity: 0.45; pointer-events: none; }
 
 /* 1.13 — "Instant": the live line is up. */
-.vx-lt-instant { padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.vx-lt-instant { padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* 1.13 — the room's energy: reactions fill it, a full bar sets the room off. */
 .vx-lt-energy { margin-top: 18px; }
@@ -464,7 +464,7 @@ html.reduce-motion .vx-lt-energy-bar i { transition: none; }
   border-radius: var(--radius-pill);
   background: rgb(0 0 0 / 0.6);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;

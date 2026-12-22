@@ -76,7 +76,7 @@ function VideoShelf({ title, query }: { title: string; query: string }) {
     return (
       <section className="vx-section">
         <SectionHeader title={title} />
-        <VideoGridSkeleton n={4} />
+        <VideoGridSkeleton />
       </section>
     );
   }

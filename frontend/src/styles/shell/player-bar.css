@@ -60,3 +60,14 @@
 .vx-pb-cast { display: grid; flex: none; place-items: center; width: 36px; height: 36px; color: rgb(var(--ink-300)); }
 .vx-pb-volume { display: flex; flex: 0 1 136px; align-items: center; gap: 2px; min-width: 96px; margin-right: 4px; }
 .vx-pb-volume input { flex: 1; min-width: 0; width: 100%; }
+
+/* Seek and volume: the knob waits for the pointer or the keyboard. The 24px press band takes no room in the row. */
+.vx-pb input[type='range'] { margin-block: -10px; }
+.vx-pb input[type='range']::-webkit-slider-thumb { transform: scale(0); transition: transform var(--dur-instant) var(--ease-standard); }
+.vx-pb input[type='range']::-moz-range-thumb { transform: scale(0); }
+.vx-pb input[type='range']:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { transform: scale(1); }
+.vx-pb input[type='range']:is(:hover, :active, :focus-visible)::-moz-range-thumb { transform: scale(1); }
+@media (hover: none) {
+  .vx-pb input[type='range']::-webkit-slider-thumb { transform: scale(1); }
+  .vx-pb input[type='range']::-moz-range-thumb { transform: scale(1); }
+}

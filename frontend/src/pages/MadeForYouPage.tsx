@@ -61,7 +61,8 @@ export default function MadeForYouPage() {
       {mixes?.map((mix) => (
         <Shelf
           key={mix.id}
-          title={mix.title}
+          // The page already says "Made for you"; its first shelf says what it holds.
+          title={mix.kind === 'made-for-you' ? 'Top picks' : mix.title}
           explanation={mix.explanation}
           action={
             <button onClick={() => playQueue(mix.songs, 0, { all: true })} className="vx-mix-play">

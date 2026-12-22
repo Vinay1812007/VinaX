@@ -37,9 +37,10 @@ function HubSection({ heading, explanation, songs, loading, error, retry }: { he
       <SectionHeader
         title={heading}
         explanation={explanation}
-        action={(songs?.length ?? 0) > 0 && (
+        action={(loading || (songs?.length ?? 0) > 0) && (
           <button
             type="button"
+            disabled={!songs?.length}
             onClick={() => {
               if (songs) playQueue(songs, 0);
             }}
@@ -49,7 +50,7 @@ function HubSection({ heading, explanation, songs, loading, error, retry }: { he
           </button>
         )}
       />
-      {loading && <ListSkeleton />}
+      {loading && <ListSkeleton rows={10} />}
       {/* One section failing is a quiet inline retry; the page-level error
           state is reserved for when nothing on the hub could load. */}
       {error && !songs?.length && <InlineError retry={retry} />}
@@ -131,10 +132,11 @@ export default function LanguageHubPage({ language }: { language: string }) {
             />
           }
           actions={
-            headline.length > 0 && (
+            // On show while the songs load, so the sections below do not drop when they land.
+            (trending.isLoading || fresh.isLoading || headline.length > 0) && (
               <>
-                <PlayFab label={`Play ${label} songs`} onClick={() => playQueue(headline, 0, { all: true })} />
-                <EntityAction label={`Shuffle ${label} songs`} onClick={() => playQueue(headline, 0, { shuffle: true })}>
+                <PlayFab label={`Play ${label} songs`} disabled={!headline.length} onClick={() => playQueue(headline, 0, { all: true })} />
+                <EntityAction label={`Shuffle ${label} songs`} disabled={!headline.length} onClick={() => playQueue(headline, 0, { shuffle: true })}>
                   <ShuffleIcon />
                 </EntityAction>
               </>

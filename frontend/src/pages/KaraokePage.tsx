@@ -103,7 +103,7 @@ export default function KaraokePage() {
           <ChevronDownIcon className="w-6 h-6" />
         </button>
         <div className="vx-karaoke-heading">
-          <p>{song.title}</p>
+          <h1>{song.title}</h1>
           <p>{song.subtitle} · Karaoke</p>
         </div>
         <span className="w-11" aria-hidden />

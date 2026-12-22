@@ -673,7 +673,9 @@ button:disabled,
 
 /* ============================================================================
    Range inputs (1.15) — a 4px white fill on a grey track, driven by --fill.
-   On hover the fill turns green and a 12px white knob appears.
+   On hover the fill turns green. The knob always shows (a slider
+   without one reads as a rule), except on the player bar's seek and volume,
+   where it waits for the pointer (shell/player-bar.css).
    ========================================================================= */
 input[type='range'] {
   @apply appearance-none bg-transparent cursor-pointer;
@@ -693,19 +695,12 @@ input[type='range']::-webkit-slider-thumb {
   margin-top: -4px;
   background: rgb(var(--ink-100));
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
-  transform: scale(0);
-  transition: transform var(--dur-instant) var(--ease-standard);
 }
-input[type='range']:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { transform: scale(1); }
 input[type='range']::-moz-range-track { height: 4px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.3); }
 input[type='range']::-moz-range-progress { height: 4px; border-radius: var(--radius-pill); background: var(--range-on); }
-input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: rgb(var(--ink-100)); transform: scale(0); }
-input[type='range']:is(:hover, :active, :focus-visible)::-moz-range-thumb { transform: scale(1); }
-/* Touch screens have no hover: the knob always shows. */
-@media (hover: none) {
-  input[type='range']::-webkit-slider-thumb { transform: scale(1); }
-  input[type='range']::-moz-range-thumb { transform: scale(1); }
-}
+input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: rgb(var(--ink-100)); }
+/* A mouse gets a 24px band to press, not just the 4px line. */
+input[type='range'] { min-height: 24px; }
 
 /* Touch: larger slider hit areas (seekbar + volume). */
 html.pointer-coarse input[type='range'] { min-height: 44px; }

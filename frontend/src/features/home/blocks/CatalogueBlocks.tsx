@@ -239,7 +239,7 @@ export function FeedBlock() {
   return (
     <section className="vxh-section" aria-label="More for you">
       <SectionHeader title="More for you" />
-      {feed.isLoading && <CardGridSkeleton />}
+      {feed.isLoading && <CardGridSkeleton grid="vxh-feed-grid" />}
       <div className="vxh-feed-grid">
         {feedSongs.map((song, i) => (
           <MediaCard key={song.id} to={songPath(song)} image={bestImage(song.images)} images={song.images} title={song.title} subtitle={song.subtitle} fluid onPlay={() => playQueue(feedSongs, i)} />

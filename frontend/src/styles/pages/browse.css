@@ -562,6 +562,18 @@
   .vx-browse .bx-langs::-webkit-scrollbar { display: none; }
   .vx-browse .bx-lang { min-height: 96px; scroll-snap-align: start; }
   .vx-browse .bx-lang-script { font-size: 24px; }
+  /* On the Languages page the tiles are the page: all of them, three across. */
+  .vx-browse .bx-langs.is-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    gap: 8px;
+    margin: 0 0 var(--vx-shelf-gap);
+    padding: 0;
+    overflow: visible;
+  }
+  .vx-browse .is-wall .bx-lang { min-height: 84px; padding: 10px 12px; }
+  .vx-browse .is-wall .bx-lang-script { font-size: 20px; }
 }
 
 /* A cover for a header with no artwork of its own: the script, or a
@@ -1074,6 +1086,8 @@
 }
 .vx-browse .search-top-songs .vx-track-row .vx-track-number { display: none; }
 .vx-browse .search-top-songs { margin: 0 -8px; }
+/* Beside the top result the rows are narrow: a song's name gets the empty like column until the song is liked (Like is in the ⋯ menu). */
+@media (hover: hover) and (pointer: fine) { .vx-browse .search-results-lead .vx-track-like:not(:has(button[aria-pressed='true'])) { display: none; } }
 @container page (max-width: 599px) { .vx-browse .search-top-songs { margin: 0 -6px; } }
 
 .vx-browse .search-count { margin: 0 0 12px; color: rgb(var(--ink-400)); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -1101,7 +1115,7 @@
   border-radius: var(--radius-pill);
   background: rgb(var(--ink-100) / 0.08);
   color: rgb(var(--ink-300));
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1156,7 +1170,7 @@
   border-radius: var(--radius-pill);
   background: var(--vx-logo-fill, rgb(var(--ember-500)));
   color: var(--vx-on-accent);
-  font-size: 11px;
+  font-size: 12px;
 }
 .vx-browse .search-workspace button[aria-expanded='true'] b { background: var(--vx-on-accent); color: rgb(var(--ember-500)); }
 .vx-browse .search-bulk { margin-top: 12px; }
@@ -1379,7 +1393,7 @@
   border-radius: var(--radius-sm);
   background: rgb(0 0 0 / 0.72);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1423,8 +1437,13 @@ html.reduce-motion .vx-browse .search-field-btn.is-live::before { box-shadow: 0 
 
 /* 1.15.1 — Top Charts: chart covers in a grid (Charts page). */
 .vx-browse .vx-topcharts-langs { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--vx-gutter)) 16px; padding: 4px var(--vx-gutter); scrollbar-width: none; }
-.vx-topcharts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px 0; margin-inline: -12px; }
-.vx-topcharts-skel { aspect-ratio: 1; margin: 12px; border-radius: var(--radius-sm, 4px); }
+.vx-topcharts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 28px var(--vx-card-gap); }
+.vx-topcharts-skel { aspect-ratio: 1; border-radius: var(--radius-sm, 4px); }
+/* With a mouse the cards carry their own 12px (tracklist.css), so the grid's gap goes. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .vx-topcharts-grid { gap: 8px 0; margin-inline: -12px; }
+  .vx-topcharts-skel { margin: 12px; }
+}
 @container page (max-width: 599px) {
   .vx-topcharts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin-inline: 0; }
   .vx-topcharts-skel { margin: 0; }

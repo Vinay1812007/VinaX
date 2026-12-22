@@ -166,11 +166,13 @@ describe('Toasts', () => {
     sheet.remove();
   });
 
-  it('a long downward drag or a flick dismisses; a short slow drag springs back', () => {
+  it('a long drag or a flick dismisses, down or up; a short slow drag springs back', () => {
     expect(swipeDismisses(15, 50)).toBe(false);
     expect(swipeDismisses(40, 0)).toBe(true);
     expect(swipeDismisses(10, 900)).toBe(true);
-    expect(swipeDismisses(-60, -900)).toBe(false);
+    // Up is a thumb scrolling the page: the snackbar gives way.
+    expect(swipeDismisses(-60, -900)).toBe(true);
+    expect(swipeDismisses(-15, -50)).toBe(false);
   });
 
   it('with motion allowed, a dismissed snackbar sinks away, hidden from assistive tech, then unmounts', async () => {

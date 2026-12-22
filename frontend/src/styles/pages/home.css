@@ -621,6 +621,8 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
     gap: 8px 20px;
     padding: 28px;
   }
+  /* Side by side the two cards end on one line. */
+  .vx-home .vxh-opening.is-welcome .vx-hero.vxh-hero { margin-bottom: 0; }
   .vx-home .is-welcome .vxh-hero-copy { display: contents; }
   .vx-home .is-welcome .vxh-hero-art { grid-area: art; align-self: start; width: 128px; border-radius: var(--radius-md); }
   .vx-home .is-welcome .vxh-hero-kicker { grid-area: kicker; }

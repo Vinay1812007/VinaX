@@ -156,7 +156,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   };
 
   const sectionOf = (e: Entry): string => (e.kind === 'song' ? 'Songs' : e.kind === 'nav' ? 'Go to' : 'Player');
-  const kbd = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-[5px] bg-ink-100/[0.08] border border-[color:var(--vx-border)] text-[11px] font-bold text-ink-300';
+  const kbd = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-[5px] bg-ink-100/[0.08] border border-[color:var(--vx-border)] text-xs font-bold text-ink-300';
 
   return (
     <div

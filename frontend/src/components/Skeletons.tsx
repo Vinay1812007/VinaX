@@ -1,7 +1,7 @@
 /**
  * 8.0 — loading shapes that match the real cards and rows, so nothing jumps
  * when data lands: square 8px-radius art + a title line + a shorter subtitle
- * line for cards; 56px art + two lines for rows.
+ * line for cards; a song row's own height and artwork for rows.
  */
 function CardBones() {
   // The MediaCard's own boxes: square art, a 19 px title 12 px below it, an 18 px line 3 px under that.
@@ -35,10 +35,10 @@ export function ShelfSkeleton() {
 
 export function ListSkeleton({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="space-y-1">
+    <div aria-hidden>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex items-center gap-3 min-h-[68px] px-2.5 py-1.5">
-          <div className="skeleton skeleton-art w-14 h-14 rounded-md shrink-0" />
+        <div key={i} className="vx-row-bones">
+          <div className="skeleton skeleton-art vx-row-bones-art" />
           <div className="flex-1 min-w-0">
             <div className="skeleton h-3.5 w-1/2 rounded" />
             <div className="skeleton h-3 w-1/3 mt-2 rounded" />
@@ -82,13 +82,12 @@ export function PageSkeleton() {
   );
 }
 
-export function CardGridSkeleton({ cards = 12 }: { cards?: number }) {
+export function CardGridSkeleton({ cards = 12, grid = 'vx-card-grid' }: { cards?: number; grid?: string }) {
   return (
-    // auto-fill, not breakpoint counts: columns follow the space actually left
-    // after the sidebar and the now-playing rail, not the viewport width.
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-3 gap-y-6 md:gap-x-4">
+    // The real grid's own columns (browse.css), so the cards land where the bones were.
+    <div className={grid} aria-hidden>
       {Array.from({ length: cards }).map((_, i) => (
-        <div key={i}>
+        <div key={i} className="vx-card-bones">
           <CardBones />
         </div>
       ))}

@@ -5,7 +5,7 @@
    EntityHeader) over the panel's, or just the panel's. It lays itself out by
    its own width (@container topbar).
    ========================================================================= */
-.vx-topbar-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: rgb(var(--ink-100)); text-decoration: none; }
+.vx-topbar-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; color: rgb(var(--ink-100)); text-decoration: none; }
 .vx-topbar-brand img { border-radius: 8px; }
 .vx-topbar {
   position: sticky;
@@ -154,7 +154,7 @@ html[data-template] .vx-topbar :is(.vx-topbar-feedback, .vx-langbtn):is(:hover, 
 }
 .vx-langbtn:hover, .vx-langbtn[aria-expanded='true'] { background: rgb(var(--ink-100) / 0.12); }
 .vx-langbtn-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
-.vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 11.5px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.vx-langbtn-text small { overflow: hidden; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 
 /* 1.12 — Ideas & bugs: a dark pill with the lightbulb; the words hide on a phone. */
 .vx-topbar-feedback {
@@ -233,7 +233,7 @@ html[data-template] .vx-topbar :is(.vx-topbar-feedback, .vx-langbtn):is(:hover, 
 .vx-pmenu-id { display: flex; flex-direction: column; min-width: 0; }
 .vx-pmenu-name { font-size: 15px; font-weight: 700; color: rgb(var(--ink-100)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vx-pmenu-sub { font-size: 12.5px; color: rgb(var(--ink-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vx-pmenu-label { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink-300)); }
+.vx-pmenu-label { padding: 10px 12px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink-300)); }
 .vx-pmenu-item {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
   border-radius: var(--radius-sm); text-align: left; font-size: 14px; font-weight: 400; color: rgb(var(--ink-100)); outline: none;

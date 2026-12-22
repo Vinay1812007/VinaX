@@ -262,7 +262,7 @@ export default function RadioPage() {
         </div>
       </section>
 
-      {(stationList.length > 0 || stationLang !== null) && (
+      {(stations.isLoading || stationList.length > 0 || stationLang !== null) && (
         <section className="vx-studio-section" aria-labelledby="vx-radio-stations">
           <h2 id="vx-radio-stations" className="vx-studio-title">
             Stations
@@ -278,7 +278,18 @@ export default function RadioPage() {
             ))}
           </div>
           {stations.isLoading ? (
-            <p className="vx-meta-line">Finding stations…</p>
+            <>
+              <p className="sr-only" role="status">Finding stations…</p>
+              <div className="vx-radio-stations" aria-hidden>
+                {Array.from({ length: STATIONS_MAX }, (_, i) => (
+                  <div key={i} className="vx-radio-seed is-station">
+                    <span className="vx-radio-seed-art skeleton" />
+                    <span className="skeleton mx-auto mt-3 block h-3.5 w-3/4 rounded" />
+                    <span className="skeleton mx-auto mt-2 block h-3 w-1/2 rounded" />
+                  </div>
+                ))}
+              </div>
+            </>
           ) : stationList.length === 0 ? (
             <p className="vx-meta-line">No {stationLang ? languageLabel(stationLang) : ''} stations right now. Try another language.</p>
           ) : (

@@ -121,7 +121,7 @@ export function SoundSettings({ variant = 'card' }: { variant?: 'card' | 'sheet'
               {EQ_BAND_LABELS.map((band, i) => {
                 const v = s.eqGains[i] ?? 0;
                 return (
-                  <label key={band} className="flex flex-col items-center gap-1.5 text-[11px] text-ink-300">
+                  <label key={band} className="flex flex-col items-center gap-1.5 text-xs text-ink-300">
                     <span className="font-mono tabular-nums text-ink-200" aria-hidden="true">{v > 0 ? `+${v}` : v}</span>
                     <input
                       type="range"

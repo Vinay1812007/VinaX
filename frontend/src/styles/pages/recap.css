@@ -181,7 +181,7 @@ html.hc .vxr-shapes { display: none; }
 .vxr-intro-foot .vxr-hint { margin-top: var(--space-3); }
 .vxr-over {
   color: var(--text-1);
-  font-size: var(--type-overline);
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: var(--tracking-overline);
   text-transform: uppercase;
@@ -295,7 +295,7 @@ html.hc .vxr-shapes { display: none; }
 .vxr-hour.is-top .vxr-hour-ray { background: var(--accent); }
 .vxr-clock-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .vxr-clock-peak { font-size: var(--type-title); font-weight: 900; line-height: 1; text-transform: uppercase; }
-.vxr-clock-note { margin-top: 2px; color: var(--text-3); font-size: 10px; font-weight: 700; }
+.vxr-clock-note { margin-top: 2px; color: var(--text-3); font-size: 12px; font-weight: 700; }
 
 /* Covers thrown out round the listener type. */
 .vxr-burst { position: absolute; inset: 0; }

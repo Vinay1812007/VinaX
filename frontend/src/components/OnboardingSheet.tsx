@@ -33,7 +33,7 @@ import { useT } from '@/i18n';
 import '@/styles/overlays.css';
 
 /** Small pill for keyboard shortcut hints ("Space", "⌘K", etc). */
-const KEY_CHIP = 'inline-flex items-center min-w-[24px] justify-center px-1.5 py-0.5 rounded-md bg-ink-100/10 text-[11px] font-bold text-ink-200';
+const KEY_CHIP = 'inline-flex items-center min-w-[24px] justify-center px-1.5 py-0.5 rounded-md bg-ink-100/10 text-xs font-bold text-ink-200';
 
 /** The welcome art: music in the listener's scripts (decorative). */
 const SCRIPTS = ['తెలుగు', 'हिन्दी', 'தமிழ்', 'മലയാളം', 'ಕನ್ನಡ', 'ਪੰਜਾਬੀ', 'বাংলা', 'मराठी', 'ગુજરાતી', 'English', 'اردو', 'ଓଡ଼ିଆ'];

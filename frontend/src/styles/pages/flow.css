@@ -39,12 +39,21 @@
   background: rgb(var(--ink-950));
   color: rgb(var(--ink-100));
 }
-/* A phone keeps the dock: Flow ends where the dock begins (and covers the
-   mini player). From 600px Flow takes the whole window (its own top bar
+/* A phone keeps the dock: Flow ends where the dock begins, and the mini
+   player steps out (its lower half used to show between the two). From 600px Flow takes the whole window (its own top bar
    leads out). Flow is always dark, so behind the dock the window goes dark
    too and the living background steps aside. */
 @media (max-width: 599px) {
-  .vx-flow { --vxf-h: calc(100dvh - 432px - var(--safe-bottom)); bottom: calc(86px + var(--safe-bottom)); }
+  .vx-flow { --vxf-h: calc(100dvh - 406px - var(--safe-bottom)); bottom: calc(60px + var(--safe-bottom)); }
+  html:root:has(body > .vx-flow) .vx-mini-slot { visibility: hidden; }
+  /* The stage is dark by day too, so the tab bar under it is. */
+  html[data-template]:root:has(body > .vx-flow) .vx-bottom-chrome {
+    --ink-950: 10 10 12;
+    --ink-300: 202 202 208;
+    --ink-100: 247 247 249;
+    --accent-text: rgb(5 212 149);
+    background: rgb(var(--ink-950));
+  }
   html[data-template]:root:has(body > .vx-flow) .vx-shell { background: rgb(11 11 18); }
   html[data-template]:root:has(body > .vx-flow) .vx-ambient { opacity: 0; }
 }
@@ -300,7 +309,7 @@
   gap: 4px;
   min-width: 52px;
   color: rgb(var(--ink-100));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.1;
   text-align: center;

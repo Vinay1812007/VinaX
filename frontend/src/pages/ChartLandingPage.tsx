@@ -75,6 +75,9 @@ const CONFIG: Record<ChartVariant, VariantConfig> = {
   },
 };
 
+/** Widths of the chips held while the searches load (two lines on a phone). */
+const SEARCH_BONES = [96, 132, 88, 120, 104, 140, 92, 116];
+
 function SearchChips() {
   const langs = useSettingsStore((s) => s.pinnedLanguages);
   const q = useQuery({
@@ -92,11 +95,12 @@ function SearchChips() {
     staleTime: 10 * 60_000,
   });
   const queries = q.data ?? [];
-  if (!queries.length) return null;
+  if (!queries.length && !q.isLoading) return null;
   return (
     <section className="vx-section">
       <SectionHeader title="Trending searches" />
       <div className="vx-chip-row">
+        {q.isLoading && SEARCH_BONES.map((w, i) => <span key={i} className="skeleton h-9 rounded-full" style={{ width: w }} aria-hidden />)}
         {queries.map((query) => (
           <Link key={query} to={`/search/${encodeURIComponent(query)}`} className="vx-link-chip">
             {query}
@@ -122,6 +126,7 @@ export default function ChartLandingPage({ variant }: { variant: ChartVariant })
   const waitingForFeed = !!feedQ?.isLoading;
   const songsQ = useInfiniteSongs(cfg.seed, !fromFeed && !waitingForFeed);
   const songs = fromFeed ? feedSongs : flattenSongPages(songsQ.data?.pages);
+  const loading = waitingForFeed || (!fromFeed && songsQ.isLoading);
   const playQueue = usePlayerStore((s) => s.playQueue);
 
   usePageMeta({ title: cfg.title, description: cfg.desc, canonicalPath: `${cfg.path}/` });
@@ -160,10 +165,11 @@ export default function ChartLandingPage({ variant }: { variant: ChartVariant })
           art={<HubCover songs={songs} icon={<WaveformIcon />} />}
           meta={<EntityMeta items={[fromVinax ? 'Most played on VinaX this week' : 'From the catalogue', songs.length > 0 && songsLabel(songs.length)]} />}
           actions={
-            songs.length > 0 && (
+            // On show while the songs load, so the list below does not drop when they land.
+            (loading || songs.length > 0) && (
               <>
-                <PlayFab label="Play all" onClick={() => playQueue(songs, 0, { all: true })} />
-                <EntityAction label="Shuffle" onClick={() => playQueue(songs, 0, { shuffle: true })}>
+                <PlayFab label="Play all" disabled={loading} onClick={() => playQueue(songs, 0, { all: true })} />
+                <EntityAction label="Shuffle" disabled={loading} onClick={() => playQueue(songs, 0, { shuffle: true })}>
                   <ShuffleIcon />
                 </EntityAction>
               </>
@@ -175,7 +181,7 @@ export default function ChartLandingPage({ variant }: { variant: ChartVariant })
       {cfg.showSearches && <SearchChips />}
 
       <section className="vx-section">
-        {waitingForFeed || (!fromFeed && songsQ.isLoading) ? (
+        {loading ? (
           <ListSkeleton />
         ) : !fromFeed && songsQ.isError ? (
           <ErrorState retry={() => void songsQ.refetch()} />

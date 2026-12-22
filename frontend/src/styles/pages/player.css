@@ -410,7 +410,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
 .vx-np-tool-label {
   max-width: 64px;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 14px;
   white-space: nowrap;
@@ -713,7 +713,7 @@ a.vx-np-artist:hover { color: rgb(var(--ink-100)); text-decoration: underline; t
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-.vx-np-canvas-chip small { font-size: 11px; font-weight: 600; opacity: 0.7; }
+.vx-np-canvas-chip small { font-size: 12px; font-weight: 600; opacity: 0.7; }
 .vx-np-canvas-chip[aria-expanded='true'] { background: rgb(255 255 255 / 0.2); }
 .vx-np-canvas-menu {
   position: absolute;
@@ -1005,6 +1005,7 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 }
 .vx-queue-now-open::after { content: ''; position: absolute; inset: -4px 0; }
 .vx-queue-now-open:hover { background: rgb(var(--ink-100) / 0.16); }
+.vx-queue-now-open > svg { display: none; width: 22px; height: 22px; }
 
 .vx-queue-callout { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: var(--vx-radius-card); background: rgb(var(--ink-850)); color: rgb(var(--ink-200)); font-size: 13px; line-height: 1.5; }
 .vx-queue-empty { display: flex; align-items: center; gap: 10px; padding: 16px 0; color: rgb(var(--ink-300)); font-size: 15px; line-height: 1.5; }
@@ -1032,6 +1033,9 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
 .vx-queue-group-title a:hover { text-decoration-color: currentColor; }
 .vx-queue-group-action { color: rgb(var(--ink-100)); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .vx-queue-group-action:hover { color: rgb(var(--tide-400)); }
+/* Autoplay: the title and its one action share a line, what it means goes under them. */
+.vx-queue-group.is-auto .vx-queue-group-action { margin-left: auto; }
+.vx-queue-group.is-auto .vx-queue-group-note { flex-basis: 100%; order: 1; }
 
 /* Upcoming rows: flat, hairline-free, hover to the raised tier. */
 .vx-queue-row {
@@ -1114,6 +1118,10 @@ html.reduce-motion .vx-np-heart-burst { animation: none; opacity: 1; transform: 
   .vx-queue-actions::-webkit-scrollbar { display: none; }
   .vx-queue-now { gap: 14px; padding: 10px; }
   .vx-queue-now-art img { width: 56px; height: 56px; border-radius: var(--radius-md); }
+  /* The way to the player is a round button here, so the song's name keeps the line. */
+  .vx-queue-now-open { justify-content: center; width: 44px; min-height: 44px; padding: 0; }
+  .vx-queue-now-open > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vx-queue-now-open > svg { display: block; }
 }
 
 /* ============================================================ lyrics page */
@@ -1168,7 +1176,26 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 }
 
 /* ======================================================= karaoke, drive */
+/* Dark by day too, like Flow: a stage to sing at, and a screen that does not glare in a car. */
 .vx-karaoke, .vx-drive {
+  --ink-950: 10 10 12;
+  --ink-900: 18 18 21;
+  --ink-850: 26 26 30;
+  --ink-800: 34 34 39;
+  --ink-700: 50 50 56;
+  --ink-600: 74 74 82;
+  --ink-400: 166 166 174;
+  --ink-300: 202 202 208;
+  --ink-200: 228 228 232;
+  --ink-100: 247 247 249;
+  --ember-500: 5 212 149;
+  --ember-400: 0 227 164;
+  --vx-on-accent: rgb(10 10 12);
+  --vx-logo-fill: rgb(var(--ember-500));
+  --vx-logo-fill-hover: rgb(var(--ember-400));
+  --vx-hover: rgb(var(--ink-100) / 0.1);
+  --lyric-dim: var(--ink-300);
+  --lyric-passed: rgb(var(--ink-100) / 0.56);
   position: fixed;
   inset: 0;
   display: flex;
@@ -1197,9 +1224,9 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 }
 .vx-karaoke-close:hover, .vx-drive-close:hover { background: var(--vx-hover); }
 .vx-karaoke-heading { min-width: 0; text-align: center; }
-.vx-karaoke-heading p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.vx-karaoke-heading p:first-child { font-size: 14px; font-weight: 750; }
-.vx-karaoke-heading p:last-child { margin-top: 1px; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 550; }
+.vx-karaoke-heading > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vx-karaoke-heading h1 { font-size: 14px; font-weight: 750; }
+.vx-karaoke-heading p { margin-top: 1px; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 550; }
 .vx-karaoke-lyrics { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px; scrollbar-width: none; }
 .vx-karaoke-lyrics::-webkit-scrollbar { display: none; }
 .vx-karaoke-lyrics > div { max-width: 640px; margin: 0 auto; padding: 34vh 0; }
@@ -1212,7 +1239,7 @@ a.vx-lyrics-hero-title:hover { text-decoration: underline; text-underline-offset
 .vx-karaoke-skip { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: var(--radius-pill); color: rgb(var(--ink-200)); }
 .vx-karaoke-skip:hover { color: rgb(var(--ink-100)); background: var(--vx-hover); }
 .vx-karaoke-skip svg { width: 22px; height: 22px; }
-.vx-karaoke .vx-np-pill { background: rgb(var(--ink-100) / 0.1); }
+.vx-karaoke .vx-np-pill:not([aria-pressed='true']) { background: rgb(var(--ink-100) / 0.1); }
 .vx-karaoke .vx-np-seek { margin-top: 0; }
 /* Vocals (Full / Low / Off) above the seekbar, with its one-line hint or reason. */
 .vx-karaoke-vocals { display: grid; justify-items: center; gap: 6px; text-align: center; }
@@ -1287,7 +1314,7 @@ html.reduce-motion .vx-np-immersive, html.reduce-motion .vx-np-canvas-layer { an
 /* 1.4 — the "AI generated" label on a song the old music AI made (one a
    listener saved can still play). Tokens only, so every app style, theme,
    accent and high contrast paint it. */
-.vx-ai-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--ink-100)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.50); background: rgb(var(--ink-100) / 0.14); }
+.vx-ai-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--ink-100)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.50); background: rgb(var(--ink-100) / 0.14); }
 .vx-np-ai-badge { margin-top: 6px; }
 
 /* ------------------------------------------------- design system v2 motion */
@@ -1330,8 +1357,9 @@ html.light[data-template]:root .vx-frame .vx-workspace.vx-workspace:has(.vx-lyri
 .vx-lyrics-page .vx-np-tabs { background: rgb(0 0 0 / 0.25); }
 /* The size steps (A … A+++) stay the listener's; only weight and colour change. */
 .vx-lyrics-page [data-line] { font-weight: 700; letter-spacing: -0.01em; }
-.vx-lyrics-page [data-line].vx-lyric-dim { color: rgb(0 0 0 / 0.78); }
-.vx-lyrics-page [data-line].vx-lyric-passed { color: rgb(var(--ink-100) / 0.6); }
+/* Every line reads on the cover's colour (it was black on a darkened cover, about 2:1); the sung line is the solid one. */
+.vx-lyrics-page [data-line].vx-lyric-dim { color: rgb(var(--ink-100) / 0.66); }
+.vx-lyrics-page [data-line].vx-lyric-passed { color: rgb(var(--ink-100) / 0.56); }
 .vx-lyrics-page [data-line].vx-lyric-active { color: rgb(var(--ink-100)); }
 .vx-lyrics-page [data-line]:not(:disabled):hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -1339,8 +1367,8 @@ html.light[data-template]:root .vx-frame .vx-workspace.vx-workspace:has(.vx-lyri
    the sung line in the text colour, the lines to come and the lines sung
    in fainter steps of it. */
 html.light .vx-lyrics-page::before { background: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)), rgb(var(--art)); }
-html.light .vx-lyrics-page [data-line].vx-lyric-dim { color: rgb(var(--ink-100) / 0.5); }
-html.light .vx-lyrics-page [data-line].vx-lyric-passed { color: rgb(var(--ink-100) / 0.34); }
+html.light .vx-lyrics-page [data-line].vx-lyric-dim { color: rgb(var(--ink-100) / 0.72); }
+html.light .vx-lyrics-page [data-line].vx-lyric-passed { color: rgb(var(--ink-100) / 0.62); }
 html.light .vx-lyrics-page .vx-np-tabs { background: rgb(255 255 255 / 0.45); }
 
 /* 1.16 — Disco lights (/disco): a full-screen light show on a canvas, with
@@ -1560,3 +1588,9 @@ html.light .vx-drawer-slide { background: rgb(var(--ink-950)); }
 .vx-drawer-remove:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .vx-drawer-under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 20px; border-radius: inherit; background: rgb(var(--vx-danger-rgb, 190 18 60) / 0.85); color: rgb(255 255 255); font-size: 13px; font-weight: 700; }
 .vx-drawer-all { display: inline-flex; margin: 0 0 8px 4px; }
+
+/* The queue's small controls keep their look and take a full finger's worth of room. */
+.vx-queue-group-action, .vx-queue-tab, .vx-queue-remove { position: relative; }
+.vx-queue-group-action::after { content: ''; position: absolute; inset: -11px -6px; }
+.vx-queue-tab::after { content: ''; position: absolute; inset: -4px 0; }
+.vx-queue-remove::after { content: ''; position: absolute; inset: -4px; }

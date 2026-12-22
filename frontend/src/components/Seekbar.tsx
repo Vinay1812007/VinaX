@@ -84,8 +84,8 @@ export function Seekbar({ compact = false, timesBelow = false, remaining = false
       <div className="w-full">
         {input}
         <div className="vx-seek-times flex justify-between -mt-0.5">
-          <span className="text-[11px] tabular-nums text-ink-400">{formatDuration(shown)}</span>
-          <span className="text-[11px] tabular-nums text-ink-400">
+          <span className="text-xs tabular-nums text-ink-400">{formatDuration(shown)}</span>
+          <span className="text-xs tabular-nums text-ink-400">
             {remaining && length > 0 ? `−${formatDuration(Math.max(0, length - shown))}` : formatDuration(length)}
           </span>
         </div>
@@ -95,9 +95,9 @@ export function Seekbar({ compact = false, timesBelow = false, remaining = false
 
   return (
     <div className="flex items-center gap-2 w-full">
-      {!compact && <span className="text-[11px] tabular-nums text-ink-300 w-10 text-right">{formatDuration(shown)}</span>}
+      {!compact && <span className="text-xs tabular-nums text-ink-300 w-10 text-right">{formatDuration(shown)}</span>}
       <span className="flex-1">{input}</span>
-      {!compact && <span className="text-[11px] tabular-nums text-ink-300 w-10">{formatDuration(length)}</span>}
+      {!compact && <span className="text-xs tabular-nums text-ink-300 w-10">{formatDuration(length)}</span>}
     </div>
   );
 }

@@ -172,7 +172,7 @@ details[open] > summary .vx-row-toggle { transform: rotate(180deg); }
 .vx-columns i { display: block; width: 100%; min-height: 3px; border-radius: 4px 4px 2px 2px; background: rgb(var(--ink-100) / 0.16); }
 .vx-columns i.is-quiet { background: rgb(var(--ink-100) / 0.12); }
 .vx-columns-axis { display: flex; gap: 4px; margin-top: 8px; }
-.vx-columns-axis > span { flex: 1; color: rgb(var(--ink-400)); font-size: 11.5px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+.vx-columns-axis > span { flex: 1; color: rgb(var(--ink-400)); font-size: 12px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
 .vx-columns-value { margin-bottom: 6px; color: rgb(var(--ink-300)); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* --------------------------------------------------------- artwork */

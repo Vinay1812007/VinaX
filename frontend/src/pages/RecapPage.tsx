@@ -155,7 +155,7 @@ function Recap({ year }: { year: number }) {
   if (!full) {
     body = (
       <div className="vxr-stage vxr-plain" aria-busy="true">
-        <p className="vxr-over">VinaX Recap {year}</p>
+        <h1 className="vxr-over">VinaX Recap {year}</h1>
         <p className="vxr-lede">Gathering your year…</p>
       </div>
     );
@@ -165,7 +165,7 @@ function Recap({ year }: { year: number }) {
         <button type="button" className="vxr-icon vxr-plain-close" onClick={close} aria-label="Close the recap">
           <XIcon className="w-5 h-5" />
         </button>
-        <p className="vxr-over">VinaX Recap {year}</p>
+        <h1 className="vxr-over">VinaX Recap {year}</h1>
         <h2 className="vxr-title">Not enough listening yet</h2>
         <p className="vxr-lede">
           Your recap needs at least {RECAP_MIN_PLAYS} plays in {year}.{' '}
@@ -179,7 +179,12 @@ function Recap({ year }: { year: number }) {
       </div>
     );
   } else {
-    body = <RecapStory recap={full} soFar={soFar} note={note} onClose={close} onPlay={play} onShare={share} onSave={save} />;
+    body = (
+      <>
+        <h1 className="sr-only">VinaX Recap</h1>
+        <RecapStory recap={full} soFar={soFar} note={note} onClose={close} onPlay={play} onShare={share} onSave={save} />
+      </>
+    );
   }
 
   return (

@@ -136,7 +136,7 @@ export function MiniPlayer() {
           >
             <IconMorph state={isPlaying ? 'pause' : 'play'}>{isPlaying ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}</IconMorph>
           </m.button>
-          <IconButton size="sm" label={t('Next')} onClick={() => next(true)} className="np-mini-tool np-mini-skip"><NextIcon className="w-5 h-5" /></IconButton>
+          <IconButton size="sm" label={t('Next')} onClick={() => next(true)} className="np-mini-tool"><NextIcon className="w-5 h-5" /></IconButton>
         </div>
         <ProgressLine />
       </div>

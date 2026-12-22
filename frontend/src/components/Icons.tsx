@@ -14,6 +14,7 @@ import {
   Bookmark,
   Check,
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   CircleQuestionMark,
   Clock,
@@ -118,6 +119,7 @@ export const GridIcon = /* @__PURE__ */ icon(LayoutGrid);
 export const CheckIcon = /* @__PURE__ */ icon(Check);
 export const ChevronRightIcon = /* @__PURE__ */ icon(ChevronRight);
 export const ChevronDownIcon = /* @__PURE__ */ icon(ChevronDown);
+export const ChevronUpIcon = /* @__PURE__ */ icon(ChevronUp);
 export const SettingsIcon = /* @__PURE__ */ icon(Settings);
 export const QueueIcon = /* @__PURE__ */ icon(ListMusic);
 export const DotsIcon = /* @__PURE__ */ icon(Ellipsis);

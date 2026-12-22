@@ -50,7 +50,8 @@ export default function TopPlaylistsPage() {
   const trending = useChartsTrendingPlaylists();
   const featured = useChartsFeaturedPlaylists();
   const list = mergeById(trending.data, featured.data);
-  const loading = list.length === 0 && (trending.isLoading || featured.isLoading);
+  // Trending leads, so wait for it: featured landing first was pushed down when it came.
+  const loading = trending.isLoading || (list.length === 0 && featured.isLoading);
 
   return (
     <div className="vx-browse vx-browse-page max-w-screen-2xl mx-auto">

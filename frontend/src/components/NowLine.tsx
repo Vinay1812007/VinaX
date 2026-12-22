@@ -17,7 +17,7 @@ export function NowLine() {
   const text = i >= 0 ? lines[i]?.text : '';
   if (!text) return null;
   return (
-    <p className="mt-1 max-w-xl truncate text-center text-[11px] font-semibold text-ink-300 transition-opacity" aria-live="off">
+    <p className="mt-1 max-w-xl truncate text-center text-xs font-semibold text-ink-300 transition-opacity" aria-live="off">
       ♪ {text}
     </p>
   );

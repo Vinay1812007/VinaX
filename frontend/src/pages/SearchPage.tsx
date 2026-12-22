@@ -101,6 +101,9 @@ type Tab = (typeof TABS)[number];
 // a fresh open always starts on All).
 const TAB_KEY = 'vinax.search.tab.v1';
 
+/** Chip widths held while the trending searches load. */
+const TREND_BONES = [128, 156, 112, 148, 136, 164, 120, 152, 132, 144];
+
 /** The results tab each typeahead group's "View all" opens. */
 const PANEL_TABS: Record<TypeaheadGroup, Tab> = { song: 'Songs', artist: 'Artists', album: 'Albums', playlist: 'Playlists', podcast: 'Podcasts' };
 
@@ -787,6 +790,8 @@ export default function SearchPage() {
         .filter(Boolean)
     : [];
   const trendingTerms = trendingQ.data?.queries ?? [];
+  // Its block is held while it loads: arriving late it pushed the rest of the page down.
+  const trendingHeld = trendingQ.isLoading || trendingTerms.length > 0;
   const noResults =
     !!all.data &&
     rankedAllSongs.length === 0 &&
@@ -936,7 +941,7 @@ export default function SearchPage() {
 
       {!active && (
         <div className="search-discovery">
-          {(recent.length > 0 || trendingTerms.length > 0) && (
+          {(recent.length > 0 || trendingHeld) && (
             <div className="search-pair">
               <div className="search-pair-grid">
                 {recent.length > 0 && (
@@ -956,10 +961,11 @@ export default function SearchPage() {
                     }}
                   />
                 )}
-                {trendingTerms.length > 0 && (
+                {trendingHeld && (
                   <section className="search-block search-trending-queries" aria-label={tx('Trending searches')}>
                     <SectionHeader title="Trending searches" explanation="What listeners look for now" />
                     <ul className="search-trend-chips">
+                      {trendingQ.isLoading && TREND_BONES.map((w, i) => <li key={i} className="skeleton h-10 rounded-full" style={{ width: w }} aria-hidden />)}
                       {trendingTerms.slice(0, 10).map((term, i) => (
                         <li key={term}>
                           <button

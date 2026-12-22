@@ -128,13 +128,13 @@ function ListeningCalendar({ merged, synced }: { merged: MergedPlays; synced: bo
         <div className="flex gap-1.5 min-w-max">
           <div className="grid grid-rows-7 gap-[3px] pt-[16px]">
             {DOW.map((d, i) => (
-              <span key={i} className="h-3.5 text-[10.5px] leading-[14px] font-semibold text-ink-400 w-8">{d}</span>
+              <span key={i} className="h-3.5 text-xs leading-[14px] font-semibold text-ink-400 w-8">{d}</span>
             ))}
           </div>
           <div>
             <div className="grid grid-flow-col gap-[3px] mb-[2px]" style={{ gridTemplateColumns: `repeat(${cal.weeks}, 0.875rem)` }}>
               {monthLabels.map((m, i) => (
-                <span key={i} className="h-3.5 text-[10.5px] leading-[14px] font-semibold text-ink-400 whitespace-nowrap">{m ?? ''}</span>
+                <span key={i} className="h-3.5 text-xs leading-[14px] font-semibold text-ink-400 whitespace-nowrap">{m ?? ''}</span>
               ))}
             </div>
             <div className="grid grid-flow-col grid-rows-7 gap-[3px]" role="img" aria-label={`Minutes listened per day over the last ${cal.weeks} weeks`}>

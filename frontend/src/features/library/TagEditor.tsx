@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { cn } from '@/utils/cn';
 import { normalizeTags, TAG_MAX_LENGTH, TAG_MAX_PER_COLLECTION } from './tags';
 
-const CHIP = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold leading-tight';
+const CHIP = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold leading-tight';
 
 interface EditorProps {
   tags: string[];
@@ -74,7 +74,7 @@ export function TagEditor({ tags, onChange, suggestions = [] }: EditorProps) {
       )}
       {hints.length > 0 && !full && (
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          <span className="text-[11px] text-ink-500">Suggestions</span>
+          <span className="text-xs text-ink-500">Suggestions</span>
           {hints.map((h) => (
             <button
               key={h}
@@ -87,7 +87,7 @@ export function TagEditor({ tags, onChange, suggestions = [] }: EditorProps) {
           ))}
         </div>
       )}
-      <p className="text-[11px] text-ink-500 mt-1">
+      <p className="text-xs text-ink-500 mt-1">
         {tags.length}/{TAG_MAX_PER_COLLECTION} · press Enter or type a comma to add
       </p>
     </div>
@@ -99,7 +99,7 @@ export function TagChips({ tags, className }: { tags?: string[]; className?: str
   return (
     <span className={cn('flex flex-wrap gap-1', className)} aria-label={`Tags: ${tags.join(', ')}`}>
       {tags.map((t) => (
-        <span key={t} className="px-1.5 py-0.5 rounded-full bg-ink-800 border border-ink-700 text-[10px] font-semibold text-ink-300 leading-tight">
+        <span key={t} className="px-1.5 py-0.5 rounded-full bg-ink-800 border border-ink-700 text-xs font-semibold text-ink-300 leading-tight">
           #{t}
         </span>
       ))}

@@ -236,6 +236,7 @@
 .vx-tab:hover { color: var(--text-1); }
 .vx-tab[aria-selected='true'] { color: var(--text-1); }
 .vx-tabs--underline .vx-tab { padding: 0 0 2px; min-height: 40px; border-radius: 0; font-size: var(--type-body); }
+@media (any-pointer: coarse) { .vx-tab { min-height: 40px; } }
 .vx-tab-count { color: var(--text-4); font-weight: 650; font-variant-numeric: tabular-nums; }
 .vx-tabs-ind {
   position: absolute;

@@ -184,11 +184,11 @@ export function SmartCollectionSheet({ existing, onClose }: { existing?: SmartCo
         <section aria-label="Live preview" className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--tile)] p-3">
           <div className="flex items-baseline justify-between gap-3 mb-2">
             <h3 className="text-sm font-bold">Live preview</h3>
-            <span className="text-[11px] font-semibold text-ink-400" role="status" aria-live="polite">
+            <span className="text-xs font-semibold text-ink-400" role="status" aria-live="polite">
               {preview.length} of {localTotal} local song{localTotal === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="text-[11px] text-ink-400 mb-2">{describeRules(rules, languageLabel)}</p>
+          <p className="text-xs text-ink-400 mb-2">{describeRules(rules, languageLabel)}</p>
           {preview.length ? (
             <ul className="space-y-1 max-h-48 overflow-y-auto">
               {preview.slice(0, 30).map((s) => (
@@ -197,7 +197,7 @@ export function SmartCollectionSheet({ existing, onClose }: { existing?: SmartCo
                   <span className="tabular-nums text-ink-500 shrink-0">{formatDuration(s.duration)}</span>
                 </li>
               ))}
-              {preview.length > 30 && <li className="text-[11px] text-ink-500">…and {preview.length - 30} more</li>}
+              {preview.length > 30 && <li className="text-xs text-ink-500">…and {preview.length - 30} more</li>}
             </ul>
           ) : (
             <p className="text-xs text-ink-500">Nothing in your library matches these rules yet. Loosen a rule, or listen to more music.</p>

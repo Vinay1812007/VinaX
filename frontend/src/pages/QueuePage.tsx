@@ -12,7 +12,7 @@ import { Toggle } from '@/features/settings/SettingsControls';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/utils/cn';
-import { XIcon, QueueIcon, GripIcon, ShuffleIcon, RepeatIcon } from '@/components/Icons';
+import { XIcon, QueueIcon, GripIcon, ShuffleIcon, RepeatIcon, ChevronUpIcon } from '@/components/Icons';
 import type { Song } from '@/types';
 import * as m from 'motion/react-m';
 import { SPRING } from '@/motion/presets';
@@ -180,7 +180,7 @@ function SectionHead({ run, onClear }: { run: QueueRun; onClear: () => void }) {
       <span className="vx-queue-group-title">Autoplay</span>
       <span className="vx-queue-group-note">Picked for you from what you play and like</span>
       {/* 1.27 — not in the mood for these: the waiting picks are replaced by a new plan. */}
-      <button type="button" className="vx-queue-clear" onClick={() => usePlayerStore.getState().refreshAutoplay()}>New picks</button>
+      <button type="button" className="vx-queue-group-action" onClick={() => usePlayerStore.getState().refreshAutoplay()}>New picks</button>
     </li>
   );
 }
@@ -494,7 +494,8 @@ export default function QueuePage() {
                   </p>
                 </div>
                 <Link to="/now-playing" className="vx-queue-now-open">
-                  Open player
+                  <span>Open player</span>
+                  <ChevronUpIcon />
                 </Link>
               </div>
             </section>

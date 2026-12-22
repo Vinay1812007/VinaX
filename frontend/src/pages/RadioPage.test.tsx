@@ -133,7 +133,8 @@ describe('Radio page', () => {
   it('1.3 — no Stations section when the catalogue has none', async () => {
     mount();
     await waitFor(() => expect(getRadioStations).toHaveBeenCalled());
-    expect(screen.queryByRole('heading', { name: 'Stations' })).toBeNull();
+    // Held while the list loads, gone once it comes back empty.
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Stations' })).toBeNull());
     expect(screen.getByRole('heading', { name: 'Pick a mood' })).toBeTruthy();
   });
 

@@ -47,9 +47,13 @@ const StaggerTokens = createContext<Pick<MotionSet, 'stagger'>>(DEFAULT_MOTION);
 export function Stagger({ children, ...rest }: DivProps) {
   const reduced = useReducedMotionPref();
   const tokens = useMotionTokens();
+  // `animate`, not `whileInView`: an item that joins a list already on screen
+  // (search results arriving in two goes) only follows an `animate` label. On
+  // `whileInView` it stayed at its start, 10px low, for good.
+  const [seen, setSeen] = useState(false);
   return (
     <StaggerTokens.Provider value={tokens}>
-      <m.div initial={reduced ? false : 'hidden'} whileInView="shown" viewport={{ once: true }} {...rest}>
+      <m.div initial={reduced ? false : 'hidden'} animate={seen || reduced ? 'shown' : 'hidden'} onViewportEnter={() => setSeen(true)} viewport={{ once: true }} {...rest}>
         {children}
       </m.div>
     </StaggerTokens.Provider>

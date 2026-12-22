@@ -104,6 +104,10 @@ const box = (page: Page) => page.getByRole('textbox', { name: 'Message VinaX AI'
 const liveDialog = (page: Page) => page.getByRole('dialog', { name: 'Live voice' });
 
 async function scan(page: Page): Promise<string[]> {
+  // Colours are read at rest: mid fade-in, the white on End's red (4.56:1) dips under 4.5.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+    .map((a) => a.finished.catch(() => undefined))));
   const r = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
 }
@@ -184,6 +188,13 @@ test('Live voice: talks, shows captions, minimises while you browse, and ends in
   await expect(bar).toBeVisible();
   await expect(bar.getByRole('status')).toHaveText(/Listening|VinaX AI is speaking/);
   await goInApp(page, '/vinaxai');
+  // A notice shown during the call sits above the bar, never on it (the usage-sharing one comes a few seconds in).
+  const notice = page.locator('.vx-snack').first();
+  await expect(notice).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => {
+    const [n, b] = [await notice.boundingBox(), await bar.boundingBox()];
+    return !!n && !!b && n.y + n.height <= b.y;
+  }).toBe(true);
   await bar.getByRole('button', { name: /^Live voice/ }).click();
   await expect(live).toBeVisible();
 

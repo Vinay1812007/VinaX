@@ -7,13 +7,13 @@ import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { setToastNavigator, useToastStore, type Toast } from '@/store/toastStore';
 import { useT } from '@/i18n';
 
-/** Drag a snackbar down this far, or flick it this fast, and let go to dismiss it. */
+/** Drag a snackbar this far, down or up, or flick it this fast, and let go to dismiss it. Up counts too: a thumb scrolling the page often starts on the snackbar, and it must not hold the page still. */
 const SWIPE_PX = 36;
 const SWIPE_VELOCITY = 400;
 
-/** Whether a released drag dismisses the snackbar (offset in px, velocity in px/s, both downward). */
+/** Whether a released drag dismisses the snackbar (offset in px, velocity in px/s, down or up). */
 export function swipeDismisses(offsetY: number, velocityY: number): boolean {
-  return offsetY >= SWIPE_PX || velocityY >= SWIPE_VELOCITY;
+  return Math.abs(offsetY) >= SWIPE_PX || Math.abs(velocityY) >= SWIPE_VELOCITY;
 }
 
 /** Hands the router to toast actions fired from outside React ("View" → /queue). */
@@ -34,7 +34,7 @@ const snackVariants = {
 
 /**
  * One snackbar. It springs up into place, sinks away when it goes (hidden
- * from assistive tech while it does), and drags down to dismiss: a short
+ * from assistive tech while it does), and drags away to dismiss: a short
  * drag springs back, a long one or a flick lets it go.
  */
 function Snack({ toast: t, label, actionLabel, onDismiss }: { toast: Toast; label: string; actionLabel?: string; onDismiss: () => void }) {
@@ -82,7 +82,7 @@ function Snack({ toast: t, label, actionLabel, onDismiss }: { toast: Toast; labe
  * light theme) that rises above the player and the tab bar: an optional
  * artwork thumbnail, the message, and at most one action. Two at most; each
  * leaves on its own after ~4 s, holds while hovered or focused, and goes
- * early on a downward swipe or Escape. Motion runs the enter, the exit and
+ * early on a swipe down or up, or Escape. Motion runs the enter, the exit and
  * the drag (springs keep the finger's speed); the stack glides when one goes.
  */
 export function Toasts() {

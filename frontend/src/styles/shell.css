@@ -163,7 +163,7 @@ html.light .vx-workspace[data-wash='home'] { --page-wash: rgb(var(--art) / 0.2);
 }
 /* A loading card's slot: the same box as the card it stands in for (tracklist.css). */
 .vx-card-slot { flex: none; width: var(--vx-card-w); }
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) { .vx-card-slot { padding: 12px; } }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) { .vx-card-slot, .vx-card-bones { padding: 12px; } }
 .vx-media-rail > * { scroll-snap-align: start; }
 .vx-media-rail::-webkit-scrollbar { display: none; }
 /* 1.18.2 — a shelf's cards arrive one after another: the first eight rise
@@ -308,7 +308,7 @@ html[data-density='compact'] .vx-shelf { margin-bottom: 28px; }
   font-size: var(--type-body);
   font-weight: 400;
   line-height: 1.35;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 /* The one action: bold, in the accent's deep ink, on a faint wash; 44px to hit. */

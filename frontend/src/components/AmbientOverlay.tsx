@@ -56,7 +56,7 @@ export function AmbientOverlay({ song, onWake }: { song: Song; onWake: () => voi
         <p className="text-sm text-white/60 truncate max-w-[80vw]">{song.artists?.[0]?.name ?? song.subtitle}</p>
       </div>
       <p className="text-5xl font-extrabold tabular-nums tracking-tight text-white/80">{now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
-      <p className="text-[11px] text-white/40">Tap anywhere to bring the controls back</p>
+      <p className="text-xs text-white/40">Tap anywhere to bring the controls back</p>
     </div>,
     document.body,
   );
