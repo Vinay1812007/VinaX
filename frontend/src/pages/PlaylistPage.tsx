@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { extractId, playlistPath } from '@/utils/slug';
 import { useCanonicalRedirect, useJsonLd } from '@/hooks/useSeo';
@@ -14,12 +15,18 @@ import { EmptyState, ErrorState } from '@/components/States';
 import { ShareIcon, ShuffleIcon } from '@/components/Icons';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { SaveButton } from '@/components/SaveButton';
+import { DownloadButton } from '@/components/DownloadButton';
+import { useKeptPlaylist } from '@/features/downloads/useKept';
 import { shareLink } from '@/utils/share';
 
 export default function PlaylistPage() {
   const { id: rawId } = useParams();
   const id = extractId(rawId);
-  const { data: playlist, isLoading, isError, refetch } = usePlaylist(id);
+  const { data: fetched, isLoading, isError, refetch } = usePlaylist(id);
+  // 1.38 — a downloaded playlist opens from the device when the catalogue cannot be reached.
+  const kept = useKeptPlaylist(fetched ? undefined : id);
+  const playlist = fetched ?? kept;
+  const toKeep = useMemo(() => (playlist ? { key: `playlist:${playlist.id}`, title: playlist.title, path: playlistPath(playlist), images: playlist.images, songs: playlist.songs, page: playlist } : null), [playlist]);
   const playQueue = usePlayerStore((s) => s.playQueue);
   const enqueueAll = usePlayerStore((s) => s.enqueueAll);
   const canonicalPath = playlist ? playlistPath(playlist) : undefined;
@@ -34,8 +41,8 @@ export default function PlaylistPage() {
   });
   useJsonLd(seo && seo.jsonLd);
 
-  if (isLoading) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
-  if (isError || !playlist) return <ErrorState retry={() => refetch()} />;
+  if (isLoading && !playlist) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
+  if (!playlist || (isError && !kept && !fetched)) return <ErrorState retry={() => refetch()} />;
 
   const art = bestImage(playlist.images, 500);
   const count = playlist.songCount ?? playlist.songs.length;
@@ -69,6 +76,7 @@ export default function PlaylistPage() {
             {playlist.songs.length > 0 && (
               <EntityAction label="Shuffle play" onClick={shufflePlay}><ShuffleIcon /></EntityAction>
             )}
+            {toKeep && <DownloadButton list={toKeep} live={!!fetched} />}
             <SaveButton variant="icon" entity={{ id: playlist.id, kind: 'playlist', title: playlist.title, subtitle: playlist.subtitle, image: bestImage(playlist.images, 300) }} />
             <EntityAction label="Share" onClick={() => void shareLink(playlistPath(playlist), playlist.title)}><ShareIcon /></EntityAction>
             <EntityMenu

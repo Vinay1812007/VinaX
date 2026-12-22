@@ -10,6 +10,9 @@ import { rememberCtxSong } from '@/utils/ctxSongs';
 import { songLine } from '@/utils/songLine';
 import { FavButton } from './FavButton';
 import { TrackMenu } from './TrackMenu';
+import { SavedMark } from './SavedMark';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useDownloadsStore } from '@/store/downloadsStore';
 import { ClockIcon, PlayIcon } from './Icons';
 import '@/styles/pages/tracklist.css';
 
@@ -37,6 +40,10 @@ interface Props {
 function SongRowImpl({ song, songs, index, showArt = true, asSeed = false }: Props) {
   const isCurrent = usePlayerStore((s) => s.queue[s.index]?.id === song.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying && s.queue[s.index]?.id === song.id);
+
+  // 1.38 — with no connection, songs that are not on the device are dimmed: the player leaves them out.
+  const online = useOnlineStatus();
+  const away = useDownloadsStore((s) => !online && !s.items[song.id]);
 
   const onPlay = () => {
     const { playQueue } = usePlayerStore.getState();
@@ -87,6 +94,7 @@ function SongRowImpl({ song, songs, index, showArt = true, asSeed = false }: Pro
         isPlaying && 'is-playing',
         numbered && 'is-numbered',
         !showArt && 'no-art',
+        away && 'is-away',
       )}
     >
       {/* QA 2026-12-21 — the button is named by what it shows ("Play" + title, artist,
@@ -126,6 +134,7 @@ function SongRowImpl({ song, songs, index, showArt = true, asSeed = false }: Pro
             {song.explicit && <span className="vx-explicit" title="Explicit">E</span>}
           </span>
           <span className="vx-track-sub">
+            <SavedMark id={song.id} />
             {line.artist}
             {line.album && <span className="vx-track-sub-album">{line.artist ? ' · ' : ''}{line.album}</span>}
           </span>

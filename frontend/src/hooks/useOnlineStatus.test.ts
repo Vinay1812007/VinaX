@@ -6,12 +6,13 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { probeOnline, useOnlineStatus } from './useOnlineStatus';
 
 const setOnLine = (v: boolean) => Object.defineProperty(navigator, 'onLine', { value: v, configurable: true });
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   setOnLine(true);
 });

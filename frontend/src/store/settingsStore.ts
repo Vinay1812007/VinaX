@@ -49,6 +49,8 @@ export interface SettingsState {
   haptics: boolean;
   /** 15.0 — Android: keep this week's Weekly Mix downloaded, fetched on Wi-Fi. */
   smartDownloads: boolean;
+  /** 1.38 — downloads wait for Wi-Fi (Android, where the kind of connection is known). */
+  downloadWifiOnly: boolean;
   /** 15.0 — the equaliser preset follows the playing song (services/audio/autoEq.ts). */
   eqAuto: boolean;
   /** The preset and gains the listener had when Auto EQ went on, put back when it goes off. */
@@ -139,6 +141,7 @@ export interface SettingsState {
   setCrossfadeSeconds(v: number): void;
   setHaptics(v: boolean): void;
   setSmartDownloads(v: boolean): void;
+  setDownloadWifiOnly(v: boolean): void;
   setEqAuto(v: boolean): void;
   setDensity(v: 'comfortable' | 'compact'): void;
   setResumePlayback(v: boolean): void;
@@ -208,6 +211,7 @@ const defaults = {
   crossfadeSeconds: 5,
   haptics: true,
   smartDownloads: false,
+  downloadWifiOnly: false,
   eqAuto: false,
   eqOwnPreset: null as string | null,
   eqOwnGains: null as number[] | null,
@@ -337,6 +341,7 @@ export const useSettingsStore = create<SettingsState>()(
       setCrossfadeSeconds: (crossfadeSeconds) => set({ crossfadeSeconds }),
       setHaptics: (haptics) => set({ haptics }),
       setSmartDownloads: (smartDownloads) => set({ smartDownloads }),
+      setDownloadWifiOnly: (downloadWifiOnly) => set({ downloadWifiOnly }),
       setEqAuto: (eqAuto) => set(eqAuto ? { eqAuto, eqOwnPreset: get().eqPreset, eqOwnGains: [...get().eqGains] } : { eqAuto }),
       setDensity: (density) => set({ density }),
       setResumePlayback: (resumePlayback) => set({ resumePlayback }),

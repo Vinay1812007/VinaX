@@ -66,7 +66,7 @@ const save = (id: string, bytes?: number) => {
 describe('OfflinePage on the web', () => {
   it('tells a browser that can save how to save, not to get the Android app', () => {
     renderPage();
-    expect(screen.getByText(/choose Download to save it for offline listening/)).toBeTruthy();
+    expect(screen.getByText(/choose Download in a song’s ⋯ menu, to save it for offline listening/)).toBeTruthy();
     expect(screen.queryByText('Get the app')).toBeNull();
   });
 

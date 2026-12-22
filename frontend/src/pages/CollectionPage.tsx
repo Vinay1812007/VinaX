@@ -11,8 +11,7 @@ import { ChevronDownIcon, SearchIcon, ShuffleIcon, XIcon, DownloadIcon, LibraryI
 import { EntityAction, EntityHeader, EntityMenu, EntityMeta, PlayFab, songsLabel, totalDuration } from '@/components/EntityHeader';
 import { SongRow, TrackListHead } from '@/components/SongRow';
 import { toast } from '@/store/toastStore';
-import { isNativePlatform } from '@/services/native';
-import { downloadMany, downloadFailureMessage } from '@/services/downloads';
+import { DownloadButton } from '@/components/DownloadButton';
 import { collageArt, CollageCover } from '@/features/library/CollageCover';
 import { findDuplicates } from '@/features/library/duplicates';
 import { SORT_OPTIONS, sortSongs, type CollectionSort } from '@/features/library/sort';
@@ -73,11 +72,13 @@ export default function CollectionPage() {
   const tagSuggestions = useMemo(() => allTags(allCollections.filter((c) => c.id !== id)), [allCollections, id]);
   const [sort, setSort] = useState<CollectionSort>('added');
   const [downloadedOnly, setDownloadedOnly] = useState(false);
-  const [dlBusy, setDlBusy] = useState(false);
-  const [dlDone, setDlDone] = useState(0);
   usePageTitle(collection?.name ?? 'Playlist');
 
   const songs = useMemo(() => collection?.songs ?? [], [collection]);
+  const toKeep = useMemo(
+    () => ({ key: `collection:${id}`, title: collection?.name ?? '', path: `/collection/${id}`, images: songs[0]?.images ?? [], songs }),
+    [id, collection?.name, songs],
+  );
   const hasDownloads = Object.keys(downloads).length > 0;
   const downloadedCount = useMemo(() => songs.filter((s) => !!downloads[s.id]).length, [songs, downloads]);
   const duplicates = useMemo(() => findDuplicates(songs).duplicates.length, [songs]);
@@ -100,17 +101,6 @@ export default function CollectionPage() {
     );
   }
 
-  const downloadAll = async () => {
-    if (dlBusy || !songs.length) return;
-    setDlBusy(true);
-    setDlDone(0);
-    const { saved, failed, reason } = await downloadMany(songs, (d) => setDlDone(d));
-    setDlBusy(false);
-    // Honest reporting: a total failure used to read "Already saved offline".
-    if (failed && saved) toast(`Saved ${saved} offline — ${failed} failed (check your connection)`);
-    else if (failed) toast(downloadFailureMessage(reason));
-    else toast(saved ? `Saved ${saved} song${saved === 1 ? '' : 's'} offline` : 'Already saved offline');
-  };
   const playAll = () => {
     if (!visible.length) return;
     const p = usePlayerStore.getState();
@@ -246,14 +236,7 @@ export default function CollectionPage() {
           <>
             <PlayFab size="lg" label="Play" onClick={playAll} disabled={!visible.length} />
             <EntityAction label="Shuffle play" onClick={shufflePlay} disabled={!visible.length}><ShuffleIcon /></EntityAction>
-            {isNativePlatform() && (
-              <>
-                <EntityAction label={dlBusy ? `Downloading ${dlDone} of ${songs.length}` : 'Download'} onClick={() => void downloadAll()} disabled={!songs.length || dlBusy}>
-                  <DownloadIcon />
-                </EntityAction>
-                {dlBusy && <span className="vx-etools-note tabular-nums" aria-hidden>{dlDone}/{songs.length}</span>}
-              </>
-            )}
+            <DownloadButton list={toKeep} />
             {canShareText() && (
               <EntityAction label="Share as text" onClick={() => void shareAsText()} disabled={!songs.length}><ShareIcon /></EntityAction>
             )}
@@ -419,7 +402,7 @@ export default function CollectionPage() {
         )
       ) : (
         <div className={cn('vx-tracklist vx-ctracks', reordering && 'is-reordering')}>
-          <TrackListHead lead={selecting ? 38 : 0} trail={(hasDownloads ? 26 : 0) + (reorderable ? 76 : 0) + (selecting ? 0 : 38)} />
+          <TrackListHead lead={selecting ? 38 : 0} trail={(reorderable ? 76 : 0) + (selecting ? 0 : 38)} />
           {/* Long playlists: rows render in content-visibility chunks so off-screen
               ones cost no layout or paint. Keys are index-free, so Move up / down
               re-orders DOM nodes instead of remounting the rows. */}
@@ -443,11 +426,6 @@ export default function CollectionPage() {
               <div className="vx-row-main">
                 <SongRow song={song} songs={visible} index={i} />
               </div>
-              {hasDownloads && (
-                <span className="vx-crow-dl">
-                  {downloads[song.id] && <span role="img" aria-label="Downloaded"><DownloadIcon className="w-3.5 h-3.5" /></span>}
-                </span>
-              )}
               {reorderable && (
                 <>
                   <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => moveInCollection(collection.id, i, i - 1)} className="vx-row-x vx-crow-move">

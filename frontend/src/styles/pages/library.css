@@ -412,7 +412,6 @@
 .vx-crow { gap: 2px; border-radius: var(--radius-md); transition: background-color var(--dur-quick) var(--ease-standard); }
 .vx-crow.is-picked { background: var(--vx-accent-wash); }
 .vx-crow-check { display: grid; place-items: center; flex: 0 0 36px; height: 44px; }
-.vx-crow-dl { display: grid; place-items: center; flex-shrink: 0; width: 24px; color: rgb(var(--ink-400)); }
 @media (hover: hover) and (pointer: fine) {
   .vx-crow .vx-row-x { opacity: 0; }
   .vx-crow:hover .vx-row-x, .vx-crow:focus-within .vx-row-x { opacity: 1; }
@@ -791,3 +790,19 @@
 }
 
 @media (hover: hover) and (pointer: fine) { .vx-lp-tile:hover { background: rgb(var(--ink-100) / 0.13); } }
+
+/* 1.38 — Download on a playlist, an album or Liked songs: a ring while it fills, the accent once it is here. */
+.vx-dl { display: inline-flex; align-items: center; gap: 2px; }
+.vx-dl-done circle { fill: rgb(var(--ember-500)); }
+.vx-dl-done path { fill: none; stroke: rgb(var(--ink-900)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vx-dl-ring { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vx-dl-ring circle { stroke: rgb(var(--ink-100) / 0.2); }
+.vx-dl-ring .vx-dl-arc { stroke: rgb(var(--ember-500)); transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray var(--dur-quick) var(--ease-standard); }
+
+/* Downloads: the playlists and albums kept here. */
+.vx-dlists { display: grid; gap: 2px; margin: 0 -8px 28px; }
+.vx-dlist { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 8px; border-radius: var(--radius-md); }
+.vx-dlist:hover { background: rgb(var(--ink-100) / 0.08); }
+.vx-dlist > a { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; }
+.vx-dlist-art { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; border-radius: var(--radius-sm); background: rgb(var(--ink-800)); color: rgb(var(--ink-300)); }
+.vx-dlist-art img { width: 100%; height: 100%; object-fit: cover; }

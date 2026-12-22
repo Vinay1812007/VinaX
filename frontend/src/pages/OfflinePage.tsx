@@ -2,15 +2,17 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 
 import { Link } from 'react-router-dom';
 import { songPath } from '@/utils/slug';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { EntityAction, EntityHeader, EntityMeta, GlyphCover, PlayFab, totalDuration } from '@/components/EntityHeader';
-import { useDownloadsStore } from '@/store/downloadsStore';
-import { canSaveOffline, removeDownload } from '@/services/downloads';
+import { EntityAction, EntityHeader, EntityMeta, GlyphCover, PlayFab, songsLabel, totalDuration } from '@/components/EntityHeader';
+import { useDownloadsStore, type DownloadList } from '@/store/downloadsStore';
+import { canSaveOffline } from '@/services/downloads';
+import { dropSong, removeEverything, removeList, retryDownloads } from '@/services/downloads/queue';
+import { downloadStatus, useListProgress } from '@/components/DownloadButton';
 import { storageInfo, WARN_BYTES, type StorageInfo } from '@/services/downloads/web';
 import { usePlayerStore } from '@/store/playerStore';
 import { isNativePlatform } from '@/services/native';
 import { iosWeb, standaloneWeb } from '@/utils/platform';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
-import { PlayIcon, DownloadIcon, ShuffleIcon, XIcon } from '@/components/Icons';
+import { PlayIcon, DownloadIcon, HeartIcon, ShuffleIcon, XIcon } from '@/components/Icons';
 import { EmptyState } from '@/components/States';
 import { toast } from '@/store/toastStore';
 import { VirtualChunks } from '@/components/VirtualChunks';
@@ -91,7 +93,7 @@ const DownloadRow = memo(function DownloadRow({ song, index, selecting, picked, 
       {!selecting && (
         <button
           type="button"
-          onClick={() => void removeDownload(song.id).then(() => toast('Removed download'))}
+          onClick={() => void dropSong(song.id).then(() => toast('Removed download'))}
           aria-label={`Remove the download of ${song.title}`}
           title="Remove download"
           className="vx-row-x is-danger vx-drow-remove"
@@ -103,6 +105,38 @@ const DownloadRow = memo(function DownloadRow({ song, index, selecting, picked, 
   );
 });
 
+/** A playlist or album kept on the device: opens it, says how far it is, takes it off. */
+function ListRow({ list }: { list: DownloadList }) {
+  const p = useListProgress(list.key);
+  const art = list.images.length ? bestImage(list.images, 150) : null;
+  const drop = (): void => {
+    if (window.confirm(`Remove “${list.title}” from your downloads? You won’t be able to play it offline.`)) void removeList(list.key).then(() => toast('Removed from downloads'));
+  };
+  return (
+    <div className="vx-dlist">
+      <Link to={list.path}>
+        <span className="vx-dlist-art">
+          {art ? <img src={art} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" width={48} height={48} loading="lazy" /> : list.key === 'liked' ? <HeartIcon filled className="w-5 h-5" /> : <DownloadIcon className="w-5 h-5" />}
+        </span>
+        <span className="vx-drow-text">
+          <span className="vx-track-title"><span>{list.title}</span></span>
+          <span className="vx-track-sub">{p?.state === 'done' ? [list.key.startsWith('album:') ? 'Album' : 'Playlist', songsLabel(p.total)].join(' · ') : downloadStatus(p)}</span>
+        </span>
+      </Link>
+      <button type="button" onClick={drop} aria-label={`Remove the download of ${list.title}`} title="Remove download" className="vx-row-x is-danger">
+        <XIcon className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+/** What the queue strip says. */
+const HOLD_TEXT = {
+  offline: 'Waiting for a connection. They start on their own.',
+  wifi: 'Waiting for Wi-Fi. Change this in Settings → Playback.',
+  storage: 'This device is full. Free up some space, then try again.',
+} as const;
+
 /**
  * Downloads (offline copies: the Android app's, and since 1.16 the web app's
  * in the browser's cache). 9.0 "Encore": the header
@@ -113,10 +147,15 @@ const DownloadRow = memo(function DownloadRow({ song, index, selecting, picked, 
 export default function OfflinePage() {
   usePageTitle('Downloads');
   const items = useDownloadsStore((s) => s.items);
-  const downloading = useDownloadsStore((s) => s.downloading);
+  const lists = useDownloadsStore((s) => s.lists);
+  const pending = useDownloadsStore((s) => s.pending);
+  const failed = useDownloadsStore((s) => s.failed);
+  const hold = useDownloadsStore((s) => s.hold);
+  const keptLists = useMemo(() => Object.values(lists).sort((a, b) => b.addedAt - a.addedAt), [lists]);
   const list = useMemo(() => Object.values(items).sort((a, b) => b.addedAt - a.addedAt), [items]);
   const songs = useMemo(() => list.map((x) => x.song), [list]);
-  const inFlight = Object.keys(downloading).length;
+  const inFlight = pending.length;
+  const gaveUp = inFlight > 0 && !hold && pending.every((p) => failed[p.song.id]);
   const native = isNativePlatform();
   const savable = canSaveOffline();
   // 1.16 — web saves: what the browser really stores for this site, and the
@@ -164,14 +203,14 @@ export default function OfflinePage() {
   };
   const deletePicked = async (): Promise<void> => {
     const ids = [...picked];
-    for (const id of ids) await removeDownload(id);
+    for (const id of ids) await dropSong(id);
     stopSelecting();
     toast(`Removed ${ids.length} download${ids.length === 1 ? '' : 's'}`);
   };
   const removeAll = async (): Promise<void> => {
     const ids = list.map((x) => x.song.id);
     if (!ids.length || !window.confirm(`Remove all ${ids.length} download${ids.length === 1 ? '' : 's'} from this device?`)) return;
-    for (const id of ids) await removeDownload(id);
+    await removeEverything();
     toast('Removed all downloads');
   };
 
@@ -186,7 +225,7 @@ export default function OfflinePage() {
     />
   );
 
-  if (!list.length && !inFlight) {
+  if (!list.length && !inFlight && !keptLists.length) {
     return (
       <div className="vx-entity">
         {header(undefined, savable ? <EntityMeta items={['Songs you save play without a connection']} /> : undefined)}
@@ -195,7 +234,7 @@ export default function OfflinePage() {
           title="No downloads yet"
           message={
             savable
-              ? 'Open the ⋯ menu on any song and choose Download to save it for offline listening.'
+              ? 'Tap the download arrow on a playlist or an album, or choose Download in a song’s ⋯ menu, to save it for offline listening.'
               : 'This browser can’t save songs. Offline downloads are in the VinaX Android app.'
           }
           action={
@@ -286,15 +325,26 @@ export default function OfflinePage() {
         </div>
       )}
 
-      {/* D8 — in-flight downloads strip (indeterminate; no byte progress from the pipe). */}
+      {/* What is still on its way, or what it is waiting for. */}
       {inFlight > 0 && (
         <div className="vx-strip vx-live-strip" role="status">
-          <span className="vx-live-spin" aria-hidden />
+          {!hold && !gaveUp && <span className="vx-live-spin" aria-hidden />}
           <p className="vx-strip-text">
-            <b>Downloading {inFlight} song{inFlight > 1 ? 's' : ''}…</b>
-            <span> they appear below as they finish.</span>
+            <b>{gaveUp ? `${songsLabel(inFlight)} didn’t finish.` : hold ? `${songsLabel(inFlight)} to download.` : `Downloading ${songsLabel(inFlight)}…`}</b>
+            <span> {gaveUp ? 'Check your connection and try again.' : hold ? HOLD_TEXT[hold] : 'You can close VinaX; it carries on when you come back.'}</span>
           </p>
+          {(gaveUp || hold === 'storage') && (
+            <button type="button" onClick={retryDownloads} className="vx-quiet-btn">
+              Try again
+            </button>
+          )}
         </div>
+      )}
+
+      {keptLists.length > 0 && !selecting && (
+        <section className="vx-dlists" aria-label="Downloaded playlists and albums">
+          {keptLists.map((l) => <ListRow key={l.key} list={l} />)}
+        </section>
       )}
 
       {selecting && (

@@ -119,6 +119,7 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  if (event.data && event.data.type === 'NET') pageOffline = !!event.data.offline;
   if (event.data && event.data.type === 'PRECACHE') {
     // { mode: 'light' } from a page with Data saver on; no mode = the full graph.
     const job = precacheAll(event.data.mode === 'light');
@@ -169,6 +170,23 @@ async function serveOfflineAudio(req, url) {
   }
 }
 
+/** The page asked the network and nothing answered (services/network.ts). */
+let pageOffline = false;
+
+/** 1.38 — the cover of a downloaded song or list, saved once for all its sizes
+ *  (services/downloads/art.ts builds the same key). Only while the device is
+ *  offline; with nothing saved the request goes on as if this were not here. */
+async function serveOfflineArt(req, url) {
+  try {
+    const cache = await caches.open(AUDIO_CACHE);
+    const hit = await cache.match('/offline-art/' + url.hostname + url.pathname.replace(/\d+x\d+/g, 'any'));
+    if (hit) return hit;
+  } catch (e) {
+    /* storage blocked */
+  }
+  return fetch(req);
+}
+
 /** True for navigations the single-page app answers — everything except the
  *  standalone admin / status pages and API routes on the same origin. */
 function isAppRoute(pathname) {
@@ -184,7 +202,10 @@ self.addEventListener('fetch', (event) => {
   // Artwork, music APIs, CDN and audio: passthrough — never intercepted, so
   // images load straight from the network exactly as if there were no service
   // worker (intercepting artwork broke first-visit + mobile covers).
-  if (url.origin !== self.location.origin) return; // APIs / CDN / media: leave alone
+  if (url.origin !== self.location.origin) {
+    if (req.destination === 'image' && (pageOffline || (self.navigator && self.navigator.onLine === false))) event.respondWith(serveOfflineArt(req, url));
+    return; // online, and everything else: APIs / CDN / media: leave alone
+  }
 
   // Downloaded songs — served straight from the audio cache with Range
   // support so seeking works. Fully offline; no file bridge involved (v13).
@@ -231,6 +252,13 @@ self.addEventListener('fetch', (event) => {
           return caches.match('/').then((r) => r || Response.error());
         }),
     );
+    return;
+  }
+
+  // 1.38 — the shell's own files (the text font, the manifest, the icon) were
+  // cached and never served, so an offline launch could lose the app's font.
+  if (SHELL.indexOf(url.pathname + url.search) > 0) {
+    event.respondWith(fetch(req).catch(() => caches.match(url.pathname + url.search).then((r) => r || Response.error())));
     return;
   }
 

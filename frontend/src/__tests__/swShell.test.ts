@@ -41,7 +41,7 @@ function response(body: string, init: Partial<Pick<FakeResponse, 'ok' | 'redirec
 }
 
 /** Evaluate the worker with fake globals; returns its fetch listener + the shell cache. */
-function boot(network: (url: string) => Promise<FakeResponse>): { onFetch: Listener; shell: Map<string, FakeResponse> } {
+function boot(network: (url: string) => Promise<FakeResponse>): { onFetch: Listener; onMessage: (e: { data: unknown }) => void; shell: Map<string, FakeResponse> } {
   const listeners = new Map<string, Listener>();
   const shell = new Map<string, FakeResponse>();
   const cache = {
@@ -63,7 +63,7 @@ function boot(network: (url: string) => Promise<FakeResponse>): { onFetch: Liste
   new Function('self', 'caches', 'fetch', source)(fakeSelf, fakeCaches, fakeFetch);
   const onFetch = listeners.get('fetch');
   if (!onFetch) throw new Error('sw.js registered no fetch listener');
-  return { onFetch, shell };
+  return { onFetch, onMessage: listeners.get('message') as unknown as (e: { data: unknown }) => void, shell };
 }
 
 async function navigate(onFetch: Listener, path: string): Promise<FakeResponse> {
@@ -167,5 +167,28 @@ describe('sw.js and VinaX AI', () => {
       });
       expect(handled, `${method} ${path}`).toBe(false);
     }
+  });
+});
+
+describe('sw.js covers of downloaded songs (1.38)', () => {
+  const cover = (onFetch: Listener): Promise<FakeResponse> | null => {
+    let answer: Promise<FakeResponse> | null = null;
+    onFetch({
+      request: { method: 'GET', mode: 'no-cors', destination: 'image', url: 'https://c.saavncdn.com/1/Film-2024-150x150.jpg', headers: new Headers() } as FakeRequest,
+      respondWith: (p) => {
+        answer = p;
+      },
+    });
+    return answer;
+  };
+
+  it('leaves covers alone while online, and answers any size from the device when offline', async () => {
+    const { onFetch, shell, onMessage } = boot(() => Promise.reject(new Error('offline')));
+    shell.set('/offline-art/c.saavncdn.com/1/Film-2024-any.jpg', response('the cover', { type: 'image/jpeg' }));
+    expect(cover(onFetch)).toBeNull();
+    onMessage({ data: { type: 'NET', offline: true } });
+    expect((await cover(onFetch))?.body).toBe('the cover');
+    onMessage({ data: { type: 'NET', offline: false } });
+    expect(cover(onFetch)).toBeNull();
   });
 });

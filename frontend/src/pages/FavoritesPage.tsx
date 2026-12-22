@@ -7,12 +7,10 @@ import { EntityAction, EntityHeader, EntityMeta, GlyphCover, PlayFab, songsLabel
 import { VirtualChunks } from '@/components/VirtualChunks';
 import { EmptyState } from '@/components/States';
 import { Chip } from '@/components/Chip';
-import { ShuffleIcon, DownloadIcon, HeartIcon, SearchIcon, XIcon } from '@/components/Icons';
+import { ShuffleIcon, HeartIcon, SearchIcon, XIcon } from '@/components/Icons';
 import { Link } from 'react-router-dom';
 import type { Song } from '@/types';
-import { isNativePlatform } from '@/services/native';
-import { downloadMany, downloadFailureMessage } from '@/services/downloads';
-import { toast } from '@/store/toastStore';
+import { DownloadButton } from '@/components/DownloadButton';
 import { useSessionState } from '@/hooks/useSessionState';
 import { filterSongs, songCount } from '@/features/library/collectionEdit';
 
@@ -46,22 +44,10 @@ export default function FavoritesPage() {
   const [sort, setSort] = useSessionState<SortMode>('vinax.favorites.sort.v1', 'recent');
   const [query, setQuery] = useState('');
   const sorted = useMemo(() => sortSongs(filterSongs(favorites, query), sort), [favorites, sort, query]);
+  const toKeep = useMemo(() => ({ key: 'liked', title: 'Liked songs', path: '/favorites', images: [], songs: favorites }), [favorites]);
   const filtering = query.trim() !== '';
   // Stable per `sorted`, so list chunks (and the memoised rows) skip re-rendering on unrelated page state.
   const renderRow = useCallback((song: Song, i: number) => <SongRow song={song} songs={sorted} index={i} />, [sorted]);
-  const [dlBusy, setDlBusy] = useState(false);
-  const [dlDone, setDlDone] = useState(0);
-  const downloadAll = async () => {
-    if (dlBusy || !sorted.length) return;
-    setDlBusy(true);
-    setDlDone(0);
-    const { saved, failed, reason } = await downloadMany(sorted, (d) => setDlDone(d));
-    setDlBusy(false);
-    // Honest reporting: a total failure used to read "Already saved offline".
-    if (failed && saved) toast(`Saved ${saved} offline — ${failed} failed (check your connection)`);
-    else if (failed) toast(downloadFailureMessage(reason));
-    else toast(saved ? `Saved ${saved} song${saved === 1 ? '' : 's'} offline` : 'Already saved offline');
-  };
 
   const shufflePlay = () => {
     if (!sorted.length) return;
@@ -80,14 +66,7 @@ export default function FavoritesPage() {
           <>
             <PlayFab size="lg" label={filtering ? `Play these ${sorted.length}` : 'Play all'} onClick={() => sorted.length && playQueue(sorted, 0, { all: true })} disabled={!sorted.length} />
             <EntityAction label="Shuffle" onClick={shufflePlay} disabled={!sorted.length}><ShuffleIcon /></EntityAction>
-            {isNativePlatform() && (
-              <>
-                <EntityAction label={dlBusy ? `Downloading ${dlDone} of ${sorted.length}` : 'Download'} onClick={() => void downloadAll()} disabled={dlBusy || !sorted.length}>
-                  <DownloadIcon />
-                </EntityAction>
-                {dlBusy && <span className="vx-etools-note tabular-nums" aria-hidden>{dlDone}/{sorted.length}</span>}
-              </>
-            )}
+            <DownloadButton list={toKeep} />
           </>
         ) : undefined}
       />

@@ -20,6 +20,8 @@ import { useLibraryStore } from './libraryStore';
 import { useSettingsStore } from './settingsStore';
 import { useCastStore, castInterceptPlayPause, castInterceptSeek, castInterceptVolume, castLoadSong } from '@/services/cast';
 import { bestImage } from '@/utils/images';
+import { checkConnection, isOfflineForSure } from '@/services/network';
+import { isSaved, useDownloadsStore } from './downloadsStore';
 import { crossfadePlan, isValidSong, noteUnavailable, resetSkipGuard } from './playerGuards';
 import { useTogether } from '@/services/together/session';
 import { kidModeOn, stripExplicit } from '@/services/kidMode';
@@ -344,6 +346,11 @@ export const usePlayerStore = create<PlayerState>()(
         emitPlaybackEvent({ kind: 'end', instanceId: inst.id, song: inst.song, from: inst.from, heardSec: inst.heardSec, durationSec: inst.durationSec, reason: inst.endReason, run: inst.run, auto: autoMetaById.get(inst.song.id) ?? null });
       }
 
+      /** 1.38 — can this song start now? With no connection only songs on the device can. */
+      const canStart = (song: Song): boolean => !isOfflineForSure() || isSaved(song.id);
+      /** The next song after `from` that can start; -1 when there is none. */
+      const nextStartable = (from: number): number => get().queue.findIndex((s, i) => i > from && canStart(s));
+
       /** Every source failed for this instance (fresh links and twins too): report it once and skip it, if it is still the one playing. */
       function failPlayback(inst: PlaybackInstance): void {
         if (playback !== inst || inst.finalized) return;
@@ -435,6 +442,13 @@ export const usePlayerStore = create<PlayerState>()(
               onLike?.(replanAfterLike);
             }
             if (stale()) return false;
+            // 1.38 — no connection: Autoplay goes on with the listener's downloads.
+            if (isOfflineForSure()) {
+              const waiting = get().queue.slice(get().index);
+              const saved = mixSongs(Object.values(useDownloadsStore.getState().items).map((i) => i.song), { recent: playedLately() });
+              const picks = pickAutoplay(saved, get().queue, STATION_BATCH, { recent: 0 });
+              return commitAutoplay(picks.length ? picks : pickAutoplay(saved, waiting, STATION_BATCH, { recent: 0 }), 'autoplay', started) > 0;
+            }
             // 1.3 — a catalogue station plays its own next songs; Autoplay covers a miss.
             const source = feed;
             if (source) {
@@ -512,7 +526,7 @@ export const usePlayerStore = create<PlayerState>()(
       function preloadUpcoming(): void {
         const { queue, index } = get();
         const next = queue[index + 1];
-        if (!next) return;
+        if (!next || !canStart(next)) return;
         const url = orderedSources(next, useSettingsStore.getState().audioQuality)[0] ?? null;
         audioEngine.preloadNext(url);
       }
@@ -641,8 +655,22 @@ export const usePlayerStore = create<PlayerState>()(
         apply(next);
       }
 
+      /** Nothing that could play next is on the device. */
+      function stopOffline(): void {
+        set({ isPlaying: false, isBuffering: false });
+        audioEngine.pause();
+        toast('You’re offline. Download songs to keep the music going without a connection.', { key: 'offline-stop' });
+      }
+
       function skipUnavailable(): void {
+        // 1.38 — Wi-Fi with no internet still says "online": ask, so the songs after this one are chosen right.
+        void checkConnection();
         const now = Date.now();
+        if (isOfflineForSure()) {
+          if (get().queue.length > 1 || canAutoplay()) get().next(false);
+          else set({ isPlaying: false, isBuffering: false });
+          return;
+        }
         if (noteUnavailable()) {
           toast('Sources are struggling right now — pick another song or try again in a moment');
           set({ isPlaying: false, isBuffering: false });
@@ -944,6 +972,18 @@ export const usePlayerStore = create<PlayerState>()(
           if (!songs.length) return;
           // 13.9 — a visitor browsing signed out is asked to sign in; the tap plays after.
           if (!requireAccount('listen', () => get().playQueue(songs, startIndex, opts))) return;
+          // 1.38 — offline: Play and Shuffle start among the songs on the device; a song that is not there says so.
+          if (isOfflineForSure() && !opts.room) {
+            const at = Number.isFinite(startIndex) ? Math.min(Math.max(0, Math.floor(startIndex)), songs.length - 1) : 0;
+            const whole = opts.all === true || opts.shuffle === true;
+            if (whole && songs.some((s) => isSaved(s.id))) {
+              songs = songs.filter((s) => isSaved(s.id));
+              startIndex = 0;
+            } else if (!isSaved(songs[at].id)) {
+              toast(whole ? 'You’re offline, and none of these songs is downloaded.' : 'You’re offline, and this song isn’t downloaded.', { key: 'offline-stop' });
+              return;
+            }
+          }
           // 1.15 — "Shuffle play": shuffle goes on and the list starts on a random song.
           const randomStart = opts.shuffle === true || (opts.all === true && get().shuffle && !get().followMode);
           const recent = randomStart || get().shuffle ? playedLately() : undefined;
@@ -1001,6 +1041,10 @@ export const usePlayerStore = create<PlayerState>()(
           const { queue } = get();
           if (index < 0 || index >= queue.length || index === get().index) return;
           if (!requireAccount('listen', () => get().playAt(index))) return;
+          if (!canStart(queue[index])) {
+            toast('You’re offline, and this song isn’t downloaded.', { key: 'offline-stop' });
+            return;
+          }
           resetSkipGuard(); // manual play
           maybeRecordSkip(true);
           const from = index === get().index + 1 ? queue[get().index] : null;
@@ -1169,11 +1213,14 @@ export const usePlayerStore = create<PlayerState>()(
           const playing = queue[index];
           const go = (at: number): void => {
             const from = get().queue[at - 1] ?? null;
-            apply(trimPlayed({ ...snap(), index: at }, PLAYED_KEEP), { currentTime: 0, duration: 0 });
+            // Over songs that cannot start offline, as if the listener had tapped the one after them.
+            const to = at === get().index + 1 ? { ...snap(), index: at } : jumpTo(snap(), at);
+            apply(trimPlayed(to, PLAYED_KEEP), { currentTime: 0, duration: 0 });
             startTrack(get().queue[get().index], true, { from });
           };
-          if (index + 1 < queue.length) {
-            go(index + 1);
+          const at = nextStartable(index);
+          if (at >= 0) {
+            go(at);
             return;
           }
           // The end of the queue. Repeat all: the list again from its top.
@@ -1181,7 +1228,9 @@ export const usePlayerStore = create<PlayerState>()(
           if (repeat === 'all' && list.length) {
             apply(repeatList(snap(), list, { shuffle }));
             heard = new Set();
-            if (get().queue.length > index + 1) go(index + 1);
+            const again = nextStartable(index);
+            if (again >= 0) go(again);
+            else stopOffline();
             return;
           }
           // Autoplay: wait (paused) for songs like these, then carry on.
@@ -1190,21 +1239,24 @@ export const usePlayerStore = create<PlayerState>()(
             const ticket = ++transition;
             set({ isPlaying: false, autoplayLoading: true });
             audioEngine.pause();
-            void topUpAutoplay({ urgent: true }).then((added) => {
+            void topUpAutoplay({ urgent: true }).then(() => {
               // The search is over even when the listener has moved on (Play, Previous) meanwhile.
               if (version === queueVersion) set({ autoplayLoading: false });
               if (version !== queueVersion || ticket !== transition || get().queue[get().index] !== playing) return;
               if (!canAutoplay()) return;
-              if (added || get().index < get().queue.length - 1) {
-                if (get().queue.length > get().index + 1) go(get().index + 1);
+              const more = nextStartable(get().index);
+              if (more >= 0) {
+                go(more);
                 return;
               }
+              if (isOfflineForSure()) return stopOffline();
               // Never a silent stop: say why, so the listener can act.
               toast('Autoplay couldn’t find more songs right now — pick something or start a radio');
             });
             return;
           }
           // Nothing more to play: stop at the end of the last song.
+          if (isOfflineForSure() && index + 1 < queue.length) return stopOffline();
           set({ isPlaying: false });
           audioEngine.pause();
         },
@@ -1250,7 +1302,15 @@ export const usePlayerStore = create<PlayerState>()(
             audioEngine.seek(0);
             return;
           }
-          const back = normalize({ ...snap(), index: index - 1 });
+          // The song before this one that can start now.
+          let to = index - 1;
+          while (to > 0 && !canStart(queue[to])) to -= 1;
+          if (!canStart(queue[to])) {
+            if (playback) noteSeek(playback, 0);
+            audioEngine.seek(0);
+            return;
+          }
+          const back = normalize({ ...snap(), index: to });
           apply(back, { currentTime: 0, duration: 0 });
           startTrack(back.queue[back.index], true);
         },

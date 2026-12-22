@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { albumPath, artistPath, extractId } from '@/utils/slug';
 import { useCanonicalRedirect, useJsonLd } from '@/hooks/useSeo';
@@ -16,6 +17,8 @@ import { EmptyState, ErrorState } from '@/components/States';
 import { ShareIcon, ShuffleIcon } from '@/components/Icons';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { SaveButton } from '@/components/SaveButton';
+import { DownloadButton } from '@/components/DownloadButton';
+import { useKeptAlbum } from '@/features/downloads/useKept';
 import { shareLink } from '@/utils/share';
 import { languageLabel } from '@/constants/languages';
 import { ListRecommendations } from '@/features/recommendations/ListRecommendations';
@@ -23,7 +26,11 @@ import { ListRecommendations } from '@/features/recommendations/ListRecommendati
 export default function AlbumPage() {
   const { id: rawId } = useParams();
   const id = extractId(rawId);
-  const { data: album, isLoading, isError, refetch } = useAlbum(id);
+  const { data: fetched, isLoading, isError, refetch } = useAlbum(id);
+  // 1.38 — a downloaded album opens from the device when the catalogue cannot be reached.
+  const kept = useKeptAlbum(fetched ? undefined : id);
+  const album = fetched ?? kept;
+  const toKeep = useMemo(() => (album ? { key: `album:${album.id}`, title: album.title, path: albumPath(album), images: album.images, songs: album.songs, page: album } : null), [album]);
   const playQueue = usePlayerStore((s) => s.playQueue);
   const enqueueAll = usePlayerStore((s) => s.enqueueAll);
   const similar = useSimilarAlbumsOf(id);
@@ -40,8 +47,8 @@ export default function AlbumPage() {
   });
   useJsonLd(seo && seo.jsonLd);
 
-  if (isLoading) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
-  if (isError || !album) return <ErrorState retry={() => refetch()} />;
+  if (isLoading && !album) return <div className="max-w-screen-xl mx-auto"><HeaderSkeleton /><ListSkeleton /></div>;
+  if (!album || (isError && !kept && !fetched)) return <ErrorState retry={() => refetch()} />;
 
   const art = bestImage(album.images, 500);
   const artist = album.artists[0];
@@ -78,6 +85,7 @@ export default function AlbumPage() {
             {album.songs.length > 0 && (
               <EntityAction label="Shuffle play" onClick={shufflePlay}><ShuffleIcon /></EntityAction>
             )}
+            {toKeep && <DownloadButton list={toKeep} live={!!fetched} />}
             <SaveButton variant="icon" entity={{ id: album.id, kind: 'album', title: album.title, subtitle: album.subtitle, image: bestImage(album.images, 300) }} />
             <EntityAction label="Share" onClick={() => void shareLink(albumPath(album), album.title)}><ShareIcon /></EntityAction>
             <EntityMenu

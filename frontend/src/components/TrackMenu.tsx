@@ -14,7 +14,7 @@ import { songsLikeThis } from '@/services/recs/similar';
 import { sendFeedback } from '@/services/feedback';
 import { useReasonStore } from '@/store/reasonStore';
 import { useDownloadsStore } from '@/store/downloadsStore';
-import { canSaveOffline, downloadFailureMessage, downloadSong, lastDownloadFailure, removeDownload } from '@/services/downloads';
+import { canSaveOffline, downloadFailureMessage } from '@/services/downloads';
 import { SOFT_MUTE_DAYS } from '@/services/personalization/softMutes';
 import { SNOOZE_DAYS, snoozeSong } from '@/services/recommendation/exposure';
 import { notifyShelfSafetyChanged } from '@/features/home/useShelfSafety';
@@ -157,7 +157,7 @@ function TrackMenuPanel({ song, anchorRef, onClose, onShowMemories, leadItems }:
   // 1.12 — menu labels in the app language (English keys; untranslated ones stay English).
   const t = useT();
   const downloaded = useDownloadsStore((s) => !!s.items[song.id]);
-  const downloading = useDownloadsStore((s) => !!s.downloading[song.id]);
+  const pending = useDownloadsStore((s) => s.pending.some((p) => p.song.id === song.id));
   // Package C4 — the honest "why am I seeing this?" line from catalog recommendations.
   const whyLine = useReasonStore((s) => s.reasons[song.id]);
   // 9.1.0 — the source behind an evidence-backed pick (a verified chart, or a
@@ -377,6 +377,26 @@ function TrackMenuPanel({ song, anchorRef, onClose, onShowMemories, leadItems }:
     },
     { id: 'playlist', label: 'Add to playlist…', icon: 'addTo', action: open('playlist'), submenu: true },
     { label: 'Add to queue', icon: 'addQueue', action: () => enqueue(song) },
+    // 1.38 — in the short list, like every other music app; the queue code loads on the first tap.
+    canSaveOffline()
+      ? {
+          label: downloaded ? 'Remove download' : pending ? 'Cancel download' : 'Download',
+          icon: 'download' as const,
+          action: () => {
+            void import('@/services/downloads/queue')
+              .then(async (m) => {
+                if (downloaded || pending) {
+                  await m.dropSong(song.id);
+                  toast(downloaded ? 'Removed download' : 'Download cancelled');
+                  return;
+                }
+                const r = await m.queueSong(song);
+                toast(r === 'saved' ? 'Saved for offline' : r === 'waiting' ? 'It will download when you’re connected' : downloadFailureMessage(r));
+              })
+              .catch(() => toast(downloadFailureMessage('offline')));
+          },
+        }
+      : null,
     {
       label: 'Share',
       icon: 'share',
@@ -443,18 +463,6 @@ function TrackMenuPanel({ song, anchorRef, onClose, onShowMemories, leadItems }:
     { label: 'Song details', icon: 'details', action: () => navigate(songPath(song)) },
     // v5.17.0 — your own history with this song, from on-device data.
     { label: 'Your history with this song', icon: 'history', action: onShowMemories },
-    // 1.16 — the web app saves too (the save code loads on the first tap).
-    canSaveOffline()
-      ? {
-          label: downloading ? 'Downloading…' : downloaded ? 'Remove download' : 'Download',
-          icon: 'download' as const,
-          action: () => {
-            if (downloading) return;
-            if (downloaded) void removeDownload(song.id).then(() => toast('Removed download'));
-            else void downloadSong(song).then((ok) => toast(ok ? 'Saved for offline' : downloadFailureMessage(lastDownloadFailure(song.id))));
-          },
-        }
-      : null,
     {
       label: 'Report broken track',
       icon: 'report',

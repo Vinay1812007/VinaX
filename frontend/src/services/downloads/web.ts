@@ -13,14 +13,17 @@ import {
   classifyDownloadError,
   downloadUrls,
   fail,
+  forgetLost,
   isOffline,
   lastFailure,
   mimeForPath,
-  removeDownload,
   twinUrls,
   withStreams,
   type DownloadFailure,
 } from './index';
+import { savableUrl } from './hosts';
+
+export { savableUrl };
 
 /**
  * 1.16 — saving songs in the web app (desktop browsers, and an iPhone or iPad
@@ -35,28 +38,12 @@ import {
  * "Not available to save" instead. No bytes pass through the Worker.
  */
 
-/** Hosts the page may fetch audio from: the CSP's connect-src (public/_headers)
- *  allows these (`https://*.saavncdn.com`, `https://*.vinaxmusic.online`: a
- *  subdomain, never the bare name), so any other host would be blocked before
- *  it answers. */
-const SAVE_HOSTS = /\.(saavncdn\.com|vinaxmusic\.online)$/i;
-
 /** Refuse a save that would leave less than this free for the app itself. */
 export const MIN_FREE_BYTES = 50 * 1024 * 1024;
 /** Above this, saved songs get a gentle "that's a lot" note. */
 export const WARN_BYTES = 1024 * 1024 * 1024;
 
 const PROBE_TIMEOUT_MS = 15_000;
-
-export function savableUrl(url: string, origin: string = location.origin): boolean {
-  try {
-    const u = new URL(url, origin);
-    if (u.origin === origin) return true;
-    return u.protocol === 'https:' && SAVE_HOSTS.test(u.hostname);
-  } catch {
-    return false;
-  }
-}
 
 export interface StorageInfo {
   usage: number;
@@ -270,7 +257,7 @@ export async function checkWebSaves(): Promise<number> {
     if (hit) cacheState.set(id, true);
     else {
       dropped += 1;
-      await removeDownload(id);
+      await forgetLost(id);
     }
   }
   return dropped;

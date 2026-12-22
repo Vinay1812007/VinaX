@@ -378,3 +378,14 @@ html[data-density='compact'] .vx-track-art { width: 38px; height: 38px; }
   .card-play svg { width: 18px; height: 18px; }
 }
 
+
+/* 1.38 — on this device: a small filled arrow before the artist. Offline, songs that are not here step back. */
+.vx-saved { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.vx-saved svg { display: block; width: 100%; height: 100%; }
+.vx-saved circle { fill: rgb(var(--ember-500)); }
+.vx-saved path { fill: none; stroke: rgb(var(--ink-900)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vx-saved[data-state='busy'] circle { fill: rgb(var(--ink-400)); }
+.vx-saved[data-state='busy'] { animation: vx-saved-busy 1.2s ease-in-out infinite alternate; }
+@keyframes vx-saved-busy { to { opacity: 0.4; } }
+.vx-track-row.is-away .vx-track-play, .vx-track-row.is-away .vx-track-album, .vx-track-row.is-away .vx-track-duration { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) { .vx-saved[data-state='busy'] { animation: none; } }

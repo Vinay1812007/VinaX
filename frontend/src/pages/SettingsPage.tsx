@@ -596,6 +596,11 @@ export default function SettingsPage() {
               <Toggle on={s.dataSaver} onChange={s.setDataSaver} label="Data saver" />
             </Row>
             {isNativePlatform() && (
+              <Row label="Download on Wi-Fi only" note="On mobile data, downloads wait and start on their own when Wi-Fi is back." keywords="cellular mobile data offline">
+                <Toggle on={s.downloadWifiOnly} onChange={s.setDownloadWifiOnly} label="Download on Wi-Fi only" />
+              </Row>
+            )}
+            {isNativePlatform() && (
               <Row label="Smart downloads" note="Keep this week's Weekly Mix downloaded. Fetched on Wi-Fi only; last week's copies are removed on their own." keywords="offline auto download weekly mix wifi">
                 <Toggle on={s.smartDownloads} onChange={s.setSmartDownloads} label="Smart downloads" />
               </Row>

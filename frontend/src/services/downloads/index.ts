@@ -425,6 +425,21 @@ export async function dropBrokenCachedAudio(id: string): Promise<void> {
   }
 }
 
+/**
+ * 1.38 — a saved song whose file is gone (the phone or the browser cleared it).
+ * A downloaded list still wants it: back in the queue, so the list completes
+ * itself. A song saved on its own is no longer listed as saved, as before.
+ */
+export async function forgetLost(id: string): Promise<void> {
+  const { items, lists } = useDownloadsStore.getState();
+  const item = items[id];
+  const wanted = item && Object.values(lists ?? {}).some((l) => l.ids.includes(id) && !l.without.includes(id));
+  await removeDownload(id);
+  if (!wanted) return;
+  useDownloadsStore.setState((s) => (s.pending.some((p) => p.song.id === id) ? s : { pending: [...s.pending, { song: item.song }] }));
+  void import('./queue').then((m) => m.wakeDownloads()).catch(() => undefined);
+}
+
 /** True when the song's /offline-audio/ cache entry exists. */
 async function hasCachedAudio(id: string): Promise<boolean> {
   try {
@@ -470,7 +485,7 @@ async function cacheOne(id: string): Promise<boolean> {
     // shows as not downloaded and can be saved again, instead of failing
     // offline every time. A file still at its saved address keeps the bridge.
     if (copied === 'missing' && !(it.uri && (await Filesystem.stat({ path: it.uri }).then(() => true, () => false)))) {
-      await removeDownload(id);
+      await forgetLost(id);
       return false;
     }
     ok = copied === true;
@@ -570,7 +585,7 @@ function saveOnWeb(song: Song): Promise<boolean> {
  * layer that can't (an older plugin) — never for an HTTP error, a dead
  * network or a storage error, which it would just repeat.
  */
-async function saveOnce({ Filesystem }: Fs, url: string, path: string, directory: FsDirectory): Promise<void> {
+async function saveOnce({ Filesystem }: Fs, url: string, path: string, directory: FsDirectory): Promise<number | undefined> {
   // The native downloader ignores `recursive` and fails on a missing folder.
   await Filesystem.mkdir({ path: FOLDER, directory, recursive: true }).catch(() => undefined);
   const http = { connectTimeout: CONNECT_TIMEOUT_MS, readTimeout: READ_TIMEOUT_MS };
@@ -598,6 +613,7 @@ async function saveOnce({ Filesystem }: Fs, url: string, path: string, directory
   if (typeof size === 'number' && size < MIN_VALID_BYTES) {
     throw new DownloadError('unavailable', `invalid download (${size} bytes)`);
   }
+  return size;
 }
 
 /**
@@ -645,8 +661,9 @@ async function runDownload(original: Song): Promise<boolean> {
       const path = `${FOLDER}/${safeId(song.id)}.${extOf(url)}`;
       for (const dirTag of SAVE_DIRS) {
         const directory = dirOf(Directory, dirTag);
+        let bytes: number | undefined;
         try {
-          await saveOnce(fs, url, path, directory);
+          bytes = await saveOnce(fs, url, path, directory);
         } catch (e) {
           reason = classifyDownloadError(e);
           detail = e instanceof Error ? e.message : String(e);
@@ -655,7 +672,7 @@ async function runDownload(original: Song): Promise<boolean> {
           if (reason === 'storage') continue; // this directory can't take it — try the other
           break;
         }
-        await finishSave(song, path, dirTag, fs);
+        await finishSave(song, path, dirTag, fs, bytes);
         return true;
       }
       if (reason !== 'unavailable' && reason !== 'unknown') break;
@@ -682,7 +699,7 @@ export function fail(song: Song, reason: DownloadFailure, detail: string): false
   return false;
 }
 
-async function finishSave(song: Song, path: string, dirTag: DownloadDir, { Filesystem, Directory }: Fs): Promise<void> {
+async function finishSave(song: Song, path: string, dirTag: DownloadDir, { Filesystem, Directory }: Fs, bytes?: number): Promise<void> {
   lastFailure.delete(song.id);
   // Resolve the absolute uri ONCE and persist it with the item — this is
   // what makes the file-bridge source available instantly on future boots.
@@ -694,7 +711,7 @@ async function finishSave(song: Song, path: string, dirTag: DownloadDir, { Files
     /* bridge unavailable */
   }
   cacheState.delete(song.id);
-  useDownloadsStore.getState().add(song, path, uri, dirTag);
+  useDownloadsStore.getState().add(song, path, uri, dirTag, bytes);
   // The Cache API copy is background work: the song is saved and playable
   // (SW route / file bridge) whether or not the copy has landed yet.
   void ensureCached(song.id);
