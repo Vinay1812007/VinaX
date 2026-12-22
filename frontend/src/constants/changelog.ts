@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.38.0': {
+    title: 'Daily Puzzle, and downloads that keep whole playlists and albums',
+    changes: [
+      { type: 'new', text: 'Daily Puzzle: guess today’s song from its first seconds, then share your result. A new song every day in Telugu, Hindi, Tamil, Kannada and Malayalam.' },
+      { type: 'new', text: 'Download a whole album, playlist or Liked songs with one tap. Songs you add later are saved too.' },
+      { type: 'improved', text: 'Downloads carry on after you close the app, and wait by themselves when there is no connection.' },
+      { type: 'improved', text: 'Offline, the player goes from one saved song to the next, and the covers are there too.' },
+    ],
+  },
   '1.37.3': {
     title: 'Songs that would not play now play from another copy',
     changes: [
