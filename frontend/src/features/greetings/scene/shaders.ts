@@ -73,7 +73,7 @@ precision highp float;
 precision highp sampler2DShadow;
 in vec3 vPos, vNor, vCol, vSun, vOwn;
 in vec4 vMat;
-uniform vec3 uEye, uSunDir, uSunCol, uLampAt, uLampCol, uSky, uHorizon, uGround;
+uniform vec3 uFlash, uFlashAt, uEye, uSunDir, uSunCol, uLampAt, uLampCol, uSky, uHorizon, uGround;
 uniform vec2 uSize, uMelt;
 uniform float uFoil, uMirror, uShown, uGlass;
 uniform sampler2DShadow uShadow;
@@ -131,9 +131,12 @@ void main() {
   float far2 = dot(toLamp, toLamp);
   float lamp = max(dot(n, toLamp / sqrt(far2)) * 0.6 + 0.4, 0.0) / (1.0 + far2 * 0.7);
   vec3 soft = mix(uGround, uSky, n.y * 0.5 + 0.5) + uHorizon * 0.35;
-  vec3 light = uSunCol * sun + uLampCol * lamp + soft;
+  vec3 toFlash = normalize(uFlashAt - vPos);
+  vec3 light = uSunCol * sun + uLampCol * lamp + soft + uFlash * (max(dot(n, toFlash), 0.0) * 0.9 + 0.12);
   vec3 seen = room(reflect(-v, n), rough * 0.8) * mix(0.55, 1.0, shade);
-  float edge = pow(1.0 - nv, 5.0);
+  // A shell going off behind glints round the edges of whatever stands before it.
+  seen += uFlash * smoothstep(0.55, 1.0, dot(reflect(-v, n), toFlash)) * 3.0;
+  float edge = pow(1.0 - nv, 5.0) * (1.0 - 0.7 * vMat.x); // metal keeps its own colour to the rim
   vec3 f0 = mix(vec3(0.04), vCol, metal);
   vec3 fres = f0 + (max(vec3(vMat.y), f0) - f0) * edge;
   vec3 h = normalize(v + uSunDir);
@@ -154,12 +157,12 @@ layout(location = 1) in vec3 aVel;
 layout(location = 2) in vec3 aCol;
 layout(location = 3) in vec4 aHow; // size, phase, start, kind
 uniform mat4 uModel, uView;
-uniform float uTime, uTall, uShown;
+uniform float uTime, uTall, uShown, uMirror;
 out vec3 vCol;
 out float vHard;
 void main() {
   vec3 p = aPos;
-  float a = 1.0, size = aHow.x, kind = aHow.w;
+  float a = 1.0, size = aHow.x, kind = aHow.w, heat = 0.0;
   vHard = 0.0;
   if (kind < 0.5) {            // a light that comes on, then twinkles
     a = smoothstep(aHow.z, aHow.z + 0.5, uTime) * (0.72 + 0.28 * sin(uTime * (1.4 + fract(aHow.y) * 1.6) + aHow.y * 6.283));
@@ -171,6 +174,12 @@ void main() {
     p.z += cos(uTime * 0.5 + aHow.y * 6.283) * aVel.z;
     a = smoothstep(-2.6, -1.6, p.y) * smoothstep(h - 2.6, h - 3.8, p.y) * 0.85;
     vHard = 0.6;
+  } else if (kind > 3.5) {     // smoke: swells and drifts after a burst
+    float s = mod(max(uTime - aHow.z, 0.0), 6.4) - 1.1;
+    a = uTime < aHow.z || s < 0.0 ? 0.0 : smoothstep(0.0, 0.6, s) * (1.0 - smoothstep(1.4, 4.6, s));
+    p += aVel * s;
+    size *= 1.0 + s * 0.35;
+    vHard = -1.0;
   } else {                     // a firework, over and over: 2 = rocket, 3 = burst (aHow.y = trail lag, aHow.z = start)
     const float EVERY = 6.4, RISE = 0.9;
     float t = mod(max(uTime - aHow.z, 0.0), EVERY) - aHow.y;
@@ -184,13 +193,16 @@ void main() {
       float drag = (1.0 - exp(-2.1 * s)) / 2.1;
       p += aVel * drag - vec3(0.0, 0.42 * s * s, 0.0);
       a *= step(0.0, s) * (1.0 - smoothstep(1.0, 2.3, s)) * (1.0 - aHow.y * 3.2);
-      a *= 0.75 + 0.25 * sin(s * 30.0 + aVel.x * 40.0);
+      // White hot, then its own colour; embers gutter as they die.
+      a *= mix(1.0, 0.35 + 0.65 * abs(sin(s * 23.0 + aVel.x * 40.0)), smoothstep(0.8, 1.6, s));
+      heat = exp(-7.0 * s);
     }
   }
+  if (uMirror > 0.0) { a *= 0.75 * step(0.0, p.y); p.y = -p.y; }
   gl_Position = uView * vec4(p, 1.0);
   gl_PointSize = clamp(size * uTall / gl_Position.w, 0.0, 512.0);
   if (a <= 0.003) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); a = 0.0; }
-  vCol = aCol * a * uShown;
+  vCol = mix(aCol, vec3(1.0, 0.95, 0.85), heat) * a * uShown;
 }`;
 
 export const POINT_FS = `#version 300 es
@@ -200,6 +212,7 @@ in float vHard;
 out vec4 o;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (vHard < -0.5) { float m = max(1.0 - d * d, 0.0); o = vec4(vCol * m * m, 0.0); return; }
   float soft = pow(max(1.0 - d, 0.0), 2.4) + 0.9 * smoothstep(0.24, 0.05, d);
   float flake = smoothstep(1.0, 0.35, d);
   o = vec4(vCol * mix(soft, flake, step(0.5, vHard)), 0.0);

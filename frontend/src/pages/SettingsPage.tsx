@@ -562,6 +562,9 @@ export default function SettingsPage() {
               <Row label="Reduce motion" note="Fewer animations and transitions." keywords="accessibility motion sensitivity older phones">
                 <Toggle on={s.reduceMotion} onChange={(v) => { s.setReduceMotion(v); document.documentElement.classList.toggle('reduce-motion', v); }} label="Reduce motion" />
               </Row>
+              <Row label="Festival effects" note="Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January." keywords="snow snowfall christmas new year birthday fireworks balloons animation greeting">
+                <Toggle on={s.dayEffects} onChange={s.setDayEffects} label="Festival effects" />
+              </Row>
             </Group>
             <Block label="Startup page" note="What opens first." keywords="home search library last where I left off">
               <div className="flex gap-2 flex-wrap">

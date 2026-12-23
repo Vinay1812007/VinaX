@@ -43,6 +43,8 @@ export interface SettingsState {
   keepScreenOn: boolean;
   /** Now Playing as the dotted player (features/player/DottedPlayer.tsx); off = the cover and the waveform deck. */
   dottedPlayer: boolean;
+  /** Snow, fireworks and balloons over the app, and the greeting, on their days (features/greetings). */
+  dayEffects: boolean;
   lockScreenLyrics: boolean;
   crossfade: boolean;
   crossfadeSeconds: number;
@@ -136,6 +138,7 @@ export interface SettingsState {
   setAutoplay(v: boolean): void;
   setKeepScreenOn(v: boolean): void;
   setDottedPlayer(v: boolean): void;
+  setDayEffects(v: boolean): void;
   setLockScreenLyrics(v: boolean): void;
   setCrossfade(v: boolean): void;
   setCrossfadeSeconds(v: number): void;
@@ -204,6 +207,7 @@ const defaults = {
   autoplay: true,
   keepScreenOn: true,
   dottedPlayer: true,
+  dayEffects: true,
   lockScreenLyrics: true,
   // 1.19 — off by default: with it on, every song handed over five seconds
   // before its end, which listeners heard as "the last seconds are skipped".
@@ -336,6 +340,7 @@ export const useSettingsStore = create<SettingsState>()(
       setAutoplay: (autoplay) => set({ autoplay }),
       setKeepScreenOn: (keepScreenOn) => set({ keepScreenOn }),
       setDottedPlayer: (dottedPlayer) => set({ dottedPlayer }),
+      setDayEffects: (dayEffects) => set({ dayEffects }),
       setLockScreenLyrics: (lockScreenLyrics) => set({ lockScreenLyrics }),
       setCrossfade: (crossfade) => set({ crossfade }),
       setCrossfadeSeconds: (crossfadeSeconds) => set({ crossfadeSeconds }),

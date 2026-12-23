@@ -1,0 +1,17 @@
+/* The day's snow, fireworks or balloons (features/greetings/day/run.ts): over
+   the app and the player, under menus, sheets and notices, never in the way
+   of a tap. */
+.vx-day {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-player) + 5);
+  width: 100%;
+  height: 100%;
+  /* Not a margin anyone sees: run.ts reads the safe area here in pixels. */
+  scroll-margin-top: var(--safe-top);
+  pointer-events: none;
+  animation: vx-day-in var(--dur-page) var(--ease-standard) backwards;
+}
+@keyframes vx-day-in {
+  from { opacity: 0; }
+}

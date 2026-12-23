@@ -1221,5 +1221,8 @@ const HI: Record<string, string> = {
   "Warm lights, good company and your favourite songs. Have a lovely day.": "जगमगाती रोशनी, अपनों का साथ और आपके पसंदीदा गाने। आपका दिन शुभ हो।",
   "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX के साथ सुनने के लिए धन्यवाद। {year} आपके लिए सुरीला रहे।",
   "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "यहाँ आप जो भी गाना सुनते हैं, उसके पीछे विनय की मेहनत है। आने वाला साल शानदार हो।",
+  "See the 3D greeting": "3D शुभकामना देखें",
+  "Festival effects": "त्योहार के इफ़ेक्ट",
+  "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "क्रिसमस पर बर्फ़, 1 जनवरी को आतिशबाज़ी और 18 जनवरी को गुब्बारे।",
 };
 export default HI;

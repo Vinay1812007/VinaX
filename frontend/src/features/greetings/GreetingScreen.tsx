@@ -6,22 +6,14 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useT } from '@/i18n';
 import { fade } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
-import { useSettingsStore } from '@/store/settingsStore';
-import { MAKER, makerAge, ordinal, type Occasion } from './occasions';
-import { birthdayScene } from './scene/birthday';
-import { christmasScene } from './scene/christmas';
-import { run, type Engine, type Scene } from './scene/engine';
-import { newYearScene } from './scene/newYear';
+import type { Occasion } from './occasions';
+import { run, type Engine } from './scene/engine';
+import { sceneFor } from './scenes';
+import { useWords } from './useWords';
 import '@/styles/pages/greeting.css';
 
 /** A drag across the whole window turns the scene about once. */
 const TURN_PER_PX = 0.008;
-
-function sceneFor(o: Occasion, tall: boolean): Scene {
-  if (o.id === 'christmas') return christmasScene();
-  if (o.id === 'new-year') return newYearScene(o.year, tall);
-  return birthdayScene(makerAge(o.year));
-}
 
 const order = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties;
 
@@ -33,7 +25,7 @@ const order = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties;
  */
 export default function GreetingScreen({ occasion, onClose }: { occasion: Occasion; onClose: () => void }) {
   const t = useT();
-  const english = useSettingsStore((s) => s.uiLanguage) === 'en';
+  const words = useWords(occasion);
   const still = useReducedMotionPref();
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -103,7 +95,6 @@ export default function GreetingScreen({ occasion, onClose }: { occasion: Occasi
     engine.current?.hold(false);
   };
 
-  const age = makerAge(occasion.year);
   return createPortal(
     <m.div
       ref={root}
@@ -122,22 +113,12 @@ export default function GreetingScreen({ occasion, onClose }: { occasion: Occasi
       <div ref={host} className="vx-wish-canvas" aria-hidden onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
       <div ref={stage} className="vx-wish-stage" aria-hidden />
       <div className="vx-wish-copy">
-        {occasion.id === 'birthday' ? (
-          <h2 id="vx-wish-title" className="vx-wish-title" style={order(0)}>
-            <span className="vx-wish-lead">{t('Happy {nth} Birthday', { nth: english ? ordinal(age) : age })}</span>{' '}
-            <span className="vx-wish-name">{MAKER.name}</span>
-          </h2>
-        ) : (
-          <h2 id="vx-wish-title" className="vx-wish-title" style={order(0)}>
-            {occasion.id === 'christmas' ? t('Merry Christmas') : t('Happy New Year')}
-          </h2>
-        )}
-        {occasion.id === 'birthday' && <p className="vx-wish-role" style={order(1)}>{t('Admin and developer of VinaX')}</p>}
-        <p id="vx-wish-text" className="vx-wish-text" style={order(2)}>
-          {occasion.id === 'christmas' && t('Warm lights, good company and your favourite songs. Have a lovely day.')}
-          {occasion.id === 'new-year' && t('Thank you for listening with VinaX. May {year} sound wonderful.', { year: occasion.year })}
-          {occasion.id === 'birthday' && t('Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.')}
-        </p>
+        <h2 id="vx-wish-title" className="vx-wish-title" style={order(0)}>
+          {words.name ? <span className="vx-wish-lead">{words.title}</span> : words.title}
+          {words.name && <span className="vx-wish-name"> {words.name}</span>}
+        </h2>
+        {words.role && <p className="vx-wish-role" style={order(1)}>{words.role}</p>}
+        <p id="vx-wish-text" className="vx-wish-text" style={order(2)}>{words.text}</p>
         <button type="button" className="vx-wish-go" style={order(3)} onClick={onClose}>
           {t('Continue')}
         </button>

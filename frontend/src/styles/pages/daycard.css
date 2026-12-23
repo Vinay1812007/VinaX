@@ -1,0 +1,39 @@
+/* Home's card on a greeting day (features/greetings/DayCard.tsx). Dark in
+   both themes, like the scene in it. */
+.vx-daycard {
+  --day-ink: 255 250 242;
+  --day-low: 9 34 41;
+  --day-warm: 255 214 140;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 208px;
+  margin: 0 0 24px;
+  overflow: hidden;
+  border-radius: var(--vx-radius-panel);
+  background: rgb(var(--day-low));
+  color: rgb(var(--day-ink));
+}
+.vx-daycard[data-occasion='new-year'] { --day-low: 10 11 28; }
+.vx-daycard[data-occasion='birthday'] { --day-low: 58 16 40; --day-warm: 255 205 150; }
+.vx-daycard-scene { position: absolute; inset: 0; }
+.vx-daycard-scene canvas { display: block; width: 100%; height: 100%; }
+.vx-daycard-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(var(--day-low)) 18%, rgb(var(--day-low) / 0.7) 40%, transparent 62%);
+}
+.vx-daycard-copy { position: relative; display: grid; justify-items: start; width: 54%; padding: 20px 0 20px 24px; }
+.vx-daycard-title { margin: 0; font-family: var(--font-display); font-size: var(--type-page); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+.vx-daycard-name { display: block; color: rgb(var(--day-warm)); }
+.vx-daycard-text { max-width: 36ch; margin: 8px 0 0; color: rgb(var(--day-ink) / 0.86); font-size: var(--type-body); line-height: 1.45; }
+.vx-daycard-go { white-space: nowrap; min-height: 44px; margin-top: 14px; padding: 0 20px; border-radius: var(--radius-pill); background: rgb(var(--day-ink)); color: rgb(var(--day-low)); font-weight: 700; transition: background-color var(--dur-quick) var(--ease-standard); }
+.vx-daycard-go:hover { background: rgb(var(--day-warm)); }
+.vx-daycard-go:active { transform: scale(var(--press-scale)); }
+.vx-daycard-go:focus-visible { outline: 3px solid rgb(var(--day-warm)); outline-offset: 3px; }
+@container home (max-width: 599px) {
+  .vx-daycard-copy { width: 58%; padding: 18px 0 18px 18px; }
+  .vx-daycard-title { font-size: var(--type-title-lg); }
+  .vx-daycard-go { padding: 0 16px; }
+}

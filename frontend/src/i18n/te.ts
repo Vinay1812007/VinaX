@@ -1225,5 +1225,8 @@ const TE: Record<string, string> = {
   "Warm lights, good company and your favourite songs. Have a lovely day.": "వెచ్చని వెలుగులు, మనసైన వాళ్లు, మీకు నచ్చిన పాటలు. ఈ రోజు ఆనందంగా గడపండి.",
   "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaXతో పాటలు వింటున్నందుకు ధన్యవాదాలు. {year} మీకు మధురంగా సాగాలి.",
   "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "మీరు ఇక్కడ వినే ప్రతి పాట వెనుక వినయ్ శ్రమ ఉంది. రాబోయే ఏడాది అద్భుతంగా ఉండాలి.",
+  "See the 3D greeting": "3D శుభాకాంక్షలు చూడండి",
+  "Festival effects": "పండుగ ఎఫెక్ట్స్",
+  "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "క్రిస్మస్‌కు మంచు, జనవరి 1న బాణసంచా, జనవరి 18న బెలూన్లు.",
 };
 export default TE;

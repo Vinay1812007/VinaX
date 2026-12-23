@@ -1221,5 +1221,8 @@ const TA: Record<string, string> = {
   "Warm lights, good company and your favourite songs. Have a lovely day.": "இதமான விளக்குகள், அன்பானவர்கள், உங்களுக்குப் பிடித்த பாடல்கள். இந்த நாள் இனிதாகட்டும்.",
   "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX உடன் பாடல்கள் கேட்பதற்கு நன்றி. {year} உங்களுக்கு இனிமையாக அமையட்டும்.",
   "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "இங்கே நீங்கள் கேட்கும் ஒவ்வொரு பாடலுக்கும் பின்னால் வினயின் உழைப்பு இருக்கிறது. வரும் ஆண்டு அருமையாக அமையட்டும்.",
+  "See the 3D greeting": "3D வாழ்த்தைப் பாருங்கள்",
+  "Festival effects": "பண்டிகை எஃபெக்ட்கள்",
+  "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "கிறிஸ்துமஸில் பனி, ஜனவரி 1 அன்று வாணவேடிக்கை, ஜனவரி 18 அன்று பலூன்கள்.",
 };
 export default TA;

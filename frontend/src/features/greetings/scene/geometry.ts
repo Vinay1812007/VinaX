@@ -165,8 +165,8 @@ export function star(mesh: Mesh, outer: number, inner: number, depth: number, pa
 }
 
 /** A round tube along a path: an open one ends in round caps, a closed one joins up. `flat` squashes it across the path's plane. */
-export function tube(mesh: Mesh, path: readonly V3[], r: number, paint: Paint | PaintAt, o: { closed?: boolean; sides?: number; flat?: number; taper?: number } = {}): Mesh {
-  const { closed = false, sides = 16, flat = 1, taper = 1 } = o;
+export function tube(mesh: Mesh, path: readonly V3[], r: number, paint: Paint | PaintAt, o: { closed?: boolean; sides?: number; flat?: number; taper?: number; foil?: boolean } = {}): Mesh {
+  const { closed = false, sides = 16, flat = 1, taper = 1, foil = false } = o;
   const pts = closed ? [...path, path[0]] : [...path];
   const at: number[] = [0];
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + len(sub(pts[i], pts[i - 1])));
@@ -186,7 +186,7 @@ export function tube(mesh: Mesh, path: readonly V3[], r: number, paint: Paint | 
     const a = (i / CAP) * (Math.PI / 2);
     stops.push({ s: cap * (1 - Math.cos(a)), k: Math.max(0.001, Math.sin(a)), lean: -Math.cos(a) });
   }
-  const body = Math.max(2, Math.round((total - 2 * cap) / (r * 0.35)));
+  const body = Math.max(2, Math.round((total - 2 * cap) / (r * (foil ? 0.11 : 0.35))));
   for (let i = closed ? 0 : 1; i < (closed ? body + 1 : body); i++) stops.push({ s: cap + ((total - 2 * cap) * i) / body, k: 1, lean: 0 });
   for (let i = CAP; !closed && i >= 0; i--) {
     const a = (i / CAP) * (Math.PI / 2);
@@ -210,8 +210,14 @@ export function tube(mesh: Mesh, path: readonly V3[], r: number, paint: Paint | 
       const a = (i / sides) * Math.PI * 2;
       const out = add(scale(N, Math.cos(a)), scale(side, Math.sin(a) * flat));
       const face = norm(add(scale(add(scale(N, Math.cos(a)), scale(side, Math.sin(a) / flat)), Math.max(0.02, 1 - Math.abs(lean))), scale(T, lean)));
-      const p = add(c, scale(out, rad));
-      mesh.vertex(p, face, look(p, face, i / sides, s / total));
+      // Foil: two flat sheets welded along the outline. The weld stands out as
+      // a thin fin, and the skin puckers towards it.
+      const near = foil ? Math.abs(Math.cos(a)) : 0;
+      const pucker = near ** 5 * (Math.sin(s * 47 + Math.cos(a) * 2) + 0.7 * Math.sin(s * 81 + 1.3)) * (lean ? 0.35 : 1);
+      const fin = near > 0.995 ? 0.055 : 0;
+      const p = add(c, scale(out, rad * (1 + fin + pucker * 0.016)));
+      const n = foil ? norm(add(face, scale(T, pucker * 0.42))) : face;
+      mesh.vertex(p, n, look(p, n, i / sides, s / total));
     }
   }
   mesh.skin(base, sides, stops.length - 1);
@@ -264,6 +270,6 @@ const DIGITS: Record<string, () => Stroke[]> = {
 
 /** One balloon digit, `r` the thickness of the tube. */
 export function digit(mesh: Mesh, d: string, r: number, paint: Paint | PaintAt): Mesh {
-  for (const s of DIGITS[d]?.() ?? []) tube(mesh, s.path.map(([x, y]): V3 => [x, y, 0]), r, paint, { closed: s.closed, sides: 28 });
+  for (const s of DIGITS[d]?.() ?? []) tube(mesh, s.path.map(([x, y]): V3 => [x, y, 0]), r, paint, { closed: s.closed, sides: 40, foil: true });
   return mesh;
 }

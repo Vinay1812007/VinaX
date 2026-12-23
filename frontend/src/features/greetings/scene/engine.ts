@@ -5,7 +5,7 @@
  * every listener's service worker keeps a copy.
  */
 import type { Mesh } from './geometry';
-import { clamp, identity, lookAt, multiply, norm, ortho, perspective, place, scale, smooth, type Mat4, type V3 } from './math';
+import { add, clamp, identity, lookAt, multiply, norm, ortho, perspective, place, scale, smooth, type Mat4, type V3 } from './math';
 import { BACK_FS, BACK_VS, PAPER_FS, PAPER_VS, POINT_FS, POINT_VS, SHADOW_FS, SHADOW_VS, SOLID_FS, SOLID_VS } from './shaders';
 
 export interface Part {
@@ -16,12 +16,14 @@ export interface Part {
   foil?: number;
   /** Fades into the backdrop between these distances from the middle: a floor with no edge. */
   melt?: readonly [number, number];
+  /** Far away: stays put while the scene turns. */
+  still?: boolean;
   /** Catches shadows but throws none, and is left out of the floor's reflection. */
   flat?: boolean;
 }
 
 /** One glowing point: see POINT_VS for what each kind reads. */
-export interface Spark { at: V3; vel?: V3; c: V3; size: number; phase?: number; start?: number; kind?: 0 | 1 | 2 | 3 }
+export interface Spark { at: V3; vel?: V3; c: V3; size: number; phase?: number; start?: number; kind?: 0 | 1 | 2 | 3 | 4 }
 
 export interface Look {
   /** Screen colours (0 … 1). */
@@ -45,6 +47,8 @@ export interface Scene {
   lights?: Spark[];
   /** Stay with the room: snow, fireworks. */
   sparks?: Spark[];
+  /** Fireworks light the scene: where and when each goes off (seconds into its round). */
+  flashes?: { at: V3; c: V3; start: number }[];
   confetti?: { colours: V3[]; count: number };
   /** The space the scene needs, for fitting it to any window. */
   size: { w: number; h: number; mid: number };
@@ -64,11 +68,16 @@ export interface Engine {
   /** Radians, from a drag. */
   turnBy: (angle: number) => void;
   hold: (on: boolean) => void;
+  /** Freeze on the frame it is at, and carry on from there. */
+  rest: (on: boolean) => void;
   stop: () => void;
 }
 
 const TAN = Math.tan(0.27);
 const SHADOW = 1024;
+/** A firework's round and its rocket's climb, in seconds; POINT_VS has the same two numbers. */
+export const ROUND = 6.4;
+const RISE = 0.9;
 /** Long past every entrance: the still picture for reduced motion. */
 const SETTLED = 7.2;
 
@@ -123,7 +132,7 @@ function points(gl: WebGL2RenderingContext, list: Spark[]): { vao: WebGLVertexAr
 }
 
 /** Runs `scene` on `canvas`. Null when the device has no WebGL2: the caller keeps its plain backdrop. */
-export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage, still: boolean): Engine | null {
+export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage, still: boolean, cap = 2): Engine | null {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
 
@@ -172,10 +181,11 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
   const sunEye: V3 = [middle[0] + sunDir[0] * reach * 2, middle[1] + sunDir[1] * reach * 2, middle[2] + sunDir[2] * reach * 2];
   const sun = multiply(ortho(reach, 0.1, reach * 4), lookAt(sunEye, middle));
 
-  let quality = Math.min(window.devicePixelRatio || 1, 2);
+  let quality = Math.min(window.devicePixelRatio || 1, cap);
   let drag = 0;
   let pull = 0;
   let held = false;
+  let resting = false;
   let view = identity();
   let eye: V3 = [0, 0, 1];
   let bgAt: [number, number] = [0.5, 0.5];
@@ -209,8 +219,22 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
   const draw = (t: number) => {
     const turn = drag + (scene.turn === 'spin' ? t * 0.22 : Math.sin(t * 0.45) * 0.24);
     const root = place([0, 0, 0], [0, turn, 0]);
-    const models = parts.map((p) => (p.at ? multiply(root, p.at(t)) : root));
+    const models = parts.map((p) => (p.still ? identity() : p.at ? multiply(root, p.at(t)) : root));
     const shown = still ? 1 : smooth(0, 0.7, t);
+    // What the fireworks add to the lamp and the sky just now, and where from.
+    let glow: V3 = [0, 0, 0];
+    let from: V3 = look.lampAt;
+    let most = 0;
+    for (const f of scene.flashes ?? []) {
+      const s = ((t - f.start) % ROUND) - RISE;
+      if (t < f.start || s < 0) continue;
+      const k = Math.exp(-2.6 * s);
+      glow = add(glow, scale(f.c, k));
+      if (k > most) {
+        most = k;
+        from = f.at;
+      }
+    }
 
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -245,7 +269,7 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
 
-    const drawPoints = (set: { vao: WebGLVertexArrayObject; count: number }, model: Mat4) => {
+    const drawPoints = (set: { vao: WebGLVertexArrayObject; count: number }, model: Mat4, mirror = 0) => {
       if (!set.count) return;
       gl.useProgram(point.p);
       gl.enable(gl.BLEND);
@@ -256,6 +280,7 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
       gl.uniform1f(point.u('uTime'), t);
       gl.uniform1f(point.u('uTall'), canvas.height / (2 * TAN));
       gl.uniform1f(point.u('uShown'), shown);
+      gl.uniform1f(point.u('uMirror'), mirror);
       gl.bindVertexArray(set.vao);
       gl.drawArrays(gl.POINTS, 0, set.count);
       gl.disable(gl.BLEND);
@@ -274,7 +299,9 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
       // The lamp breathes a little, like a flame.
       gl.uniform3fv(solid.u('uLampCol'), scale(look.lamp, smooth(0.6, 2, t) * (1 + 0.06 * Math.sin(t * 9) * Math.sin(t * 5.3))));
       gl.uniform3fv(solid.u('uLampAt'), look.lampAt);
-      gl.uniform3fv(solid.u('uSky'), look.sky);
+      gl.uniform3fv(solid.u('uSky'), add(look.sky, scale(glow, 0.55)));
+      gl.uniform3fv(solid.u('uFlash'), glow);
+      gl.uniform3fv(solid.u('uFlashAt'), from);
       gl.uniform3fv(solid.u('uHorizon'), look.horizon);
       gl.uniform3fv(solid.u('uGround'), look.ground);
       gl.uniform1f(solid.u('uTime'), t);
@@ -299,7 +326,10 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
       });
       gl.disable(gl.BLEND);
     };
-    if (scene.mirror) drawSolids(1);
+    if (scene.mirror) {
+      drawPoints(sparks, identity(), 1);
+      drawSolids(1);
+    }
     drawSolids(0);
 
     // 4. Paper, then light on top of everything.
@@ -321,6 +351,7 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
   let time = still ? SETTLED : 0;
   let slow = 0;
   const frame = (now: number) => {
+    if (resting) return;
     raf = window.requestAnimationFrame(frame);
     // A hidden tab stops the frames; time picks up where it was.
     const step = last ? Math.min((now - last) / 1000, 0.05) : 0;
@@ -354,7 +385,7 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
   return {
     resize: () => {
       resize();
-      if (still) draw(time);
+      if (still || resting) draw(time);
     },
     turnBy: (angle) => {
       drag += angle;
@@ -364,6 +395,13 @@ export function run(canvas: HTMLCanvasElement, scene: Scene, stage: () => Stage,
     hold: (on) => {
       held = on;
       if (on) pull = 0;
+    },
+    rest: (on) => {
+      if (still || on === resting) return;
+      resting = on;
+      last = 0;
+      window.cancelAnimationFrame(raf);
+      if (!on) raf = window.requestAnimationFrame(frame);
     },
     stop: () => {
       window.cancelAnimationFrame(raf);

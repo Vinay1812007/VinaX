@@ -38,8 +38,8 @@ describe('greeting scenes', () => {
   });
 
   it('the falling digits bounce on the floor, never through it', () => {
-    const [, first] = newYearScene(2027, false).parts;
-    for (let t = 0; t < 4; t += 0.02) expect(first.at?.(t)[13]).toBeGreaterThanOrEqual(0.05);
+    const first = newYearScene(2027, false).parts.find((p) => p.foil);
+    for (let t = 0; t < 4; t += 0.02) expect(first?.at?.(t)[13]).toBeGreaterThanOrEqual(0.05);
   });
 
   it('a candle for every year of the age', () => {

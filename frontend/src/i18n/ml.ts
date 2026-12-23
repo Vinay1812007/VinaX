@@ -1225,5 +1225,8 @@ const ML: Record<string, string> = {
   "Warm lights, good company and your favourite songs. Have a lovely day.": "ഇളം വെളിച്ചം, പ്രിയപ്പെട്ടവർ, ഇഷ്ടഗാനങ്ങൾ. ഈ ദിവസം മനോഹരമാകട്ടെ.",
   "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX-നൊപ്പം പാട്ട് കേൾക്കുന്നതിന് നന്ദി. {year} നിങ്ങൾക്ക് മധുരമാകട്ടെ.",
   "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "ഇവിടെ നിങ്ങൾ കേൾക്കുന്ന ഓരോ പാട്ടിനും പിന്നിൽ വിനയിന്റെ അധ്വാനമുണ്ട്. വരും വർഷം ഗംഭീരമാകട്ടെ.",
+  "See the 3D greeting": "3D ആശംസ കാണുക",
+  "Festival effects": "ആഘോഷ ഇഫക്റ്റുകൾ",
+  "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "ക്രിസ്മസിന് മഞ്ഞ്, ജനുവരി 1-ന് വെടിക്കെട്ട്, ജനുവരി 18-ന് ബലൂണുകൾ.",
 };
 export default ML;

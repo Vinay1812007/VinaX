@@ -78,6 +78,8 @@ describe('1.12 — app language', () => {
 /** The listener-facing screens that read their words through `useT` / `tr`. */
 const WRAPPED = [
   'features/greetings/GreetingScreen.tsx',
+  'features/greetings/DayCard.tsx',
+  'features/greetings/useWords.ts',
   'features/player/DottedPlayer.tsx',
   'components/shell/MiniPlayer.tsx',
   'components/shell/PlayerBar.tsx',

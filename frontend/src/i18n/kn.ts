@@ -1225,5 +1225,8 @@ const KN: Record<string, string> = {
   "Warm lights, good company and your favourite songs. Have a lovely day.": "ಬೆಚ್ಚಗಿನ ಬೆಳಕು, ಪ್ರೀತಿಯ ಜನರು, ನಿಮ್ಮ ಮೆಚ್ಚಿನ ಹಾಡುಗಳು. ಈ ದಿನ ಸಂತೋಷವಾಗಿರಲಿ.",
   "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX ಜೊತೆ ಹಾಡು ಕೇಳುತ್ತಿರುವುದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. {year} ನಿಮಗೆ ಮಧುರವಾಗಿರಲಿ.",
   "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "ನೀವು ಇಲ್ಲಿ ಕೇಳುವ ಪ್ರತಿ ಹಾಡಿನ ಹಿಂದೆ ವಿನಯ್ ಅವರ ಶ್ರಮವಿದೆ. ಮುಂದಿನ ವರ್ಷ ಅದ್ಭುತವಾಗಿರಲಿ.",
+  "See the 3D greeting": "3D ಶುಭಾಶಯ ನೋಡಿ",
+  "Festival effects": "ಹಬ್ಬದ ಎಫೆಕ್ಟ್‌ಗಳು",
+  "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "ಕ್ರಿಸ್‌ಮಸ್‌ಗೆ ಹಿಮ, ಜನವರಿ 1ರಂದು ಪಟಾಕಿ, ಜನವರಿ 18ರಂದು ಬಲೂನುಗಳು.",
 };
 export default KN;

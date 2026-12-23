@@ -40,6 +40,7 @@ import { HomeFeatures, HomeWelcome } from '@/features/home/HomeWelcome';
 import { ListeningGuide } from '@/features/home/ListeningGuide';
 import { FlowEntryCard } from '@/features/flow/FlowEntryCard';
 import { RecapHomeCard } from '@/features/recap/RecapHomeCard';
+import { DaySlot } from '@/features/greetings/DaySlot';
 import { HomeAbout } from '@/features/home/HomeAbout';
 import { composeHomeLayout } from '@/features/home/homeLayout';
 import { orderHomeBlocks, sessionHomeOrder } from '@/features/home/homeOrder';
@@ -383,6 +384,8 @@ function SignedInHome() {
             </header>
           )}
 
+          {/* Christmas, New Year, the maker's birthday: all that day. */}
+          <DaySlot />
           <BrowseChips className="vxh-chips vxh-topchips" railLangs={railLangs} />
           <JumpBackIn recent={continueListening} onResume={(index) => playQueue(continueListening, index)} />
 

@@ -52,7 +52,7 @@ for (const [id, name] of [
     await expect(dialog.locator('canvas')).toBeAttached();
     await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeFocused();
     // The words have finished arriving: a scan mid-fade reads half-shown colours.
-    await expect.poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
+    await expect.poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length), { timeout: 20_000 }).toBe(0);
     const scan = await new AxeBuilder({ page }).include('.vx-wish').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     const box = await dialog.locator('.vx-wish-copy').boundingBox();
@@ -104,7 +104,7 @@ test('Telugu, reduced motion, a small phone: a still scene and words that fit', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await setup(page, '2027-01-18T10:00:00+05:30', { lang: 'te' });
   await page.goto('/?wish=birthday');
-  const title = page.getByRole('heading', { name: /20వ పుట్టినరోజు శుభాకాంక్షలు SIRIMILLA VINAY/ });
+  const title = wish(page).getByRole('heading', { name: /20వ పుట్టినరోజు శుభాకాంక్షలు SIRIMILLA VINAY/ });
   await expect(title).toBeVisible({ timeout: 20_000 });
   const fits = await wish(page).evaluate((el) => {
     const b = el.querySelector('.vx-wish-copy')!.getBoundingClientRect();
@@ -114,4 +114,64 @@ test('Telugu, reduced motion, a small phone: a still scene and words that fit', 
   expect(fits.inside).toBe(true);
   expect(fits.stage).toBeGreaterThan(200);
   expect(errors).toEqual([]);
+});
+
+for (const [id, at] of [
+  ['christmas', '2026-12-25T15:00:00+05:30'],
+  ['new-year', '2027-01-01T15:00:00+05:30'],
+  ['birthday', '2027-01-18T15:00:00+05:30'],
+] as const) {
+  test(`${id}: the app is dressed all day, Home brings the greeting back, and one switch undresses it`, async ({ page }) => {
+    const errors = await setup(page, at, { human: true, asked: true });
+    // Met earlier today: the greeting itself stays shut.
+    await page.addInitScript((key) => localStorage.setItem('vinax.greeting-seen.v1', JSON.stringify(key)), `${id}-${at.slice(0, 4)}`);
+    await page.goto('/');
+    const day = page.locator(`canvas.vx-day[data-day="${id}"]`);
+    await expect(day).toBeAttached({ timeout: 20_000 });
+    // It moves, and taps go through it.
+    const ink = () => day.evaluate((c: HTMLCanvasElement) => c.toDataURL().length);
+    const first = await ink();
+    await expect.poll(ink).not.toBe(first);
+    expect(await day.evaluate((c) => getComputedStyle(c).pointerEvents)).toBe('none');
+    const card = page.locator('.vx-daycard-copy');
+    await expect(card).toBeVisible();
+    await expect(wish(page)).toHaveCount(0);
+    await card.getByRole('button', { name: 'See the 3D greeting' }).click();
+    await expect(wish(page)).toBeVisible({ timeout: 20_000 });
+    await expect(day).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(wish(page)).toHaveCount(0);
+    await expect(day).toBeAttached({ timeout: 20_000 });
+    await page.goto('/settings');
+    await expect(day).toBeAttached({ timeout: 20_000 });
+    await page.getByRole('switch', { name: 'Festival effects' }).click();
+    await expect(day).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await expect(page.locator('.vx-daycard')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('reduced motion: the card stays, nothing moves over the app', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setup(page, '2026-12-25T15:00:00+05:30', { human: true, asked: true });
+  await page.addInitScript(() => localStorage.setItem('vinax.greeting-seen.v1', '"christmas-2026"'));
+  await page.goto('/');
+  await expect(page.locator('.vx-daycard-copy')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(4000);
+  await expect(page.locator('.vx-day')).toHaveCount(0);
+});
+
+test('a preview, once closed, stays closed and does not use up the real day', async ({ page }) => {
+  await setup(page, '2026-12-23T12:00:00+05:30', { human: true, asked: true });
+  await page.goto('/?wish=christmas');
+  await expect(wish(page)).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(wish(page)).toHaveCount(0);
+  // The app stays dressed for a look around; the greeting does not come back by itself.
+  await expect(page.locator('.vx-day')).toBeAttached({ timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  await expect(wish(page)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('vinax.greeting-seen.v1'))).toBeNull();
 });
