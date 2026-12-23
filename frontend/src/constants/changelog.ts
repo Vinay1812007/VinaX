@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.39.0': {
+    title: '3D greetings for Christmas, New Year and the maker\'s birthday',
+    changes: [
+      { type: 'new', text: 'On 25 December and 1 January a new 3D greeting opens, and the app is dressed all day with snow, or fireworks and gold.' },
+      { type: 'new', text: 'On 18 January a new greeting celebrates VinaX\'s maker turning 20, with a cake, candles and balloons.' },
+      { type: 'improved', text: 'Settings › Appearance › Festival effects turns the greetings and effects off.' },
+      { type: 'fixed', text: 'Fixed missing numbers and bullets in lists in VinaX AI replies and documents.' },
+    ],
+  },
   '1.38.1': {
     title: 'Smoother pages, clearer controls and more room for song names',
     changes: [
