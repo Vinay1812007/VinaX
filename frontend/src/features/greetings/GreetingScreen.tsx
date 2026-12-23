@@ -7,21 +7,18 @@ import { useT } from '@/i18n';
 import { fade } from '@/motion/presets';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import type { Occasion } from './occasions';
-import { run, type Engine } from './scene/engine';
-import { sceneFor } from './scenes';
+import { run, type Engine } from './photo/engine';
+import { shotFor } from './photo/shots';
 import { useWords } from './useWords';
 import '@/styles/pages/greeting.css';
-
-/** A drag across the whole window turns the scene about once. */
-const TURN_PER_PX = 0.008;
 
 const order = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties;
 
 /**
- * The greeting, over the whole app: a 3D scene the listener can turn with a
- * finger, and a few words. The words and the backdrop never wait for the
- * scene, and are all there is on a device without WebGL2. Reduced motion
- * gets the finished scene as a still.
+ * The greeting, over the whole app: a photographed 3D scene that comes alive
+ * (photo/engine.ts) and a few words. A finger or the pointer moves the camera.
+ * The words and the backdrop never wait for the pictures, and are all there is
+ * on a device without WebGL2. Reduced motion gets the finished scene as a still.
  */
 export default function GreetingScreen({ occasion, onClose }: { occasion: Occasion; onClose: () => void }) {
   const t = useT();
@@ -39,7 +36,9 @@ export default function GreetingScreen({ occasion, onClose }: { occasion: Occasi
     const box = stage.current;
     if (!box) return;
     const fit = () => {
-      setTall(box.clientWidth < box.clientHeight * 1.15);
+      // Upright pictures for upright windows.
+      const all = root.current;
+      setTall(!!all && all.clientWidth < all.clientHeight * 0.95);
       engine.current?.resize();
     };
     fit();
@@ -49,22 +48,23 @@ export default function GreetingScreen({ occasion, onClose }: { occasion: Occasi
     return () => watch.disconnect();
   }, []);
 
-  // Only the New Year's digits stand differently on a tall screen.
-  const layout = occasion.id === 'new-year' ? tall : tall !== null;
   useEffect(() => {
     const box = host.current;
-    if (!box || layout === null || tall === null) return;
+    if (!box || tall === null) return;
     let canvas: HTMLCanvasElement | null = null;
     // A frame later: the words are on the glass before the shapes are built.
     const id = window.requestAnimationFrame(() => {
       canvas = document.createElement('canvas');
       box.append(canvas);
       try {
-        engine.current = run(canvas, sceneFor(occasion, layout), () => {
-          const a = box.getBoundingClientRect();
-          const b = stage.current?.getBoundingClientRect() ?? a;
-          return { x: b.left - a.left, y: b.top - a.top, w: b.width || 1, h: b.height || 1 };
-        }, still);
+        engine.current = run(canvas, shotFor(occasion, tall), {
+          still,
+          stage: () => {
+            const a = box.getBoundingClientRect();
+            const b = stage.current?.getBoundingClientRect() ?? a;
+            return { x: b.left - a.left, y: b.top - a.top, w: b.width || 1, h: b.height || 1 };
+          },
+        });
       } catch (e) {
         console.warn('greeting scene', e);
       }
@@ -76,19 +76,21 @@ export default function GreetingScreen({ occasion, onClose }: { occasion: Occasi
       engine.current = null;
       canvas?.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `tall` only gates the first run; `layout` carries it where it matters
-  }, [occasion, layout, still]);
+  }, [occasion, tall, still]);
 
-  const from = useRef<number | null>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    from.current = e.clientX;
+    from.current = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
     engine.current?.hold(true);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
-    if (from.current === null) return;
-    engine.current?.turnBy((e.clientX - from.current) * TURN_PER_PX);
-    from.current = e.clientX;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (from.current) {
+      engine.current?.pull((e.clientX - from.current.x) / w, (e.clientY - from.current.y) / h);
+      from.current = { x: e.clientX, y: e.clientY };
+    } else if (e.pointerType === 'mouse') engine.current?.lean((e.clientX / w) * 2 - 1, (e.clientY / h) * 2 - 1);
   };
   const up = () => {
     from.current = null;

@@ -2,7 +2,7 @@
    both themes, like the scene in it. */
 .vx-daycard {
   --day-ink: 255 250 242;
-  --day-low: 9 34 41;
+  --day-low: 9 12 22;
   --day-warm: 255 214 140;
   position: relative;
   display: grid;
@@ -14,15 +14,15 @@
   background: rgb(var(--day-low));
   color: rgb(var(--day-ink));
 }
-.vx-daycard[data-occasion='new-year'] { --day-low: 10 11 28; }
-.vx-daycard[data-occasion='birthday'] { --day-low: 58 16 40; --day-warm: 255 205 150; }
+.vx-daycard[data-occasion='new-year'] { --day-low: 9 9 21; }
+.vx-daycard[data-occasion='birthday'] { --day-low: 24 11 12; --day-warm: 255 205 150; }
 .vx-daycard-scene { position: absolute; inset: 0; }
 .vx-daycard-scene canvas { display: block; width: 100%; height: 100%; }
 .vx-daycard-scene::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(var(--day-low)) 18%, rgb(var(--day-low) / 0.7) 40%, transparent 62%);
+  background: linear-gradient(90deg, rgb(var(--day-low) / 0.94) 14%, rgb(var(--day-low) / 0.6) 42%, transparent 66%);
 }
 .vx-daycard-copy { position: relative; display: grid; justify-items: start; width: 54%; padding: 20px 0 20px 24px; }
 .vx-daycard-title { margin: 0; font-family: var(--font-display); font-size: var(--type-page); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }

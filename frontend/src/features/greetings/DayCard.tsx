@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useT } from '@/i18n';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import type { Occasion } from './occasions';
-import { run, type Engine } from './scene/engine';
-import { sceneFor } from './scenes';
+import { run, type Engine } from './photo/engine';
+import { shotFor } from './photo/shots';
 import { showGreeting, useCovered } from './today';
 import { useWords } from './useWords';
 
@@ -30,11 +30,9 @@ export default function DayCard({ occasion }: { occasion: Occasion }) {
     let seen = false;
     const start = () => {
       box.append(canvas);
-      // The narrow card has room for the year in two rows, beside the words.
-      const narrow = box.clientWidth < 600;
-      const from = narrow ? 0.56 : 0.46;
+      const from = box.clientWidth < 600 ? 0.5 : 0.46;
       try {
-        engine = run(canvas, sceneFor(occasion, narrow), () => ({ x: box.clientWidth * from, y: 6, w: box.clientWidth * (0.98 - from), h: box.clientHeight - 12 }), still, 1.5);
+        engine = run(canvas, shotFor(occasion, false, true), { still, small: true, stage: () => ({ x: box.clientWidth * from, y: 0, w: box.clientWidth * (1 - from), h: box.clientHeight }) });
       } catch (e) {
         console.warn('greeting card', e);
       }

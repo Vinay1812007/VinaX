@@ -1,9 +1,10 @@
 /**
- * What moves over the app all day: snow that settles on the player, small
- * fireworks and gold dust, or balloons, paper and bunting. Each effect keeps
- * its own pieces and paints one frame of them; run.ts owns the canvas.
+ * What moves over the app all day: snow that settles on the player under a fir
+ * garland; fireworks, gold foil and mirror balls; or balloons under warm lamps.
+ * Each effect keeps its own pieces and paints one frame of them; run.ts owns
+ * the canvas.
  */
-import { balloon, crystal, softDot, type Sprite } from './sprites';
+import { flake, prop, softDot, type Sprite } from './sprites';
 
 export interface Room {
   w: number;
@@ -28,105 +29,95 @@ export interface Effect {
 const rnd = (a = 1, b = 0): number => b + Math.random() * (a - b);
 const TAU = Math.PI * 2;
 
+/** One strip along the top edge, tile after tile, each a whole number of times across. */
+function along(g: CanvasRenderingContext2D, img: Sprite, w: number, y: number, h: number, tile: number): void {
+  const n = Math.max(1, Math.round(w / tile));
+  for (let i = 0; i < n; i++) g.drawImage(img, (i * w) / n, y, w / n + 0.5, h);
+}
+
+/** A strip of lamps: two sets that take turns, and the warm light round them. */
+function lamps(g: CanvasRenderingContext2D, name: string, t: number, { w, light }: Room, y: number, h: number): void {
+  const a = prop(`${name}-a`);
+  const b = prop(`${name}-b`);
+  const glow = prop(`${name}-glow`);
+  if (!a || !b) return;
+  const turn = 0.5 + 0.5 * Math.sin(t * 1.1);
+  if (glow) {
+    g.globalCompositeOperation = light ? 'source-over' : 'lighter';
+    g.globalAlpha = (light ? 0.5 : 0.62) + 0.1 * Math.sin(t * 2.3);
+    along(g, glow, w, y, h, h * 6);
+    g.globalCompositeOperation = 'source-over';
+  }
+  g.globalAlpha = 1;
+  along(g, a, w, y, h, h * 6);
+  g.globalAlpha = turn;
+  along(g, b, w, y, h, h * 6);
+  g.globalAlpha = 1;
+}
+
+interface Foil { x: number; y: number; v: number; a: number; b: number; c: number; s: number }
+/** Foil paper: dull on edge, a flash when it faces the light. Three shades of each: in shadow, plain, shining. */
+type Shades = readonly [string, string, string];
+const freshFoil = (room: Room, above: boolean, shades: number): Foil => ({ x: rnd(room.w), y: above ? rnd(-8, -40) : rnd(room.h), v: rnd(46, 24), a: rnd(TAU), b: rnd(TAU), c: Math.floor(rnd(shades)), s: rnd(1.15, 0.7) });
+function stepFoil(list: Foil[], want: number, dt: number, room: Room, shades: number): void {
+  while (list.length < want) list.push(freshFoil(room, false, shades));
+  list.length = Math.min(list.length, want);
+  for (const p of list) {
+    p.a += dt * (2 + p.s);
+    p.b += dt * 1.1;
+    p.y += p.v * dt * (0.75 + 0.35 * Math.abs(Math.cos(p.a)));
+    p.x += Math.sin(p.b) * 18 * dt;
+    if (p.y > room.h + 8) Object.assign(p, freshFoil(room, true, shades));
+  }
+}
+function paintFoil(g: CanvasRenderingContext2D, list: Foil[], shades: readonly Shades[]): void {
+  for (const p of list) {
+    const face = Math.cos(p.a);
+    const shine = Math.abs(Math.cos(p.a + 0.6) * Math.cos(p.b * 0.7)) ** 9;
+    g.save();
+    g.translate(p.x, p.y);
+    g.rotate(p.b);
+    g.scale(p.s, p.s * Math.max(0.08, Math.abs(face)));
+    g.globalAlpha = 0.95;
+    g.fillStyle = shades[p.c][shine > 0.35 ? 2 : face > 0 ? 1 : 0];
+    g.fillRect(-3.3, -2.3, 6.6, 4.6);
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+
 /* ------------------------------------------------------------ Christmas -- */
 
 interface Flake { x: number; y: number; deep: number; phase: number; turn: number; kind: number }
 
 /** Snow per window: denser on a big screen, never a blizzard. */
-export const flakeCount = (w: number, h: number, touch: boolean): number => Math.round(Math.max(36, Math.min(touch ? 100 : 190, (w * h) / (touch ? 3900 : 7000))));
+export const flakeCount = (w: number, h: number, touch: boolean): number => Math.round(Math.max(44, Math.min(touch ? 120 : 260, (w * h) / (touch ? 3200 : 5200))));
 
-const STEP = 6;
-const DEEPEST = 11;
-
-/** Snow lying along an edge: a row of heights that fills in and evens out. */
-export class Drift {
-  heights: number[] = [];
-  constructor(public x: number, public y: number, public w: number) {
-    this.fit(x, y, w);
-  }
-  fit(x: number, y: number, w: number): void {
-    const n = Math.max(2, Math.ceil(w / STEP) + 1);
-    if (n !== this.heights.length) this.heights = Array.from({ length: n }, (_, i) => this.heights[i] ?? Math.min(this.limit(i, n), 4.6 + 1.7 * Math.sin(i * 0.31) + 1.1 * Math.sin(i * 0.83)));
-    Object.assign(this, { x, y, w });
-  }
-  /** How deep it may get here: rounded off towards the ends. */
-  private limit(i: number, n = this.heights.length): number {
-    const fromEnd = Math.min(i, n - 1 - i) * STEP;
-    return DEEPEST * Math.min(1, Math.sqrt(fromEnd / 46)) * (0.72 + 0.28 * Math.sin(i * 0.17 + 1));
-  }
-  land(x: number, size: number): void {
-    const i = Math.round((x - this.x) / STEP);
-    for (let j = -2; j <= 2; j++) {
-      const at = i + j;
-      if (at < 0 || at >= this.heights.length) continue;
-      this.heights[at] = Math.min(this.limit(at), this.heights[at] + size * [0.5, 0.3, 0.12][Math.abs(j)]);
-    }
-  }
-  settle(): void {
-    const h = this.heights;
-    for (let i = 0; i < h.length; i++) {
-      const even = ((h[i - 1] ?? 0) + h[i] * 2 + (h[i + 1] ?? 0)) / 4;
-      h[i] = Math.max(0, Math.min(this.limit(i), h[i] + (even - h[i]) * 0.12));
-    }
-  }
-}
-
-function lights(g: CanvasRenderingContext2D, t: number, { w, top, light }: Room): void {
-  const span = w < 600 ? 92 : 132;
-  const n = Math.ceil(w / span);
-  const wide = w / n;
-  g.strokeStyle = light ? 'rgb(38 74 58 / 0.7)' : 'rgb(96 128 112 / 0.75)';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  for (let i = 0; i < n; i++) {
-    g.moveTo(i * wide, top - 1);
-    g.quadraticCurveTo((i + 0.5) * wide, top + 15, (i + 1) * wide, top - 1);
-  }
-  g.stroke();
-  const colours = ['255 201 107', '255 92 82', '120 214 150', '122 184 255'];
-  let c = 0;
-  for (let i = 0; i < n; i++) {
-    for (const s of [0.16, 0.39, 0.61, 0.84]) {
-      const x = (i + s) * wide;
-      const y = top - 1 + 4 * 16 * 0.5 * s * (1 - s) + 3.5;
-      const rgb = colours[c++ % 4];
-      const on = 0.55 + 0.45 * Math.sin(t * 1.5 + c * 1.9);
-      const r = 9 + 4 * on;
-      const glow = g.createRadialGradient(x, y, 0, x, y, r);
-      glow.addColorStop(0, `rgb(${rgb} / ${(0.6 * on).toFixed(3)})`);
-      glow.addColorStop(1, `rgb(${rgb} / 0)`);
-      g.fillStyle = glow;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-      g.fillStyle = `rgb(${rgb} / ${(0.65 + 0.35 * on).toFixed(3)})`;
-      g.beginPath();
-      g.ellipse(x, y, 2.3, 3.4, 0, 0, TAU);
-      g.fill();
-    }
-  }
-}
+/** The bank of snow on the player, in CSS pixels, once it is as deep as it gets; how much of it stands above the edge; and how long that takes. */
+const BANK = 28;
+const ABOVE = 0.64;
+const FILL_S = 240;
+const KINDS = 5;
 
 export function christmasDay(): Effect {
   const flakes: Flake[] = [];
-  const drifts: Drift[] = [];
-  let art: { light: boolean; soft: Sprite; far: Sprite; ice: Sprite[] } | null = null;
-  const fresh = (room: Room, above: boolean): Flake => {
-    const deep = Math.random() ** 1.7; // most of the snow is far away
-    return { x: rnd(room.w + 80, -40), y: above ? rnd(-8, -60) : rnd(room.h), deep, phase: rnd(TAU), turn: rnd(0.7, -0.7), kind: deep > 0.45 && Math.random() < 0.4 ? Math.floor(rnd(3)) : -1 };
-  };
-  const radius = (f: Flake) => (f.kind < 0 ? 1.1 + f.deep * 3.2 : 4.5 + f.deep * 4.5);
+  let deep = 0.72; // snow already lying there when the page opens
+  let art: { light: boolean; near: Sprite[]; soft: Sprite } | null = null;
+  const fresh = (room: Room, above: boolean): Flake => ({ x: rnd(room.w + 80, -40), y: above ? rnd(-8, -60) : rnd(room.h), deep: Math.random() ** 2.6, phase: rnd(TAU), turn: rnd(0.8, -0.8), kind: Math.floor(rnd(KINDS)) });
+  /** Most of it is far away and fine; a few flakes pass close by, large and out of focus. */
+  const radius = (f: Flake) => 1.5 + f.deep * 4.2 + (f.deep > 0.86 ? (f.deep - 0.86) * 60 : 0);
   return {
     step(dt, t, room, amount) {
       const want = Math.round(flakeCount(room.w, room.h, room.touch) * amount);
       while (flakes.length < want) flakes.push(fresh(room, false));
       flakes.length = Math.min(flakes.length, want);
-      room.ledges.forEach((l, i) => (drifts[i] ? drifts[i].fit(l.x, l.y, l.w) : drifts.push(new Drift(l.x, l.y, l.w))));
-      drifts.length = room.ledges.length;
+      deep = Math.min(1, deep + dt / FILL_S);
       const wind = Math.sin(t * 0.13) * 16 + Math.sin(t * 0.047 + 1.7) * 11;
       for (const f of flakes) {
         const was = f.y;
         f.phase += dt * (0.5 + f.deep * 0.6);
         f.x += (wind * (0.35 + f.deep) + Math.cos(f.phase) * (7 + 12 * f.deep)) * dt;
-        f.y += (16 + f.deep * 44) * dt;
+        f.y += (17 + f.deep * 62) * dt;
         const m = room.mouse;
         if (m) {
           // A hand through the snow: near flakes are swept along and aside.
@@ -138,61 +129,44 @@ export function christmasDay(): Effect {
             f.y += dy * 0.5 * near * dt;
           }
         }
-        const under = drifts.find((d) => f.deep > 0.12 && was < d.y && f.y >= d.y - 3 && f.x >= d.x && f.x <= d.x + d.w);
-        if (under) {
-          under.land(f.x, radius(f) * 0.42);
-          Object.assign(f, fresh(room, true));
-        } else if (f.y > room.h + 12) Object.assign(f, fresh(room, true));
+        const lands = f.deep > 0.05 && f.deep < 0.86 && room.ledges.some((l) => was < l.y - 6 && f.y >= l.y - 6 && f.x >= l.x && f.x <= l.x + l.w);
+        if (lands || f.y > room.h + 20) Object.assign(f, fresh(room, true));
         if (f.x < -50) f.x += room.w + 90;
         else if (f.x > room.w + 50) f.x -= room.w + 90;
       }
-      for (const d of drifts) d.settle();
     },
     paint(g, t, room) {
-      if (art?.light !== room.light) {
-        // White by night; by day a cool blue, so it shows on white panels.
-        const rgb = room.light ? '132 164 200' : '255 255 255';
-        art = { light: room.light, soft: softDot(rgb, room.k), far: softDot(rgb, room.k, 0.1), ice: [0, 1, 2].map((i) => crystal(rgb, room.k, i)) };
-      }
+      if (art?.light !== room.light) art = { light: room.light, near: Array.from({ length: KINDS }, (_, i) => flake(room.k, room.light, i)), soft: softDot(room.light ? '176 200 230' : '255 255 255', room.k, 0.25) };
       for (const f of flakes) {
         const r = radius(f);
-        g.globalAlpha = f.kind < 0 ? 0.32 + f.deep * 0.5 : 0.55 + f.deep * 0.3;
-        if (f.kind < 0) g.drawImage(f.deep < 0.3 ? art.far : art.soft, f.x - r, f.y - r, r * 2, r * 2);
-        else {
-          g.save();
-          g.translate(f.x, f.y);
-          g.rotate(f.phase * f.turn);
-          g.drawImage(art.ice[f.kind], -r, -r, r * 2, r * 2);
-          g.restore();
+        if (f.deep > 0.86) {
+          g.globalAlpha = room.light ? 0.3 : 0.16;
+          g.drawImage(art.soft, f.x - r, f.y - r, r * 2, r * 2);
+          continue;
         }
+        const d = r * (room.light ? 2.3 : 1.95); // the clump fills a good half of its sheet
+        g.globalAlpha = room.light ? 0.7 + f.deep * 0.3 : 0.45 + f.deep * 0.45;
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.phase * f.turn);
+        g.drawImage(art.near[f.kind], -d, -d, d * 2, d * 2);
+        g.restore();
       }
       g.globalAlpha = 1;
-      for (const d of drifts) {
-        const line = () => {
-          const last = d.heights.length - 1;
-          g.beginPath();
-          g.moveTo(d.x, d.y + 1);
-          for (let i = 0; i < last; i++) {
-            const x = d.x + Math.min(d.w, i * STEP);
-            const nx = d.x + Math.min(d.w, (i + 1) * STEP);
-            g.quadraticCurveTo(x, d.y - d.heights[i], (x + nx) / 2, d.y - (d.heights[i] + d.heights[i + 1]) / 2);
-          }
-          g.lineTo(d.x + d.w, d.y + 1);
-        };
-        const fill = g.createLinearGradient(0, d.y - DEEPEST, 0, d.y + 1);
-        fill.addColorStop(0, 'rgb(255 255 255)');
-        fill.addColorStop(0.5, 'rgb(250 252 255)');
-        fill.addColorStop(1, room.light ? 'rgb(206 221 238)' : 'rgb(208 221 238)');
-        g.fillStyle = fill;
-        line();
-        g.fill();
-        if (room.light) {
-          g.strokeStyle = 'rgb(140 168 200 / 0.7)';
-          g.lineWidth = 1;
-          g.stroke();
+      const bank = prop('snowbank');
+      if (bank) for (const l of room.ledges) {
+        // It thins out towards both ends, sags a little over the edge, and grows by the minute.
+        const n = Math.max(1, Math.round(l.w / 270));
+        const wide = l.w / n;
+        const slice = 6;
+        for (let x = 0; x < l.w; x += slice) {
+          const end = Math.min(1, Math.min(x + slice / 2, l.w - x - slice / 2) / 34);
+          const high = BANK * deep * Math.sqrt(Math.max(0.02, end * (2 - end)));
+          const step = Math.min(slice, l.w - x);
+          g.drawImage(bank, ((x % wide) / wide) * (bank.naturalWidth - 1), 0, Math.max(1, (step / wide) * bank.naturalWidth), bank.naturalHeight, l.x + x, l.y - high * ABOVE, step + 0.4, high);
         }
       }
-      lights(g, t, room);
+      lamps(g, 'garland', t, room, room.top - 13, 42);
     },
   };
 }
@@ -204,32 +178,36 @@ interface Rocket { x: number; y: number; to: number; vy: number; rgb: string; wi
 
 const FIRE = ['255 196 84', '255 110 140', '120 180 255', '150 240 200', '255 236 205', '200 150 255'];
 const FIRE_DAY = ['196 122 0', '210 40 90', '30 96 210', '0 134 96', '176 96 20', '122 60 200'];
-const TRAIL = 7;
+const TRAIL = 22;
 
-/** Gold stars on threads along the top edge, turning in the light. */
-function stars(g: CanvasRenderingContext2D, t: number, { w, top, light }: Room): void {
-  const n = Math.max(7, Math.round(w / 74));
+const GOLDS: readonly Shades[] = [['rgb(122 78 20)', 'rgb(214 158 58)', 'rgb(255 240 196)'], ['rgb(130 84 74)', 'rgb(226 160 138)', 'rgb(255 236 226)'], ['rgb(104 108 118)', 'rgb(190 195 206)', 'rgb(255 255 255)']];
+
+/** Foil stars and mirror balls on threads along the top edge, turning in the light. */
+function hangings(g: CanvasRenderingContext2D, t: number, { w, top, light }: Room): void {
+  const star = prop('star');
+  const ball = prop('mirror');
+  if (!star || !ball) return;
+  const n = Math.max(5, Math.round(w / 74));
   for (let i = 0; i < n; i++) {
-    const x = ((i + 0.5) / n) * w + Math.sin(t * 0.7 + i * 1.9) * 1.6;
-    const y = top + 8 + 7 * ((i * 0.618) % 1);
-    const r = 4.2 + 1.8 * ((i * 0.382) % 1);
-    const turn = Math.cos(t * (0.5 + 0.25 * ((i * 0.7) % 1)) + i * 2.1);
-    g.strokeStyle = light ? 'rgb(150 104 20 / 0.55)' : 'rgb(255 222 150 / 0.4)';
-    g.lineWidth = 0.8;
+    const roll = (i * 0.618034 + 0.31) % 1;
+    const isBall = i % 3 === 1;
+    const size = isBall ? 15 + roll * 3 : 12 + roll * 4;
+    const down = 3 + roll * 6; // clear of the logo and the buttons
+    const swing = Math.sin(t * (0.55 + roll * 0.3) + i * 1.9) * 0.06;
+    const x0 = ((i + 0.5) / n) * w;
+    const x = x0 + Math.sin(swing) * down;
+    const y = top - 4 + down;
+    g.strokeStyle = light ? 'rgb(120 96 52 / 0.5)' : 'rgb(255 226 170 / 0.35)';
+    g.lineWidth = 0.7;
     g.beginPath();
-    g.moveTo(((i + 0.5) / n) * w, top - 2);
-    g.lineTo(x, y - r);
+    g.moveTo(x0, top - 6);
+    g.lineTo(x, y);
     g.stroke();
-    const bright = 0.5 + 0.5 * Math.abs(turn);
-    g.fillStyle = light ? `rgb(${200 - 30 * bright} ${140 - 24 * bright} 24)` : `rgb(255 ${Math.round(176 + 60 * bright)} ${Math.round(70 + 110 * bright)})`;
-    g.beginPath();
-    for (let k = 0; k < 10; k++) {
-      const a = (k * Math.PI) / 5 - Math.PI / 2;
-      const long = k % 2 ? r * 0.45 : r;
-      g.lineTo(x + Math.cos(a) * long * (0.25 + 0.75 * Math.abs(turn)), y + Math.sin(a) * long);
-    }
-    g.closePath();
-    g.fill();
+    const frames = isBall ? 16 : 12;
+    const s = t * (isBall ? 1.6 : 2.4) * (0.7 + roll * 0.6) + i * 3.3;
+    // A star looks the same from behind; a ball on a thread turns one way, then back.
+    const f = isBall ? Math.round((0.5 - 0.5 * Math.cos(s * 0.4)) * (frames - 1)) : Math.floor(s) % frames;
+    g.drawImage(isBall ? ball : star, f * 80, 0, 80, 80, x - size / 2, y - 1, size, size);
   }
 }
 
@@ -238,16 +216,20 @@ export function newYearDay(): Effect {
   let rockets: Rocket[] = [];
   const dust: { x: number; y: number; v: number; phase: number; r: number }[] = [];
   let next = 0.8;
+  const paper: Foil[] = [];
+  const flashes: { x: number; y: number; age: number; rgb: string }[] = [];
+  let puff: Map<string, Sprite> | null = null;
   let spark: { light: boolean; s: Sprite } | null = null;
   const burst = (r: Rocket, amount: number, size: number) => {
-    const n = Math.round((r.willow ? 54 : 72) * (0.5 + amount * 0.5));
+    const n = Math.round((r.willow ? 80 : 120) * (0.5 + amount * 0.5));
+    flashes.push({ x: r.x, y: r.y, age: 0, rgb: r.rgb });
     for (let i = 0; i < n; i++) {
       // Points on a ball seen from the front, so the middle is as full as a real shell's.
       const z = rnd(1, -1);
       const a = i * 2.39996;
       const flat = Math.sqrt(1 - z * z);
       const v = size * (r.willow ? 0.8 : 1) * rnd(1.06, 0.88);
-      embers.push({ x: r.x, y: r.y, vx: Math.cos(a) * flat * v, vy: Math.sin(a) * flat * v, age: 0, life: r.willow ? rnd(2.9, 2.1) : rnd(1.9, 1.2), rgb: r.rgb, size: 0.9 + (z + 1) * 0.5, drag: r.willow ? 1.5 : 2.1, fall: r.willow ? 34 : 46, px: [], py: [] });
+      embers.push({ x: r.x, y: r.y, vx: Math.cos(a) * flat * v, vy: Math.sin(a) * flat * v, age: 0, life: r.willow ? rnd(2.9, 2.1) : rnd(1.9, 1.2), rgb: r.rgb, size: 0.65 + (z + 1) * 0.35, drag: r.willow ? 1.5 : 2.1, fall: r.willow ? 30 : 24, px: [], py: [] });
     }
   };
   return {
@@ -285,7 +267,7 @@ export function newYearDay(): Effect {
         e.age += dt;
       }
       embers = embers.filter((e) => e.age < e.life);
-      const want = Math.round((small ? 22 : 54) * amount);
+      const want = Math.round((small ? 20 : 48) * amount);
       while (dust.length < want) dust.push({ x: rnd(room.w), y: rnd(room.h), v: rnd(22, 9), phase: rnd(TAU), r: rnd(1.9, 0.8) });
       dust.length = Math.min(dust.length, want);
       for (const d of dust) {
@@ -294,6 +276,9 @@ export function newYearDay(): Effect {
         d.x += Math.sin(d.phase * 0.6) * 7 * dt;
         if (d.y > room.h + 6) Object.assign(d, { y: -6, x: rnd(room.w) });
       }
+      stepFoil(paper, Math.round((small ? 12 : 30) * amount), dt, room, GOLDS.length);
+      for (const f of flashes) f.age += dt;
+      while (flashes.length && flashes[0].age > 0.9) flashes.shift();
     },
     paint(g, t, room) {
       const gold = room.light ? '190 130 20' : '255 205 110';
@@ -304,9 +289,19 @@ export function newYearDay(): Effect {
         const r = d.r * (2 + shine * 1.6);
         g.drawImage(spark.s, d.x - r, d.y - r, r * 2, r * 2);
       }
+      paintFoil(g, paper, GOLDS);
       // Light adds up in the dark; on white it has to be ink.
       g.globalCompositeOperation = room.light ? 'source-over' : 'lighter';
       g.lineCap = 'round';
+      // The sky lights up for a moment round each burst.
+      puff ??= new Map();
+      for (const f of flashes) {
+        let s = puff.get(f.rgb);
+        if (!s) puff.set(f.rgb, (s = softDot(f.rgb, room.k, 0.02)));
+        const r = (room.w < 600 ? 120 : 200) * (0.7 + f.age * 0.5);
+        g.globalAlpha = (room.light ? 0.16 : 0.42) * Math.exp(-4.5 * f.age);
+        g.drawImage(s, f.x - r, f.y - r, r * 2, r * 2);
+      }
       for (const r of rockets) {
         const tail = g.createLinearGradient(0, r.y, 0, r.y + 46);
         tail.addColorStop(0, `rgb(${gold} / 0.85)`);
@@ -324,31 +319,33 @@ export function newYearDay(): Effect {
         // Embers gutter out: they flicker in their last third.
         const flicker = left < 0.35 ? 0.45 + 0.55 * Math.abs(Math.sin(e.age * 34 + e.vx)) : 1;
         const hot = e.age < 0.16 && !room.light;
+        // On white the first crowded moment would be a blot: it fades in instead.
+        const open = room.light ? Math.min(1, e.age / 0.32) ** 2 : 1;
         g.strokeStyle = hot ? 'rgb(255 250 235)' : `rgb(${e.rgb})`;
-        for (let i = 0; i < e.px.length - 1; i += 2) {
-          g.globalAlpha = Math.min(1, left * 1.5) * flicker * (1 - i / TRAIL) * 0.8;
-          g.lineWidth = e.size * (1 - i / (TRAIL * 1.3)) * 1.5;
+        for (let i = 0; i < e.px.length - 3; i += 4) {
+          g.globalAlpha = Math.min(1, left * 1.5) * open * flicker * (1 - i / TRAIL) * 0.8;
+          g.lineWidth = e.size * (1 - i / (TRAIL * 1.15)) * 1.35;
           g.beginPath();
           g.moveTo(i ? e.px[i - 1] : e.x, i ? e.py[i - 1] : e.y);
-          g.lineTo(e.px[i + 1], e.py[i + 1]);
+          g.lineTo(e.px[i + 3], e.py[i + 3]);
           g.stroke();
         }
       }
       g.globalCompositeOperation = 'source-over';
       g.globalAlpha = 1;
-      stars(g, t, room);
+      hangings(g, t, room);
     },
   };
 }
 
 /* ------------------------------------------------------------- Birthday -- */
 
-const PARTY: [string, string][] = [['240 71 106', '160 20 60'], ['255 176 46', '196 104 0'], ['124 92 255', '66 36 180'], ['255 128 72', '196 60 14'], ['46 190 160', '8 116 96']];
+const PARTY: readonly Shades[] = [['rgb(112 14 34)', 'rgb(206 40 72)', 'rgb(255 196 206)'], GOLDS[0], ['rgb(150 76 74)', 'rgb(240 150 146)', 'rgb(255 236 232)'], ['rgb(52 24 120)', 'rgb(118 84 220)', 'rgb(226 214 255)'], ['rgb(6 70 74)', 'rgb(30 150 150)', 'rgb(200 250 244)']];
+const BALLOONS = ['wine', 'gold', 'blush', 'plum', 'teal'];
 
 export function birthdayDay(): Effect {
   const up: { x: number; y: number; v: number; phase: number; size: number; c: number }[] = [];
-  const paper: { x: number; y: number; v: number; a: number; b: number; c: number }[] = [];
-  let skins: Sprite[] | null = null;
+  const paper: Foil[] = [];
   let next = 0.4;
   return {
     step(dt, _t, room, amount) {
@@ -359,81 +356,42 @@ export function birthdayDay(): Effect {
         // Mostly up the sides, where there is less to read.
         const side = rnd(0.22, 0.02) * room.w;
         const x = Math.random() < 0.7 ? (Math.random() < 0.5 ? side : room.w - side) : rnd(room.w);
-        up.push({ x, y: room.h + 70, v: rnd(52, 32), phase: rnd(TAU), size: rnd(1.15, 0.75) * (small ? 0.72 : 1), c: Math.floor(rnd(PARTY.length)) });
+        up.push({ x, y: room.h + 80, v: rnd(52, 32), phase: rnd(TAU), size: rnd(1.25, 0.75) * (small ? 0.72 : 1), c: Math.floor(rnd(BALLOONS.length)) });
+        up.sort((a, b) => a.size - b.size); // near ones in front
       }
       for (const b of up) {
         b.phase += dt;
-        b.y -= b.v * dt;
+        b.y -= b.v * b.size * dt;
         b.x += Math.sin(b.phase * 0.8) * 9 * dt;
       }
-      for (let i = up.length - 1; i >= 0; i--) if (up[i].y < -130) up.splice(i, 1);
-      const want = Math.round((small ? 16 : 40) * amount);
-      while (paper.length < want) paper.push({ x: rnd(room.w), y: rnd(room.h), v: rnd(46, 24), a: rnd(TAU), b: rnd(TAU), c: Math.floor(rnd(PARTY.length)) });
-      paper.length = Math.min(paper.length, want);
-      for (const p of paper) {
-        p.a += dt * 2.6;
-        p.b += dt * 1.3;
-        p.y += p.v * dt;
-        p.x += Math.sin(p.b) * 16 * dt;
-        if (p.y > room.h + 8) Object.assign(p, { y: -8, x: rnd(room.w) });
-      }
+      for (let i = up.length - 1; i >= 0; i--) if (up[i].y < -150) up.splice(i, 1);
+      stepFoil(paper, Math.round((small ? 16 : 40) * amount), dt, room, PARTY.length);
     },
     paint(g, t, room) {
-      skins ??= PARTY.map(([rgb, dark]) => balloon(rgb, dark, room.k));
-      for (const p of paper) {
-        g.save();
-        g.translate(p.x, p.y);
-        g.rotate(p.b);
-        g.scale(1, Math.cos(p.a));
-        g.globalAlpha = 0.9;
-        g.fillStyle = `rgb(${PARTY[p.c][0]})`;
-        g.fillRect(-3.4, -2.2, 6.8, 4.4);
-        g.restore();
-      }
+      paintFoil(g, paper, PARTY);
       for (const b of up) {
+        const img = prop(`balloon-${BALLOONS[b.c]}`);
+        if (!img) continue;
         g.save();
         g.translate(b.x, b.y);
         g.rotate(Math.sin(b.phase * 0.8) * 0.07);
         g.scale(b.size, b.size);
-        g.globalAlpha = 0.92;
-        g.strokeStyle = room.light ? 'rgb(90 60 80 / 0.5)' : 'rgb(255 240 230 / 0.5)';
-        g.lineWidth = 1;
+        // A curl of satin ribbon, light where it turns to the lamp.
+        const w1 = Math.sin(b.phase * 1.4);
+        const ribbon = g.createLinearGradient(-6, 30, 6, 96);
+        ribbon.addColorStop(0, PARTY[b.c][1]);
+        ribbon.addColorStop(0.4 + 0.15 * w1, PARTY[b.c][2]);
+        ribbon.addColorStop(1, PARTY[b.c][0]);
+        g.strokeStyle = ribbon;
+        g.lineWidth = 1.3;
         g.beginPath();
-        g.moveTo(0, 28);
-        g.bezierCurveTo(Math.sin(b.phase * 1.4) * 9, 48, -Math.sin(b.phase * 1.4) * 9, 66, Math.sin(b.phase) * 5, 88);
+        g.moveTo(0, 30);
+        g.bezierCurveTo(w1 * 9, 50, -w1 * 9, 68, Math.sin(b.phase) * 5, 94);
         g.stroke();
-        g.drawImage(skins[b.c], -22, -29, 44, 58);
+        g.drawImage(img, -25, -32, 50, 64);
         g.restore();
       }
-      g.globalAlpha = 1;
-      // Bunting along the top, stirring a little.
-      const span = room.w < 600 ? 128 : 190;
-      const n = Math.ceil(room.w / span);
-      const wide = room.w / n;
-      const y0 = room.top - 2;
-      g.strokeStyle = room.light ? 'rgb(120 84 96 / 0.7)' : 'rgb(255 232 220 / 0.55)';
-      g.lineWidth = 1.2;
-      for (let i = 0; i < n; i++) {
-        g.beginPath();
-        g.moveTo(i * wide, y0);
-        g.quadraticCurveTo((i + 0.5) * wide, y0 + 16, (i + 1) * wide, y0);
-        g.stroke();
-        const flags = 6;
-        for (let j = 0; j < flags; j++) {
-          const s = (j + 0.5) / flags;
-          const x = (i + s) * wide;
-          const y = y0 + 32 * s * (1 - s);
-          const lean = Math.sin(t * 1.3 + i * 2 + j * 0.8) * 1.8;
-          const half = wide / flags / 2.7;
-          g.fillStyle = `rgb(${PARTY[(i * flags + j) % PARTY.length][0]})`;
-          g.beginPath();
-          g.moveTo(x - half, y);
-          g.lineTo(x + half, y);
-          g.lineTo(x + lean, y + 13);
-          g.closePath();
-          g.fill();
-        }
-      }
+      lamps(g, 'festoon', t, room, room.top - 4, 29);
     },
   };
 }

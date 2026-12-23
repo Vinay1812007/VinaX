@@ -2,12 +2,12 @@
    The greetings (features/greetings): Christmas, New Year, the maker's
    birthday. Always dark, whatever the theme: the colours belong to the
    scene. --wish-top / --wish-low match the scene's own backdrop
-   (scene/*.ts look.top / look.low), so the canvas arrives without a flash.
+   (photo/shots.ts, sky), so the canvas arrives without a flash.
    ========================================================================= */
 .vx-wish {
   --wish-ink: 255 250 242;
-  --wish-top: 4 18 24;
-  --wish-low: 9 34 41;
+  --wish-top: 5 9 18;
+  --wish-low: 8 11 20;
   --wish-warm: 255 214 140;
   position: fixed;
   inset: 0;
@@ -20,12 +20,12 @@
   color: rgb(var(--wish-ink));
 }
 .vx-wish[data-occasion='new-year'] {
-  --wish-top: 5 6 18;
-  --wish-low: 13 13 33;
+  --wish-top: 5 6 16;
+  --wish-low: 8 8 19;
 }
 .vx-wish[data-occasion='birthday'] {
-  --wish-top: 33 8 31;
-  --wish-low: 76 22 43;
+  --wish-top: 20 9 12;
+  --wish-low: 21 10 11;
   --wish-warm: 255 205 150;
 }
 
@@ -43,13 +43,13 @@
   width: 100%;
   height: 100%;
 }
-/* Snow and paper fall behind the words, never through them. */
+/* The words stay easy to read, whatever is behind them. */
 .vx-wish-canvas::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 46%;
-  background: linear-gradient(transparent, rgb(var(--wish-low) / 0.82) 52%, rgb(var(--wish-low)));
+  height: 50%;
+  background: linear-gradient(transparent, rgb(var(--wish-low) / 0.66) 46%, rgb(var(--wish-low) / 0.92));
   pointer-events: none;
 }
 
@@ -155,9 +155,9 @@
   }
   .vx-wish:not([data-occasion='new-year']) .vx-wish-canvas::after {
     inset: 0 auto 0 0;
-    width: 52%;
+    width: 60%;
     height: auto;
-    background: linear-gradient(90deg, rgb(var(--wish-low) / 0.7) 40%, transparent);
+    background: linear-gradient(90deg, rgb(var(--wish-low) / 0.78), rgb(var(--wish-low) / 0.6) 45%, transparent);
   }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 4/3) {
@@ -169,5 +169,12 @@
   }
   .vx-wish-go {
     margin-top: 14px;
+  }
+  /* The year stands above its words here, so they keep small. */
+  .vx-wish[data-occasion='new-year'] .vx-wish-title {
+    font-size: var(--type-title-lg);
+  }
+  .vx-wish[data-occasion='new-year'] .vx-wish-go {
+    margin-top: 8px;
   }
 }
