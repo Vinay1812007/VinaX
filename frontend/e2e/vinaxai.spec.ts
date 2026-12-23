@@ -98,6 +98,16 @@ test('Enter sends, the reply streams in, and the chat gets its own address', asy
   await expect(page.getByRole('textbox', { name: 'Message VinaX AI' })).toHaveAttribute('placeholder', 'Reply to VinaX AI');
 });
 
+test('lists in a reply keep their numbers and bullets', async ({ page }) => {
+  const body = REPLY.replace('It uses a sharp fourth.', '1. Aroha\\n2. Avaroha\\n\\n- Evening\\n- Calm');
+  await setup(page, { chat: (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body }) });
+  await page.goto('/vinaxai');
+  await box(page).fill('Tell me about raga Yaman');
+  await box(page).press('Enter');
+  await expect(conv(page).getByRole('listitem').filter({ hasText: 'Avaroha' })).toHaveCSS('list-style-type', 'decimal');
+  await expect(conv(page).getByRole('listitem').filter({ hasText: 'Calm' })).toHaveCSS('list-style-type', 'disc');
+});
+
 test('Shift+Enter starts a new line instead of sending', async ({ page }) => {
   const posted = await setup(page);
   await page.goto('/vinaxai');

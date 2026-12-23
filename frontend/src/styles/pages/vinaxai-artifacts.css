@@ -133,6 +133,9 @@
 .ax-art-doc h4, .ax-art-doc h5, .ax-art-doc h6 { font-size: var(--type-body-lg); }
 .ax-art-doc p, .ax-art-doc ul, .ax-art-doc ol, .ax-art-doc blockquote, .ax-art-doc pre { margin: 0 0 var(--space-3); }
 .ax-art-doc ul, .ax-art-doc ol { padding-left: var(--space-6); }
+.ax-art-doc ol { list-style: decimal; }
+.ax-art-doc ul { list-style: disc; }
+.ax-art-doc li::marker { color: var(--text-2); }
 .ax-art-doc li + li { margin-top: var(--space-1); }
 .ax-art-doc blockquote { padding-left: var(--space-4); border-left: 3px solid var(--line-3); color: var(--text-2); }
 .ax-art-doc code { padding: 1px var(--space-1); border-radius: var(--radius-xs); background: var(--surface-3); font-family: ui-monospace, monospace; font-size: 0.9em; }

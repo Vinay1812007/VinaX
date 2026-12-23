@@ -61,6 +61,11 @@
 .axm-md h2 { font-size: var(--type-title); }
 .axm-md h3, .axm-md h4 { font-size: var(--type-body-lg); }
 .axm-md ul, .axm-md ol { margin: 0 0 var(--space-3); padding-left: var(--space-6); }
+/* The reset takes markers away. Our own lists in a reply (quiz, playlist, checkboxes) carry a class and keep theirs. */
+.axm-md ol:not([class]) { list-style: decimal; }
+.axm-md ul:not([class]) { list-style: disc; }
+.axm-md ul:not([class]) ul:not([class]) { list-style: circle; }
+.axm-md :is(ol, ul):not([class]) > li::marker { color: var(--text-2); }
 .axm-md li { margin: var(--space-1) 0; }
 .axm-md li > p { margin: 0; }
 .axm-md li input[type='checkbox'] { margin-right: var(--space-2); }
