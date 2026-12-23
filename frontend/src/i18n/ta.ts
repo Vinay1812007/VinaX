@@ -1213,5 +1213,13 @@ const TA: Record<string, string> = {
   "Models": "மாடல்கள்",
   "No models match “{q}”": "“{q}” உடன் பொருந்தும் மாடல் இல்லை",
   "This model has no thinking levels": "இந்த மாடலில் சிந்தனை நிலைகள் இல்லை",
+  // The holiday greetings (features/greetings).
+  "Merry Christmas": "கிறிஸ்துமஸ் வாழ்த்துகள்",
+  "Happy New Year": "புத்தாண்டு வாழ்த்துகள்",
+  "Happy {nth} Birthday": "{nth}வது பிறந்தநாள் வாழ்த்துகள்",
+  "Admin and developer of VinaX": "VinaX நிர்வாகி மற்றும் டெவலப்பர்",
+  "Warm lights, good company and your favourite songs. Have a lovely day.": "இதமான விளக்குகள், அன்பானவர்கள், உங்களுக்குப் பிடித்த பாடல்கள். இந்த நாள் இனிதாகட்டும்.",
+  "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX உடன் பாடல்கள் கேட்பதற்கு நன்றி. {year} உங்களுக்கு இனிமையாக அமையட்டும்.",
+  "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "இங்கே நீங்கள் கேட்கும் ஒவ்வொரு பாடலுக்கும் பின்னால் வினயின் உழைப்பு இருக்கிறது. வரும் ஆண்டு அருமையாக அமையட்டும்.",
 };
 export default TA;

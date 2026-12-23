@@ -1217,5 +1217,13 @@ const ML: Record<string, string> = {
   "Models": "മോഡലുകൾ",
   "No models match “{q}”": "“{q}” മായി ചേരുന്ന മോഡലുകളില്ല",
   "This model has no thinking levels": "ഈ മോഡലിന് ചിന്താ നിലകളില്ല",
+  // The holiday greetings (features/greetings).
+  "Merry Christmas": "ക്രിസ്മസ് ആശംസകൾ",
+  "Happy New Year": "പുതുവത്സരാശംസകൾ",
+  "Happy {nth} Birthday": "{nth}-ാം പിറന്നാൾ ആശംസകൾ",
+  "Admin and developer of VinaX": "VinaX അഡ്മിനും ഡെവലപ്പറും",
+  "Warm lights, good company and your favourite songs. Have a lovely day.": "ഇളം വെളിച്ചം, പ്രിയപ്പെട്ടവർ, ഇഷ്ടഗാനങ്ങൾ. ഈ ദിവസം മനോഹരമാകട്ടെ.",
+  "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX-നൊപ്പം പാട്ട് കേൾക്കുന്നതിന് നന്ദി. {year} നിങ്ങൾക്ക് മധുരമാകട്ടെ.",
+  "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "ഇവിടെ നിങ്ങൾ കേൾക്കുന്ന ഓരോ പാട്ടിനും പിന്നിൽ വിനയിന്റെ അധ്വാനമുണ്ട്. വരും വർഷം ഗംഭീരമാകട്ടെ.",
 };
 export default ML;

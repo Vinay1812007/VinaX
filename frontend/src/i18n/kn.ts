@@ -1217,5 +1217,13 @@ const KN: Record<string, string> = {
   "Models": "ಮಾದರಿಗಳು",
   "No models match “{q}”": "“{q}” ಗೆ ಹೊಂದುವ ಮಾದರಿಗಳಿಲ್ಲ",
   "This model has no thinking levels": "ಈ ಮಾದರಿಯಲ್ಲಿ ಯೋಚನೆಯ ಹಂತಗಳಿಲ್ಲ",
+  // The holiday greetings (features/greetings).
+  "Merry Christmas": "ಕ್ರಿಸ್‌ಮಸ್ ಶುಭಾಶಯಗಳು",
+  "Happy New Year": "ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು",
+  "Happy {nth} Birthday": "{nth}ನೇ ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು",
+  "Admin and developer of VinaX": "VinaX ಅಡ್ಮಿನ್ ಮತ್ತು ಡೆವಲಪರ್",
+  "Warm lights, good company and your favourite songs. Have a lovely day.": "ಬೆಚ್ಚಗಿನ ಬೆಳಕು, ಪ್ರೀತಿಯ ಜನರು, ನಿಮ್ಮ ಮೆಚ್ಚಿನ ಹಾಡುಗಳು. ಈ ದಿನ ಸಂತೋಷವಾಗಿರಲಿ.",
+  "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX ಜೊತೆ ಹಾಡು ಕೇಳುತ್ತಿರುವುದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. {year} ನಿಮಗೆ ಮಧುರವಾಗಿರಲಿ.",
+  "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "ನೀವು ಇಲ್ಲಿ ಕೇಳುವ ಪ್ರತಿ ಹಾಡಿನ ಹಿಂದೆ ವಿನಯ್ ಅವರ ಶ್ರಮವಿದೆ. ಮುಂದಿನ ವರ್ಷ ಅದ್ಭುತವಾಗಿರಲಿ.",
 };
 export default KN;

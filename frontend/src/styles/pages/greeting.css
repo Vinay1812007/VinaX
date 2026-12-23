@@ -1,0 +1,173 @@
+/* ============================================================================
+   The greetings (features/greetings): Christmas, New Year, the maker's
+   birthday. Always dark, whatever the theme: the colours belong to the
+   scene. --wish-top / --wish-low match the scene's own backdrop
+   (scene/*.ts look.top / look.low), so the canvas arrives without a flash.
+   ========================================================================= */
+.vx-wish {
+  --wish-ink: 255 250 242;
+  --wish-top: 4 18 24;
+  --wish-low: 9 34 41;
+  --wish-warm: 255 214 140;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: max(12px, var(--safe-top)) max(24px, var(--safe-right)) max(28px, var(--safe-bottom)) max(24px, var(--safe-left));
+  overflow: hidden;
+  background: linear-gradient(rgb(var(--wish-top)), rgb(var(--wish-low)));
+  color: rgb(var(--wish-ink));
+}
+.vx-wish[data-occasion='new-year'] {
+  --wish-top: 5 6 18;
+  --wish-low: 13 13 33;
+}
+.vx-wish[data-occasion='birthday'] {
+  --wish-top: 33 8 31;
+  --wish-low: 76 22 43;
+  --wish-warm: 255 205 150;
+}
+
+.vx-wish-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.vx-wish-canvas:active {
+  cursor: grabbing;
+}
+.vx-wish-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Snow and paper fall behind the words, never through them. */
+.vx-wish-canvas::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  background: linear-gradient(transparent, rgb(var(--wish-low) / 0.82) 52%, rgb(var(--wish-low)));
+  pointer-events: none;
+}
+
+/* The scene's place in the window; the canvas itself fills all of it. */
+.vx-wish-stage {
+  position: relative;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.vx-wish-copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  max-width: 34rem;
+  margin-inline: auto;
+  text-align: center;
+  pointer-events: none;
+}
+.vx-wish-copy > * {
+  animation: vx-wish-in var(--dur-page) var(--ease-enter) calc(var(--dur-instant) * (var(--i) + 2)) backwards;
+}
+@keyframes vx-wish-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.vx-wish-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-hero);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.vx-wish-lead {
+  display: block;
+  margin-bottom: 6px;
+  color: rgb(var(--wish-warm));
+  font-size: 0.52em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.vx-wish-name {
+  display: block;
+}
+.vx-wish-role {
+  margin: 10px 0 0;
+  font-size: var(--type-body-lg);
+  font-weight: 600;
+}
+.vx-wish-text {
+  max-width: 42ch;
+  margin: 10px 0 0;
+  color: rgb(var(--wish-ink) / 0.86);
+  font-size: var(--type-body-lg);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.vx-wish-go {
+  min-height: 48px;
+  margin-top: 22px;
+  padding: 0 30px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--wish-ink));
+  color: rgb(var(--wish-top));
+  font-weight: 700;
+  pointer-events: auto;
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.vx-wish-go:hover {
+  background: rgb(var(--wish-warm));
+}
+.vx-wish-go:active {
+  transform: scale(var(--press-scale));
+}
+.vx-wish-go:focus-visible {
+  outline: 3px solid rgb(var(--wish-warm));
+  outline-offset: 3px;
+}
+
+/* Wide, or a phone on its side: the words beside the scene. The New Year's
+   four digits are wide themselves, so they keep the full width above it. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1), (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  .vx-wish:not([data-occasion='new-year']) {
+    grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    padding-inline: max(6vw, var(--safe-left)) max(3vw, var(--safe-right));
+  }
+  .vx-wish:not([data-occasion='new-year']) .vx-wish-stage {
+    grid-area: 1 / 2;
+    height: 100%;
+  }
+  .vx-wish:not([data-occasion='new-year']) .vx-wish-copy {
+    grid-area: 1 / 1;
+    justify-items: start;
+    margin-inline: 0;
+    text-align: start;
+  }
+  .vx-wish:not([data-occasion='new-year']) .vx-wish-canvas::after {
+    inset: 0 auto 0 0;
+    width: 52%;
+    height: auto;
+    background: linear-gradient(90deg, rgb(var(--wish-low) / 0.7) 40%, transparent);
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  .vx-wish-title {
+    font-size: var(--type-display);
+  }
+  .vx-wish-text {
+    font-size: var(--type-body);
+  }
+  .vx-wish-go {
+    margin-top: 14px;
+  }
+}

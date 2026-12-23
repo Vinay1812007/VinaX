@@ -1213,5 +1213,13 @@ const HI: Record<string, string> = {
   "Models": "मॉडल",
   "No models match “{q}”": "“{q}” से मेल खाता कोई मॉडल नहीं",
   "This model has no thinking levels": "इस मॉडल में सोचने के स्तर नहीं हैं",
+  // The holiday greetings (features/greetings).
+  "Merry Christmas": "क्रिसमस की शुभकामनाएँ",
+  "Happy New Year": "नए साल की शुभकामनाएँ",
+  "Happy {nth} Birthday": "{nth}वें जन्मदिन की शुभकामनाएँ",
+  "Admin and developer of VinaX": "VinaX के एडमिन और डेवलपर",
+  "Warm lights, good company and your favourite songs. Have a lovely day.": "जगमगाती रोशनी, अपनों का साथ और आपके पसंदीदा गाने। आपका दिन शुभ हो।",
+  "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaX के साथ सुनने के लिए धन्यवाद। {year} आपके लिए सुरीला रहे।",
+  "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "यहाँ आप जो भी गाना सुनते हैं, उसके पीछे विनय की मेहनत है। आने वाला साल शानदार हो।",
 };
 export default HI;

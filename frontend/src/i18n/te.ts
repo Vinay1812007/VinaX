@@ -1217,5 +1217,13 @@ const TE: Record<string, string> = {
   "Models": "మోడళ్లు",
   "No models match “{q}”": "“{q}” కి సరిపోయే మోడళ్లు లేవు",
   "This model has no thinking levels": "ఈ మోడల్‌కు ఆలోచన స్థాయిలు లేవు",
+  // The holiday greetings (features/greetings).
+  "Merry Christmas": "క్రిస్మస్ శుభాకాంక్షలు",
+  "Happy New Year": "నూతన సంవత్సర శుభాకాంక్షలు",
+  "Happy {nth} Birthday": "{nth}వ పుట్టినరోజు శుభాకాంక్షలు",
+  "Admin and developer of VinaX": "VinaX అడ్మిన్ మరియు డెవలపర్",
+  "Warm lights, good company and your favourite songs. Have a lovely day.": "వెచ్చని వెలుగులు, మనసైన వాళ్లు, మీకు నచ్చిన పాటలు. ఈ రోజు ఆనందంగా గడపండి.",
+  "Thank you for listening with VinaX. May {year} sound wonderful.": "VinaXతో పాటలు వింటున్నందుకు ధన్యవాదాలు. {year} మీకు మధురంగా సాగాలి.",
+  "Every song you play here runs on something Vinay built. Here’s to a wonderful year ahead.": "మీరు ఇక్కడ వినే ప్రతి పాట వెనుక వినయ్ శ్రమ ఉంది. రాబోయే ఏడాది అద్భుతంగా ఉండాలి.",
 };
 export default TE;

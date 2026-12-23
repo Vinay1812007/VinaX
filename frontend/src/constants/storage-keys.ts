@@ -39,6 +39,8 @@ export const KEYS = {
   weekly: `${STORAGE_PREFIX}.weekly.v1`,
   /** VinaX Recap — the year whose Home card the listener hid (features/recap/RecapHomeCard). */
   recapHidden: `${STORAGE_PREFIX}.recap-hidden.v1`,
+  /** The last holiday greeting this device showed, e.g. 'christmas-2026' (features/greetings). */
+  greetingSeen: `${STORAGE_PREFIX}.greeting-seen.v1`,
   /** 15.0 — which week's Weekly Mix the smart downloads hold, and its ids. */
   smartDownloads: `${STORAGE_PREFIX}.smart-downloads.v1`,
   /** 1.38 — Daily Puzzle: the day's tries, streaks and wins, per language (features/daily). */

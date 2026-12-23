@@ -4,6 +4,7 @@ import { SmartDownloads } from '@/services/downloads/smart';
 import { AutoEq } from '@/services/audio/autoEq';
 import { useDownloadsStore } from '@/store/downloadsStore';
 import { SocialBridge } from '@/features/social/SocialBridge';
+import { GreetingHost } from '@/features/greetings/GreetingHost';
 
 /** 1.38 — downloads left unfinished carry on, and downloaded playlists follow the library. */
 function DownloadQueue(): null {
@@ -16,7 +17,7 @@ function DownloadQueue(): null {
   return null;
 }
 
-/** 15.0 — the background bridges (smart downloads, Auto EQ, profile/follows/releases), one lazy chunk. */
+/** 15.0 — the background bridges (smart downloads, Auto EQ, profile/follows/releases, holiday greetings), one lazy chunk. */
 export default function Bridges15() {
   return (
     <>
@@ -24,6 +25,7 @@ export default function Bridges15() {
       <DownloadQueue />
       <AutoEq />
       <SocialBridge />
+      <GreetingHost />
     </>
   );
 }
