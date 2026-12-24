@@ -2,7 +2,7 @@
 # One-time setup of a fresh Ubuntu 24.04 VM (Oracle Cloud Always Free,
 # Ampere A1 / arm64, or any other) for the VinaX API.
 #
-#   scp backend/server/deploy/{setup-vm.sh,site-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer} ubuntu@<vm>:
+#   scp backend/server/deploy/{setup-vm.sh,site-update.sh,server-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer,vinax-server.service,vinax-server.timer} ubuntu@<vm>:
 #   ssh ubuntu@<vm> 'sudo bash setup-vm.sh'
 #
 # It installs Node 22, cloudflared and automatic security updates, creates
@@ -64,6 +64,10 @@ install -m 0644 "$here/vinax-api.service" /etc/systemd/system/vinax-api.service
 install -m 0644 "$here/vinax-site.service" /etc/systemd/system/vinax-site.service
 install -m 0644 "$here/vinax-site.timer" /etc/systemd/system/vinax-site.timer
 install -m 0755 "$here/site-update.sh" /opt/vinax-api/site-update.sh
+install -m 0644 "$here/vinax-server.service" /etc/systemd/system/vinax-server.service
+install -m 0644 "$here/vinax-server.timer" /etc/systemd/system/vinax-server.timer
+# Runs as root, so it is kept where the vinax user cannot write.
+install -D -o root -g root -m 0755 "$here/server-update.sh" /usr/local/lib/vinax/server-update.sh
 systemctl daemon-reload
 systemctl enable vinax-api >/dev/null
 systemctl enable --now vinax-site.timer >/dev/null
@@ -74,4 +78,5 @@ chmod 0440 /etc/sudoers.d/vinax-api
 echo
 echo "Done. Node $(node -v), $(cloudflared --version | head -1)."
 echo "Next: put the secrets in /etc/vinax-api/env (sudo nano /etc/vinax-api/env),"
-echo "deploy the bundle from your Mac (backend/server/deploy/deploy.sh), then set up the tunnel."
+echo "deploy the bundle once from your Mac (backend/server/deploy/deploy.sh), set up the tunnel, then:"
+echo "sudo systemctl enable --now vinax-server.timer   (later pushes deploy themselves)"

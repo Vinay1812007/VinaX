@@ -1,0 +1,24 @@
+# Fetch the newest server build (README.md (Operations), "Running the API on
+# a server"). setup-vm.sh installs it; vinax-server.timer runs it. As root,
+# because it restarts vinax-api, but it can write only the two folders below.
+[Unit]
+Description=VinaX server code update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/local/lib/vinax/server-update.sh
+TimeoutStartSec=10min
+
+StateDirectory=vinax-server
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ReadWritePaths=/opt/vinax-api
+InaccessiblePaths=/opt/vinax-api/data

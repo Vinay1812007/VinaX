@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the Node server and put it on the VM.
+# Build the Node server and put it on the VM by hand. A push to main does it by
+# itself (.github/workflows/server-deploy.yml); this is for when GitHub cannot.
 #
 #   VINAX_VM=ubuntu@<vm address> backend/server/deploy/deploy.sh
 #

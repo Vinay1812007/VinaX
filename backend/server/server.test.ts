@@ -171,7 +171,7 @@ describe('the server', () => {
   };
 
   beforeAll(async () => {
-    app = createApp({ worker, env: { FOO: 'bar' }, protocol: 'https' });
+    app = createApp({ worker, env: { FOO: 'bar' }, protocol: 'https', build: '1.2.3+abc' });
     await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
   });
@@ -183,6 +183,7 @@ describe('the server', () => {
   it('answers /__health without the Worker', async () => {
     const res = await fetch(`${base}/__health`);
     expect(await res.text()).toBe('ok');
+    expect(res.headers.get('x-vinax-build')).toBe('1.2.3+abc'); // server-deploy.yml waits for it
     expect(seen).toHaveLength(0);
   });
 

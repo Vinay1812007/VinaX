@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for a new VinaX server build every 2 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,126 @@
+# Deploy server — puts the backend on the VM after every push that changes it.
+#
+# Checks the code, builds the one-file server (backend/server/build.mjs), starts
+# it once here, and uploads it as the `server` pre-release. The VM looks there
+# every 2 minutes (backend/server/deploy/server-update.sh), restarts on the new
+# code, and puts the old code back by itself when the new one does not come up.
+# This run turns green only when api.vinaxmusic.online answers with the new build.
+#
+# The VM fetches; GitHub has no key to it and no port is opened. The same way as
+# the website (seo-pages.yml). A change to the VM's own files (deploy/*.service,
+# *.timer, *-update.sh) or to /etc/vinax-api/env is still made on the VM.
+#
+# Actions pinned by SHA — rotate via Dependabot (github-actions ecosystem).
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '!backend/supabase/**'
+      - '!backend/scripts/**'
+      - '!backend/server/deploy/**'
+      - '!backend/**/*.test.ts'
+      - '.github/workflows/server-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # the `server` pre-release holds the build for the VM
+  actions: read # waits for the Schema workflow of the same commit
+
+concurrency:
+  # One at a time, and never stopped half-way.
+  group: server-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run server:build
+
+      # With no settings at all: it must still start and answer.
+      - name: Start it once
+        id: start
+        run: |
+          mkdir -p /tmp/try && cd /tmp/try
+          PORT=8799 VINAX_ENV_FILE=/tmp/try/none VINAX_DATA_DIR=/tmp/try/data node "$GITHUB_WORKSPACE/backend/server/dist/vinax-api.mjs" > log 2>&1 &
+          pid=$!
+          for _ in $(seq 20); do sleep 1; if curl -fsS -m 3 -D head -o /dev/null http://127.0.0.1:8799/__health 2>/dev/null; then break; fi; done
+          kill "$pid" || true
+          cat log
+          build="$(tr -d '\r' < head | sed -n 's/^x-vinax-build: //Ip')"
+          [ -n "$build" ] || { echo "::error::The server did not start."; exit 1; }
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      # New code may need the new tables, so the schema goes first.
+      - name: Wait for the database schema of this commit
+        run: |
+          for _ in $(seq 60); do
+            run="$(gh run list --workflow schema.yml --commit "$GITHUB_SHA" --limit 1 --json status,conclusion -q '.[] | .status + " " + .conclusion')"
+            case "$run" in
+              '') echo "No schema change in this push."; exit 0 ;;
+              'completed success') echo "Schema is in place."; exit 0 ;;
+              completed*) echo "::error::The Schema workflow did not pass, so the server keeps its code. Fix it, then run Deploy server again."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The Schema workflow did not finish in 10 minutes."; exit 1
+
+      # A pre-release is never "latest", so the Android updater does not see it.
+      - name: Publish the build for the server
+        run: |
+          set -o pipefail
+          tar --owner=0 --group=0 --numeric-owner -C server/dist -cf - vinax-api.mjs vinax-api.mjs.map | zstd -q -19 -o /tmp/server.tar.zst
+          ls -lh /tmp/server.tar.zst
+          gh release view server >/dev/null 2>&1 || gh release create server --prerelease --latest=false --title "Server build" --notes "The newest build of the VinaX server, for the VM. Replaced by every deploy; not an app release."
+          gh release upload server /tmp/server.tar.zst --clobber
+
+      - name: Wait until the server runs it
+        env:
+          BUILD: ${{ steps.start.outputs.build }}
+        run: |
+          good=0
+          for _ in $(seq 60); do
+            now="$(curl -s -m 10 -D - -o /dev/null https://api.vinaxmusic.online/__health | tr -d '\r' | sed -n 's/^x-vinax-build: //Ip' || true)"
+            # Four times in a row: a build that falls over is taken back within half a minute.
+            if [ "$now" = "$BUILD" ]; then good=$((good + 1)); else good=0; fi
+            if [ "$good" -ge 4 ]; then
+              code="$(curl -s -m 15 -o /dev/null -w '%{http_code}' https://api.vinaxmusic.online/api/status || true)"
+              [ "$code" = 200 ] || { echo "::error::The new code runs, but /api/status answers $code."; exit 1; }
+              echo "::notice title=Server::now on $BUILD"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Server not updated::The server still answers with '${now:-nothing}', not $BUILD. On the VM: journalctl -u vinax-server -u vinax-api"
+          exit 1

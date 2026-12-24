@@ -197,7 +197,7 @@ Every merge to `main` is a release. **Auto release** (`auto-release.yml`, `front
 - **Merging.** Use `--squash`, with the subject and body set to the PR title and body.
 - **Manual release.** Change these together: `frontend/package.json` and the root of `package-lock.json`; `LATEST_VERSION` and `DISPLAY_VERSION`; a new top card in `CHANGELOG_V2` (`frontend/src/constants/changelog.ts`); and `backend/package.json` if the Worker changed. `release.test.ts` fails if they disagree; a merge that already moved the version is released as is.
 
-**Verify production:** the **Website** workflow passed and the VM's `journalctl -u vinax-site` shows the new build; after a `backend/` change, `deploy.sh` was run (a push does not update the server); Settings > About shows the new version; for Android, `/api/version` shows the new `build`. The "Workers Builds: vinax-api" check always fails because of an expired token; ignore it.
+**Verify production:** the **Website** workflow passed and the VM's `journalctl -u vinax-site` shows the new build; after a `backend/` change, **Deploy server** is green (it waits until the live API answers with the new build); Settings > About shows the new version; for Android, `/api/version` shows the new `build`.
 
 ## Workflows
 
@@ -207,6 +207,7 @@ All are in `.github/workflows/`. Times are UTC.
 | --- | --- | --- |
 | `ci.yml`, `e2e.yml` | push to `main`, PRs | gates, browser suite |
 | `lighthouse.yml` | push to `main` | audits pages; accessibility and SEO checks fail the run |
+| `server-deploy.yml` | push changing server code in `backend/**`; manual | gates, builds the server, the VM fetches it, waits until it is live ([Running the API on a server](#running-the-api-on-a-server)) |
 | `schema.yml` | changes in `backend/supabase/**`; manual `apply` | proves `schema.sql`; on `main` applies it when `SUPABASE_DB_URL` is set |
 | `auto-release.yml` | push to `main` | version, card, APK dispatch |
 | `buildapk.yml` | dispatch (manual `strict`) | debug APK, and the signed release when the keystore secrets exist |
@@ -234,10 +235,11 @@ The **Website** workflow builds it and the server fetches it: [The website on th
 ```sh
 cd backend
 npm ci && npm run lint && npm run typecheck && npm test
+# By hand, only when GitHub cannot:
 VINAX_VM=ubuntu@129.225.84.151 VINAX_VM_KEY=~/.ssh/vinax_oracle server/deploy/deploy.sh
 ```
 
-A push never updates the server's code: run `deploy.sh`. Song, album, artist and playlist pages, the mood hubs and the sitemaps are static files; retired `/ai-playlist*`, `/ai/shared/*` and `/vinaxai*` go Home with a 301 (`hostRouting.test.ts`).
+A push that changes server code deploys itself (**Deploy server**). Song, album, artist and playlist pages, the mood hubs and the sitemaps are static files; retired `/ai-playlist*`, `/ai/shared/*` and `/vinaxai*` go Home with a 301 (`hostRouting.test.ts`).
 
 ### Database - once per project
 
@@ -246,7 +248,7 @@ Create the Supabase project; run `backend/supabase/schema.sql` in the SQL editor
 ### Release checks
 
 1. All gates pass locally, including the bundle budget and E2E against `dist/`; CI green for the exact commit.
-2. After merge: the **Website** workflow, and `deploy.sh` if `backend/` changed.
+2. After merge: the **Website** workflow, and **Deploy server** if `backend/` changed.
 3. Production: `/api/status`, Home, Search, playback to a queue's end, lyrics, Radio, `/admin/` Dashboard and Database Tables; phone and desktop, light and dark, new and returning profile.
 4. Android: [Real-device QA script](#real-device-qa-script) before a `v*` tag. After an `assetlinks.json` change: 200 `application/json`, no redirect; `adb shell pm get-app-links app.Vinax.music` shows www verified.
 
@@ -319,7 +321,7 @@ Welcome, sign-in alert (time, browser, IP, place), admin invite, Monday weekly s
 | Piece | Runs on | Deploys by |
 | --- | --- | --- |
 | Website | Oracle VM: www, the apex, `admin.`, `update.`, `status.` | **Website** workflow after every push, fetched by the VM |
-| API server | Oracle VM, `api.vinaxmusic.online` | `backend/server/deploy/deploy.sh` |
+| API server | Oracle VM, `api.vinaxmusic.online` | **Deploy server** workflow, fetched by the VM; by hand `backend/server/deploy/deploy.sh` |
 | Android | GitHub release | Build Android APK |
 | Database | One Supabase project | `schema.sql` (Schema workflow) |
 
@@ -330,14 +332,14 @@ Welcome, sign-in alert (time, browser, IP, place), admin invite, Monday weekly s
 
 ### Runbook: the app is newer than the API
 
-Probe a route the newest backend added, e.g. `GET https://www.vinaxmusic.online/api/recommendations/similar/<real song id>?limit=5`: `404`/`405`/HTML shell = stale, JSON = fine. **Not** `/api/version` (that is the Android release). Fix: run `backend/server/deploy/deploy.sh`.
+Probe a route the newest backend added, e.g. `GET https://www.vinaxmusic.online/api/recommendations/similar/<real song id>?limit=5`: `404`/`405`/HTML shell = stale, JSON = fine. **Not** `/api/version` (that is the Android release). Fix: see why **Deploy server** is red, run it again, or run `backend/server/deploy/deploy.sh`.
 
 ### Rollback
 
 | Piece | How |
 | --- | --- |
 | Website | On the VM: `sudo -u vinax bash /opt/vinax-api/site-update.sh rollback` |
-| Server code | Check out the older commit and run `deploy.sh` |
+| Server code | On the VM: `sudo bash /usr/local/lib/vinax/server-update.sh rollback` (stays until the next deploy) |
 | Settings | Console **Restore this version** (`settings_history`) or reset to built-in |
 | Database | Nothing to roll back; re-run `schema.sql` after a partial paste |
 | Android | Cannot recall; publish a fix; `min-version` can force it |
@@ -369,11 +371,13 @@ There is none since 2026-12-24: the server has no request limit. The Worker's fr
 
 **VM setup:**
 
-1. `scp backend/server/deploy/{setup-vm.sh,site-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer} ubuntu@<vm>:` then `ssh ubuntu@<vm> 'sudo bash setup-vm.sh'` (Node 22, `cloudflared`, security updates, user `vinax`, `/opt/vinax-api`, env file, systemd unit; opens **no** ports).
+1. `scp backend/server/deploy/{setup-vm.sh,site-update.sh,server-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer,vinax-server.service,vinax-server.timer} ubuntu@<vm>:` then `ssh ubuntu@<vm> 'sudo bash setup-vm.sh'` (Node 22, `cloudflared`, security updates, user `vinax`, `/opt/vinax-api`, env file, systemd unit; opens **no** ports).
 2. Fill `/etc/vinax-api/env` with every secret.
-3. Deploy from the Mac: `VINAX_VM=ubuntu@<vm> backend/server/deploy/deploy.sh` (builds, copies, restarts, checks `/__health`). It uses plain `ssh`/`scp`, so load the key first (`ssh-add ~/.ssh/vinax_oracle`).
+3. Deploy once from the Mac: `VINAX_VM=ubuntu@<vm> backend/server/deploy/deploy.sh` (builds, copies, restarts, checks `/__health`). It uses plain `ssh`/`scp`, so load the key first (`ssh-add ~/.ssh/vinax_oracle`). Then `sudo systemctl enable --now vinax-server.timer`: later pushes deploy themselves.
 4. Cloudflare Tunnel (locally managed, free), on the VM: `cloudflared tunnel login` (the owner authorizes the zone in the browser), `cloudflared tunnel create vinax-api`, `cloudflared tunnel route dns vinax-api api.vinaxmusic.online`, then `/etc/cloudflared/config.yml` (ingress `api.vinaxmusic.online` -> `http://127.0.0.1:8787`, else `http_status:404`, credentials file copied to `/etc/cloudflared/`) and `sudo cloudflared service install`. Delete `~/.cloudflared/cert.pem` afterwards; run `tunnel login` again to manage tunnels. Listening on localhost means client IP/country headers can only come from Cloudflare.
 5. Jobs: `VINAX_CRON=on` and restart. On one server only, or jobs run twice.
+
+**Deploys:** **Deploy server** (`server-deploy.yml`) runs on a push to `main` that changes server code: lint, types, tests, build, one trial start, a wait for the Schema workflow of the same commit, then `server.tar.zst` on the GitHub pre-release `server`. On the VM `vinax-server.timer` runs `/usr/local/lib/vinax/server-update.sh` every 2 minutes: checksum, syntax check, swap, restart (a few seconds without answers). Code that does not come up is replaced by the code before, and that build is not tried again. The workflow is green only when `/__health` names the new build (`x-vinax-build`). GitHub has no key to the VM. Changes to the env file or to the VM's own units and `*-update.sh` scripts are made on the VM. Log: `journalctl -u vinax-server`.
 
 **Production:** Oracle Cloud Free Tier, Hyderabad, VM.Standard.E2.1.Micro (1 GB RAM + 2 GB swap), Ubuntu 24.04, public IP `129.225.84.151`, user `ubuntu`, key `~/.ssh/vinax_oracle` on the owner's Mac. Tunnel `vinax-api` (id `e943750d-b2a2-42e1-843f-0284c9c6106c`, config `/etc/cloudflared/config.yml`). systemd services `vinax-api` and `cloudflared`; logs `journalctl -u vinax-api -f`. The env file was filled from the Worker's own secrets by a one-off encrypted transfer (a temporary Worker version, rolled straight back), so the values match. **Never upgrade the account to Pay As You Go** (owner wants free only).
 

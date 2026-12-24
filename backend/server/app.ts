@@ -56,6 +56,8 @@ export function createApp(opts: {
   env: Record<string, unknown>;
   protocol: 'http' | 'https';
   logRequests?: boolean;
+  /** Named on /__health, so a deploy can see which code is live. */
+  build?: string;
 }): App {
   const pending = new Set<Promise<unknown>>();
   const ctx: ExecCtx = {
@@ -70,7 +72,7 @@ export function createApp(opts: {
   const server = createServer(async (req, res) => {
     const started = Date.now();
     if (req.url === '/__health') {
-      res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', ...(opts.build ? { 'x-vinax-build': opts.build } : {}) });
       res.end('ok');
       return;
     }

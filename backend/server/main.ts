@@ -29,7 +29,7 @@ const files = localSqlite(resolve(settings.dataDir));
 useLocalSqlite(files);
 // Always the server's own files, and 503 without a build: ASSETS_HOST names this very server.
 env.SITE = createSite(settings.siteDir ? resolve(settings.siteDir) : resolve(settings.dataDir, 'no-website'));
-const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests });
+const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests, build: __VINAX_BUILD__ });
 const stopCron = settings.cron ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
 
 process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));
