@@ -25,6 +25,16 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.40.0': {
+    title: 'VinaX AI is gone: VinaX is only about music now',
+    changes: [
+      { type: 'improved', text: 'VinaX AI, the chat assistant, has been removed, with its Live voice, projects, shared chats and scheduled tasks. Old links open Home.' },
+      { type: 'improved', text: 'Picks by VinaX AI has been removed too. Home, Radio and what plays next are worked out on your device, and nothing is sent to an AI service.' },
+      { type: 'improved', text: 'The tab bar on phones now has four places: Home, Search, Flow and Library.' },
+      { type: 'fixed', text: 'The console no longer has the AI Assistant page, the VinaX AI settings or AI testers; Features & AI is now called Features.', audience: 'admin' },
+      { type: 'improved', text: 'Chats already stored are not deleted by this update. Run backend/supabase/remove-vinaxai.sql by hand once this version is live on both servers.', audience: 'admin' },
+    ],
+  },
   '1.39.0': {
     title: '3D greetings for Christmas, New Year and the maker\'s birthday',
     changes: [
