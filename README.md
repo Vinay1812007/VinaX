@@ -296,7 +296,7 @@ Deletable leftovers: old `VINAX_..._API_KEY` names, `NVIDIA_BASE_URL`, `VINAX_MA
 
 ### Worker plain vars, bindings
 
-- Vars: `ASSETS_HOST` (`vinax.pages.dev`), `GITHUB_REPO`, `GOOGLE_CLIENT_ID` (sign-in `503` without it), `SEARCH_API_PROVIDER`, `SEARCH_DAILY_LIMIT`, `TURNSTILE_SITE_KEY`, `REALTIME_URL` + `REALTIME_KEY` (Listen Together live line; rooms poll without), `CF_ACCOUNT_ID`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
+- Vars: `ASSETS_HOST` (`vinax.pages.dev`), `GITHUB_REPO`, `GOOGLE_CLIENT_ID` (sign-in `503` without it), `TURNSTILE_SITE_KEY`, `REALTIME_URL` + `REALTIME_KEY` (Listen Together live line; rooms poll without), `CF_ACCOUNT_ID`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
 - Bindings: KV `HANDOFF` (IndexNow list, Android push reports), `RATE_LIMIT_10/30/60/300`, `ADMIN_AUTH_FAILS` (15 wrong tokens per 60 s).
 - Frontend build (public): `VITE_API_BASES`, `VITE_APP_NAME`, `VITE_BUILD_NUMBER`; `VINAX_PLAY_STORE_BUILD=1` drops `REQUEST_INSTALL_PACKAGES`; tests `E2E_*`, `QA_SWEEP`, `EVAL_*`; operator `CLOUDFLARE_ZONE_TOKEN` (Zone > Firewall Services > Edit; revoke after use).
 
