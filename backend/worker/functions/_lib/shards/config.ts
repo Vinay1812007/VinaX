@@ -8,7 +8,7 @@
  *   blobs   — account_backups and shared_playlists: hashed by key over N SQLite
  *             shards (Turso)
  *   archive — event_archive, the raw usage events older than the recent days:
- *             SQLite shards only (Cloudflare D1). It never lived on Supabase,
+ *             SQLite shards only (a file on the server). It never lived on Supabase,
  *             so it has no "old" side: naming the group turns the archive on
  *             (_lib/eventArchive.ts)
  *
@@ -18,10 +18,10 @@
  *
  *   { "shards": {
  *       "turso": { "kind": "libsql",    "url": "libsql://vinax-blobs-me.turso.io", "key": "$TURSO_TOKEN" },
- *       "d1":    { "kind": "d1",        "url": "https://api.cloudflare.com/client/v4/accounts/<account id>/d1/database/<database id>", "key": "$D1_TOKEN" } },
+ *       "local": { "kind": "sqlite",    "url": "file:archive.db" } },
  *     "groups": {
  *       "blobs":   { "shards": ["turso"], "read": "new", "dualWrite": false },
- *       "archive": { "shards": ["d1"] } } }
+ *       "archive": { "shards": ["local"] } } }
  *
  *   read: "old"   reads (and rpc) go to Supabase;  "new": to the group's shards
  *   dualWrite     every insert/update/delete also goes to the other side
@@ -32,7 +32,7 @@
  * when that is not the free plan's (ALLOWANCE_MB).
  */
 
-export type ShardKind = 'postgrest' | 'libsql' | 'd1';
+export type ShardKind = 'postgrest' | 'libsql' | 'd1' | 'sqlite';
 export type GroupName = 'blobs' | 'archive';
 /** The groups whose rows once lived on Supabase and can be copied from there. */
 export type MovableGroup = Exclude<GroupName, 'archive'>;
@@ -40,15 +40,16 @@ export type MovableGroup = Exclude<GroupName, 'archive'>;
 export interface Shard {
   id: string;
   kind: ShardKind;
-  /** postgrest: the base before the table (Supabase: …/rest/v1). libsql: libsql:// or https://. d1: Cloudflare's API URL of the database, up to its id. */
+  /** postgrest: the base before the table (Supabase: …/rest/v1). libsql: libsql:// or https://. d1: Cloudflare's API URL of the database, up to its id. sqlite: file:<name>.db, in the server's data folder. */
   url: string;
+  /** Empty for sqlite. */
   key: string;
   /** What the plan lets this database hold, in bytes. */
   allowanceBytes: number;
 }
 
-/** The free plans' size per database (2026-12): Neon 1 GB a project, Turso 5 GB, D1 500 MB a database. */
-export const ALLOWANCE_MB: Record<ShardKind, number> = { postgrest: 1024, libsql: 5 * 1024, d1: 500 };
+/** The free plans' size per database (2026-12): Neon 1 GB a project, Turso 5 GB, D1 500 MB a database. sqlite: our own cap on the server's disk. */
+export const ALLOWANCE_MB: Record<ShardKind, number> = { postgrest: 1024, libsql: 5 * 1024, d1: 500, sqlite: 5 * 1024 };
 
 export interface Group {
   /** Hash slots, in order (an id may repeat). */
@@ -121,7 +122,7 @@ export function distinctShards(group: Group): Shard[] {
 
 // ------------------------------------------------------------------ parse
 
-const KINDS = new Set<ShardKind>(['postgrest', 'libsql', 'd1']);
+const KINDS = new Set<ShardKind>(['postgrest', 'libsql', 'd1', 'sqlite']);
 const cache = new Map<string, ShardMap | string>();
 
 /**
@@ -164,14 +165,15 @@ function parse(raw: string, env: Record<string, unknown>): ShardMap | string {
   for (const [id, v] of Object.entries(rawShards as Record<string, unknown>)) {
     if (unused.has(id)) continue;
     const s = v as { kind?: unknown; url?: unknown; key?: unknown; allowanceMb?: unknown };
-    if (!KINDS.has(s?.kind as ShardKind)) return `shard "${id}": kind must be postgrest, libsql or d1`;
-    if (typeof s.url !== 'string' || !/^(https?|libsql):\/\//.test(s.url.trim())) return `shard "${id}": url must be http(s):// or libsql://`;
+    if (!KINDS.has(s?.kind as ShardKind)) return `shard "${id}": kind must be postgrest, libsql, d1 or sqlite`;
+    if (s.kind === 'sqlite' && !(typeof s.url === 'string' && /^file:[a-z0-9_-]+\.db$/.test(s.url))) return `shard "${id}": url must be file:<name>.db`;
+    if (s.kind !== 'sqlite' && (typeof s.url !== 'string' || !/^(https?|libsql):\/\//.test(s.url.trim()))) return `shard "${id}": url must be http(s):// or libsql://`;
     let key = typeof s.key === 'string' ? s.key.trim() : '';
     if (key.startsWith('$')) key = String(env[key.slice(1)] ?? '').trim();
-    if (!key) return `shard "${id}": key is empty`;
+    if (!key && s.kind !== 'sqlite') return `shard "${id}": key is empty`;
     const kind = s.kind as ShardKind;
     const mb = typeof s.allowanceMb === 'number' && s.allowanceMb > 0 ? s.allowanceMb : ALLOWANCE_MB[kind];
-    shards.set(id, { id, kind, url: s.url.trim().replace(/\/+$/, ''), key, allowanceBytes: mb * 1024 * 1024 });
+    shards.set(id, { id, kind, url: String(s.url).trim().replace(/\/+$/, ''), key, allowanceBytes: mb * 1024 * 1024 });
   }
 
   const groups: ShardMap['groups'] = {};
@@ -187,7 +189,7 @@ function parse(raw: string, env: Record<string, unknown>): ShardMap | string {
       slots.push(s);
     }
     if (name === 'archive') {
-      if (slots.some((s) => s.kind === 'postgrest')) return 'group "archive": SQLite shards only (d1 or libsql)';
+      if (slots.some((s) => s.kind === 'postgrest')) return 'group "archive": SQLite shards only (sqlite, d1 or libsql)';
       groups.archive = { slots, read: 'new', dualWrite: false };
       continue;
     }

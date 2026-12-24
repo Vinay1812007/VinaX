@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · the "archive" shard (SQLite: Cloudflare D1)
+-- VinaX database · the "archive" shard (SQLite: a file on the server; Cloudflare D1 until 2026-12-24)
 --
 -- The raw usage events older than the recent days `events` keeps on Supabase
 -- (RAW_DAYS in _lib/eventArchive.ts). One row per India day and device, split into
@@ -9,7 +9,7 @@
 -- sent without a device. Rows go after settings.retention.eventsDays, and
 -- when the person's data is deleted.
 --
---   npx wrangler d1 execute <database> --remote --file backend/supabase/shards/archive.sqlite.sql
+--   README, "Three databases" › By hand, has the command that makes the file
 --
 -- Keep the columns in step with SQLITE_TABLES in
 -- backend/worker/functions/_lib/shards/sqlite.ts. Idempotent.

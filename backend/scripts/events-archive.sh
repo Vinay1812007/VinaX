@@ -4,8 +4,8 @@
 #
 #   backend/scripts/events-archive.sh [days] [api base]
 #
-# Each finished India day, oldest first: copied raw to the archive (Cloudflare
-# D1), counted there, then moved to the compact history. The hourly clean-up
+# Each finished India day, oldest first: copied raw to the archive (a file
+# on the server), counted there, then moved to the compact history. The hourly clean-up
 # does one day a run; this is for the first time, when weeks are waiting.
 # Moves at most [days] days (default 5) and prints the database's size after
 # every day, so a first run can be watched and stopped. Stops at any problem;

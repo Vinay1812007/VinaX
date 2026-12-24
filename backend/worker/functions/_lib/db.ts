@@ -553,7 +553,7 @@ export const DAY_MS = 86_400_000;
 export interface DatabaseUsage {
   /** 'core', or the shard's id in SHARD_MAP. */
   id: string;
-  provider: 'Supabase' | 'Postgres' | 'Neon' | 'Turso' | 'Cloudflare D1';
+  provider: 'Supabase' | 'Postgres' | 'Neon' | 'Turso' | 'Cloudflare D1' | 'This server';
   /** What it holds, in plain words. */
   holds: string;
   /** null: it did not say. */
@@ -596,7 +596,7 @@ export async function databaseUsage(env: DbEnv, timeoutMs = 5_000): Promise<Data
   const shards = [...held.values()].map(async ({ shard, holds }): Promise<DatabaseUsage> => {
     const base = {
       id: shard.id, holds: holds.join(' · '), allowanceBytes: shard.allowanceBytes,
-      provider: shard.kind === 'd1' ? 'Cloudflare D1' as const : shard.kind === 'libsql' ? 'Turso' as const : 'Neon' as const,
+      provider: shard.kind === 'sqlite' ? 'This server' as const : shard.kind === 'd1' ? 'Cloudflare D1' as const : shard.kind === 'libsql' ? 'Turso' as const : 'Neon' as const,
     };
     if (shard.kind !== 'postgrest') {
       const r = await sqliteBytes(shard, SHARD_DEPS.fetcher, timeoutMs);

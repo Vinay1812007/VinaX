@@ -358,8 +358,33 @@ function insertStatements(table: string, def: TableDef, rows: unknown[], conflic
 
 // ----------------------------------------------------------------- drivers
 
+/**
+ * SQLite files on the machine itself. Only the Node server has them
+ * (server/localSqlite.ts gives this at start); a Worker answers "unavailable".
+ */
+export interface LocalSqlite {
+  /** The statements in one transaction; throws SQLite's error. */
+  run(file: string, stmts: Stmt[]): StmtResult[];
+  bytes(file: string): number;
+}
+let local: LocalSqlite | null = null;
+export function useLocalSqlite(files: LocalSqlite | null): void { local = files; }
+
+function onLocal<T>(shard: Shard, work: (files: LocalSqlite, file: string) => T): { ok: true; value: T } | DbFail {
+  if (!local) return fail('unavailable', null, null, 'no databases on this server');
+  try {
+    return { ok: true, value: work(local, shard.url.slice('file:'.length)) };
+  } catch (e) {
+    return sqliteFailure(null, e instanceof Error ? e.message : String(e));
+  }
+}
+
 /** Runs the statements in one transaction on the shard. */
 export async function execute(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeoutMs?: number): Promise<Exec> {
+  if (shard.kind === 'sqlite') {
+    const r = onLocal(shard, (files, file) => files.run(file, stmts));
+    return r.ok ? { ok: true, results: r.value } : r;
+  }
   try {
     return shard.kind === 'libsql' ? await execLibsql(shard, stmts, fetcher, timeoutMs) : await execD1(shard, stmts, fetcher, timeoutMs);
   } catch (e) {
@@ -476,6 +501,10 @@ async function execD1(shard: Shard, stmts: Stmt[], fetcher: Fetcher, timeoutMs?:
 
 /** How many bytes a SQLite shard takes; a failure says why it is not known. */
 export async function sqliteBytes(shard: Shard, fetcher: Fetcher, timeoutMs?: number): Promise<{ ok: true; bytes: number } | DbFail> {
+  if (shard.kind === 'sqlite') {
+    const r = onLocal(shard, (files, file) => files.bytes(file));
+    return r.ok ? { ok: true, bytes: r.value } : r;
+  }
   try {
     if (shard.kind === 'd1') {
       const r = await d1Batch(shard, [{ sql: 'SELECT 1', args: [] }], fetcher, timeoutMs);

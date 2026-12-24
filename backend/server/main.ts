@@ -9,7 +9,9 @@ import { resolve } from 'node:path';
 import worker from '../worker/index';
 import { buildEnv, createApp, startCron, type WorkerLike } from './app';
 import { readEnvFile, serverSettings } from './env';
+import { localSqlite } from './localSqlite';
 import { createSite } from './site';
+import { useLocalSqlite } from '../worker/functions/_lib/shards/sqlite';
 
 declare const __VINAX_VARS__: Record<string, string>;
 declare const __VINAX_BUILD__: string;
@@ -23,6 +25,8 @@ const settings = serverSettings(fileEnv, process.env);
 // HOME, …) never reaches the handlers.
 const values: Record<string, string> = { ...__VINAX_VARS__, ...fileEnv };
 const env = buildEnv(values, resolve(settings.dataDir));
+const files = localSqlite(resolve(settings.dataDir));
+useLocalSqlite(files);
 if (settings.siteDir) env.SITE = createSite(resolve(settings.siteDir));
 const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests });
 const stopCron = settings.cron ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
@@ -53,6 +57,7 @@ const stop = (signal: string): void => {
   hard.unref();
   void app.drain(9_000).then(() => {
     app.server.closeAllConnections();
+    files.close();
     process.exit(0);
   });
 };

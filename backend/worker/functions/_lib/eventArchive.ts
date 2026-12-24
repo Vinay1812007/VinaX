@@ -3,7 +3,7 @@
  * raw usage events grow by more than 100 MB a week. So `events` holds only the last
  * RAW_DAYS India days; each older day, oldest first:
  *
- *   1. is copied raw to the archive (event_archive: Cloudflare D1), a page of
+ *   1. is copied raw to the archive (event_archive: a file on the server), a page of
  *      devices at a time;
  *   2. is counted there: the archive must hold exactly the day's rows;
  *   3. only then moves, in one transaction, to events_old, the compact
@@ -33,7 +33,7 @@ export const RAW_DAYS = 3;
 const RAW_DAYS_WHEN_FULL: ReadonlyArray<{ share: number; days: number }> = [];
 /** Devices per page of a day. */
 const PAGE = 50;
-/** D1 takes at most 2 MB in one value. */
+/** Cloudflare D1 (the archive until 2026-12-24) takes at most 2 MB in one value. */
 const PART_BYTES = 900_000;
 /** A device without an id (some events) in the archive, where every row needs one. */
 export const NO_DEVICE = '-';

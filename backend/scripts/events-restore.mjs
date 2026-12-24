@@ -2,11 +2,12 @@
 /**
  * VinaX database · read archived usage events back as CSV
  *
- *   D1_URL=https://api.cloudflare.com/client/v4/accounts/<acc>/d1/database/<db> D1_TOKEN=… \
- *     node backend/scripts/events-restore.mjs 2026-12-01 > events-2026-12-01.csv
+ * On the server (README, "Databases"):
+ *   sudo -u vinax node events-restore.mjs 2026-12-01 > events-2026-12-01.csv
  *
  * Writes the raw rows of one India day, as `events` had them, from the archive
- * (Cloudflare D1). Changes nothing. To put a day back into a database:
+ * (ARCHIVE_DB, default /opt/vinax-api/data/archive.db). Changes nothing. To put
+ * a day back into a database:
  *
  *   delete from events_old where kind <> 'error'
  *     and at >= timestamptz '2026-12-01 00:00+05:30' and at < timestamptz '2026-12-02 00:00+05:30';
@@ -14,21 +15,15 @@
  *
  * Error reports are not archived: events_old has every one of them.
  */
+import { DatabaseSync } from 'node:sqlite';
+
 const day = process.argv[2] ?? '';
-const { D1_URL, D1_TOKEN } = process.env;
-if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !D1_URL || !D1_TOKEN) {
-  console.error('usage: D1_URL=… D1_TOKEN=… node events-restore.mjs YYYY-MM-DD');
+if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+  console.error('usage: node events-restore.mjs YYYY-MM-DD');
   process.exit(2);
 }
-
-async function query(sql, params) {
-  const res = await fetch(`${D1_URL.replace(/\/+$/, '')}/query`, {
-    method: 'POST', headers: { authorization: `Bearer ${D1_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ sql, params }),
-  });
-  const body = await res.json();
-  if (!body.success) throw new Error(body.errors?.[0]?.message ?? `HTTP ${res.status}`);
-  return body.result[0].results;
-}
+const archive = new DatabaseSync(process.env.ARCHIVE_DB ?? '/opt/vinax-api/data/archive.db', { readOnly: true });
+const query = (sql, params) => archive.prepare(sql).all(...params);
 
 const csv = (v) => (v === null || v === undefined ? '' : `"${String(v).replace(/"/g, '""')}"`);
 const midnight = Date.parse(`${day}T00:00:00+05:30`);
@@ -36,9 +31,9 @@ let after = '';
 let total = 0;
 for (;;) {
   // A few devices at a time: one device's day can be close to 1 MB.
-  const ids = (await query('SELECT DISTINCT listener_id FROM event_archive WHERE day = ? AND listener_id > ? ORDER BY listener_id LIMIT 20', [day, after])).map((r) => r.listener_id);
+  const ids = query('SELECT DISTINCT listener_id FROM event_archive WHERE day = ? AND listener_id > ? ORDER BY listener_id LIMIT 20', [day, after]).map((r) => r.listener_id);
   if (!ids.length) break;
-  const parts = await query(`SELECT listener_id, part, data FROM event_archive WHERE day = ? AND listener_id IN (${ids.map(() => '?').join(', ')}) ORDER BY listener_id, part`, [day, ...ids]);
+  const parts = query(`SELECT listener_id, part, data FROM event_archive WHERE day = ? AND listener_id IN (${ids.map(() => '?').join(', ')}) ORDER BY listener_id, part`, [day, ...ids]);
   let songs = [];
   let places = [];
   for (const p of parts) {

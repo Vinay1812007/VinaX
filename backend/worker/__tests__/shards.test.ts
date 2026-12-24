@@ -7,7 +7,9 @@
  * HTTP endpoints that speak their wire formats; Supabase and Neon by a
  * recorder that answers PostgREST-style.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { databaseUsage, db, q } from '../functions/_lib/db';
@@ -15,7 +17,8 @@ import { NO_DEVICE, partsOf, purgeArchive, rawDaysFor, runEventArchive, type Arc
 import { fnv1a, shardMap, slotFor, type Group } from '../functions/_lib/shards/config';
 import { comparator, eqValue } from '../functions/_lib/shards/route';
 import * as database from '../functions/api/admin/database';
-import { splitList } from '../functions/_lib/shards/sqlite';
+import { splitList, useLocalSqlite } from '../functions/_lib/shards/sqlite';
+import { localSqlite } from '../../server/localSqlite';
 import { copyPage, copyRefusal, moveGroup, repairKeys, verifyGroup } from '../functions/_lib/shards/backfill';
 
 const SCHEMA = ['blobs', 'archive'].map((f) => readFileSync(new URL(`../../supabase/shards/${f}.sqlite.sql`, import.meta.url), 'utf8')).join('\n');
@@ -126,6 +129,7 @@ const BASE = { SUPABASE_URL: 'https://core.supabase.test', SUPABASE_SERVICE_ROLE
 const SHARDS = {
   neon: { kind: 'postgrest', url: 'https://neon.test/', key: '$NEON_KEY' },
   turso: { kind: 'libsql', url: 'libsql://blobs.turso.test', key: 'turso-token' },
+  local: { kind: 'sqlite', url: 'file:archive.db' },
   d1: { kind: 'd1', url: 'https://api.cloudflare.test/client/v4/accounts/acc/d1/database/db1', key: 'd1-token' },
 };
 function env(groups: Record<string, unknown>) {
@@ -545,6 +549,60 @@ describe('the event archive on D1', () => {
     d1Down = '';
     expect((await db.rpc(ARCHIVE, 'delete_listener', { p_listener: null, p_account: 'a_1' })).ok).toBe(true);
     expect((d1.prepare('SELECT listener_id FROM event_archive').all() as Row[]).map((r) => r.listener_id)).toEqual(['d_2']);
+  });
+
+  describe('in a file on the server', () => {
+    const LOCAL = env({ archive: { shards: ['local'] } });
+    let dir: string;
+    let files: ReturnType<typeof localSqlite>;
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'vinax-archive-'));
+      files = localSqlite(dir);
+      useLocalSqlite(files);
+    });
+    afterEach(() => { files.close(); useLocalSqlite(null); rmSync(dir, { recursive: true, force: true }); });
+    const make = () => {
+      const f = new DatabaseSync(join(dir, 'archive.db'));
+      f.exec(readFileSync(new URL('../../supabase/shards/archive.sqlite.sql', import.meta.url), 'utf8'));
+      f.close();
+    };
+    const inFile = async () => (await db.select<Row>(LOCAL, 'event_archive', q().select('day,listener_id,part,n').order('listener_id'))) as { ok: boolean; rows: Row[] };
+
+    it('without its file it stops, moves nothing and makes no empty one', async () => {
+      waiting([device('d_1', 5)]);
+      expect(await runEventArchive(LOCAL)).toMatchObject({ state: 'failed', error: expect.stringContaining('no database file archive.db') });
+      expect(compacted()).toEqual([]);
+      expect(existsSync(join(dir, 'archive.db'))).toBe(false);
+      useLocalSqlite(null);
+      expect(await db.select(LOCAL, 'event_archive', q())).toMatchObject({ ok: false, error: 'unavailable' });
+    });
+
+    it('copies a day, counts it and moves it; deletes by age and with the person', async () => {
+      make();
+      waiting([device('d_1', 5), device('d_2', 3)]);
+      expect(await runEventArchive(LOCAL)).toMatchObject({ state: 'ok', days: ['2026-12-01'], events: 8 });
+      expect((await inFile()).rows).toEqual([{ day: '2026-12-01', listener_id: 'd_1', part: 0, n: 5 }, { day: '2026-12-01', listener_id: 'd_2', part: 0, n: 3 }]);
+      expect((await databaseUsage(LOCAL))[1]).toMatchObject({ provider: 'This server', bytes: expect.any(Number) });
+      pgAnswer = (c) => (c.path.endsWith('/rpc/delete_listener') ? new Response('{"listener":1}', { status: 200 }) : null);
+      expect((await db.rpc(LOCAL, 'delete_listener', { p_listener: 'd_1', p_account: null })).ok).toBe(true);
+      expect((await inFile()).rows.map((r) => r.listener_id)).toEqual(['d_2']);
+      expect(await purgeArchive(LOCAL, 1, Date.parse('2026-12-20T00:00:00Z'))).toEqual({ ok: true });
+      expect((await inFile()).rows).toEqual([]);
+      // Nothing went to D1.
+      expect(held()).toBe(0);
+    });
+
+    it('a write that fails half way leaves nothing', async () => {
+      make();
+      const row = (n: number | null) => ({ day: '2026-12-01', listener_id: `d_${n}`, part: 0, n, data: {} });
+      expect(await db.insert(LOCAL, 'event_archive', [row(1), row(null)])).toMatchObject({ ok: false, code: '23502' });
+      expect((await inFile()).rows).toEqual([]);
+    });
+
+    it('takes only a plain file name', () => {
+      const bad = (url: string) => shardMap({ ...BASE, SHARD_MAP: JSON.stringify({ shards: { local: { kind: 'sqlite', url } }, groups: { archive: { shards: ['local'] } } }) });
+      for (const url of ['file:../x.db', 'file:/etc/x.db', '/x.db', 'https://x.db']) expect(bad(url)).toContain('file:<name>.db');
+    });
   });
 
   it('a spent daily allowance on D1 reads as unavailable, not as a bad query', async () => {

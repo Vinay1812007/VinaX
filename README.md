@@ -424,7 +424,7 @@ Every 5 minutes (`VINAX_CRON=on` on the server; the Worker's cron is off, and th
 | `housekeeping` | hourly | Rooms, old events (purge), database sizes, push devices, 90-day `sign_ins`, 30-day `job_runs` |
 | `alerts` | 5 min | Smart Alerts |
 | `scheduled-notifications` | 5 min | Due pushes |
-| `event-archive` | hourly, `7 * * * *` | One finished day of `events` to D1 and the compact history; on the Worker in a cron run of its own (it uses most of a free run's allowance, and Smart Alerts did not finish beside it) |
+| `event-archive` | hourly, `7 * * * *` | One finished day of `events` to the archive file and the compact history |
 | `outreach` | hourly | Automatic notifications |
 | `indexnow` | 6 h | New sitemap URLs to IndexNow |
 | `weekly-summary` | Monday | Owner email |
@@ -457,9 +457,9 @@ So that no free plan runs out, the data is spread by how it is used. Every query
 | --- | --- | --- | --- |
 | **Supabase** | 500 MB, 5 GB egress a month | Users, devices, rooms, settings, statistics; recent `events` raw and the rest compact | `core` (not named in the map) |
 | **Turso** | 5 GB, 500M rows read and 10M written a month | `account_backups`, `shared_playlists` | `blobs` |
-| **Cloudflare D1** | 500 MB a database, 100k rows written a day | `event_archive`: old events as they were sent | `archive` |
+| **A file on the VM** (`/opt/vinax-api/data/archive.db`, SQLite) | the VM's disk; warned from 5 GB | `event_archive`: old events as they were sent | `archive` |
 
-**Old events (schema 31).** `events` keeps the newest 3 India days (`RAW_DAYS` in `_lib/eventArchive.ts`; 8 until 2026-12-19, when 136 MB of raw events made the free database swap). Hourly, the `event-archive` job takes the oldest finished day: copies it raw to D1 (one row per device and day), counts it there, and only when the count is exact calls `events_compact()`, which moves the day to `events_old` in one transaction. If D1 does not answer nothing moves and the job fails loudly. `events_old` names device, song and place by number (`event_devices`, `event_songs`, `event_places`) and keeps one row per event, except `heartbeat`, `presence`, `open` and `pause`: one row per device, hour, kind and place with a count `n`. Listening time and time in the app are worked out before the rows go (`listen_ms`, `app_ms`). Functions read both through the view **`events_all`**: use it for any window that can pass the raw days, and `sum(n)`, not `count(*)`, for presence kinds. Never look up one device at a time in it: pass the list (`listener_id = any (array(…))`) in a `materialized` CTE, or Postgres joins the whole history each time (`outreach_winback` took 97 s that way, 0.1 s this way).
+**Old events (schema 31).** `events` keeps the newest 3 India days (`RAW_DAYS` in `_lib/eventArchive.ts`; 8 until 2026-12-19, when 136 MB of raw events made the free database swap). Hourly, the `event-archive` job takes the oldest finished day: copies it raw to the archive (one row per device and day), counts it there, and only when the count is exact calls `events_compact()`, which moves the day to `events_old` in one transaction. If the archive does not answer, or its file is gone, nothing moves and the job fails loudly. `events_old` names device, song and place by number (`event_devices`, `event_songs`, `event_places`) and keeps one row per event, except `heartbeat`, `presence`, `open` and `pause`: one row per device, hour, kind and place with a count `n`. Listening time and time in the app are worked out before the rows go (`listen_ms`, `app_ms`). Functions read both through the view **`events_all`**: use it for any window that can pass the raw days, and `sum(n)`, not `count(*)`, for presence kinds. Never look up one device at a time in it: pass the list (`listener_id = any (array(…))`) in a `materialized` CTE, or Postgres joins the whole history each time (`outreach_winback` took 97 s that way, 0.1 s this way).
 
 Measured 2026-12-12 on a local copy of the real data (816,330 events): all 63 console answers equal before and after, except the first partial hour of windows longer than the raw days and a "first event" time that can move by under an hour; 397 MB of `events` became 91 MB (8 raw days) plus 39–49 MB of history; the archive of 41 days is 58 MB and about 200 rows written a day; a restored day is identical to the original.
 
@@ -468,21 +468,23 @@ Measured 2026-12-12 on a local copy of the real data (816,330 events): all 63 co
 ```json
 {"shards":{
    "turso":{"kind":"libsql","url":"libsql://<database>-<org>.turso.io","key":"$TURSO_TOKEN"},
-   "d1":   {"kind":"d1","url":"https://api.cloudflare.com/client/v4/accounts/<account>/d1/database/<database id>","key":"$D1_TOKEN"}},
+   "local":{"kind":"sqlite","url":"file:archive.db"}},
  "groups":{
-   "archive":{"shards":["d1"]},
+   "archive":{"shards":["local"]},
    "blobs":  {"shards":["turso"],"read":"old","dualWrite":true}}}
 ```
 
 A broken map fails closed for the grouped tables only. A map that still names the group `ai` (VinaX AI, on Neon until 1.40) is fine: that group and a database only it uses are skipped (`RETIRED_GROUPS` in `_lib/shards/config.ts`). A shard may carry `allowanceMb` when its plan is not the free one. `blobs` and `archive` may list several shards (rows are hashed by key); never change the list of a group that is already read from them without copying again.
 
-**Connect D1 and Turso:** the owner runs `backend/scripts/shards-setup.sh setup`, which asks for the two keys (hidden), makes and tests the tables, deploys the server code and installs the settings on the API server and the fallback Worker; `shards-setup.sh map blobs new` and `map blobs done` are steps 3 and 4 below; `show` prints the map in use. Created 2026-12-12: D1 `vinax-archive` (Asia Pacific), Turso `vinax-blobs` (Mumbai).
+**Connect Turso** (a new server only): the owner runs `backend/scripts/shards-setup.sh setup`, which asks for the key (hidden), makes and tests the tables, deploys the server code and installs the settings on the API server and the fallback Worker; `shards-setup.sh map blobs new` and `map blobs done` are steps 3 and 4 below; `show` prints the map in use. Created 2026-12-12: Turso `vinax-blobs` (Mumbai).
 
-**By hand.** Turso: `turso db shell <db> < backend/supabase/shards/blobs.sqlite.sql`. D1: `npx wrangler d1 execute <db> --remote --file backend/supabase/shards/archive.sqlite.sql`, and an API token that may only edit D1.
+**By hand.** Turso: `turso db shell <db> < backend/supabase/shards/blobs.sqlite.sql`. The archive, on the VM, only when there is none (an empty file hides that the old days are lost): `sudo -u vinax node -e 'new (require("node:sqlite").DatabaseSync)("/opt/vinax-api/data/archive.db").exec(require("node:fs").readFileSync("archive.sqlite.sql","utf8"))'`.
+
+**The archive on the VM** (since 2026-12-24; Cloudflare D1 before, copied and compared row by row: 9,763 rows, 1,356,592 events). `server/localSqlite.ts` opens the file (WAL, `synchronous = FULL`); a missing file is an error and never becomes a new empty one. It is the only copy of the raw old events; the console's numbers come from `events_old` on Supabase and do not need it.
 
 **Move `blobs`:** `backend/scripts/shards-setup.sh move blobs`. With the group on `read: "old"`, `dualWrite: true` (how `setup` leaves it) it copies every row on the API server, compares both sides, and switches to `read: "new"` **only when they match**; Supabase still gets every write, so `map blobs old` is a safe way back. After a few days `map blobs done` stops those writes; from then on the script refuses to go back, because Supabase's copy ages. Then empty the tables on Supabase, never drop them (`user_profile`, `table_counts` and `delete_listener` name them). The console's **Copy now** (Database Maintenance) does the copying and comparing only. On 2026-12-14 `map … new` was run before any copy: for four minutes the app read nearly empty databases (nothing was lost, every backup was compared with a saved copy). That is why the script now checks by itself.
 
-**First move of old events:** `backend/scripts/events-archive.sh 5` a few times, watching the size, then `VACUUM FULL events` at a quiet hour (deleted rows do not shrink the file by themselves; it needs free disk for a copy of what is kept). `backend/scripts/events-restore.mjs <day>` reads a day back from D1 as CSV.
+**First move of old events:** `backend/scripts/events-archive.sh 5` a few times, watching the size, then `VACUUM FULL events` at a quiet hour (deleted rows do not shrink the file by themselves; it needs free disk for a copy of what is kept). `backend/scripts/events-restore.mjs <day>` reads a day back from the archive as CSV, on the VM.
 
 **Watching it.** Database Tables shows every database against its allowance; Smart Alerts' "A database is getting full" warns weekly from 70% and daily from 85%, from the sizes the last clean-up noted. Supabase egress is only on its own dashboard. Deleting a person clears all three: `delete_listener` removes the archive first and stops if that fails, and `cascadeAccounts` in `db.ts` does Turso.
 
@@ -858,7 +860,7 @@ This section is written from the code. Any change to what is collected (or addin
 | --- | --- |
 | `listeners` (server device id, name, device, geo) | Owner deletes the person |
 | `accounts`, `account_backups`, `sign_ins` | Delete account or owner delete; `sign_ins` also after 90 days |
-| `events`, `events_old`, `event_archive` (Cloudflare D1) | `retention.eventsDays` (default 180), owner purge, or with the person |
+| `events`, `events_old`, `event_archive` (on the VM) | `retention.eventsDays` (default 180), owner purge, or with the person |
 | `feedback` | Owner deletes; detached from a deleted person |
 | `profiles`, `follows`, `shared_playlists` | Remove my profile or account deletion; a hosted room code clears when the room ends |
 | `push_devices` | Marked inactive on unsubscribe or after 180 days |
