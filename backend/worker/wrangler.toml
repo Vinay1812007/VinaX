@@ -5,67 +5,12 @@ main = "index.ts"
 compatibility_date = "2026-08-01"
 
 
-# Same-zone routes: the Worker answers exactly these paths on the production
-# domain; everything else is served by the Pages project attached to the
-# domain (which must stay attached — it is the fallthrough origin).
-routes = [
-  # API — all endpoints, including /api/cat/* (self-hosted catalog),
-  # /api/admin/*, /api/cron/*, /api/push/*
-  { pattern = "www.vinaxmusic.online/api/*", zone_name = "vinaxmusic.online" },
-
-  # 11.0.3 — the apex (vinaxmusic.online/*) is NOT a Worker route any more.
-  # It was a catch-all only so _middleware could 301 it to www, which made the
-  # apex's robots.txt depend on the Worker's daily quota: once the quota ran out
-  # (error 1027) every apex URL, robots.txt included, answered 429, and Google
-  # stopped crawling the whole domain ("Robots.txt unreachable", site-wide).
-  # The static host does the same 301 for free and without a limit:
-  # `https://vinaxmusic.online/*  https://www.vinaxmusic.online/:splat 301`
-  # in frontend/public/_redirects (the apex is attached to the Pages project).
-  # Do not add the apex back — nothing on it needs the Worker.
-
-  # 11.0.2 — /song/*, /album/*, /artist/* and /playlist/* are NOT Worker
-  # routes any more. They are served by the static host as the ordinary app
-  # (`/*  /index.html  200` in frontend/public/_redirects), which is free and
-  # has no daily request limit. Since 2026-10-04 a scraper rotating thousands
-  # of IPv6 addresses fetched these pages around the clock: ~98% of the Worker's
-  # requests, the free daily quota gone within hours of each reset, and every
-  # /api/* call failing for real listeners for the rest of the day. A routed
-  # request is counted before any code runs, so only removing the route stops
-  # that. The cost: crawlers and link previewers get the app shell, not the
-  # pre-rendered song text and share card. The handlers in functions/song,
-  # album, artist and playlist stay in the code; to bring the pages back, put
-  # the four patterns here again — and put a challenge rule in front of them
-  # first (README.md (Operations), "Scraper traffic on entity pages").
-
-  # V2 1.0 — /sitemap* is NOT a Worker route any more. The sitemap index,
-  # sitemap-static.xml and sitemap-hubs.xml are static files the frontend
-  # build writes from these same handlers (frontend/scripts/
-  # prerender-entities.mjs), next to entity-pages.xml. Retired maps 301 to
-  # the index in frontend/public/_redirects. A crawler re-reading the maps
-  # costs nothing from the daily request quota.
-
-  # Image proxy + APK download
-  { pattern = "www.vinaxmusic.online/img", zone_name = "vinaxmusic.online" },
-  { pattern = "www.vinaxmusic.online/apk", zone_name = "vinaxmusic.online" },
-  # The retired AI pages (/ai-playlist, /ai/shared/*) are NOT Worker routes:
-  # frontend/public/_redirects sends them Home with a 301 (and the app's
-  # router does too), so a crawler hit costs nothing from the daily quota.
-  # The retired chat (/vinaxai) goes Home the same way.
-
-  # Host-level redirects handled by functions/_middleware.ts
-  { pattern = "update.vinaxmusic.online/*", zone_name = "vinaxmusic.online" },
-  { pattern = "admin.vinaxmusic.online/", zone_name = "vinaxmusic.online" },
-  # Admin dashboard API (the admin SPA calls /api/* on its own host)
-  { pattern = "admin.vinaxmusic.online/api/*", zone_name = "vinaxmusic.online" },
-
-  # V2 1.0 — the 72 mood × language hubs (/<lang>-<mood>-songs) are NOT
-  # Worker routes any more: the frontend build renders them with
-  # functions/_lib/render.ts renderHub and the static host serves them as
-  # plain files (dist/<lang>-<mood>-songs.html), with the same words, song
-  # lists, canonical and JSON-LD. A crawler walked those 72 every day; now
-  # the Worker's quota is left for listeners (/api/*). functions/[hub].ts
-  # stays in the code for local runs and the tests.
-]
+# Since 2026-12-24 the server on the VM answers every address and runs every job
+# (README, "The website on the server"). This Worker is only a backup: no routes,
+# no workers.dev address and no cron, so a deploy cannot take traffic back.
+routes = []
+workers_dev = false
+preview_urls = false
 
 # 14.0 — the scheduled jobs (worker/functions/_lib/jobs.ts). Console rebuild:
 # the trigger fires every 5 minutes and jobs.ts runs each job only when it is
@@ -75,9 +20,10 @@ routes = [
 # Nothing runs without the database secrets.
 # The second trigger moves old activity out of the database (job event-archive)
 # in a run of its own: it uses most of what the free plan allows one run. It
-# must stay equal to ARCHIVE_CRON in _lib/jobSpecs.ts (a test checks).
+# is ARCHIVE_CRON in _lib/jobSpecs.ts. Both are off since 2026-12-24: the server
+# runs the jobs (VINAX_CRON=on), and they must never run in both places.
 [triggers]
-crons = ["*/5 * * * *", "7 * * * *"]
+crons = []
 
 [vars]
 # Host of the Pages deployment serving the static frontend.

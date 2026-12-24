@@ -3,7 +3,7 @@
  * `scheduled` handlers, unchanged, behind node:http. main.ts wires the real
  * Worker and settings; the tests wire fakes.
  */
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { join } from 'node:path';
 import { RATE_LIMIT_TIERS } from '../worker/functions/_lib/ratelimit';
 import { fileKv, fixedWindowLimiter } from './bindings';
@@ -38,6 +38,19 @@ export interface App {
   drain(ms: number): Promise<void>;
 }
 
+/**
+ * A page asked for over plain http (Cloudflare says so in x-forwarded-proto):
+ * its https address, as Cloudflare Pages answered. Reads only: a redirected
+ * POST would lose its body.
+ */
+function secureAddress(req: IncomingMessage): string | null {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  if (String(req.headers['x-forwarded-proto'] ?? '').toLowerCase() !== 'http') return null;
+  const host = req.headers.host ?? '';
+  const path = req.url ?? '/';
+  return /^[a-z0-9.-]+(:\d+)?$/i.test(host) && path.startsWith('/') ? `https://${host}${path}` : null;
+}
+
 export function createApp(opts: {
   worker: WorkerLike;
   env: Record<string, unknown>;
@@ -59,6 +72,12 @@ export function createApp(opts: {
     if (req.url === '/__health') {
       res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
       res.end('ok');
+      return;
+    }
+    const secure = opts.protocol === 'https' ? secureAddress(req) : null;
+    if (secure) {
+      res.writeHead(301, { location: secure });
+      res.end();
       return;
     }
     const abort = new AbortController();

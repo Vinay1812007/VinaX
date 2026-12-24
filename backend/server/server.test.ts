@@ -207,10 +207,18 @@ describe('the server', () => {
   });
 
   it('trusts x-forwarded-proto and cf-connecting-ip from Cloudflare', async () => {
-    const res = await fetch(`${base}/echo`, { headers: { 'x-forwarded-proto': 'http', 'cf-connecting-ip': '203.0.113.9' } });
+    const res = await fetch(`${base}/echo`, { method: 'POST', body: 'x', headers: { 'x-forwarded-proto': 'http', 'cf-connecting-ip': '203.0.113.9' } });
     const j = await res.json();
     expect(j.url.startsWith('http://')).toBe(true);
     expect(j.ip).toBe('203.0.113.9');
+  });
+
+  it('sends a page asked for over http to https, and only then', async () => {
+    const http = await fetch(`${base}/echo?a=1`, { redirect: 'manual', headers: { 'x-forwarded-proto': 'http' } });
+    expect(http.status).toBe(301);
+    expect(http.headers.get('location')).toMatch(/^https:\/\/[^/]+\/echo\?a=1$/);
+    expect((await fetch(`${base}/echo`, { redirect: 'manual', headers: { 'x-forwarded-proto': 'https' } })).status).toBe(200);
+    expect((await fetch(`${base}/echo`, { redirect: 'manual' })).status).toBe(200);
   });
 
   it('HEAD sends headers only', async () => {

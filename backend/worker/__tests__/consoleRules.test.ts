@@ -126,7 +126,10 @@ describe('scheduler', () => {
   it('moves old activity in a run of its own on the Worker, with everything else on the server', async () => {
     const started = () => calls.filter((c) => c.url.pathname.endsWith('/job_runs') && c.method === 'POST').map((c) => (c.body as { job: string }).job);
     const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
-    expect(/^crons = (\[.*\])$/m.exec(toml)?.[1]).toBe(JSON.stringify(['*/5 * * * *', ARCHIVE_CRON]).replace(',', ', '));
+    // The jobs run on the server since 2026-12-24: the backup Worker must never run them a second time, or take an address back.
+    expect(toml).toMatch(/^crons = \[\]$/m);
+    expect(toml).toMatch(/^routes = \[\]$/m);
+    expect(toml).toMatch(/^workers_dev = false$/m);
     const run = async (cron?: string) => {
       calls.length = 0;
       const waiting: Promise<unknown>[] = [];
