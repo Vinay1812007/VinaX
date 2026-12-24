@@ -15,8 +15,6 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint worker server --max-warnings 0",
     "format": "prettier --write \"worker/**/*.ts\"",
-    "ai:probe": "node scripts/ai-probe.mjs",
-    "ai:eval": "node scripts/ai-eval.mjs",
     "server:build": "node server/build.mjs",
     "server:start": "node --enable-source-maps server/dist/vinax-api.mjs"
   },

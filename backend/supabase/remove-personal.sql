@@ -10,7 +10,7 @@
 -- THIS DELETES DATA: every row of personal_events (listening events reported
 -- by signed-in listeners), personal_taste (their taste models), personal_pages,
 -- personal_exposure, personal_songs and personal_colisten. Nothing else is
--- touched: accounts, play history, libraries and VinaX AI chats stay. Run it
+-- touched: accounts, play history and libraries stay. Run it
 -- once, by hand, in the Supabase SQL Editor, after schema.sql version 21 is
 -- applied. Safe to re-run.
 -- =============================================================================

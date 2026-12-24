@@ -25,8 +25,6 @@ import * as m_api_admin_edge from './functions/api/admin/edge';
 import * as m_api_admin_seo from './functions/api/admin/seo';
 import * as m_api_admin_envcheck from './functions/api/admin/envcheck';
 import * as m_api_admin_musicapi from './functions/api/admin/musicapi';
-import * as m_api_admin_ai from './functions/api/admin/ai';
-import * as m_api_admin_ai_search from './functions/api/admin/ai-search';
 import * as m_api_admin_fcmcheck from './functions/api/admin/fcmcheck';
 import * as m_api_admin_releases from './functions/api/admin/releases';
 // 14.0 — the database-backed console routes and the scheduled jobs.
@@ -66,7 +64,6 @@ import * as m_api_feedback_status from './functions/api/feedback-status';
 import * as m_api_geo from './functions/api/geo';
 import * as m_api_handoff from './functions/api/handoff';
 import * as m_api_recommendations from './functions/api/recommendations';
-import * as m_api_recs_picks from './functions/api/recommendations/picks';
 import * as m_api_auth_google from './functions/api/auth/google';
 import * as m_api_auth_me from './functions/api/auth/me';
 import * as m_api_auth_password from './functions/api/auth/password';
@@ -74,40 +71,6 @@ import * as m_api_auth_email_code from './functions/api/auth/email/code';
 import * as m_api_auth_email_verify from './functions/api/auth/email/verify';
 import * as m_api_auth_email_login from './functions/api/auth/email/login';
 import * as m_api_account_data from './functions/api/account/data';
-import * as m_api_ai_chat from './functions/api/ai/chat';
-import * as m_api_ai_keep from './functions/api/ai/keep';
-import * as m_api_ai_feedback from './functions/api/ai/feedback';
-import * as m_api_ai_models from './functions/api/ai/models';
-import * as m_api_ai_conversations from './functions/api/ai/conversations';
-import * as m_api_ai_export from './functions/api/ai/export';
-import * as m_api_ai_attachments from './functions/api/ai/attachments';
-import * as m_api_ai_attachment_id from './functions/api/ai/attachments/[id]';
-import * as m_api_ai_transcribe from './functions/api/ai/transcribe';
-import * as m_api_ai_speak from './functions/api/ai/speak';
-import * as m_api_ai_images from './functions/api/ai/images';
-// 2026-12-05 — the Node API server runs Workers AI through the Worker (_lib/ai/relay.ts).
-import * as m_api_internal_ai_run from './functions/api/internal/ai-run';
-import * as m_api_ai_live_token from './functions/api/ai/live-token';
-import * as m_api_ai_live_transcript from './functions/api/ai/live-transcript';
-import * as m_api_ai_conversation_id from './functions/api/ai/conversations/[id]';
-import * as m_api_ai_shares from './functions/api/ai/shares';
-import * as m_api_ai_artifacts from './functions/api/ai/artifacts';
-import * as m_api_ai_artifact_id from './functions/api/ai/artifacts/[id]';
-import * as m_api_ai_share_id from './functions/api/ai/shares/[id]';
-import * as m_api_ai_share_continue from './functions/api/ai/shares/[id]-continue';
-import * as m_api_ai_projects from './functions/api/ai/projects';
-import * as m_api_ai_project_id from './functions/api/ai/projects/[id]';
-import * as m_api_ai_memories from './functions/api/ai/memories';
-import * as m_api_ai_connectors from './functions/api/ai/connectors';
-import * as m_api_ai_connector_id from './functions/api/ai/connectors/[id]';
-import * as m_api_ai_skills from './functions/api/ai/skills';
-import * as m_api_ai_skill_id from './functions/api/ai/skills/[id]';
-import * as m_api_ai_skills_import from './functions/api/ai/skills/import';
-import * as m_api_ai_tasks from './functions/api/ai/tasks';
-import * as m_api_ai_task_id from './functions/api/ai/tasks/[id]';
-import * as m_api_ai_memory_prefs from './functions/api/ai/memories/prefs';
-import * as m_api_ai_memory_id from './functions/api/ai/memories/[id]';
-import * as m_api_ai_settings from './functions/api/ai/settings';
 // 15.0 — the social layer: profiles, follows, shared playlists.
 import * as m_api_profile from './functions/api/profile';
 import * as m_api_reactions from './functions/api/reactions';
@@ -171,8 +134,6 @@ const EXACT: Record<string, Mod> = {
   '/api/admin/email': m_api_admin_email,
   '/api/admin/outreach': m_api_admin_outreach,
   '/api/admin/musicapi': m_api_admin_musicapi,
-  '/api/admin/ai': m_api_admin_ai,
-  '/api/admin/ai-search': m_api_admin_ai_search,
   '/api/admin/fcmcheck': m_api_admin_fcmcheck,
   '/api/admin/releases': m_api_admin_releases,
   '/api/admin/overview': m_api_admin_overview,
@@ -206,7 +167,6 @@ const EXACT: Record<string, Mod> = {
   '/api/geo': m_api_geo,
   '/api/handoff': m_api_handoff,
   '/api/recommendations': m_api_recommendations,
-  '/api/recommendations/picks': m_api_recs_picks,
   '/api/auth/google': m_api_auth_google,
   '/api/auth/me': m_api_auth_me,
   '/api/auth/password': m_api_auth_password,
@@ -214,29 +174,6 @@ const EXACT: Record<string, Mod> = {
   '/api/auth/email/verify': m_api_auth_email_verify,
   '/api/auth/email/login': m_api_auth_email_login,
   '/api/account/data': m_api_account_data,
-  '/api/ai/chat': m_api_ai_chat,
-  '/api/ai/keep': m_api_ai_keep,
-  '/api/ai/feedback': m_api_ai_feedback,
-  '/api/ai/models': m_api_ai_models,
-  '/api/ai/conversations': m_api_ai_conversations,
-  '/api/ai/export': m_api_ai_export,
-  '/api/ai/attachments': m_api_ai_attachments,
-  '/api/ai/transcribe': m_api_ai_transcribe,
-  '/api/ai/speak': m_api_ai_speak,
-  '/api/ai/images': m_api_ai_images,
-  '/api/internal/ai-run': m_api_internal_ai_run,
-  '/api/ai/live-token': m_api_ai_live_token,
-  '/api/ai/live-transcript': m_api_ai_live_transcript,
-  '/api/ai/shares': m_api_ai_shares,
-  '/api/ai/artifacts': m_api_ai_artifacts,
-  '/api/ai/projects': m_api_ai_projects,
-  '/api/ai/memories': m_api_ai_memories,
-  '/api/ai/connectors': m_api_ai_connectors,
-  '/api/ai/skills': m_api_ai_skills,
-  '/api/ai/skills/import': m_api_ai_skills_import,
-  '/api/ai/tasks': m_api_ai_tasks,
-  '/api/ai/memories/prefs': m_api_ai_memory_prefs,
-  '/api/ai/settings': m_api_ai_settings,
   '/api/profile': m_api_profile,
   '/api/reactions': m_api_reactions,
   '/api/follow': m_api_follow,
@@ -264,17 +201,6 @@ const DYNAMIC: Array<{ re: RegExp; mod: Mod; key: string }> = [
   { re: /^\/api\/recommendations\/similar\/([^/]+)\/?$/, mod: m_api_recs_similar, key: 'songId' },
   { re: /^\/api\/profile\/([^/]+)\/?$/, mod: m_api_profile_handle, key: 'handle' },
   { re: /^\/api\/shared-playlist\/([^/]+)\/?$/, mod: m_api_shared_playlist_id, key: 'id' },
-  { re: /^\/api\/ai\/conversations\/([^/]+)\/?$/, mod: m_api_ai_conversation_id, key: 'id' },
-  { re: /^\/api\/ai\/attachments\/([^/]+)\/?$/, mod: m_api_ai_attachment_id, key: 'id' },
-  { re: /^\/api\/ai\/shares\/([^/]+)\/continue\/?$/, mod: m_api_ai_share_continue, key: 'id' },
-  { re: /^\/api\/ai\/shares\/([^/]+)\/?$/, mod: m_api_ai_share_id, key: 'id' },
-  // Both ids as one key: "<conversation id>/<artifact id>".
-  { re: /^\/api\/ai\/artifacts\/([^/]+\/[^/]+)\/?$/, mod: m_api_ai_artifact_id, key: 'id' },
-  { re: /^\/api\/ai\/projects\/([^/]+)\/?$/, mod: m_api_ai_project_id, key: 'id' },
-  { re: /^\/api\/ai\/memories\/([^/]+)\/?$/, mod: m_api_ai_memory_id, key: 'id' },
-  { re: /^\/api\/ai\/connectors\/([^/]+)\/?$/, mod: m_api_ai_connector_id, key: 'id' },
-  { re: /^\/api\/ai\/skills\/([^/]+)\/?$/, mod: m_api_ai_skill_id, key: 'id' },
-  { re: /^\/api\/ai\/tasks\/([^/]+)\/?$/, mod: m_api_ai_task_id, key: 'id' },
 ];
 
 /** Rewrite a URL's origin to the Pages deployment (when configured). */

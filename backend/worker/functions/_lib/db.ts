@@ -17,9 +17,9 @@
  * The key is read from env and never leaves the Worker. Row-level security is
  * forced on every table with no policy, so this key is the only way in.
  *
- * Shards: with SHARD_MAP set, the ai_* tables (Neon), the blobs tables
- * (account_backups, shared_playlists: Turso) and the event archive
- * (event_archive: Cloudflare D1) are answered by their own databases, the
+ * Shards: with SHARD_MAP set, the blobs tables (account_backups,
+ * shared_playlists: Turso) and the event archive (event_archive:
+ * Cloudflare D1) are answered by their own databases, the
  * same API for the caller. See shards/config.ts and README.md (Database).
  */
 
@@ -222,7 +222,7 @@ const SHARD_DEPS: Deps = {
 };
 
 /**
- * Every request goes through here. A table (or function) of a group that
+ * Every request goes through here. A table of a group that
  * SHARD_MAP names is answered by that group's shards when the group reads
  * "new", by Supabase when it reads "old"; with dualWrite on, every write goes
  * to both sides (the answer is the reading side's).
@@ -243,7 +243,7 @@ async function call(env: DbEnv, method: string, path: string, body: unknown, opt
   const toNew: Side = (query, payload, o) => callGroup(SHARD_DEPS, group, method, resource, query, payload, o);
   const toOld: Side = (query, payload, o) => callCore(env, method, query ? `${resource}?${query}` : resource, payload, o);
   const primary = group.read === 'new' ? toNew : toOld;
-  const isWrite = method !== 'GET' && !resource.startsWith('rpc/');
+  const isWrite = method !== 'GET';
   if (!isWrite || !group.dualWrite) return primary(qs, body, opts);
 
   const secondary = group.read === 'new' ? toOld : toNew;
@@ -376,7 +376,7 @@ export const db = {
     const qs = queryString(query);
     if (!qs) return { ...fail('bad_request', null, null, 'refusing to delete without a filter'), rows: [] };
     if (table === 'accounts' && writingGroups(env).length) {
-      // On Supabase the account's backup, playlists and chats cascade; on
+      // On Supabase the account's backup and playlists cascade; on
       // another database they cannot, so they are deleted here by account id.
       const r = await rowsOf<T>(await call(env, 'DELETE', `${table}?${qs}`, undefined, { prefer: ['return=representation'], timeoutMs: opts.timeoutMs }));
       if (r.ok) await cascadeAccounts(env, r.rows.map((row) => String((row as { id?: unknown }).id ?? '')).filter(Boolean));
@@ -564,7 +564,6 @@ export interface DatabaseUsage {
 }
 
 const HOLDS: Record<GroupName, string> = {
-  ai: 'VinaX AI chats, files and settings',
   blobs: 'Library backups and shared playlists',
   archive: 'Raw activity older than the recent days',
 };

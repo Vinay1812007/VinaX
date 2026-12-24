@@ -4,7 +4,7 @@
  * - The plain [vars] of worker/wrangler.toml, read at build time and baked
  *   into the bundle (build.mjs), so wrangler.toml stays the one place for them.
  * - The env file on the server (default ./.env, or VINAX_ENV_FILE): every
- *   secret that `wrangler secret put` held on the Worker, plus CF_AI_TOKEN and
+ *   secret that `wrangler secret put` held on the Worker, plus
  *   the VINAX_* server settings. A value there overrides a [vars] one.
  *
  * Plain JS-compatible TypeScript (no enums, no parameter properties) and

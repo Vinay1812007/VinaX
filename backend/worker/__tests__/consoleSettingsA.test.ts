@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeBanners, publicBroadcast, publicClientConfig, publicGreeting, publicVersionPolicy } from '../functions/_lib/clientConfig';
 import { publicAnnouncement } from '../functions/api/announcements';
-import { sanitizeAiSettings } from '../functions/_lib/ai/config';
 
 const NOW = new Date('2026-11-02T06:00:00Z');
 
@@ -84,13 +83,5 @@ describe('announcement pop-up', () => {
     expect(publicAnnouncement({ ...base, enabled: false }, NOW.getTime())).toBeNull();
     expect(publicAnnouncement({ ...base, end: '2026-11-01T00:00:00Z' }, NOW.getTime())).toBeNull();
     expect(publicAnnouncement({ ...base, start: '2026-11-03T00:00:00Z' }, NOW.getTime())).toBeNull();
-  });
-});
-
-describe('VinaX AI daily limit', () => {
-  it('reads a whole positive number, else no limit', () => {
-    expect(sanitizeAiSettings({ dailyLimit: 25 }).dailyLimit).toBe(25);
-    expect(sanitizeAiSettings({ dailyLimit: 0 }).dailyLimit).toBeNull();
-    expect(sanitizeAiSettings({}).dailyLimit).toBeNull();
   });
 });

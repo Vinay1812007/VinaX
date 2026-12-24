@@ -15,27 +15,13 @@ import { HASH_KEY, shardMap, type MovableGroup } from './config';
 
 /** Copy order (a parent table before the tables that point to it) and a total order to page by. */
 export const COPY_PLAN: Record<MovableGroup, ReadonlyArray<{ table: string; order: string }>> = {
-  ai: [
-    { table: 'ai_projects', order: 'id.asc' },
-    { table: 'ai_conversations', order: 'created_at.asc,id.asc' },
-    // A reply is younger than the message it answers, so parents come first.
-    { table: 'ai_messages', order: 'created_at.asc,id.asc' },
-    { table: 'ai_attachments', order: 'created_at.asc,id.asc' },
-    { table: 'ai_shares', order: 'id.asc' },
-    { table: 'ai_memories', order: 'id.asc' },
-    { table: 'ai_memory_prefs', order: 'account_id.asc' },
-    { table: 'ai_feedback', order: 'message_id.asc,account_id.asc' },
-    { table: 'ai_connectors', order: 'id.asc' },
-    { table: 'ai_skills', order: 'id.asc' },
-    { table: 'ai_daily_usage', order: 'day.asc,kind.asc' },
-  ],
   blobs: [
     { table: 'account_backups', order: 'account_id.asc' },
     { table: 'shared_playlists', order: 'id.asc' },
   ],
 };
 
-export const isGroup = (v: unknown): v is MovableGroup => v === 'ai' || v === 'blobs';
+export const isGroup = (v: unknown): v is MovableGroup => v === 'blobs';
 
 /** Why the copy may not run now, or null. */
 export function copyRefusal(env: DbEnv, group: MovableGroup): string | null {
@@ -143,7 +129,7 @@ export const sameOnBothSides = (t: TableCheck): boolean => t.old !== null && t.o
 export async function moveGroup(env: DbEnv, group: MovableGroup, log: (line: string) => void = () => undefined): Promise<{ match: boolean; tables: TableCheck[]; error?: string }> {
   const refusal = copyRefusal(env, group);
   if (refusal) return { match: false, tables: [], error: refusal };
-  const limit = group === 'blobs' ? 20 : 200;
+  const limit = 20;
   let at: CopyStep['next'] = { table: COPY_PLAN[group][0].table, offset: 0 };
   const copied = new Map<string, number>();
   while (at) {

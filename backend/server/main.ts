@@ -33,7 +33,7 @@ app.server.listen(settings.port, settings.host, () => {
   console.log(
     `vinax-api ${__VINAX_BUILD__} on http://${settings.host}:${settings.port}` +
       ` (env file ${envPath}${Object.keys(fileEnv).length ? '' : ': not found or empty'};` +
-      ` cron ${settings.cron ? 'on' : 'off'}; Workers AI ${env.AI ? 'on' : 'off'})`,
+      ` cron ${settings.cron ? 'on' : 'off'})`,
   );
   if (missing.length) console.warn(`[warn] not set: ${missing.join(', ')}; database routes answer "not configured"`);
 });

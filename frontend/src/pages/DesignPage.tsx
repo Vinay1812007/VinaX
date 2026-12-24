@@ -11,7 +11,7 @@ import '@/styles/pages/design.css';
 
 /**
  * /design — the design system style guide (README.md › Design system).
- * 1.23: it covers all three surfaces (user app, VinaX AI, console).
+ * 1.23: it covers both surfaces (user app, console).
  * Not linked from anywhere, not in the sitemap, noindex (here and in
  * public/_headers), kept out of the service-worker precache (vite.config.ts
  * ON_DEMAND_PAGES). The preview bar changes only what <html> looks like

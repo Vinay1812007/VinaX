@@ -38,7 +38,6 @@ const BASELINE: Record<string, [number, number]> = {
   'pages/secondary.css': [0, 1],
   'pages/together.css': [5, 2],
   'pages/tracklist.css': [2, 5],
-  'pages/vinaxai.css': [0, 0],
   'shell.css': [1, 0],
   'signin.css': [3, 0],
   'templates/base.css': [0, 1],

@@ -1,7 +1,7 @@
 /**
  * QA 2026-12-21 — fixes from the humanised QA run, as a signed-out visitor:
  * an unknown address is "Page not found" (it used to be the sign-in page),
- * and Radio, Flow, VinaX AI and Library open the in-app sign-in sheet worded
+ * and Radio, Flow and Library open the in-app sign-in sheet worded
  * for the place instead of leaving the app for /login.
  */
 import { expect, test, type Page } from './support/test';

@@ -7,7 +7,8 @@
 -- and functions schema versions 1 and 2 had (ai_calls, shared_chats,
 -- stats_ai, ai_usage_since), the personal engine's (versions 7–20) and the
 -- song reactions of versions 19–24 (song_reactions, song_reaction_counts,
--- stats_reactions), in case they are still there.
+-- stats_reactions) and VinaX AI's of versions 4–33 (ai_*), in case they are
+-- still there.
 -- =============================================================================
 
 drop view if exists directory;
@@ -38,7 +39,7 @@ end $$;
 drop table if exists
   personal_colisten, personal_pages, personal_exposure, personal_taste, personal_events, personal_songs,
   ai_feedback, ai_memory_prefs, ai_memories, ai_shares, ai_daily_usage, ai_attachments, ai_messages, ai_conversations, ai_projects,
-  ai_tasks, ai_settings, activity_days, activity_rolled, ai_skills,
+  ai_tasks, ai_settings, ai_skills, ai_connectors, activity_days, activity_rolled,
   owner_notes, outreach, song_reactions, admins, error_status,
   job_runs, uptime_latest, uptime_days, audit_log, experiments, settings_history, settings,
   notifications, push_devices, room_members, rooms, blocked_content, feedback, ai_calls, events, events_old, event_devices, event_songs, event_places,

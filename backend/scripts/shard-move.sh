@@ -2,7 +2,7 @@
 # =============================================================================
 # VinaX database · copy a table group from Supabase to its own shards
 #
-#   backend/scripts/shard-move.sh ai|blobs [api base]
+#   backend/scripts/shard-move.sh blobs [api base]
 #
 # Runs on the API server's own code (POST /api/admin/database, owner only):
 #   1. shard_copy, page after page, until the group is done (upserts: safe to rerun)
@@ -10,7 +10,7 @@
 #   3. shard_repair for the keys that differ, then verifies again
 #
 # The server refuses to copy unless SHARD_MAP has the group with read "old"
-# and dualWrite true (README.md, "Four databases").
+# and dualWrite true (README.md, "Three databases").
 # Asks for a console session token (hidden), or reads
 # ADMIN_TOKEN. The owner password works only while the human check is off. Needs curl and jq.
 # =============================================================================
@@ -18,7 +18,7 @@ set -euo pipefail
 
 group="${1:-}"
 api="${2:-https://api.vinaxmusic.online}"
-[[ "$group" == ai || "$group" == blobs ]] || { echo "usage: $0 ai|blobs [api base]" >&2; exit 2; }
+[[ "$group" == blobs ]] || { echo "usage: $0 blobs [api base]" >&2; exit 2; }
 if [[ -z "${ADMIN_TOKEN:-}" ]]; then read -rsp 'Console session token (starts with adm1.): ' ADMIN_TOKEN; echo; fi
 : "${ADMIN_TOKEN:?set ADMIN_TOKEN (a console session token)}"
 

@@ -29,8 +29,8 @@ for (const size of [{ width: 1440, height: 1000, theme: 'dark' }, { width: 390, 
     const retiredRequests: string[] = [];
     page.on('request', (request) => {
       const url = new URL(request.url());
-      // Home and Radio never call an AI route: the music side has no AI (1.14), and
-      // VinaX AI's chat routes are used only at /vinaxai. Nor the removed personal engine.
+      // Home and Radio never call an AI route: VinaX has no AI (1.40).
+      // Nor the removed personal engine.
       if (['/api/dj', '/api/home', '/api/curate', '/api/embed', '/api/playlist', '/api/vinaxai', '/api/aimodels', '/api/voices', '/api/tts', '/api/transcribe'].includes(url.pathname) || url.pathname.startsWith('/api/ai/') || url.pathname.startsWith('/api/personal/') || url.searchParams.get('key') === 'home-config') retiredRequests.push(url.pathname);
     });
     page.on('pageerror', (e) => errors.push(e.message));

@@ -61,7 +61,7 @@ function rows(native: boolean): RowDef[] {
       kind: 'microphone',
       icon: <MicIcon className="w-5 h-5" />,
       title: 'Microphone',
-      why: 'Search by voice and talk to VinaX AI. Only used while you are speaking.',
+      why: 'Search by voice. Only used while you are speaking.',
       fix: native
         ? 'Blocked. Turn it on in Android Settings → Apps → VinaX → Permissions.'
         : 'Blocked. Allow it from the lock icon next to the address.',

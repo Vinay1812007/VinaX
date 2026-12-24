@@ -96,16 +96,14 @@ export const SIDEBAR_NAV: NavItem[] = [
   { to: '/radio', label: 'Radio', icon: WaveformIcon },
   { to: '/podcasts', label: 'Podcasts', icon: MicIcon },
   { to: '/flow', label: 'Flow', icon: FlowIcon },
-  { to: '/vinaxai', label: 'VinaX AI', icon: SparkleIcon },
 ];
 
-/** The phone's tab bar (components/shell/BottomNav.tsx): five, so each fits from 320px. */
+/** The phone's tab bar (components/shell/BottomNav.tsx): four, so each fits from 320px. */
 export const DOCK_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: HomeIcon },
   { to: '/search', label: 'Search', icon: SearchIcon },
   { to: '/flow', label: 'Flow', icon: FlowIcon },
   { to: '/library', label: 'Library', icon: LibraryIcon },
-  { to: '/vinaxai', label: 'VinaX AI', icon: SparkleIcon },
 ];
 
 /** Does `pathname` belong to the destination `to`? Home is exact; the rest own their sub-paths. */

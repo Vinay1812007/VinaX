@@ -5,7 +5,6 @@
  * group and never reach into another:
  *
  *   core    — everything else (accounts, listeners, events, stats…): Supabase, as before
- *   ai      — the ai_* tables and their functions: ONE Postgres shard (Neon)
  *   blobs   — account_backups and shared_playlists: hashed by key over N SQLite
  *             shards (Turso)
  *   archive — event_archive, the raw usage events older than the recent days:
@@ -18,11 +17,9 @@
  * that value, each one reversible without a deploy:
  *
  *   { "shards": {
- *       "neon":  { "kind": "postgrest", "url": "https://neon-rest.example", "key": "$NEON_REST_KEY" },
  *       "turso": { "kind": "libsql",    "url": "libsql://vinax-blobs-me.turso.io", "key": "$TURSO_TOKEN" },
  *       "d1":    { "kind": "d1",        "url": "https://api.cloudflare.com/client/v4/accounts/<account id>/d1/database/<database id>", "key": "$D1_TOKEN" } },
  *     "groups": {
- *       "ai":      { "shards": ["neon"],  "read": "old", "dualWrite": true },
  *       "blobs":   { "shards": ["turso"], "read": "new", "dualWrite": false },
  *       "archive": { "shards": ["d1"] } } }
  *
@@ -36,7 +33,7 @@
  */
 
 export type ShardKind = 'postgrest' | 'libsql' | 'd1';
-export type GroupName = 'ai' | 'blobs' | 'archive';
+export type GroupName = 'blobs' | 'archive';
 /** The groups whose rows once lived on Supabase and can be copied from there. */
 export type MovableGroup = Exclude<GroupName, 'archive'>;
 
@@ -66,20 +63,16 @@ export interface ShardMap {
 
 /** The tables each group owns. Every other table is core. */
 export const GROUP_TABLES: Record<GroupName, readonly string[]> = {
-  ai: [
-    'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects',
-    'ai_memories', 'ai_memory_prefs', 'ai_feedback', 'ai_connectors', 'ai_skills', 'ai_settings', 'ai_tasks',
-  ],
   blobs: ['account_backups', 'shared_playlists'],
   archive: ['event_archive'],
 };
 
-/** Functions that live with a group (the rest are core). */
-export const GROUP_FUNCTIONS: Record<GroupName, readonly string[]> = {
-  ai: ['ai_conversation_search', 'ai_artifact_list', 'ai_take_daily', 'ai_export', 'ai_feedback_stats', 'ai_tasks_due', 'ai_chat_recall'],
-  blobs: [],
-  archive: [],
-};
+/**
+ * Groups this version no longer has, which a server's SHARD_MAP may still
+ * name: skipped, with the databases only they use, so an old map keeps the
+ * other groups working. "ai" held the chats of VinaX AI (removed in 1.40).
+ */
+const RETIRED_GROUPS = new Set(['ai']);
 
 /** The column a blobs table is hashed on. */
 export const HASH_KEY: Record<string, string> = {
@@ -92,29 +85,15 @@ export const HASH_KEY: Record<string, string> = {
 export const ACCOUNT_COLUMN: Record<string, string> = {
   account_backups: 'account_id',
   shared_playlists: 'owner_id',
-  ai_conversations: 'account_id', // messages, shares, attachments of a chat follow by their own foreign keys
-  ai_attachments: 'account_id',
-  ai_shares: 'account_id',
-  ai_projects: 'account_id',
-  ai_memories: 'account_id',
-  ai_memory_prefs: 'account_id',
-  ai_feedback: 'account_id',
-  ai_connectors: 'account_id',
-  ai_skills: 'account_id',
-  ai_settings: 'account_id',
-  ai_tasks: 'account_id',
 };
 
 const TABLE_GROUP = new Map<string, GroupName>();
-const FUNCTION_GROUP = new Map<string, GroupName>();
 for (const g of Object.keys(GROUP_TABLES) as GroupName[]) {
   for (const t of GROUP_TABLES[g]) TABLE_GROUP.set(t, g);
-  for (const f of GROUP_FUNCTIONS[g]) FUNCTION_GROUP.set(f, g);
 }
 
-/** The group of a table or of `rpc/<fn>`; null for core. */
+/** The group of a table; null for core (every `rpc/<fn>` is core). */
 export function groupOf(resource: string): GroupName | null {
-  if (resource.startsWith('rpc/')) return FUNCTION_GROUP.get(resource.slice(4)) ?? null;
   return TABLE_GROUP.get(resource) ?? null;
 }
 
@@ -176,8 +155,14 @@ function parse(raw: string, env: Record<string, unknown>): ShardMap | string {
   if (!rawShards || typeof rawShards !== 'object') return 'SHARD_MAP.shards must be an object';
   if (!rawGroups || typeof rawGroups !== 'object') return 'SHARD_MAP.groups must be an object';
 
+  const namedBy = (retired: boolean): Set<string> =>
+    new Set(Object.entries(rawGroups).filter(([name]) => RETIRED_GROUPS.has(name) === retired).flatMap(([, g]) => ((g as { shards?: unknown[] } | null)?.shards ?? []).map(String)));
+  const inUse = namedBy(false);
+  const unused = new Set([...namedBy(true)].filter((id) => !inUse.has(id)));
+
   const shards = new Map<string, Shard>();
   for (const [id, v] of Object.entries(rawShards as Record<string, unknown>)) {
+    if (unused.has(id)) continue;
     const s = v as { kind?: unknown; url?: unknown; key?: unknown; allowanceMb?: unknown };
     if (!KINDS.has(s?.kind as ShardKind)) return `shard "${id}": kind must be postgrest, libsql or d1`;
     if (typeof s.url !== 'string' || !/^(https?|libsql):\/\//.test(s.url.trim())) return `shard "${id}": url must be http(s):// or libsql://`;
@@ -191,7 +176,8 @@ function parse(raw: string, env: Record<string, unknown>): ShardMap | string {
 
   const groups: ShardMap['groups'] = {};
   for (const [name, v] of Object.entries(rawGroups as Record<string, unknown>)) {
-    if (!(name in GROUP_TABLES)) return `unknown group "${name}" (use ai, blobs or archive)`;
+    if (RETIRED_GROUPS.has(name)) continue;
+    if (!(name in GROUP_TABLES)) return `unknown group "${name}" (use blobs or archive)`;
     const g = v as { shards?: unknown; read?: unknown; dualWrite?: unknown };
     if (!Array.isArray(g?.shards) || !g.shards.length) return `group "${name}": shards must be a non-empty list`;
     const slots: Shard[] = [];
@@ -206,9 +192,6 @@ function parse(raw: string, env: Record<string, unknown>): ShardMap | string {
       continue;
     }
     if (g.read !== 'old' && g.read !== 'new') return `group "${name}": read must be "old" or "new"`;
-    if (name === 'ai' && (new Set(slots.map((s) => s.id)).size !== 1 || slots[0].kind !== 'postgrest')) {
-      return 'group "ai": exactly one postgrest shard (its functions join its tables)';
-    }
     groups[name as GroupName] = { slots, read: g.read, dualWrite: g.dualWrite === true };
   }
   return { groups };

@@ -339,7 +339,7 @@ describe('scripts/patch-android.js', () => {
     expect(patchScript).toContain('<intent-filter android:autoVerify="true">');
   });
 
-  it('declares both microphone permissions the WebView asks for when VinaX AI opens the mic', () => {
+  it('declares both microphone permissions the WebView asks for when the page opens the mic', () => {
     // Capacitor's onPermissionRequest asks for these two together; one missing denies the page.
     expect(patchScript).toContain('<uses-permission android:name="android.permission.RECORD_AUDIO" />');
     expect(patchScript).toContain('<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />');

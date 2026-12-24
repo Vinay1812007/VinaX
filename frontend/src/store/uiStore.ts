@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /** 13.9 — why the sign-in sheet opened: the copy follows the reason. */
 /** QA 2026-12-21 — radio, flow, ai and library: a signed-out tap on those nav links (components/shell/guestNav). */
-export type SignInReason = 'listen' | 'save' | 'account' | 'radio' | 'flow' | 'ai' | 'library';
+export type SignInReason = 'listen' | 'save' | 'account' | 'radio' | 'flow' | 'library';
 
 export interface SignInPromptState {
   reason: SignInReason;

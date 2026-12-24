@@ -4,7 +4,7 @@ import { authHref, safeNext } from './next';
 describe('safeNext', () => {
   it('keeps a same-site path with its query and hash', () => {
     expect(safeNext('/library')).toBe('/library');
-    expect(safeNext('/vinaxai/c/abc?x=1#m')).toBe('/vinaxai/c/abc?x=1#m');
+    expect(safeNext('/playlist/abc?x=1#m')).toBe('/playlist/abc?x=1#m');
   });
 
   it('falls back to / for anything that could leave the site', () => {

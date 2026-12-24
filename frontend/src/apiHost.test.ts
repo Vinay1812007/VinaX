@@ -107,9 +107,9 @@ describe('installApiHost', () => {
       return new Response('{"error":"unavailable"}', { status: 503, headers: { 'content-type': 'application/json' } });
     });
     installApiHost(win);
-    const api = await win.fetch('/api/ai/chat');
+    const api = await win.fetch('/api/account/data');
     expect(api.status).toBe(503);
-    expect(calls).toEqual([`${API_ORIGIN}/api/ai/chat`]);
+    expect(calls).toEqual([`${API_ORIGIN}/api/account/data`]);
     calls.length = 0;
     expect(await (await win.fetch('/api/down')).text()).toBe('worker');
     expect(calls).toEqual([`${API_ORIGIN}/api/down`, '/api/down']);

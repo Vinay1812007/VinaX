@@ -60,7 +60,6 @@ import {
   VolumeX,
   WifiOff,
   X,
-  Sparkle,
 } from 'lucide-react';
 
 interface IconProps {
@@ -160,8 +159,4 @@ export const VolumeIcon = ({ className, muted }: IconProps & { muted?: boolean }
   const Glyph = muted ? VolumeX : Volume2;
   return <Glyph className={className ?? 'w-5 h-5'} strokeWidth={STROKE} aria-hidden="true" focusable="false" />;
 };
-
-// VinaX AI (features/vinaxai/ui).
-/** VinaX AI's mark: one spark, in the partner colour. */
-export const AiSparkIcon = /* @__PURE__ */ icon(Sparkle);
 

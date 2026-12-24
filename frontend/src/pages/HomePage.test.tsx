@@ -69,7 +69,6 @@ const renderHome = () => {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/radio" element={<p>Radio page</p>} />
-          <Route path="/vinaxai" element={<p>VinaX AI page</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -185,16 +184,14 @@ describe('HomePage 8.2', () => {
 });
 
 describe('HomePage — the top bar', () => {
-  it('opens VinaX AI from its button next to notifications', async () => {
+  it('starts with notifications, and has no assistant button', () => {
     const slot = document.createElement('div');
     slot.id = 'vx-topbar-actions';
     document.body.appendChild(slot);
     onTestFinished(() => slot.remove());
     renderHome();
     const buttons = within(slot).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(buttons.slice(0, 2)).toEqual(['VinaX AI', 'Notifications']);
-    fireEvent.click(within(slot).getByRole('button', { name: 'VinaX AI' }));
-    expect(await screen.findByText('VinaX AI page')).toBeTruthy();
+    expect(buttons[0]).toBe('Notifications');
   });
 });
 

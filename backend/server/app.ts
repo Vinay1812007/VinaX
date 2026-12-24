@@ -6,9 +6,7 @@
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { RATE_LIMIT_TIERS } from '../worker/functions/_lib/ratelimit';
-import { fileKv, fixedWindowLimiter, workersAiRest } from './bindings';
-import { aiRelay } from '../worker/functions/_lib/ai/relay';
-import { sessionSecret } from '../worker/functions/_lib/googleAuth';
+import { fileKv, fixedWindowLimiter } from './bindings';
 import { corsAdditions, preflight } from './cors';
 import { sendWebResponse, toWebRequest } from './http';
 
@@ -21,28 +19,15 @@ export interface WorkerLike {
   scheduled?(event: { scheduledTime: number }, env: Record<string, unknown>, ctx: ExecCtx): void | Promise<void>;
 }
 
-/** Where the Workers AI relay runs: the Worker on the main site (it has the AI binding). */
-export const DEFAULT_AI_RELAY = 'https://www.vinaxmusic.online';
-
 /** The ADMIN_AUTH_FAILS binding's numbers (wrangler.toml). */
 const ADMIN_AUTH_FAILS = { limit: 15, period: 60 };
 
-/**
- * The Worker's env on Node: the plain values, then a stand-in for each
- * binding. AI is Cloudflare's REST API when CF_ACCOUNT_ID and CF_AI_TOKEN
- * are set; otherwise it is the relay through the Worker (_lib/ai/relay.ts,
- * VINAX_AI_RELAY to change its host, "off" for none), signed with the
- * session secret both hosts share.
- */
+/** The Worker's env on Node: the plain values, then a stand-in for each binding. */
 export function buildEnv(values: Record<string, string>, dataDir: string): Record<string, unknown> {
   const env: Record<string, unknown> = { ...values };
   env.HANDOFF = fileKv(join(dataDir, 'kv-handoff.json'));
   for (const tier of RATE_LIMIT_TIERS) env[tier.binding] = fixedWindowLimiter(tier.limit, 60);
   env.ADMIN_AUTH_FAILS = fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period);
-  const relayHost = values.VINAX_AI_RELAY?.trim() || DEFAULT_AI_RELAY;
-  const secret = sessionSecret(values);
-  if (values.CF_ACCOUNT_ID && values.CF_AI_TOKEN) env.AI = workersAiRest(values.CF_ACCOUNT_ID, values.CF_AI_TOKEN);
-  else if (secret && relayHost !== 'off') env.AI = aiRelay(relayHost, secret);
   return env;
 }
 
@@ -102,8 +87,7 @@ export function createApp(opts: {
     }
     if (opts.logRequests) console.log(`${req.method} ${req.url} ${response.status} ${Date.now() - started}ms`);
   });
-  // AI replies can run for minutes; Node's default 5-minute request timeout
-  // would cut them. Cloudflare's own limits sit in front anyway.
+  // No request timeout of its own: Cloudflare's limits sit in front.
   server.requestTimeout = 0;
   server.headersTimeout = 60_000;
   server.keepAliveTimeout = 65_000;

@@ -103,53 +103,37 @@ describe('splitPrecache', () => {
     expect(onDemand).toEqual(['/assets/orphan.js']);
   });
 
-  it('keeps the VinaX AI page and what only it reaches on demand', async () => {
+  it('keeps the style guide and what only it reaches on demand', async () => {
     const splitPrecache = await loadSplit();
     const chunk = (fileName: string, over: Record<string, unknown> = {}) => ({ type: 'chunk' as const, fileName, imports: [], dynamicImports: [], facadeModuleId: null, isEntry: false, ...over });
     const bundle = {
-      'assets/index.js': chunk('assets/index.js', { isEntry: true, imports: ['assets/shared.js'], dynamicImports: ['assets/VinaXAIPage.js', 'assets/Home.js'] }),
+      'assets/index.js': chunk('assets/index.js', { isEntry: true, imports: ['assets/shared.js'], dynamicImports: ['assets/DesignPage.js', 'assets/Home.js'] }),
       'assets/Home.js': chunk('assets/Home.js', { facadeModuleId: '/repo/frontend/src/pages/HomePage.tsx' }),
-      'assets/VinaXAIPage.js': chunk('assets/VinaXAIPage.js', { facadeModuleId: '/repo/frontend/src/pages/VinaXAIPage.tsx', imports: ['assets/shared.js'], dynamicImports: ['assets/highlight.js'] }),
-      'assets/highlight.js': chunk('assets/highlight.js'),
+      'assets/DesignPage.js': chunk('assets/DesignPage.js', { facadeModuleId: '/repo/frontend/src/pages/DesignPage.tsx', imports: ['assets/shared.js'], dynamicImports: ['assets/swatches.js'] }),
+      'assets/swatches.js': chunk('assets/swatches.js'),
       'assets/shared.js': chunk('assets/shared.js'),
     };
     const { precache, onDemand } = splitPrecache(bundle);
-    expect(onDemand.sort()).toEqual(['/assets/VinaXAIPage.js', '/assets/highlight.js']);
+    expect(onDemand.sort()).toEqual(['/assets/DesignPage.js', '/assets/swatches.js']);
     expect(precache).toContain('/assets/shared.js'); // still reached by the app itself
   });
 
-  it('keeps a shared chat\'s page on demand too, with the chat code only it and the chat reach', async () => {
-    const splitPrecache = await loadSplit();
-    const chunk = (fileName: string, over: Record<string, unknown> = {}) => ({ type: 'chunk' as const, fileName, imports: [], dynamicImports: [], facadeModuleId: null, isEntry: false, ...over });
-    const bundle = {
-      'assets/index.js': chunk('assets/index.js', { isEntry: true, dynamicImports: ['assets/VinaXAIPage.js', 'assets/VinaXAISharePage.js'] }),
-      'assets/VinaXAIPage.js': chunk('assets/VinaXAIPage.js', { facadeModuleId: '/r/src/pages/VinaXAIPage.tsx', imports: ['assets/Markdown.js'] }),
-      'assets/VinaXAISharePage.js': chunk('assets/VinaXAISharePage.js', { facadeModuleId: '/r/src/pages/VinaXAISharePage.tsx', imports: ['assets/Markdown.js'] }),
-      'assets/Markdown.js': chunk('assets/Markdown.js'),
-    };
-    const { precache, onDemand } = splitPrecache(bundle);
-    expect(onDemand.sort()).toEqual(['/assets/Markdown.js', '/assets/VinaXAIPage.js', '/assets/VinaXAISharePage.js']);
-    expect(precache).toEqual(['/assets/index.js']);
-  });
-
-  it('keeps the on-demand page stylesheets and the maths fonts out of the precache', async () => {
+  it('keeps the on-demand page stylesheets and the greetings\' pictures out of the precache', async () => {
     const splitPrecache = await loadSplit();
     const chunk = (fileName: string, over: Record<string, unknown> = {}) => ({ type: 'chunk' as const, fileName, imports: [], dynamicImports: [], facadeModuleId: null, isEntry: false, ...over });
     const asset = (fileName: string) => ({ type: 'asset' as const, fileName });
     const bundle = {
-      'assets/index-a1.js': chunk('assets/index-a1.js', { isEntry: true, dynamicImports: ['assets/VinaXAIPage-b2.js'], viteMetadata: { importedCss: new Set(['assets/index-a1.css']) } }),
-      'assets/VinaXAIPage-b2.js': chunk('assets/VinaXAIPage-b2.js', { facadeModuleId: '/r/src/pages/VinaXAIPage.tsx', dynamicImports: ['assets/math-c3.js'], viteMetadata: { importedCss: new Set(['assets/VinaXAIPage-b9.css']) } }),
-      'assets/math-c3.js': chunk('assets/math-c3.js'),
+      'assets/index-a1.js': chunk('assets/index-a1.js', { isEntry: true, dynamicImports: ['assets/DesignPage-b2.js'], viteMetadata: { importedCss: new Set(['assets/index-a1.css']) } }),
+      'assets/DesignPage-b2.js': chunk('assets/DesignPage-b2.js', { facadeModuleId: '/r/src/pages/DesignPage.tsx', dynamicImports: ['assets/swatches-c3.js'], viteMetadata: { importedCss: new Set(['assets/DesignPage-b9.css']) } }),
+      'assets/swatches-c3.js': chunk('assets/swatches-c3.js'),
       'assets/index-a1.css': asset('assets/index-a1.css'),
-      'assets/VinaXAIPage-b9.css': asset('assets/VinaXAIPage-b9.css'),
-      'assets/math-c7.css': asset('assets/math-c7.css'),
-      'assets/KaTeX_Main-Regular-d4.woff2': asset('assets/KaTeX_Main-Regular-d4.woff2'),
-      'assets/pdf.worker.min-f6.mjs': asset('assets/pdf.worker.min-f6.mjs'),
-      'assets/micTap.worklet-g8.js': asset('assets/micTap.worklet-g8.js'),
+      'assets/DesignPage-b9.css': asset('assets/DesignPage-b9.css'),
+      'assets/swatches-c7.css': asset('assets/swatches-c7.css'),
+      'assets/christmas-wide-d4.webp': asset('assets/christmas-wide-d4.webp'),
       'assets/inter-e5.woff2': asset('assets/inter-e5.woff2'),
     };
     const { precache, onDemand } = splitPrecache(bundle);
-    expect(onDemand.sort()).toEqual(['/assets/KaTeX_Main-Regular-d4.woff2', '/assets/VinaXAIPage-b2.js', '/assets/VinaXAIPage-b9.css', '/assets/math-c3.js', '/assets/math-c7.css', '/assets/micTap.worklet-g8.js', '/assets/pdf.worker.min-f6.mjs']);
+    expect(onDemand.sort()).toEqual(['/assets/DesignPage-b2.js', '/assets/DesignPage-b9.css', '/assets/christmas-wide-d4.webp', '/assets/swatches-c3.js', '/assets/swatches-c7.css']);
     expect(precache.sort()).toEqual(['/assets/index-a1.css', '/assets/index-a1.js', '/assets/inter-e5.woff2']);
   });
 
@@ -158,7 +142,7 @@ describe('splitPrecache', () => {
     const chunk = (fileName: string, over: Record<string, unknown> = {}) => ({ type: 'chunk' as const, fileName, imports: [], dynamicImports: [], facadeModuleId: null, isEntry: false, ...over });
     const asset = (fileName: string) => ({ type: 'asset' as const, fileName });
     const bundle = {
-      'assets/index.js': chunk('assets/index.js', { isEntry: true, imports: ['assets/vendor.js'], dynamicImports: ['assets/Offline.js', 'assets/Library.js', 'assets/NowPlaying.js', 'assets/Radio.js', 'assets/VinaXAIPage.js', 'assets/Bridges.js'], viteMetadata: { importedCss: new Set(['assets/index.css']) } }),
+      'assets/index.js': chunk('assets/index.js', { isEntry: true, imports: ['assets/vendor.js'], dynamicImports: ['assets/Offline.js', 'assets/Library.js', 'assets/NowPlaying.js', 'assets/Radio.js', 'assets/DesignPage.js', 'assets/Bridges.js'], viteMetadata: { importedCss: new Set(['assets/index.css']) } }),
       'assets/vendor.js': chunk('assets/vendor.js'),
       'assets/Offline.js': chunk('assets/Offline.js', { facadeModuleId: '/r/src/pages/OfflinePage.tsx', imports: ['assets/rows.js'] }),
       'assets/Library.js': chunk('assets/Library.js', { facadeModuleId: '/r/src/pages/LibraryPage.tsx', imports: ['assets/rows.js'], dynamicImports: ['assets/ImportSheet.js'], viteMetadata: { importedCss: new Set(['assets/Library.css']) } }),
@@ -169,7 +153,7 @@ describe('splitPrecache', () => {
       'assets/searchLib.js': chunk('assets/searchLib.js'),
       'assets/ImportSheet.js': chunk('assets/ImportSheet.js'),
       'assets/Radio.js': chunk('assets/Radio.js', { facadeModuleId: '/r/src/pages/RadioPage.tsx', viteMetadata: { importedCss: new Set(['assets/Radio.css']) } }),
-      'assets/VinaXAIPage.js': chunk('assets/VinaXAIPage.js', { facadeModuleId: '/r/src/pages/VinaXAIPage.tsx' }),
+      'assets/DesignPage.js': chunk('assets/DesignPage.js', { facadeModuleId: '/r/src/pages/DesignPage.tsx' }),
       'assets/index.css': asset('assets/index.css'),
       'assets/Library.css': asset('assets/Library.css'),
       'assets/Radio.css': asset('assets/Radio.css'),
@@ -178,6 +162,6 @@ describe('splitPrecache', () => {
     expect(light.sort()).toEqual(['/assets/Bridges.js', '/assets/ImportSheet.js', '/assets/Library.css', '/assets/Library.js', '/assets/NowPlaying.js', '/assets/Offline.js', '/assets/index.css', '/assets/index.js', '/assets/rows.js', '/assets/vendor.js']);
     for (const f of light) expect(precache).toContain(f);
     for (const f of ['/assets/Radio.js', '/assets/Radio.css', '/assets/Search.js', '/assets/searchLib.js']) expect(precache).toContain(f);
-    expect(light).not.toContain('/assets/VinaXAIPage.js');
+    expect(light).not.toContain('/assets/DesignPage.js');
   });
 });

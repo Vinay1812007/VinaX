@@ -251,7 +251,7 @@ html[data-template='stage'] .vx-workspace :is(.glass-card, .glass-panel, .vx-set
   background: rgb(var(--ink-850));
   box-shadow: none;
 }
-html[data-template='stage'] .vx-workspace:not(.is-chat) :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) {
+html[data-template='stage'] .vx-workspace :is(input[type='text'], input[type='search'], .vx-set-input, .vx-set-select, .vx-lselect) {
   border-color: transparent;
   background-color: rgb(var(--ink-100) / 0.08);
   box-shadow: none;

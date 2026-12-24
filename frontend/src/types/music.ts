@@ -53,7 +53,7 @@ export interface Song {
   /**
    * 1.4 — a NEW, ORIGINAL song the old music AI made (removed in 1.14; a saved
    * one can still play from the device). Its id
-   * starts with "gen-", its subtitle reads "AI generated · VinaX AI", and its audio
+   * starts with "gen-", its subtitle says "AI generated", and its audio
    * lives on the Worker until `expiresAt` unless the listener saved it.
    */
   generated?: { jobId: string; createdAt: number; expiresAt: number; instrumental: boolean };

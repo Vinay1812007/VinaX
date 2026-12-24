@@ -9,7 +9,7 @@
  *   both runtimes. Node sends bodies as they are, so those headers (and the
  *   now-wrong content-length) are dropped and the body goes out plain;
  *   Cloudflare compresses it on the way to the listener.
- * - Bodies are streamed chunk by chunk (VinaX AI's replies are SSE), and a
+ * - Bodies are streamed chunk by chunk, and a
  *   listener who goes away cancels the body, like a page closing on Workers.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';

@@ -94,73 +94,10 @@ export default function PrivacyPage() {
         </p>
         <H>AI</H>
         <p>
-          The music side of VinaX uses no AI unless you switch on Picks by VinaX AI. What plays next, Radio,
-          Home&rsquo;s shelves, playlists, lyrics and your taste profile are worked out on your device.
-          Voice search and Drive mode&rsquo;s voice commands use your device&rsquo;s own speech engine — in
-          supporting browsers and in the Android app, speech is recognised on your device — and VinaX never
-          receives or stores audio.
-        </p>
-        <p>
-          Picks by VinaX AI is off until you turn it on, from Home or Settings → Recommendations. While it is on, at
-          most a few times a day VinaX sends your music languages, the names of the artists you play most, up to 12
-          songs you finished or liked and up to 60 song titles to leave out, through our server to an AI model hosted
-          by NVIDIA, which answers with new songs. Your name, email, account, device and listening times are never sent,
-          and we don&rsquo;t store the request. Turn it off and nothing more is sent.
-        </p>
-        <p>
-          VinaX AI, the chat assistant at /vinaxai, is separate, and is used only when you open it. What you type in
-          it is sent through VinaX&rsquo;s server to an AI provider to write the reply: Groq, Google (Gemini),
-          OpenRouter, NVIDIA, Cloudflare Workers AI, Anthropic (Claude) or APInex, depending on the model. When a reply searches the web, the search
-          words go to Google (through Gemini) or to the search service Tavily or Serper. VinaX AI never sees your listening
-          history. What you write in its Personalisation settings stays on your device and is sent with each message so
-          the reply can use it; it isn&rsquo;t saved with your chats. Your chats, and any files you add to them, are stored with your account so they follow you to
-          every device (images are shrunk on your device first); deleting a chat
-          removes it within a day, and deleting your account removes every chat. Settings → Your data → Export VinaX AI
-          chats downloads them all.
-        </p>
-        <p>
-          VinaX AI&rsquo;s voice features work only when you press them. Dictation sends your recording to Groq (or
-          Google Gemini) to turn it into text, which lands in the message box for you to check; Read aloud sends a
-          reply&rsquo;s words to Groq or Google Gemini to speak them. Neither recording nor speech is stored. Live voice
-          sends your microphone straight to Google Gemini while it is open, and what you both say is saved in that chat
-          like typed messages. When a call with two or more questions ends, its text is also sent once to one of VinaX
-          AI&rsquo;s AI providers (usually Google Gemini) to write a short summary, saved in the chat after the call.
-          If you show Live voice your camera, your screen or a photo, those pictures go to Google Gemini too while you share
-          them (about one a second) and are not stored. When you ask Live voice to play or skip music, it only uses VinaX&rsquo;s
-          own player.
-          With web search on in Live voice, Google Gemini may use what you ask as Google searches to
-          answer; you can switch it off in VinaX AI&rsquo;s Settings or with the globe button in Live voice.
-        </p>
-        <p>
-          You can share a VinaX AI chat by link. Nothing is shared until you press Create link. VinaX then keeps a copy
-          of the chat as it is at that moment: its title and the text of each message, with any artifacts and the web
-          sources a reply cited. Files you added show by name only, never their contents, and VinaX AI&rsquo;s reasoning
-          and your name aren&rsquo;t included. Anyone with the link can read the copy, signed in or not, and search
-          engines are asked not to list it. Later messages aren&rsquo;t added unless you update the link. Stop sharing,
-          deleting the chat or deleting your account removes the copy at once.
-        </p>
-        <p>
-          You can group VinaX AI chats into projects. A project is kept with your account: its name, description,
-          instructions and the files you add to it (stored privately, like files added to a chat, with the text read
-          out of them; up to 20 files and 200,000 characters of text). With every message in a chat in the project,
-          its name, instructions and files are sent to the AI provider that answers. They aren&rsquo;t copied into your
-          messages, aren&rsquo;t logged and are never part of a shared link. Removing a file, deleting the project or
-          deleting your account deletes them at once; when you delete a project you choose whether its chats stay as
-          ordinary chats or are deleted too.
-          VinaX AI&rsquo;s memory keeps up to 50 short notes about you with your account, such as what you&rsquo;re
-          learning or the language you like replies in, so new chats can use them. It&rsquo;s on unless you switch it
-          off. With &ldquo;Learn from my chats&rdquo; on, after every third message of a chat, or when you ask it to
-          remember or forget something, VinaX sends your current notes and that chat&rsquo;s latest messages (your last
-          three, with the replies between them, shortened and without code) to one of the AI providers above, which
-          suggests notes to add or remove. Passwords, codes, card or account numbers, email addresses, phone numbers,
-          health details and things about other people are never kept. The notes go to the AI provider with each new
-          reply, never into shared links, and only you can see them, in VinaX AI&rsquo;s Settings → Memory. Delete any
-          note there, press Forget everything, switch memory or learning off, or start an incognito chat, which
-          neither uses nor adds to memory. Deleting your account deletes your notes.
-          When you press thumbs up or down under a reply, VinaX keeps that rating with your account, with the reason
-          and note you add to a thumbs down and the model that wrote the reply, so the owner can see which models
-          answer well. The owner&rsquo;s console shows only totals per model. Press the same thumb again to take it back. A rating stays
-          after you delete the chat (without the link to it); deleting your account deletes your ratings.
+          VinaX uses no AI service. What plays next, Radio, Home&rsquo;s shelves, playlists, lyrics and your taste
+          profile are worked out on your device. Voice search and Drive mode&rsquo;s voice commands use your
+          device&rsquo;s own speech engine — in supporting browsers and in the Android app, speech is recognised on
+          your device — and VinaX never receives or stores audio.
         </p>
         <H>Listen Together</H>
         <p>

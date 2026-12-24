@@ -76,14 +76,10 @@ html.light .vx-workspace[data-wash='page'] { --page-wash: rgb(var(--page-tone) /
 html.light .vx-workspace[data-wash='home'] { --page-wash: rgb(var(--art) / 0.2); }
 @media (max-width: 599px) { .vx-workspace { --page-wash-h: 560px; } }
 .vx-workspace > .vx-route { max-width: var(--content-max); margin-inline: auto; }
-/* VinaX AI is its own full-screen app: no page padding, no foot to clear. */
-.vx-workspace.is-chat { padding: 0; }
 @media (min-width: 600px) {
   .vx-frame { gap: var(--vx-panel-gap); padding: var(--vx-panel-gap) max(var(--vx-panel-gap), var(--safe-right)) 0 max(var(--vx-panel-gap), var(--safe-left)); padding-top: max(var(--vx-panel-gap), var(--safe-top)); }
-  .vx-frame.is-chat { padding: 0; }
   /* The foot is in the window's flow here: the page has nothing to clear. */
   .vx-workspace { padding-bottom: 40px; scroll-padding-bottom: 24px; border-radius: var(--vx-radius-panel); }
-  .vx-workspace.is-chat { padding-bottom: 0; border-radius: 0; }
   /* With nothing queued there is no player: the panels keep their gap to the window's edge. */
   .vx-bottom-chrome:not([data-track]) { height: max(var(--vx-panel-gap), var(--safe-bottom)); min-height: 0; }
 }
@@ -412,7 +408,7 @@ body:has(.vx-now-playing) .vx-snackbar-region { bottom: calc(var(--safe-bottom) 
 /* Adaptive redesign, batch 4 — the page is a size container ("page"): a
    page lays itself out by the width it is given (the sidebar and the right
    panel take their share), never by the window's. Pages query it with
-   @container page (…). The VinaX AI page lays out its own way. */
+   @container page (…). */
 .vx-route, .vx-cold-boot { container: page / inline-size; }
 /* Shelf paging buttons: wherever a fine pointer is present (Shelf.tsx). */
 .vx-shelf-pager { display: none; }

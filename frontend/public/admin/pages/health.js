@@ -4,7 +4,6 @@
  *   checks           Server Checks: today's server requests against the free plan's daily allowance
  *                    (/api/admin/quota), then the website and the services the app calls (/api/admin/edge)
  *   sources          Music Sources: each music source checked with a one-song search (/api/admin/musicapi)
- *   ai               AI Assistant: VinaX AI's providers and models (/api/admin/ai)
  *   versions         App Versions: releases and builds (/api/admin/releases), and What's new in the console:
  *                    the release-note lines marked audience 'admin' (/changelog.json), which the app never shows
  *   keys             API Keys Status: Set ✓ / Missing ✗, never values (/api/admin/envcheck)
@@ -23,9 +22,6 @@
     { id: 'music-sources', title: 'Music Sources', icon: 'music', render: renderSources,
       desc: 'Where songs come from. Each source is checked with a one-song search.',
       keywords: 'music api catalogue sources search working' },
-    { id: 'ai-status', title: 'AI Assistant', icon: 'spark', render: renderAi,
-      desc: 'The companies and models behind VinaX AI, and whether each one is ready.',
-      keywords: 'ai vinax ai models providers chat' },
     { id: 'app-versions', title: 'App Versions', icon: 'phone', render: renderVersions,
       desc: 'The newest app release, the latest builds, and what’s new in the console.',
       keywords: 'versions releases builds apk android update whats new release notes console changes' },
@@ -350,159 +346,6 @@
     return Promise.resolve();
   }
 
-  /* -------------------------------------------------------- AI Assistant */
-
-  var REST_REASON = {
-    rate: 'Too many requests', quota: 'Daily allowance used up', gone: 'Model no longer offered', auth: 'Key refused',
-    forbidden: 'Not allowed for this key', upstream: 'The company had a problem', timeout: 'Too slow', network: 'Could not be reached',
-    empty: 'Gave an empty answer', bad_request: 'Request refused', not_configured: 'No key'
-  };
-  function reason(kind) { return REST_REASON[kind] || (kind ? fmt.label(kind) : '—'); }
-  function until(iso) { return iso ? h('span', { title: fmt.full(iso) }, 'until ' + fmt.time(iso)) : null; }
-
-  var SEARCH_NAME = { tavily: 'Tavily', serper: 'Serper' };
-  var SEARCH_FAIL = {
-    not_configured: 'No search key, or the daily limit is 0', daily_limit: 'Today’s searches are used up',
-    timeout: 'Too slow (no answer in 8 s)', empty: 'Answered, but found nothing'
-  };
-  function searchFail(r) {
-    if (r.reason === 'failed') return r.status ? 'Refused (HTTP ' + r.status + ')' + (r.status === 401 || r.status === 403 ? ': check the key' : r.status === 429 || r.status === 432 || r.status === 433 ? ': credits or rate limit' : '') : 'Could not be reached';
-    return SEARCH_FAIL[r.reason] || fmt.label(r.reason || 'failed');
-  }
-
-  /** The search API (Tavily or Serper) and the owner's Test search: one real search, counted like any other. */
-  function searchCard(api) {
-    var result = h('div', { 'aria-live': 'polite' });
-    var name = SEARCH_NAME[api.provider] || fmt.label(api.provider || 'tavily');
-    function test() {
-      VX.mount(result, ui.muted('Searching…'));
-      return VX.api.post('/api/admin/ai-search', {}, { timeout: 20000 }).then(function (res) {
-        var r = obj(res.data);
-        if (!res.ok) return VX.mount(result, ui.pill(res.message || 'Failed', 'bad'));
-        var who = SEARCH_NAME[r.provider] || name;
-        VX.mount(result, r.ok
-          ? h('span', ui.pill('Working ✓', 'ok'), ' ' + fmt.plural(r.count, 'result') + ' in ' + fmt.ms(r.ms) + ' from ' + who, r.site ? ui.muted(' · first: ' + r.site) : null)
-          : h('span', ui.pill(searchFail(r), 'bad'), ui.muted(' · ' + who + (r.ms ? ' · ' + fmt.ms(r.ms) : ''))));
-      });
-    }
-    return ui.card({
-      title: 'Web search', sub: 'Test search runs one real search, the way a chat does. It counts as one of today’s searches.',
-      actions: [VX.can('edit') ? ui.button('Test search', { kind: 'primary', small: true, icon: 'search', disabled: !api.configured, onClick: test }) : null],
-      body: [
-        ui.dl([
-          ['Search service', api.configured ? h('span', ui.pill('Set ✓', 'ok'), ' ' + name) : ui.pill('Not set up', 'warn')],
-          ['Searches today', api.usedToday == null ? '—' : fmt.num(api.usedToday) + ' of ' + fmt.num(api.dailyLimit)]
-        ]),
-        result
-      ]
-    });
-  }
-
-  /** "82% 👍 · 17" from a model's thumbs in the window, or null with none. */
-  function scoreOf(f) {
-    var up = num(f && f.up), down = num(f && f.down), total = up + down;
-    return total ? { share: up / total, total: total, up: up, down: down } : null;
-  }
-
-  function renderAi(host, ctx) {
-    return ui.load(host, function () { return VX.api.get('/api/admin/ai', null, { fresh: true }); }, function (d) {
-      var st = obj(d.settings), providers = arr(d.providers), models = arr(d.models);
-      var search = obj(d.search), voice = obj(d.voice);
-      var keyed = providers.filter(function (p) { return p.configured; }).length;
-      var resting = models.filter(function (m) { return m.restingUntil; }).length;
-      var testers = arr(st.testers).length;
-      var cells = {};
-      var progress = h('span.muted.small');
-      var testable = models.filter(function (m) { return m.configured && m.ownerEnabled; });
-      function testOne(m) {
-        var cell = cells[m.id];
-        VX.mount(cell, ui.muted('Testing…'));
-        return VX.api.post('/api/admin/ai', { model: m.id }, { timeout: 45000 }).then(function (res) {
-          var r = obj(res.data);
-          if (!res.ok) return VX.mount(cell, ui.pill(res.message || 'Failed', 'bad'));
-          VX.mount(cell, r.ok ? ui.pill('Working ✓ · ' + fmt.ms(r.firstTokenMs), 'ok') : ui.pill(reason(r.kind), 'bad'));
-        });
-      }
-      function testAll() {
-        var i = 0;
-        function next() {
-          if (i >= testable.length) { progress.textContent = 'Tested ' + fmt.plural(testable.length, 'model') + '.'; return Promise.resolve(); }
-          var m = testable[i]; i += 1;
-          progress.textContent = 'Testing ' + i + ' of ' + testable.length + '…';
-          return testOne(m).then(next);
-        }
-        return next();
-      }
-      var g = obj(search.grounding), api = obj(search.api);
-      // The listeners' thumbs on each model's replies (POST /api/ai/feedback); null when the database cannot say.
-      var fb = d.feedback && typeof d.feedback === 'object' ? d.feedback : null;
-      var fbDays = fb ? num(fb.days) || 30 : 30;
-      models.forEach(function (m) { m.score = fb ? scoreOf(obj(fb.models)[m.id]) : null; });
-      return [
-        st.enabled ? ui.notice('VinaX AI is open to everyone signed in with Google.', 'ok')
-          : ui.notice(testers ? 'VinaX AI is only open to ' + fmt.plural(testers, 'tester') + ' right now.' : 'VinaX AI is switched off for everyone.', 'warn'),
-        ui.stats([
-          { label: 'AI companies ready', value: keyed + ' of ' + providers.length, tone: keyed ? null : 'bad', info: 'AI companies the server has a key for. VinaX AI needs at least one.' },
-          { label: 'Models resting', value: fmt.num(resting), sub: 'of ' + fmt.num(models.length), tone: resting ? 'warn' : 'ok', info: 'Models paused for a while because they were busy, out of allowance or failing. The assistant uses the next model meanwhile.' },
-          { label: 'Free web searches today', value: g.usedToday == null ? '—' : fmt.num(g.usedToday), sub: 'of ' + fmt.num(g.dailyLimit), info: 'Web searches answered through Google’s free daily allowance.' },
-          { label: 'Paid web searches today', value: api.usedToday == null ? '—' : fmt.num(api.usedToday), sub: api.configured ? 'of ' + fmt.num(api.dailyLimit) : 'not set up', info: 'Web searches through the separate search service, which has its own daily limit.' }
-        ]),
-        ui.card({ title: 'AI companies', sub: 'Keys show as Set or Missing, never the key itself', pad: false, body: ui.dataTable({
-          rows: providers, exportName: false, search: false, rowId: function (p) { return p.name; },
-          columns: [
-            { key: 'name', label: 'Company', always: true },
-            { key: 'configured', label: 'Key', render: function (p) { return p.configured ? ui.pill('Set ✓', 'ok') : ui.pill('Missing ✗', 'warn'); } },
-            { key: 'restingUntil', label: 'Paused', render: function (p) { return until(p.restingUntil) || 'No'; } },
-            { key: 'lastError', label: 'Last problem', sort: false, render: function (p) { var e = p.lastError; return e ? h('span', reason(e.kind), ui.muted(' · ' + fmt.ago(e.at))) : 'None'; } }
-          ]
-        }) }),
-        ui.card({ title: 'Models', sub: 'Testing sends each switched-on model one tiny message. It uses a little free allowance, so it only runs when you press it. Thumbs up is the share of people’s ratings of each model’s replies that were thumbs up, over the last ' + fbDays + ' days. A model joins the menu only when its id is added to APPROVED_MODELS in models.ts.',
-          actions: [progress, VX.can('edit') ? ui.button('Test all models', { kind: 'primary', small: true, icon: 'refresh', disabled: !testable.length, onClick: testAll }) : null],
-          pad: false,
-          body: ui.dataTable({
-            rows: models, exportName: 'vinax-ai-models', search: models.length > 12 ? 'Search models…' : false, rowId: function (m) { return m.id; },
-            columns: [
-              { key: 'name', label: 'Model', always: true, render: function (m) { return h('div', h('div.cell-main', m.name), h('div.cell-sub', m.provider)); } },
-              { key: 'group', label: 'In the model menu', render: function (m) { return m.group ? 'Yes' : ui.muted('Only for automatic choice'); } },
-              { key: 'score', label: 'Thumbs up', align: 'right',
-                sortVal: function (m) { return m.score ? m.score.share : -1; },
-                csv: function (m) { return m.score ? Math.round(m.score.share * 100) + '% of ' + m.score.total : ''; },
-                render: function (m) {
-                  if (!m.score) return ui.muted(fb ? 'No ratings' : '—');
-                  return h('div', { title: fmt.num(m.score.up) + ' up, ' + fmt.num(m.score.down) + ' down in the last ' + fbDays + ' days' },
-                    h('div.cell-main', fmt.ratio(m.score.share, 0)), h('div.cell-sub', fmt.plural(m.score.total, 'rating')));
-                } },
-              { key: 'ownerEnabled', label: 'Switched on', render: function (m) {
-                // Paused: on the approved list but failed the live check, so offered nowhere until it is moved back (models.ts PAUSED_MODELS).
-                if (m.paused) return h('span', ui.pill('Paused', 'warn'), ui.muted(' · failed the live check; the daily model check (or Test) brings it back once it answers'));
-                // Back: paused, but its latest daily check passed, so it is in the model menu again (picked by hand only).
-                if (m.revived && m.ownerEnabled) return h('span', ui.pill('Back', 'ok'), ui.muted(' · passed the daily model check; picked by hand only, never in Auto'));
-                return m.ownerEnabled ? ui.pill('On', 'ok') : ui.pill('Off');
-              } },
-              { key: 'restingUntil', label: 'Ready?', render: function (m) {
-                if (!m.configured) return ui.muted('No key');
-                if (m.restingUntil) return h('span', ui.pill(reason(m.restKind), 'warn'), ' ', until(m.restingUntil));
-                return ui.pill('Ready ✓', 'ok');
-              } },
-              { key: 'test', label: 'Test', sort: false, render: function (m) {
-                var cell = h('span', m.configured && VX.can('edit') ? ui.button('Test', { small: true, ariaLabel: 'Test ' + m.name, onClick: function () { return testOne(m); } }) : ui.muted('—'));
-                cells[m.id] = cell;
-                return cell;
-              } }
-            ]
-          }) }),
-        searchCard(api),
-        ui.card({ title: 'Voice', body: ui.dl([
-          ['Talk instead of typing', voice.dictation ? ui.pill('Available ✓', 'ok') : ui.pill('Needs a Groq or Gemini key', 'warn')],
-          ['Read answers aloud', voice.readAloud ? ui.pill('Available ✓', 'ok') : ui.pill('Needs a Groq or Gemini key', 'warn')],
-          ['Live voice chat', voice.live ? ui.pill('Available ✓', 'ok') : ui.pill('Needs a Gemini key', 'warn')]
-        ]) }),
-        h('p.muted.small', 'Open VinaX AI to everyone, choose testers and switch models on or off in ',
-          h('a', { href: '#/app-settings/features', onclick: function (e) { e.preventDefault(); ctx.go('app-settings/features'); } }, 'App Settings → Features & AI'), '.')
-      ];
-    });
-  }
-
   /* -------------------------------------------------------- App Versions */
 
   function runTone(r) {
@@ -588,7 +431,7 @@
 
   /* ----------------------------------------------------- API Keys Status */
 
-  var GROUP_NAME = { Admin: 'This console', Data: 'Sign-in and privacy', Catalogue: 'Music sources', Database: 'Database', Cron: 'Background jobs', Push: 'Notifications', Releases: 'App releases', Edge: 'Website', Monitoring: 'Daily request meter', 'VinaX AI': 'AI assistant' };
+  var GROUP_NAME = { Admin: 'This console', Data: 'Sign-in and privacy', Catalogue: 'Music sources', Database: 'Database', Cron: 'Background jobs', Push: 'Notifications', Releases: 'App releases', Edge: 'Website', Monitoring: 'Daily request meter' };
   function renderKeys(host) {
     return ui.load(host, function () { return VX.api.get('/api/admin/envcheck', null, { fresh: true }); }, function (d) {
       var items = arr(d.items);
@@ -602,7 +445,7 @@
           : ui.notice('Every key the app needs is set.', 'ok'),
         ui.stats([
           { label: 'Needed keys', value: fmt.num(items.filter(function (i) { return i.required && i.set; }).length) + ' of ' + fmt.num(items.filter(function (i) { return i.required; }).length), sub: 'set', tone: missing.length ? 'bad' : 'ok', info: 'Keys the app cannot work without.' },
-          { label: 'Optional keys', value: fmt.num(opt.filter(function (i) { return i.set; }).length) + ' of ' + fmt.num(opt.length), sub: 'set', info: 'Keys that switch on extra features, such as notifications or AI companies.' }
+          { label: 'Optional keys', value: fmt.num(opt.filter(function (i) { return i.set; }).length) + ' of ' + fmt.num(opt.length), sub: 'set', info: 'Keys that switch on extra features, such as notifications.' }
         ]),
         ui.grid(groups.map(function (g) {
           var list = byGroup[g];

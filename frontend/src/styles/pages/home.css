@@ -458,8 +458,7 @@ a.vxh-card:hover { background: var(--vxh-tile-hover); }
 .vx-home .vxh-asks { display: grid; gap: 16px; margin-bottom: var(--vxh-section); }
 .vx-home .vxh-asks:empty { display: none; }
 /* A card that asks or offers one thing: notifications (PushPromptCard), the
-   app (DownloadCta), the owner's banner (PromoBanner), Picks by VinaX AI
-   (features/home/AiPicks.tsx). Until 1.35 these had no styles at
+   app (DownloadCta), the owner's banner (PromoBanner). Until 1.35 these had no styles at
    all: the words and both buttons ran together as one line of grey text. */
 .vx-home .vxh-ask {
   display: grid;

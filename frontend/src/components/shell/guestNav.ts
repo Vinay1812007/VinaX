@@ -1,5 +1,5 @@
 /**
- * QA 2026-12-21 — a signed-out visitor who taps Radio, Flow, VinaX AI or a
+ * QA 2026-12-21 — a signed-out visitor who taps Radio, Flow or a
  * Library row used to be thrown out of the app onto the full-screen /login
  * page, with no word about what they had tapped. Those links now open the
  * same in-app sign-in sheet Play does (services/auth/gate), worded for the
@@ -15,7 +15,6 @@ import type { SignInReason } from '@/store/uiStore';
 export function signInReasonFor(path: string): SignInReason {
   if (path.startsWith('/radio')) return 'radio';
   if (path.startsWith('/flow')) return 'flow';
-  if (path.startsWith('/vinaxai')) return 'ai';
   return 'library';
 }
 

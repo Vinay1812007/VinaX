@@ -39,7 +39,6 @@
  *        { action: 'notes', account, tags?, note? }   the owner's private tags and note (schema 15)
  */
 import { forgetBlocked } from '../../_lib/googleAuth';
-import { removeAccountFiles } from '../../_lib/ai/attachments';
 import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost, paging } from '../../_lib/adminRoute';
 import { db, q } from '../../_lib/db';
@@ -308,8 +307,6 @@ export const onRequestPost = adminPost(async ({ env, body, audit, me }) => {
     const reason = clip(body.reason, 200) ?? 'no reason given';
     const devices = await devicesOf(env, account);
     if (!devices) return adminJson({ configured: true, error: 'db_unavailable' }, 502);
-    // VinaX AI files live in Storage, not in a row that cascades: remove them first.
-    await removeAccountFiles(env, account);
     const totals: Record<string, number> = {};
     const add = (v: Record<string, number> | null) => { for (const [k, n] of Object.entries(v ?? {})) totals[k] = (totals[k] ?? 0) + (Number(n) || 0); };
     for (const device of devices.length ? devices : [null]) {

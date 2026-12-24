@@ -239,10 +239,10 @@ describe('bots and robots.txt', () => {
 
 describe('API keys status', () => {
   it('plain names, Set / Missing only, never a value', async () => {
-    const r = await call(envGet, req('/api/admin/envcheck'), { ...ENV, GEMINI_API_KEY: 'AIza-secret-value' });
+    const r = await call(envGet, req('/api/admin/envcheck'), { ...ENV, RESEND_API_KEY: 're-secret-value' });
     const items = r.body?.items as Array<{ name: string; label: string; set: boolean }>;
-    expect(items.find((i) => i.name === 'GEMINI_API_KEY')).toMatchObject({ label: 'AI provider: Google Gemini', set: true });
-    expect(r.text).not.toContain('AIza-secret-value');
+    expect(items.find((i) => i.name === 'RESEND_API_KEY')).toMatchObject({ label: 'Account emails (Resend)', set: true });
+    expect(r.text).not.toContain('re-secret-value');
     expect(ENV_ITEMS.find((i) => i.name === 'ADMIN_LOGIN_PASSWORD')?.required).toBe(false);
     expect(items.every((i) => typeof i.label === 'string' && i.label.length > 2)).toBe(true);
   });

@@ -19,13 +19,11 @@ const APP_VERSION = BUILD_NUMBER ? `${pkg.version}+${BUILD_NUMBER}` : pkg.versio
  *  offline hit a failed chunk import (v5.3.1 offline-downloads fix). */
 /** 7.2.0 — every chunk the entry can reach is precached; a chunk nothing
  *  reaches is listed ON DEMAND (fetched and runtime-cached on first use,
- *  never pruned afterwards). The VinaX AI page (its Markdown renderer, code
- *  highlighter and maths engine) is on demand too, with its stylesheets and
- *  the maths fonts: it needs the network anyway, and a listener who never
- *  opens the chat should not download it. So are a shared chat's page, the artifacts gallery and the /design style guide. */
-export const ON_DEMAND_PAGES = /\/src\/pages\/(VinaXAI(Share)?|Design)Page\.tsx$/;
-/** The maths engine's fonts (loaded by its on-demand stylesheet), the PDF reader's worker (loaded when a PDF is added) and Live voice's mic tap (loaded when Live voice opens). */
-export const ON_DEMAND_ASSETS = /^assets\/(KaTeX_[\w-]+\.(woff2?|ttf)|pdf\.worker[\w.-]*\.m?js|micTap\.worklet[\w.-]*\.js|((christmas|new-year|birthday)-(wide|tall)|garland|festoon|snowbank|star|mirror|balloon)-[\w-]+\.webp)$/;
+ *  never pruned afterwards). So is the /design style guide, which no
+ *  listener opens. */
+export const ON_DEMAND_PAGES = /\/src\/pages\/DesignPage\.tsx$/;
+/** The greetings' pictures: each is loaded on its own day (features/greetings). */
+export const ON_DEMAND_ASSETS = /^assets\/(((christmas|new-year|birthday)-(wide|tall)|garland|festoon|snowbank|star|mirror|balloon)-[\w-]+\.webp)$/;
 /** The light precache (Data saver on a metered connection): the entry graph
  *  without the route pages, plus these pages, so an offline launch still opens
  *  /offline, the Library and Now Playing. The layout's own lazy pieces (sheets,
@@ -144,9 +142,6 @@ export default defineConfig({
     // obfuscation for security.
     sourcemap: false,
     target: 'es2020',
-    // Audio worklets (VinaX AI Live voice's mic tap) load with addModule(),
-    // which the CSP allows only from this origin: never inline them as data: URLs.
-    assetsInlineLimit: (file: string) => (/\.worklet\.js$/.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         // URL epoch: bump ('b3' → 'b4' …) to change EVERY asset URL at once,

@@ -149,7 +149,7 @@ describe('scheduler', () => {
     expect(out).toEqual([]);
     const reads = calls.filter((c) => c.url.pathname.endsWith('/job_runs') && c.method === 'GET');
     expect(reads.length).toBe(JOBS.length); // one per job
-    expect(JOBS.length).toBe(9);
+    expect(JOBS.length).toBe(8);
     for (const r of reads) {
       expect(r.url.searchParams.get('job')).toMatch(/^eq\./);
       // Three, so Smart Alerts can judge "failed twice in a row" without reading again.

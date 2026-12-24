@@ -10,7 +10,7 @@ import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { NAV_GROUPS } from '@/constants/nav';
 import { cn } from '@/utils/cn';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
-import { NextIcon, PlayIcon, PrevIcon, RepeatIcon, SearchIcon, ShuffleIcon, SparkleIcon, VolumeIcon } from './Icons';
+import { NextIcon, PlayIcon, PrevIcon, RepeatIcon, SearchIcon, ShuffleIcon, VolumeIcon } from './Icons';
 
 interface Entry {
   id: string;
@@ -105,7 +105,6 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'a-shuffle', icon: ShuffleIcon, label: 'Toggle shuffle', hint: 'Player', kind: 'action', run: () => p().toggleShuffle() },
       { id: 'a-repeat', icon: RepeatIcon, label: 'Cycle repeat', hint: 'Player', kind: 'action', run: () => p().cycleRepeat() },
       { id: 'a-mute', icon: VolumeIcon, label: 'Mute / Unmute', hint: 'Player', kind: 'action', run: () => p().toggleMute() },
-      { id: 'a-vinaxai', icon: SparkleIcon, label: 'VinaX AI', hint: 'Chat with the assistant', kind: 'action', run: () => navigate('/vinaxai') },
     ];
     const nav: Entry[] = NAV_GROUPS.flatMap((g) =>
       g.items.map((it) => ({

@@ -45,8 +45,7 @@ function absoluteUrl(path: string): string {
  * (`data-song-id`) it offers play/queue/favorite/copy-link; anywhere else it
  * offers app navigation and utilities. Esc / click-outside dismiss;
  * Shift+right-click is the escape hatch to the browser's native menu, and
- * text fields always keep the native menu. VinaX AI pages always keep it too
- * (isNativeMenuZone).
+ * text fields always keep the native menu.
  */
 export default function ContextMenuPanel({ menu, onClose }: { menu: ContextMenuState; onClose: () => void }) {
   const [sel, setSel] = useState(0);

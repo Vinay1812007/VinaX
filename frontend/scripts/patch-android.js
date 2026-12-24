@@ -62,9 +62,7 @@ if (fs.existsSync(gservicesSrc)) {
 // 1b. Register the native plugins with Capacitor. App-bundled (local) plugins
 // are NOT auto-discovered, so without this MainActivity registration
 // Capacitor.isPluginAvailable('VinaxMedia') is false and the playback
-// notification / lockscreen bridge never connects. The same goes for
-// 'VinaxAudioRoute' (AudioRoutePlugin.java: Live voice's loudspeaker /
-// earpiece switch); the page hides that button when it is missing.
+// notification / lockscreen bridge never connects.
 if (fs.existsSync(javaRoot)) {
   const mainActivity = `package ${PKG};
 
@@ -87,8 +85,6 @@ public class MainActivity extends BridgeActivity {
         // Before super.onCreate: the bridge reads the launch link from this intent.
         shareAsLink(getIntent());
         registerPlugin(VinaxMediaPlugin.class);
-        // VinaX AI Live voice: loudspeaker / earpiece (native-android/AudioRoutePlugin.java).
-        registerPlugin(AudioRoutePlugin.class);
         // 1.12 — push done natively (native-android/VinaxPushService.java): the
         // phone registers its token itself; the page links it to the account.
         registerPlugin(VinaxPushPlugin.class);
@@ -270,7 +266,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(path.join(javaRoot, 'MainActivity.java'), mainActivity);
-  console.log('[native] Wrote MainActivity.java registering VinaxMediaPlugin, AudioRoutePlugin, VinaxPushPlugin, DiscoPlugin, VinaxCastPlugin and SoundCapsPlugin, with the sign-in check allowed');
+  console.log('[native] Wrote MainActivity.java registering VinaxMediaPlugin, VinaxPushPlugin, DiscoPlugin, VinaxCastPlugin and SoundCapsPlugin, with the sign-in check allowed');
 } else {
   console.error('[native] java root missing — cannot register plugin');
 }
@@ -284,12 +280,12 @@ if (fs.existsSync(manifestPath)) {
     '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
     '<uses-permission android:name="android.permission.WAKE_LOCK" />',
     '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-    // Voice chat / dictation / voice search (v3.3.0): the speech-recognition
+    // Voice search (v3.3.0): the speech-recognition
     // plugin's own manifest also declares RECORD_AUDIO — this is belt and
     // braces so a plugin manifest change can never silently drop the mic.
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
-    // VinaX AI voice (phase 6): dictation and Live voice open the mic from the
-    // page (getUserMedia). Capacitor's WebView asks for RECORD_AUDIO AND
+    // The page itself opens the mic to list the phone's audio outputs by name
+    // (getUserMedia, src/services/audio/engine.ts). Capacitor's WebView asks for RECORD_AUDIO AND
     // MODIFY_AUDIO_SETTINGS together and refuses the page if either is not
     // declared, so this one is required for the page's mic to work at all.
     '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
@@ -420,7 +416,7 @@ if (fs.existsSync(manifestPath)) {
   // sheet for text; MainActivity.shareAsLink turns it into /share?text=.
   // 1.17.2 — a shared video is /flow?v=<id>; /video/ stays so older shared
   // video links still open the app (the app redirects them to Flow).
-  const APP_LINK_PATHS = ['/song/', '/album/', '/artist/', '/playlist/', '/video/', '/flow', '/podcast/', '/lyrics/', '/p/', '/u/', '/together', '/vinaxai/share/'];
+  const APP_LINK_PATHS = ['/song/', '/album/', '/artist/', '/playlist/', '/video/', '/flow', '/podcast/', '/lyrics/', '/p/', '/u/', '/together'];
   const linkData = (host) => [
     '                <data android:scheme="https" />',
     `                <data android:host="${host}" />`,

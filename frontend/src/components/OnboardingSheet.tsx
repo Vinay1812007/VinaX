@@ -66,7 +66,7 @@ const TOUR: TourSlide[] = [
     icon: <CompassIcon className="w-7 h-7" />,
     title: 'Four places to go',
     lines: [
-      'Home, Search, Library and VinaX AI are always one tap away.',
+      'Home, Search, Flow and Library are always one tap away.',
       'The top bar shows where you are and holds that page’s actions.',
     ],
   },

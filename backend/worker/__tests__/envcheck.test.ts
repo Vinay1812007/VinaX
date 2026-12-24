@@ -27,21 +27,13 @@ describe('/api/admin/envcheck', () => {
     expect(JSON.stringify(body)).not.toContain('https://db.test');
   });
 
-  it('lists the VinaX AI provider keys, none of them required', () => {
-    const ai = ENV_ITEMS.filter((i) => i.group === 'VinaX AI');
-    expect(ai.map((i) => i.name)).toEqual(['GROQ_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'NVIDIA_API_KEY', 'APINEX_API_KEY', 'ANTHROPIC_API_KEY', 'AI', 'SEARCH_API_KEY', 'SEARCH_API_PROVIDER', 'SEARCH_DAILY_LIMIT']);
-    expect(ai.every((i) => !i.required)).toBe(true);
-    // The old build's names stay gone.
-    expect(ENV_ITEMS.map((i) => i.name).join(' ')).not.toMatch(/MAESTRO|RESEARCH/);
+  it('names no AI provider: VinaX has no AI', () => {
+    expect(ENV_ITEMS.map((i) => i.name).join(' ')).not.toMatch(/GROQ|GEMINI|OPENROUTER|NVIDIA|APINEX|ANTHROPIC|SEARCH_API|MAESTRO|RESEARCH|\bAI\b/);
   });
 
-  it('counts a bound Workers AI binding as set', async () => {
-    const res = await onRequestGet({ request: req(TOKEN), env: { ADMIN_LOGIN_PASSWORD: TOKEN, AI: { run: () => null }, GROQ_API_KEY: 'gsk_test' } });
+  it('counts a binding (an object) as set', async () => {
+    const res = await onRequestGet({ request: req(TOKEN), env: { ADMIN_LOGIN_PASSWORD: TOKEN, HANDOFF: { get: () => null } } });
     const body = (await res.json()) as { items: Array<{ name: string; set: boolean }> };
-    const set = Object.fromEntries(body.items.map((i) => [i.name, i.set]));
-    expect(set.AI).toBe(true);
-    expect(set.GROQ_API_KEY).toBe(true);
-    expect(set.GEMINI_API_KEY).toBe(false);
-    expect(JSON.stringify(body)).not.toContain('gsk_test');
+    expect(body.items.find((i) => i.name === 'HANDOFF')?.set).toBe(true);
   });
 });

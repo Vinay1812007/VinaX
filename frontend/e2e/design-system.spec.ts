@@ -41,7 +41,7 @@ async function open(page: Page) {
 test('renders every section, stays out of search', async ({ page }) => {
   await seed(page);
   await open(page);
-  for (const name of ['Colour', 'Type', 'Space, shape and glass', 'Motion', 'Components', 'Player', 'Three flavours']) {
+  for (const name of ['Colour', 'Type', 'Space, shape and glass', 'Motion', 'Components', 'Player', 'Two flavours']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);

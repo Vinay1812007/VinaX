@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RATE_LIMIT_TIERS } from '../worker/functions/_lib/ratelimit';
 import { buildEnv, createApp, startCron, type App, type WorkerLike } from './app';
-import { cfFromHeaders, fileKv, fixedWindowLimiter, workersAiRest } from './bindings';
+import { cfFromHeaders, fileKv, fixedWindowLimiter } from './bindings';
 import { readEnvFile, readWranglerVars, serverSettings } from './env';
 import { outgoingHeaders } from './http';
 
@@ -18,7 +18,7 @@ describe('env', () => {
   it('reads the [vars] table of wrangler.toml and nothing else', () => {
     const vars = readWranglerVars(readFileSync(fileURLToPath(new URL('../worker/wrangler.toml', import.meta.url)), 'utf8'));
     expect(vars.ASSETS_HOST).toBe('vinax.pages.dev');
-    expect(vars.SEARCH_API_PROVIDER).toBe('tavily');
+    expect(vars.GITHUB_REPO).toBe('Vinay1812007/VinaX');
     expect(vars.REALTIME_URL).toMatch(/^wss:\/\//);
     // Keys of other tables stay out.
     expect(vars).not.toHaveProperty('name');
@@ -80,44 +80,12 @@ describe('bindings', () => {
     expect(cfFromHeaders(new Headers())).toEqual({});
   });
 
-  describe('workersAiRest', () => {
-    const call = (res: Response) => {
-      const f = vi.fn(async (_url: string, _init?: RequestInit) => res);
-      return { ai: workersAiRest('acct', 'tok', f), f };
-    };
-
-    it('posts to the run URL with the token; a stream answers the SSE body', async () => {
-      const { ai, f } = call(new Response('data: {"response":"hi"}\n\n', { headers: { 'content-type': 'text/event-stream' } }));
-      const out = await ai.run('@cf/openai/gpt-oss-120b', { messages: [], stream: true });
-      expect(f.mock.calls[0][0]).toBe('https://api.cloudflare.com/client/v4/accounts/acct/ai/run/@cf/openai/gpt-oss-120b');
-      expect((f.mock.calls[0][1]?.headers as Record<string, string>).authorization).toBe('Bearer tok');
-      expect(out).toBeInstanceOf(ReadableStream);
-      expect(await new Response(out as ReadableStream).text()).toContain('"hi"');
-    });
-
-    it('answers the JSON result (FLUX: { image })', async () => {
-      const { ai } = call(Response.json({ success: true, result: { image: 'aGk=' } }));
-      expect(await ai.run('@cf/black-forest-labs/flux-1-schnell', { prompt: 'x' })).toEqual({ image: 'aGk=' });
-    });
-
-    it('throws with Cloudflare’s code in the message, as the binding does', async () => {
-      const { ai } = call(Response.json({ success: false, errors: [{ code: 4006, message: 'you have used up your daily free allocation' }] }, { status: 429 }));
-      await expect(ai.run('m', {})).rejects.toThrow(/4006/);
-      const { ai: limited } = call(new Response('slow down', { status: 429 }));
-      await expect(limited.run('m', {})).rejects.toThrow(/3036/);
-    });
-  });
-
-  it('buildEnv adds every binding; AI with a token, else the relay through the Worker when a session secret is set', () => {
+  it('buildEnv adds every binding', () => {
     const env = buildEnv({ FOO: 'bar' }, join(tmp, 'data'));
     expect(env.FOO).toBe('bar');
     expect(typeof (env.HANDOFF as { get: unknown }).get).toBe('function');
     for (const t of RATE_LIMIT_TIERS) expect(typeof (env[t.binding] as { limit: unknown }).limit).toBe('function');
     expect(typeof (env.ADMIN_AUTH_FAILS as { limit: unknown }).limit).toBe('function');
-    expect(env.AI).toBeUndefined();
-    expect(typeof (buildEnv({ CF_ACCOUNT_ID: 'a', CF_AI_TOKEN: 't' }, join(tmp, 'data')).AI as { run: unknown }).run).toBe('function');
-    expect(typeof (buildEnv({ AUTH_SECRET: 's' }, join(tmp, 'data')).AI as { run: unknown }).run).toBe('function');
-    expect(buildEnv({ AUTH_SECRET: 's', VINAX_AI_RELAY: 'off' }, join(tmp, 'data')).AI).toBeUndefined();
   });
 });
 

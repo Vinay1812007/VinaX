@@ -71,8 +71,6 @@ export const MID_RECENT = 50;
  * new to them, as long as there are enough new ones.
  */
 export const HEARD_SHARE = { familiar: 0.6, balanced: 0.25, discover: 0.1 } as const;
-/** How much VinaX AI's picks count beside the starting points' own lists, when the listener has them on. */
-const AI_WEIGHT = 0.75;
 /** Last choice: nothing from this many. */
 export const SHORT_RECENT = 10;
 /** Enough songs to stop widening. */
@@ -246,14 +244,12 @@ function focusArtist(sitting: readonly SittingSong[], chosen: readonly Song[]): 
  * own last check. Empty when the engine could not plan in time.
  */
 async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[], signal: AbortSignal | undefined, opts: BuildOptions): Promise<Song[]> {
-  const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }, heardSet, picks] = await Promise.all([
+  const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }, heardSet] = await Promise.all([
     import('@/services/recommendation/engine'),
     import('@/services/recommendation/context'),
     import('@/services/recommendation/arms'),
     import('@/services/recommendation/walk'),
     import('@/services/recommendation/heardSet').then(async (m) => { await m.initHeardSet().catch(() => undefined); return m; }),
-    // On the device already, or empty: never waited for.
-    useSettingsStore.getState().smartPicks ? import('@/services/recs/aiPicks').then((m) => m.aiPicks()).catch(none) : none(),
   ]);
   if (signal?.aborted) return [];
   plans += 1;
@@ -282,8 +278,6 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   const ready = made.filter((m): m is typeof m & { plan: NonNullable<typeof m.plan> } => !!m.plan?.songs.length);
   if (!ready.length) return [];
   const lists: MixPlan[] = ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs, queue, PLAN_ASK, { recent: RECENT_PLAYS }) }));
-  const named = pickAutoplay(picks, [...queue, ...(opts.removed ?? [])], AUTOPLAY_BATCH, { recent: RECENT_PLAYS });
-  if (named.length) lists.push({ weight: AI_WEIGHT, songs: named });
   const mixed = mix(
     mostlyNew(lists, heardSet.hasHeard, HEARD_SHARE[ready[0].ctx.discoveryMode ?? 'balanced']),
     {

@@ -316,8 +316,7 @@ export async function probeSttSupport(): Promise<boolean> {
 /**
  * The Android app: ask for the microphone through the same system prompt
  * voice search uses (the speech plugin's permission). True when granted.
- * VinaX AI's recorder calls this before it opens the mic in the page. On
- * the web the browser asks by itself, so this is true there.
+ * On the web the browser asks by itself, so this is true there.
  */
 export async function nativeMicPermission(): Promise<boolean> {
   if (!isNative()) return true;

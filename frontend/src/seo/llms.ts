@@ -15,7 +15,7 @@ export function llmsTxt(): string {
     '',
     `> ${BRAND.description} Also written "Vinax" or "vinax music".`,
     '',
-    `${BRAND.fullName} (VinaX) is made in India and is free to use: no subscription, no premium tier, no ads in the player. Browse without signing in; sign in with Google or an email address and password to play, like and save. Recommendations are worked out on the listener's own device. The optional VinaX AI chat assistant is the only AI in the app.`,
+    `${BRAND.fullName} (VinaX) is made in India and is free to use: no subscription, no premium tier, no ads in the player. Browse without signing in; sign in with Google or an email address and password to play, like and save. Recommendations are worked out on the listener's own device.`,
     '',
     '## Pages',
     '',

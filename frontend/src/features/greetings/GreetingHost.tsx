@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import { KEYS } from '@/constants/storage-keys';
-import { useLiveCall } from '@/features/vinaxai/engine/live/liveCall';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -26,7 +25,6 @@ const SETTLE_MS = 2500;
 export function GreetingHost() {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
-  const onCall = useLiveCall((s) => !!s.call);
   const on = useSettingsStore((s) => s.dayEffects);
   const still = useReducedMotionPref();
   const today = useToday();
@@ -68,7 +66,7 @@ export function GreetingHost() {
   }, [asked]);
 
   const due =
-    on && awake && !!today && !wish && !isPreview() && !open && !onCall && canGreetOn(pathname) &&
+    on && awake && !!today && !wish && !isPreview() && !open && canGreetOn(pathname) &&
     // A first visit meets the welcome, not this; automated browsers get the app itself.
     !navigator.webdriver && getLocal<boolean>(KEYS.onboarded, false) &&
     getLocal<string | null>(KEYS.greetingSeen, null) !== today.key;

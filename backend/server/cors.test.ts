@@ -17,7 +17,7 @@ describe('allowedOrigin', () => {
 
 describe('preflight', () => {
   const pre = (origin: string, headers = 'authorization, content-type') =>
-    new Request('https://api.vinaxmusic.online/api/ai/chat', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': headers } });
+    new Request('https://api.vinaxmusic.online/api/account/data', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': headers } });
 
   it('answers an app origin with its own headers, cached a day', () => {
     const res = preflight(pre('https://www.vinaxmusic.online'))!;

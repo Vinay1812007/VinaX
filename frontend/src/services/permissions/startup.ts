@@ -8,7 +8,7 @@
  * system dialog now follows the explanation instead of appearing bare.
  *
  * Asked for: notifications (playback controls on the lock screen, the daily
- * pick) and the microphone (voice search, VinaX AI voice). A permission the
+ * pick) and the microphone (voice search). A permission the
  * listener refused is not asked again here; the sheet says where to turn it
  * on. "Not now" hides the sheet for three days.
  */

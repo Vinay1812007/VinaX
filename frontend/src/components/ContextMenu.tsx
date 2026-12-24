@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Song } from '@/types';
 import { recallCtxSong } from '@/utils/ctxSongs';
-import { isNativeMenuZone } from '@/utils/nativeMenuZone';
 
 // The menu (its items, icons and keyboard handling) is fetched on the first
 // right-click; only this listener ships in the first load.
@@ -20,9 +19,8 @@ const HOLD_SURFACES = '[data-deter-context], .vx-bottom-chrome';
 /**
  * App-wide custom right-click menu (v2.4.0). Desktop fine pointers only.
  * Shift+right-click is the escape hatch to the browser's native menu, text
- * fields always keep the native menu, a right-click on selected text keeps it
- * (to copy a lyric line or an address), and VinaX AI pages always keep it too
- * (isNativeMenuZone). On touch, a long-press on a hold surface raises no
+ * fields always keep the native menu, and a right-click on selected text keeps
+ * it (to copy a lyric line or an address). On touch, a long-press on a hold surface raises no
  * browser menu; everywhere else touch keeps native behaviour. What the menu
  * offers lives in ContextMenuPanel.tsx.
  */
@@ -31,7 +29,6 @@ export function ContextMenu() {
 
   useEffect(() => {
     const onCtx = (e: MouseEvent) => {
-      if (isNativeMenuZone()) return; // VinaX AI: the browser's own menu, for copying replies, links and code
       const t = e.target as HTMLElement | null;
       if (!t || typeof t.closest !== 'function') return;
       if (t.closest('input, textarea, select, [contenteditable="true"]')) return;

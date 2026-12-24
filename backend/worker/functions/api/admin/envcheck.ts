@@ -32,7 +32,7 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
   { name: 'SUPABASE_SERVICE_ROLE_KEY', group: 'Database', required: true, note: 'database service-role key (server only)' },
   { name: 'DB_REST_URL', group: 'Database', required: false, note: 'our own PostgREST base URL (no /rest/v1); with DB_REST_KEY the tables are read from it instead of Supabase' },
   { name: 'DB_REST_KEY', group: 'Database', required: false, note: 'JWT with role service_role, signed with that PostgREST\'s jwt-secret (server only)' },
-  { name: 'SHARD_MAP', group: 'Database', required: false, note: 'JSON: which free database (Neon, Turso, D1) holds the ai, blobs and archive groups; unset keeps every table on Supabase and moves no old activity' },
+  { name: 'SHARD_MAP', group: 'Database', required: false, note: 'JSON: which free database (Turso, D1) holds the blobs and archive groups; unset keeps every table on Supabase and moves no old activity' },
   { name: 'CRON_SECRET', group: 'Cron', required: false, note: 'runs a job by hand through POST /api/cron/run; the Cron Trigger needs no secret' },
   { name: 'VAPID_PUBLIC_KEY', group: 'Push', required: false, note: 'web push' },
   { name: 'VAPID_PRIVATE_KEY', group: 'Push', required: false, note: 'web push' },
@@ -46,17 +46,6 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
   // The daily request meter (_lib/cfAnalytics.ts): Server Checks, the Dashboard and Smart Alerts' quotaHigh. Both or nothing.
   { name: 'CF_ANALYTICS_TOKEN', group: 'Monitoring', required: false, note: 'Cloudflare API token with only Account > Account Analytics > Read: today\'s Worker requests against the 100,000 a day allowance' },
   { name: 'CF_ACCOUNT_ID', group: 'Monitoring', required: false, note: 'the Cloudflare account id the Worker runs on (Workers dashboard, right-hand column); with CF_ANALYTICS_TOKEN' },
-  // VinaX AI (README.md (VinaX AI)): any one provider is enough for the chat to work.
-  { name: 'GROQ_API_KEY', group: 'VinaX AI', required: false, note: 'Groq chat models (Auto default), dictation (Whisper) and Read aloud (Orpheus)' },
-  { name: 'GEMINI_API_KEY', group: 'VinaX AI', required: false, note: 'Gemini chat models (images, long documents), Live voice, and the voice fallbacks' },
-  { name: 'OPENROUTER_API_KEY', group: 'VinaX AI', required: false, note: 'OpenRouter free models' },
-  { name: 'NVIDIA_API_KEY', group: 'VinaX AI', required: false, note: 'NVIDIA NIM chat models' },
-  { name: 'APINEX_API_KEY', group: 'VinaX AI', required: false, note: 'APInex free/* chat models (apinex.bond)' },
-  { name: 'ANTHROPIC_API_KEY', group: 'VinaX AI', required: false, note: 'Claude chat models (paid; only the accounts in _lib/ai/claudeAccess.ts may use them)' },
-  { name: 'AI', group: 'VinaX AI', required: false, note: 'Workers AI binding ([ai] in wrangler.toml; last in the failover order)' },
-  { name: 'SEARCH_API_KEY', group: 'VinaX AI', required: false, note: 'web search API key (when free Google grounding is not used)' },
-  { name: 'SEARCH_API_PROVIDER', group: 'VinaX AI', required: false, note: 'plain var: tavily (default) or serper' },
-  { name: 'SEARCH_DAILY_LIMIT', group: 'VinaX AI', required: false, note: 'plain var: search API calls per day for everyone (default 100, 0 = off)' },
 ];
 
 /** What each key is for, in words anyone understands (the console shows these; the technical name is small text). */
@@ -94,16 +83,6 @@ export const PLAIN: Record<string, string> = {
   NOTIFY_MIN_GAP_HOURS: 'Old notification limit',
   CF_ANALYTICS_TOKEN: 'Daily request meter (Cloudflare analytics key)',
   CF_ACCOUNT_ID: 'Daily request meter (Cloudflare account)',
-  GROQ_API_KEY: 'AI provider: Groq',
-  GEMINI_API_KEY: 'AI provider: Google Gemini',
-  OPENROUTER_API_KEY: 'AI provider: OpenRouter',
-  NVIDIA_API_KEY: 'AI provider: NVIDIA',
-  APINEX_API_KEY: 'AI provider: APInex',
-  ANTHROPIC_API_KEY: 'AI provider: Anthropic (Claude)',
-  AI: 'AI provider: Cloudflare',
-  SEARCH_API_KEY: 'AI web search',
-  SEARCH_API_PROVIDER: 'AI web search provider',
-  SEARCH_DAILY_LIMIT: 'AI web searches per day',
 };
 
 export const onRequestGet = async (context: { request: Request; env: Env }): Promise<Response> => {

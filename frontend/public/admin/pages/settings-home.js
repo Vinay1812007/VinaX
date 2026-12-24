@@ -32,7 +32,7 @@
   var PAGES = [
     { value: '/charts', label: 'Charts' }, { value: '/discover', label: 'Discover' },
     { value: '/radio', label: 'Radio' }, { value: '/made-for-you', label: 'Made for you' },
-    { value: '/weekly', label: 'Weekly mix' }, { value: '/vinaxai', label: 'VinaX AI' }, { value: '/library', label: 'Library' }, { value: '/search', label: 'Search' }
+    { value: '/weekly', label: 'Weekly mix' }, { value: '/library', label: 'Library' }, { value: '/search', label: 'Search' }
   ];
   var pageName = function (p) { var f = PAGES.filter(function (x) { return x.value === p; })[0]; return f ? f.label : null; };
 

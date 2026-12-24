@@ -6,9 +6,10 @@
  * vinaxmusic.online origin and the app.Vinax.music app both started with
  * empty storage, so no install can still carry those keys.)
  *
- * 1.3: VinaX has no AI features any more, so what they kept on the device —
- * chat history, saved prompts, model and voice choices, AI caches, the song
- * vectors database — is erased once, on the first launch of this build.
+ * VinaX has no AI features any more (the last of them, VinaX AI and its
+ * picks, went in 1.40), so what they kept on the device — chat drafts, saved
+ * prompts, model and voice choices, AI caches, the song vectors database —
+ * is erased on the first launch of this build.
  *
  * Festival themes were removed too: the marker their greeting card kept
  * ("seen this year") is erased the same way. Their switches drop out of the
@@ -32,9 +33,12 @@ const AI_KEYS = new Set([
   'vinax.home-ai.titles.v1',
   // 1.14 — the personal engine's outgoing event queue.
   'vinax.personal-queue.v1',
+  // 1.40 — VinaX AI: Live voice's failed starts, and the picks it named for Home.
+  'vinax.live.noStart.v1',
+  'vinax.recs.ai-picks.v1',
 ]);
-/** `vinax.ai.*`, `vinax.aiplaylist.*` and the `vinax.aiSomething` preferences. */
-const AI_KEY_RE = /^vinax\.ai(\.|playlist\.|[A-Z])/;
+/** `vinax.ai.*`, `vinax.ai-*`, `vinax.vxai.*`, `vinax.aiplaylist.*` and the `vinax.aiSomething` preferences. */
+const AI_KEY_RE = /^vinax\.(vxai\.|ai(\.|-|playlist\.|[A-Z]))/;
 
 export function isRetiredAiKey(key: string): boolean {
   return AI_KEYS.has(key) || AI_KEY_RE.test(key);

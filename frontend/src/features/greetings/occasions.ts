@@ -55,7 +55,7 @@ export function msToMidnight(now: Date): number {
 }
 
 /** Screens that own the whole window or need steady hands: the greeting waits for another page. */
-const BUSY = /^\/(now-playing|drive|karaoke|flow|disco|recap|together|vinaxai|daily|download|share)(\/|$)/i;
+const BUSY = /^\/(now-playing|drive|karaoke|flow|disco|recap|together|daily|download|share)(\/|$)/i;
 /** Where the day's snow, fireworks or balloons stay out: videos, the road, words to sing. */
 const PLAIN = /^\/(drive|karaoke|flow|disco|recap)(\/|$)/i;
 export const canDressUp = (pathname: string): boolean => !PLAIN.test(pathname);

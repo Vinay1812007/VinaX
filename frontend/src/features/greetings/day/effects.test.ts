@@ -59,6 +59,6 @@ describe('the day over the app', () => {
 
   it('stays out of videos, the road and sing-along', () => {
     for (const p of ['/drive', '/karaoke', '/flow', '/disco', '/recap/2026']) expect(canDressUp(p)).toBe(false);
-    for (const p of ['/', '/search', '/now-playing', '/vinaxai', '/library']) expect(canDressUp(p)).toBe(true);
+    for (const p of ['/', '/search', '/now-playing', '/library']) expect(canDressUp(p)).toBe(true);
   });
 });

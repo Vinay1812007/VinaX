@@ -64,37 +64,6 @@ insert into settings_history (key, value) values ('check_setting', '{"on": true}
 insert into experiments (key, name) values ('check-exp', 'Check');
 insert into audit_log (action, summary) values ('check', 'check');
 insert into job_runs (job) values ('check');
--- VinaX AI: one chat with a question, an answer and an edited question (a branch)
-insert into ai_conversations (id, account_id, title, active_leaf_id) values
-  ('00000000-0000-4000-8000-00000000c001', 'check_a1', 'Check chat about ragas', '00000000-0000-4000-8000-00000000c012');
-insert into ai_messages (id, conversation_id, parent_id, role, content, created_at) values
-  ('00000000-0000-4000-8000-00000000c010', '00000000-0000-4000-8000-00000000c001', null, 'user', '[{"type": "text", "text": "What is a raga?"}]', now() - interval '2 minutes'),
-  ('00000000-0000-4000-8000-00000000c011', '00000000-0000-4000-8000-00000000c001', '00000000-0000-4000-8000-00000000c010', 'assistant', '[{"type": "text", "text": "A melodic framework, like Yaman."}]', now() - interval '1 minute'),
-  ('00000000-0000-4000-8000-00000000c012', '00000000-0000-4000-8000-00000000c001', null, 'user', '[{"type": "text", "text": "Explain a raga simply"}]', now());
-insert into ai_attachments (id, account_id, conversation_id, name, mime, size, kind, storage_path) values
-  ('00000000-0000-4000-8000-00000000c020', 'check_a1', '00000000-0000-4000-8000-00000000c001', 'notes.txt', 'text/plain', 12, 'text', 'check_a1/00000000-0000-4000-8000-00000000c001/00000000-0000-4000-8000-00000000c020');
--- VinaX AI: that chat shared by link, and a second chat shared too
-insert into ai_conversations (id, account_id, title) values ('00000000-0000-4000-8000-00000000c002', 'check_a1', 'Check chat to delete');
-insert into ai_shares (id, account_id, conversation_id, title, messages, message_count, bytes) values
-  ('check_share_0000000001', 'check_a1', '00000000-0000-4000-8000-00000000c001', 'Check chat about ragas', '[{"role": "user", "text": "What is a raga?"}]', 1, 42),
-  ('check_share_0000000002', 'check_a1', '00000000-0000-4000-8000-00000000c002', 'Check chat to delete', '[]', 0, 2);
--- VinaX AI projects: one project holding the first chat and a knowledge file,
--- and a second project (with a chat and a file) to delete
-insert into ai_projects (id, account_id, name, description, instructions) values
-  ('00000000-0000-4000-8000-00000000c030', 'check_a1', 'Check project', 'Ragas', 'Answer in short sentences.'),
-  ('00000000-0000-4000-8000-00000000c031', 'check_a1', 'Check project to delete', null, null);
-update ai_conversations set project_id = '00000000-0000-4000-8000-00000000c030' where id = '00000000-0000-4000-8000-00000000c001';
-insert into ai_conversations (id, account_id, title, project_id) values ('00000000-0000-4000-8000-00000000c003', 'check_a1', 'Check chat in a project', '00000000-0000-4000-8000-00000000c031');
-insert into ai_attachments (id, account_id, project_id, name, mime, size, kind, storage_path, extracted_text) values
-  ('00000000-0000-4000-8000-00000000c032', 'check_a1', '00000000-0000-4000-8000-00000000c030', 'syllabus.md', 'text/markdown', 9, 'text', 'check_a1/project-c030/c032', 'Yaman, Bhairav'),
-  ('00000000-0000-4000-8000-00000000c033', 'check_a1', '00000000-0000-4000-8000-00000000c031', 'old.txt', 'text/plain', 3, 'text', 'check_a1/project-c031/c033', 'old');
--- VinaX AI memory: a note learned from the second chat, one the listener added, their switches
-insert into ai_memories (id, account_id, text, origin, conversation_id) values
-  ('00000000-0000-4000-8000-00000000c030', 'check_a1', 'Is learning Carnatic vocals', 'chat', '00000000-0000-4000-8000-00000000c002'),
-  ('00000000-0000-4000-8000-00000000c031', 'check_a1', 'Prefers answers in Telugu', 'user', null);
-insert into ai_memory_prefs (account_id, learn) values ('check_a1', false);
-update ai_conversations set incognito = true where id = '00000000-0000-4000-8000-00000000c002';
-
 -- ------------------------------------------------------------- functions --
 do $$
 declare v jsonb; n bigint; b boolean;
@@ -169,49 +138,6 @@ begin
   set local default_transaction_read_only = off;
   assert not (db_size() ->> 'readOnly')::boolean, 'db_size: and when it accepts writes again';
   assert not has_function_privilege('anon', 'public.db_size()', 'execute'), 'anon cannot call db_size';
-
-  -- version 29: a listener's own skill; bad sizes are refused; it goes with the account
-  insert into ai_skills (id, account_id, name, description, triggers, instructions) values
-    ('00000000-0000-4000-8000-0000000000a1', 'check_a1', 'Check skill', 'A skill for the check.', 'check, test', 'Say check.');
-  begin
-    insert into ai_skills (id, account_id, name, description, instructions) values ('00000000-0000-4000-8000-0000000000a2', 'check_a1', '', 'x', 'y');
-    raise exception 'ai_skills_name_len did not refuse an empty name';
-  exception when check_violation then null;
-  end;
-  assert (select count(*) from ai_skills where account_id = 'check_a1') = 1, 'ai_skills: one skill';
-
-  -- version 33: VinaX AI settings, scheduled tasks, "Reference past chats" and the recall
-  insert into ai_settings (account_id, preferences, style, custom_styles) values
-    ('check_a1', 'Short answers.', 'concise', '[{"id": "s1", "name": "Plain", "text": "Plain words."}]');
-  begin
-    insert into ai_settings (account_id, preferences) values ('check_a2', repeat('x', 4001));
-    raise exception 'ai_settings_preferences_len did not refuse 4001 characters';
-  exception when check_violation then null;
-  end;
-  begin
-    update ai_settings set custom_styles = '{"not": "a list"}' where account_id = 'check_a1';
-    raise exception 'ai_settings_custom_styles_shape did not refuse an object';
-  exception when check_violation then null;
-  end;
-  select reference_chats into b from ai_memory_prefs where account_id = 'check_a1';
-  assert not b, 'ai_memory_prefs.reference_chats: off by default';
-  insert into ai_tasks (account_id, title, prompt, schedule, next_run_at) values
-    ('check_a1', 'Check task due', 'Say hello.', '{"kind": "daily", "time": "08:30", "tz": "Asia/Kolkata"}', now() - interval '1 minute'),
-    ('check_a1', 'Check task later', 'Say hello.', '{"kind": "once", "time": "09:00", "date": "2099-01-01", "tz": "Asia/Kolkata"}', now() + interval '1 day');
-  insert into ai_tasks (account_id, title, prompt, schedule, enabled, next_run_at) values
-    ('check_a1', 'Check task off', 'Say hello.', '{"kind": "weekly", "time": "07:00", "weekday": 1, "tz": "UTC"}', false, now() - interval '1 hour');
-  begin
-    insert into ai_tasks (account_id, title, prompt, schedule) values ('check_a1', 'Bad', 'x', '{"kind": "hourly", "time": "08:00"}');
-    raise exception 'ai_tasks_schedule_shape did not refuse an unknown kind';
-  exception when check_violation then null;
-  end;
-  select count(*) into n from ai_tasks_due(now(), 10) where account_id = 'check_a1';
-  assert n = 1 and (select title from ai_tasks_due(now(), 10) where account_id = 'check_a1') = 'Check task due', 'ai_tasks_due: only the enabled task whose time has come';
-  select count(*) into n from ai_chat_recall('check_a1', 'raga yaman', 5) where title = 'Check chat about ragas' and snippet ilike '%raga%';
-  assert n = 1, 'ai_chat_recall: the matching chat with a snippet';
-  select count(*) into n from ai_chat_recall('check_a1', 'zzzz qqqq', 5);
-  assert n = 0, 'ai_chat_recall: nothing for words no chat has';
-  assert not has_function_privilege('anon', 'public.ai_chat_recall(text, text, integer)', 'execute'), 'anon cannot call ai_chat_recall';
 
   v := stats_music(7, 25);
   assert jsonb_array_length(v -> 'songs') > 0 and jsonb_array_length(v -> 'artists') > 0 and jsonb_array_length(v -> 'languages') > 0, 'stats_music';
@@ -597,139 +523,6 @@ begin
   delete from listeners where id in ('check_l5', 'check_l6', 'check_l7');
   delete from accounts where id = 'check_a5';
 
-  -- VinaX AI: search by title and by message text, scoped to the account
-  select count(*) into n from ai_conversation_search('check_a1', 'ragas', null, 30);
-  assert n = 1, 'ai_conversation_search: by title';
-  select count(*) into n from ai_conversation_search('check_a1', 'yaman', null, 30);
-  assert n = 1, 'ai_conversation_search: by message text';
-  select count(*) into n from ai_conversation_search('check_a2', 'ragas', null, 30);
-  assert n = 0, 'ai_conversation_search: another account sees nothing';
-  select count(*) into n from ai_conversation_search('check_a1', '%', null, 30);
-  assert n = 0, 'ai_conversation_search: % is literal, not a wildcard';
-  -- VinaX AI daily allowances: a limit of 2 gives two, then no; 0 gives none
-  delete from ai_daily_usage where kind = 'check_kind';
-  assert ai_take_daily('check_kind', 2) and ai_take_daily('check_kind', 2), 'ai_take_daily: within the limit';
-  assert not ai_take_daily('check_kind', 2), 'ai_take_daily: the limit holds';
-  assert not ai_take_daily('check_kind_zero', 0), 'ai_take_daily: 0 means off';
-  assert (select count from ai_daily_usage where kind = 'check_kind') = 2, 'ai_take_daily: counted once each';
-
-  begin
-    insert into ai_attachments (id, account_id, name, mime, size, kind, storage_path) values ('00000000-0000-4000-8000-00000000c021', 'check_a1', 'x', 'x', 1, 'video', 'x');
-    assert false, 'ai_attachments.kind refuses an unknown kind';
-  exception when check_violation then null;
-  end;
-
-  -- VinaX AI shared links: one per chat, an unguessable id shape, gone with the chat
-  begin
-    insert into ai_shares (id, account_id, conversation_id, title, messages, message_count, bytes) values ('check_share_0000000003', 'check_a1', '00000000-0000-4000-8000-00000000c001', 'x', '[]', 0, 2);
-    assert false, 'ai_shares: one link per chat';
-  exception when unique_violation then null;
-  end;
-  begin
-    insert into ai_shares (id, account_id, conversation_id, title, messages, message_count, bytes) values ('short', 'check_a1', '00000000-0000-4000-8000-00000000c002', 'x', '[]', 0, 2);
-    assert false, 'ai_shares.id must be 22 base64url characters';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_shares (id, account_id, conversation_id, title, messages, message_count, bytes) values ('check_share_0000000004', 'check_a1', '00000000-0000-4000-8000-00000000c002', 'x', '{}', 0, 2);
-    assert false, 'ai_shares.messages must be an array';
-  exception when check_violation then null;
-  end;
-  delete from ai_conversations where id = '00000000-0000-4000-8000-00000000c002';
-  select exists (select 1 from ai_shares where id = 'check_share_0000000002') into b;
-  assert not b, 'ai_shares: deleting the chat removes its link';
-
-  -- VinaX AI projects: limits on the text, and what deleting a project does
-  begin
-    insert into ai_projects (id, account_id, name) values ('00000000-0000-4000-8000-00000000c034', 'check_a1', '');
-    assert false, 'ai_projects.name must not be empty';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_projects (id, account_id, name, instructions) values ('00000000-0000-4000-8000-00000000c034', 'check_a1', 'x', repeat('x', 8001));
-    assert false, 'ai_projects.instructions are at most 8,000 characters';
-  exception when check_violation then null;
-  end;
-  delete from ai_projects where id = '00000000-0000-4000-8000-00000000c031';
-  select project_id is null into b from ai_conversations where id = '00000000-0000-4000-8000-00000000c003';
-  assert b, 'ai_projects: deleting a project keeps its chats as ordinary chats';
-  select exists (select 1 from ai_attachments where id = '00000000-0000-4000-8000-00000000c033') into b;
-  assert not b, 'ai_projects: deleting a project removes its knowledge files';
-  delete from ai_conversations where id = '00000000-0000-4000-8000-00000000c003';
-  -- VinaX AI memory: a note outlives the chat it came from; shapes are checked
-  select conversation_id is null into b from ai_memories where id = '00000000-0000-4000-8000-00000000c030';
-  assert b, 'ai_memories: deleting the chat keeps its notes, without the link';
-  select count(*) into n from ai_memories where account_id = 'check_a1';
-  assert n = 2, 'ai_memories: both notes kept';
-  begin
-    insert into ai_memories (id, account_id, text) values ('00000000-0000-4000-8000-00000000c032', 'check_a1', '');
-    assert false, 'ai_memories.text must not be empty';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_memories (id, account_id, text) values ('00000000-0000-4000-8000-00000000c032', 'check_a1', repeat('x', 201));
-    assert false, 'ai_memories.text is at most 200 characters';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_memories (id, account_id, text, origin) values ('00000000-0000-4000-8000-00000000c032', 'check_a1', 'x', 'model');
-    assert false, 'ai_memories.origin is chat or user';
-  exception when check_violation then null;
-  end;
-  select use_memory and not learn into b from ai_memory_prefs where account_id = 'check_a1';
-  assert b, 'ai_memory_prefs: use defaults to on, learn as set';
-  select incognito into b from ai_conversations where id = '00000000-0000-4000-8000-00000000c001';
-  assert not b, 'ai_conversations.incognito defaults to false';
-
-  v := ai_export('check_a1');
-  assert v ->> 'format' = 'vinax-ai-chats' and jsonb_array_length(v -> 'conversations') = 1, 'ai_export: one chat';
-  assert jsonb_array_length(v -> 'projects') = 1 and v #>> '{projects,0,files,0,name}' = 'syllabus.md'
-    and v #>> '{conversations,0,projectId}' = '00000000-0000-4000-8000-00000000c030', 'ai_export: the project, its files by name and the chat in it';
-  assert jsonb_array_length(v -> 'conversations' -> 0 -> 'messages') = 3, 'ai_export: every message, every branch';
-  assert jsonb_array_length(ai_export('check_a2') -> 'conversations') = 0, 'ai_export: another account gets nothing';
-  begin
-    insert into ai_messages (id, conversation_id, role, content) values ('00000000-0000-4000-8000-00000000c0ff', '00000000-0000-4000-8000-00000000c001', 'system', '[]');
-    assert false, 'ai_messages.role refuses system';
-  exception when check_violation then null;
-  end;
-
-  -- VinaX AI artifacts gallery: newest version per id per chat, deleted and other accounts' chats left out
-  insert into ai_conversations (id, account_id, title, deleted_at) values
-    ('00000000-0000-4000-8000-00000000c003', 'check_a1', 'Check chat with artifacts', null),
-    ('00000000-0000-4000-8000-00000000c004', 'check_a1', 'Check deleted chat', now()),
-    ('00000000-0000-4000-8000-00000000c005', 'check_a2', 'Check other account', null);
-  insert into ai_messages (id, conversation_id, role, content, artifacts, created_at) values
-    ('00000000-0000-4000-8000-00000000c030', '00000000-0000-4000-8000-00000000c003', 'assistant', '[]',
-     '[{"id": "page", "type": "html", "title": "Page v1", "language": null, "content": "<h1>1</h1>", "incomplete": false}]', now() - interval '3 minutes'),
-    ('00000000-0000-4000-8000-00000000c031', '00000000-0000-4000-8000-00000000c003', 'assistant', '[]',
-     '[{"id": "page", "type": "html", "title": "Page 100%", "language": null, "content": "<h1>2</h1>", "incomplete": false},
-       {"id": "sort", "type": "code", "title": "Sort", "language": "python", "content": "x", "incomplete": false}]', now() - interval '2 minutes'),
-    ('00000000-0000-4000-8000-00000000c032', '00000000-0000-4000-8000-00000000c004', 'assistant', '[]',
-     '[{"id": "gone", "type": "svg", "title": "Gone", "content": "<svg/>"}]', now()),
-    ('00000000-0000-4000-8000-00000000c033', '00000000-0000-4000-8000-00000000c005', 'assistant', '[]',
-     '[{"id": "theirs", "type": "svg", "title": "Theirs", "content": "<svg/>"}]', now());
-  select count(*) into n from ai_artifact_list('check_a1');
-  assert n = 2, 'ai_artifact_list: one row per artifact, deleted chats left out';
-  select count(*) into n from ai_artifact_list('check_a1') where artifact_id = 'page' and title = 'Page 100%' and versions = 2
-    and message_id = '00000000-0000-4000-8000-00000000c031';
-  assert n = 1, 'ai_artifact_list: the newest version, with the version count';
-  select count(*) into n from ai_artifact_list('check_a2');
-  assert n = 1, 'ai_artifact_list: another account sees only its own';
-  select count(*) into n from ai_artifact_list('check_a1', 'code');
-  assert n = 1, 'ai_artifact_list: by kind';
-  select count(*) into n from ai_artifact_list('check_a1', null, '100%');
-  assert n = 1, 'ai_artifact_list: by title';
-  select count(*) into n from ai_artifact_list('check_a1', null, 'v1');
-  assert n = 0, 'ai_artifact_list: an older title does not match';
-  select count(*) into n from ai_artifact_list('check_a1', null, '%');
-  assert n = 1, 'ai_artifact_list: % is literal, not a wildcard';
-  select count(*) into n from ai_artifact_list('check_a1', null, null, null, null, 1);
-  assert n = 1, 'ai_artifact_list: the page size holds';
-  select count(*) into n from ai_artifact_list('check_a1', null, null,
-    (select created_at from ai_artifact_list('check_a1') order by created_at desc, key desc limit 1),
-    (select key from ai_artifact_list('check_a1') order by created_at desc, key desc limit 1), 30);
-  assert n = 1, 'ai_artifact_list: the next page starts after the cursor';
-
   v := delete_listener('check_l1', null);
   assert (v ->> 'listener')::int = 1 and (v ->> 'account')::int = 1 and (v ->> 'events')::int > 0 and (v ->> 'memberships')::int = 1, 'delete_listener by listener';
   select exists (select 1 from account_backups where account_id = 'check_a1') into b;
@@ -740,22 +533,6 @@ begin
   assert not b, 'delete_listener: follows of the account went too';
   select exists (select 1 from shared_playlists where owner_id = 'check_a1') into b;
   assert not b, 'delete_listener: shared playlists went with the account';
-  select exists (select 1 from ai_conversations where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI chats went with the account';
-  select exists (select 1 from ai_messages where conversation_id = '00000000-0000-4000-8000-00000000c001') into b;
-  assert not b, 'delete_listener: VinaX AI messages went with their chat';
-  select exists (select 1 from ai_attachments where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI attachments went with the account';
-  select exists (select 1 from ai_shares where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI shared links went with the account';
-  select exists (select 1 from ai_projects where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI projects went with the account';
-  select exists (select 1 from ai_memories where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI memory went with the account';
-  select exists (select 1 from ai_memory_prefs where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI memory switches went with the account';
-  select exists (select 1 from ai_settings where account_id = 'check_a1') or exists (select 1 from ai_tasks where account_id = 'check_a1') into b;
-  assert not b, 'delete_listener: VinaX AI settings and tasks went with the account';
   v := delete_listener(null, 'check_a2');
   assert (v ->> 'account')::int = 1 and (v ->> 'listener')::int = 0, 'delete_listener by account';
 
@@ -767,65 +544,17 @@ begin
   assert not has_table_privilege('anon', 'public.listeners', 'select'), 'anon cannot read listeners';
   assert not has_table_privilege('authenticated', 'public.events', 'select'), 'authenticated cannot read events';
   assert not has_function_privilege('anon', 'public.stats_overview()', 'execute'), 'anon cannot call stats_overview';
-  assert not has_table_privilege('anon', 'public.ai_messages', 'select'), 'anon cannot read VinaX AI messages';
-  assert not has_table_privilege('anon', 'public.ai_shares', 'select'), 'anon cannot read VinaX AI shared links directly';
-  assert not has_table_privilege('anon', 'public.ai_projects', 'select'), 'anon cannot read VinaX AI projects';
-  assert not has_table_privilege('anon', 'public.ai_memories', 'select'), 'anon cannot read VinaX AI memory';
-  assert not has_function_privilege('anon', 'public.ai_conversation_search(text, text, timestamptz, integer)', 'execute'), 'anon cannot search VinaX AI chats';
 
   -- v25: song reactions are gone — the table and both functions were dropped.
   assert to_regclass('public.song_reactions') is null, 'song_reactions is dropped';
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 33, 'meta.schema.version';
-  -- v24: thumbs on VinaX AI replies. One per reply per account (changeable), the per-model score,
-  -- kept when the chat goes, gone with the account, locked like every table.
-  insert into accounts (id, email) values ('check_fb', 'fb@example.com');
-  insert into ai_conversations (id, account_id, title) values ('00000000-0000-4000-8000-00000000c0f0', 'check_fb', 'Check rated chat');
-  insert into ai_feedback (message_id, account_id, conversation_id, model_id, provider, rating, reason, note) values
-    ('00000000-0000-4000-8000-00000000c0f1', 'check_fb', '00000000-0000-4000-8000-00000000c0f0', 'check:model-a', 'groq', 'up', null, null),
-    ('00000000-0000-4000-8000-00000000c0f2', 'check_fb', '00000000-0000-4000-8000-00000000c0f0', 'check:model-a', 'groq', 'up', null, null),
-    ('00000000-0000-4000-8000-00000000c0f3', 'check_fb', '00000000-0000-4000-8000-00000000c0f0', 'check:model-b', 'nvidia', 'down', 'wrong', 'Got the raga wrong');
-  insert into ai_feedback (message_id, account_id, conversation_id, model_id, provider, rating, reason) values
-    ('00000000-0000-4000-8000-00000000c0f2', 'check_fb', '00000000-0000-4000-8000-00000000c0f0', 'check:model-a', 'groq', 'down', 'too_slow')
-    on conflict (message_id, account_id) do update set rating = excluded.rating, reason = excluded.reason, updated_at = now();
-  assert (select count(*) from ai_feedback where account_id = 'check_fb') = 3, 'ai_feedback: one rating per reply per account';
-  update ai_feedback set updated_at = now() - interval '40 days' where message_id = '00000000-0000-4000-8000-00000000c0f3';
-  v := ai_feedback_stats(30);
-  assert jsonb_typeof(v) = 'array', 'ai_feedback_stats: an array';
-  select count(*) into n from jsonb_array_elements(v) e
-    where e ->> 'model' = 'check:model-a' and (e ->> 'up')::int = 1 and (e ->> 'down')::int = 1 and (e -> 'reasons' ->> 'too_slow')::int = 1;
-  assert n = 1, 'ai_feedback_stats: ups, downs and reasons per model';
-  select count(*) into n from jsonb_array_elements(v) e where e ->> 'model' = 'check:model-b';
-  assert n = 0, 'ai_feedback_stats: only the last p_days days';
-  select count(*) into n from jsonb_array_elements(ai_feedback_stats(60)) e where e ->> 'model' = 'check:model-b' and (e -> 'reasons' ->> 'wrong')::int = 1;
-  assert n = 1, 'ai_feedback_stats: a longer window counts the older rating';
-  begin
-    insert into ai_feedback (message_id, account_id, rating) values ('00000000-0000-4000-8000-00000000c0f4', 'check_fb', 'meh');
-    assert false, 'ai_feedback.rating is up or down';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_feedback (message_id, account_id, rating, reason) values ('00000000-0000-4000-8000-00000000c0f4', 'check_fb', 'down', 'rude');
-    assert false, 'ai_feedback.reason is one of four';
-  exception when check_violation then null;
-  end;
-  begin
-    insert into ai_feedback (message_id, account_id, rating, note) values ('00000000-0000-4000-8000-00000000c0f4', 'check_fb', 'down', repeat('x', 301));
-    assert false, 'ai_feedback.note is at most 300 characters';
-  exception when check_violation then null;
-  end;
-  assert (table_counts() ->> 'ai_feedback')::int >= 3, 'table_counts: ai_feedback';
-  delete from ai_conversations where id = '00000000-0000-4000-8000-00000000c0f0';
-  select count(*) into n from ai_feedback where account_id = 'check_fb' and conversation_id is null;
-  assert n = 3, 'ai_feedback: deleting the chat keeps the ratings, without the link';
-  v := delete_listener(null, 'check_fb');
-  assert (v ->> 'aiFeedback')::int = 3 and (v ->> 'account')::int = 1, 'delete_listener: VinaX AI ratings went with the account';
-  assert not exists (select 1 from ai_feedback where account_id = 'check_fb'), 'ai_feedback: none left after delete_listener';
-  assert (select relforcerowsecurity from pg_class where relname = 'ai_feedback'), 'ai_feedback: row level security forced';
-  assert not has_table_privilege('anon', 'public.ai_feedback', 'select'), 'anon cannot read VinaX AI ratings';
-  assert not has_function_privilege('anon', 'public.ai_feedback_stats(integer)', 'execute'), 'anon cannot call ai_feedback_stats';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 34, 'meta.schema.version';
+  -- v34: VinaX AI is gone. A new database has none of its tables or functions
+  -- (an older one is cleaned by remove-vinaxai.sql).
+  assert not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'ai\_%'), 'no ai_ table';
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'ai\_%'), 'no ai_ function';
   -- v20: email + password sign-in. bcrypt in the database, the hash in its own locked table.
   insert into accounts (id, email, name) values ('check_pw', 'Pw@Example.com', 'Pw');
   assert account_set_password('check_nobody', 'long-enough') = false, 'account_set_password: no account';

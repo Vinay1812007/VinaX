@@ -38,7 +38,7 @@
     ] },
     { label: 'System', items: [
       { title: 'App Errors', icon: 'flame', pages: ['app-errors'] },
-      { title: 'Health Checks', icon: 'pulse', pages: ['server-checks', 'music-sources', 'ai-status', 'app-versions', 'api-keys'] },
+      { title: 'Health Checks', icon: 'pulse', pages: ['server-checks', 'music-sources', 'app-versions', 'api-keys'] },
       { title: 'Database', icon: 'database', pages: ['db-tables', 'scheduled-jobs', 'db-maintenance'] },
       { title: 'Admins & Log', icon: 'shield', pages: ['admins', 'change-log'] }
     ] }

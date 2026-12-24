@@ -3,7 +3,7 @@
  * group to its new database and compares both sides, with the server's own
  * code and settings. Prints counts only. Exit code 0 only when both match.
  *
- *   node - <copy|check> <blobs|ai> <env file>
+ *   node - <copy|check> blobs <env file>
  */
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
@@ -13,7 +13,7 @@ const [what, group, file] = process.argv.slice(-3);
 const env = parseEnv(readFileSync(file, 'utf8')) as Record<string, string>;
 
 async function main(): Promise<number> {
-  if (!isGroup(group) || (what !== 'copy' && what !== 'check')) throw new Error('say copy or check, then blobs or ai');
+  if (!isGroup(group) || (what !== 'copy' && what !== 'check')) throw new Error('say copy or check, then blobs');
   const refusal = copyRefusal(env, group);
   if (refusal) throw new Error(refusal);
   const r = what === 'copy' ? await moveGroup(env, group, (l) => console.log(l)) : await verifyGroup(env, group).then((tables) => ({ tables, match: tables.every(sameOnBothSides), error: undefined }));

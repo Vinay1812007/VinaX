@@ -1,7 +1,6 @@
 /**
  * One request to a group's own shards (the "new" side of a group).
  *
- *   ai     one Postgres shard: the request goes there as is.
  *   blobs  rows are hashed on HASH_KEY over the group's slots:
  *          - an insert is split by row and sent to each row's shard;
  *          - a request whose filter names the key (`account_id=eq.x`) goes to that shard;

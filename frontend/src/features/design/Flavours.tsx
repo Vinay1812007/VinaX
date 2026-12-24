@@ -1,17 +1,16 @@
 import * as m from 'motion/react-m';
 import { IconButton } from '@/components/ui';
 import { PlayIcon } from '@/components/Icons';
-import { CountUp, DEFAULT_MOTION, PRESS_SCALE, Reveal, SPRING, Stagger, StaggerItem, tween } from '@/motion';
+import { CountUp, DEFAULT_MOTION, PRESS_SCALE, SPRING, Stagger, StaggerItem, tween } from '@/motion';
 
 /** A chart line draws in on the page-change duration. */
 const DRAW = tween(DEFAULT_MOTION, 'page', 'enter');
 import { Section } from './Foundations';
 
 /**
- * One system, three flavours. The same tokens, type, shapes
+ * One system, two flavours. The same tokens, type, shapes
  * and springs, tuned per surface:
  * - the listener app is expressive: glass over blue light, artwork is big;
- * - VinaX AI is calm: no light behind it, neutral surfaces, the accent only on send;
  * - the owner console is dense: tight spacing, no glass, numbers first.
  */
 
@@ -35,7 +34,7 @@ function sparkPaths(values: number[], w = 240, h = 56): [string, string] {
 export function FlavoursSection() {
   const [line, area] = sparkPaths(WEEK);
   return (
-    <Section id="flavours" title="Three flavours" lead="One design system everywhere. The music app is expressive, VinaX AI is calm and text-first, and the owner console is dense and data-first.">
+    <Section id="flavours" title="Two flavours" lead="One design system everywhere. The music app is expressive, and the owner console is dense and data-first.">
       <div className="vx-ds-flavours">
         <article className="vx-ds-flavour vx-ds-flavour--user" aria-label="Music app flavour">
           <header>
@@ -55,25 +54,6 @@ export function FlavoursSection() {
           </Stagger>
           <div className="vx-ds-row-demo">
             <IconButton label="Play Daily Mix 1" variant="solid" size="lg"><PlayIcon /></IconButton>
-          </div>
-        </article>
-
-        <article className="vx-ds-flavour vx-ds-flavour--ai" aria-label="VinaX AI flavour">
-          <header>
-            <strong>VinaX AI</strong>
-            <span>Calm: text first, the accent only on send</span>
-          </header>
-          <div className="vx-ds-fl-you">Make me a rainy evening playlist</div>
-          <Reveal slideOnly className="vx-ds-fl-msg">
-            <p>
-              Here are 12 slow Telugu and Tamil songs for a rainy evening, starting soft and getting warmer<span className="vx-ds-fl-caret" aria-hidden />
-            </p>
-          </Reveal>
-          <div className="vx-ds-fl-composer">
-            <span>Reply to VinaX AI</span>
-            <IconButton label="Send" variant="solid" size="sm">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-            </IconButton>
           </div>
         </article>
 

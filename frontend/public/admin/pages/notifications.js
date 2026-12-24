@@ -18,7 +18,7 @@
     { value: '/weekly', label: 'Your Week' }, { value: '/discover', label: 'Discover' }, { value: '/trending', label: 'Trending' },
     { value: '/top-songs', label: 'Top songs' }, { value: '/languages', label: 'Languages' }, { value: '/moods', label: 'Moods' },
     { value: '/podcasts', label: 'Podcasts' }, { value: '/videos', label: 'Videos' }, { value: '/together', label: 'Listen Together' },
-    { value: '/recap', label: 'Recap' }, { value: '/stats', label: 'Your VinaX' }, { value: '/vinaxai', label: 'VinaX AI' },
+    { value: '/recap', label: 'Recap' }, { value: '/stats', label: 'Your VinaX' },
     { value: '/settings', label: 'Settings' }, { value: '/help', label: 'Help Center' }
   ];
   var TAPS = [

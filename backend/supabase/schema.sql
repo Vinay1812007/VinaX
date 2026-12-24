@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 33
+-- VinaX database · schema version 34
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -22,7 +22,7 @@
 --   5. Listen Together rooms      6. push devices and notifications
 --   7. settings and experiments   8. audit log, uptime, job runs
 --  8b. console admins, error status (version 10)
---   9. VinaX AI conversations
+--   9. (retired: the VinaX AI tables of versions 4 to 33)
 --  10. views
 --  11. functions (stats_*, room_*, housekeeping; Trending and Search
 --      Insights: version 11)
@@ -52,15 +52,13 @@
 --  people I follow join my room") and `jam_code`, the room the listener
 --  hosts, which references rooms and goes with the room; room_sweep also
 --  clears a code whose room has been idle 15 minutes)
---  version 24 adds ai_feedback, section 9: the listeners' thumbs up and down
---  on VinaX AI replies, and ai_feedback_stats for the console's per-model
---  score; and, in section 11, stats_song_problems (songs that fail to play
---  or have no lyrics) and stats_experiment (A/B test results per version
+--  version 24 adds, in section 11, stats_song_problems (songs that fail to
+--  play or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
---  version 33 adds, in section 9, ai_settings (VinaX AI preferences and
---  reply styles that follow the account), ai_tasks and ai_tasks_due
---  (scheduled tasks), ai_memory_prefs.reference_chats ("Reference past
---  chats", off by default) and ai_chat_recall (snippets of earlier chats);
+--  version 34 stops creating the VinaX AI tables and functions (versions 4
+--  to 33: chats, files, projects, memory, tasks and the rest): VinaX has no
+--  AI any more. schema.sql never deletes data, so remove-vinaxai.sql drops
+--  what an older version made, run once by hand;
 --  version 32 stores more in activity_days, when a day is rolled up: each
 --  device's listening seconds, plays per language and its top artists, and
 --  its last event. The console's Users pages (admin_users, the filters, Top
@@ -82,8 +80,6 @@
 --  event several times, and the two slow outreach_* lists read through the
 --  device index. No number changes. db_size() tells the Dashboard how big the
 --  database is and whether it only accepts reads. Nothing new is stored;
---  version 29 adds ai_skills (section 9): a listener's own VinaX AI skills,
---  instructions VinaX AI follows when a request calls for them;
 --  version 28 adds activity_days (section 3): one row per device per India
 --  day, rolled up hourly by activity_rollup(); the Dashboard's tiles and
 --  timeline read it instead of two months of raw events (that scan took 8
@@ -91,7 +87,6 @@
 --  load"). The 7, 14, 30 and 60-day tiles now count whole India days
 --  ending today; today, yesterday, 24 and 48 hours stay exact. events is
 --  vacuumed after 2% new rows instead of 20%;
---  version 27 adds ai_connectors and ai_messages.tools (VinaX AI connectors);
 --  version 26 makes weekly_summary light enough to answer: it reads two
 --  weeks of listening (not 38 days) and no longer runs the 120-day At risk
 --  scan inside (the Worker asks stats_at_risk separately, and tolerates a
@@ -819,509 +814,6 @@ create table if not exists owner_notes (
 );
 create index if not exists owner_notes_tags_idx on owner_notes using gin (tags);
 comment on table owner_notes is 'Console-only notes and tags about a signed-in person. Cascades with the account.';
-
--- --------------------------------------------- 9. VinaX AI conversations --
-
--- One chat with VinaX AI. Deleting a chat hides it at once (deleted_at); the
--- hourly housekeeping removes it, with its messages, a day later. Deleting
--- the account removes every chat. active_leaf_id is the message the listener
--- last viewed, so a reload opens that branch.
-create table if not exists ai_conversations (
-  id              uuid primary key,
-  account_id      text not null references accounts (id) on delete cascade,
-  title           text,
-  starred         boolean not null default false,
-  model_pref      text,
-  active_leaf_id  uuid,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now(),
-  deleted_at      timestamptz
-);
-create index if not exists ai_conversations_account_idx on ai_conversations (account_id, updated_at desc);
-create index if not exists ai_conversations_deleted_idx on ai_conversations (deleted_at) where deleted_at is not null;
-
--- The messages form a tree: an edit or a retry adds a sibling under the same
--- parent, so earlier versions stay. content is the message parts
--- ([{ type: 'text', text } | { type: 'attachment', id }]).
-create table if not exists ai_messages (
-  id               uuid primary key,
-  conversation_id  uuid not null references ai_conversations (id) on delete cascade,
-  parent_id        uuid references ai_messages (id) on delete cascade,
-  role             text not null,
-  content          jsonb not null,
-  thinking         text,
-  thinking_ms      integer,
-  sources          jsonb,
-  artifacts        jsonb,
-  model_id         text,
-  provider         text,
-  stop_reason      text,
-  usage            jsonb,
-  created_at       timestamptz not null default now(),
-  constraint ai_messages_role_check check (role in ('user', 'assistant'))
-);
-create index if not exists ai_messages_conversation_idx on ai_messages (conversation_id, created_at);
-create index if not exists ai_messages_parent_idx on ai_messages (parent_id) where parent_id is not null;
-
--- Files added to a chat. The bytes live in the private Storage bucket
--- ai-attachments at storage_path; the Worker serves them after an ownership
--- check. extracted_text is a PDF's text for models that cannot read PDFs.
-create table if not exists ai_attachments (
-  id               uuid primary key,
-  account_id       text not null references accounts (id) on delete cascade,
-  conversation_id  uuid references ai_conversations (id) on delete cascade,
-  name             text not null,
-  mime             text not null,
-  size             integer not null,
-  storage_path     text not null,
-  extracted_text   text,
-  pages            integer,
-  created_at       timestamptz not null default now()
-);
-create index if not exists ai_attachments_account_idx on ai_attachments (account_id, created_at desc);
-create index if not exists ai_attachments_conversation_idx on ai_attachments (conversation_id);
-
--- Version 6: what kind of file it is, and the Gemini Files API copy of a PDF
--- (Google keeps it 48 hours; the Worker re-uploads after that).
-alter table ai_attachments add column if not exists kind text check (kind in ('image', 'pdf', 'text'));
-alter table ai_attachments add column if not exists gemini_uri text;
-alter table ai_attachments add column if not exists gemini_expires_at timestamptz;
-create index if not exists ai_attachments_loose_idx on ai_attachments (created_at) where conversation_id is null;
-
--- The private Storage bucket the files live in (Supabase only; a plain
--- Postgres, such as the Schema workflow's, has no storage schema). Private:
--- the Worker reads it with the service-role key, nobody else can.
-do $$
-begin
-  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
-    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-      values ('ai-attachments', 'ai-attachments', false, 52428800,
-              array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain'])
-      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
-  end if;
-end $$;
-
--- Search one account's chats by title and message text, newest first.
--- p_query is plain text: the LIKE wildcards in it are escaped here.
-create or replace function ai_conversation_search(p_account text, p_query text, p_before timestamptz default null, p_limit integer default 30)
-returns setof ai_conversations
-language sql stable set search_path = public, pg_temp as $$
-  with pat as (
-    select '%' || replace(replace(replace(coalesce(p_query, ''), '\', '\\'), '%', '\%'), '_', '\_') || '%' as p
-  )
-  select c.*
-  from ai_conversations c, pat
-  where c.account_id = p_account
-    and c.deleted_at is null
-    and (p_before is null or c.updated_at < p_before)
-    and (c.title ilike pat.p
-         or exists (
-           select 1
-           from ai_messages m,
-                jsonb_array_elements(case when jsonb_typeof(m.content) = 'array' then m.content else '[]'::jsonb end) e
-           where m.conversation_id = c.id and e ->> 'text' ilike pat.p))
-  order by c.updated_at desc
-  limit greatest(1, least(coalesce(p_limit, 30), 100));
-$$;
-
--- The artifacts gallery (GET /api/ai/artifacts): one row per artifact id per
--- chat, from the newest reply that has it, with how many versions the chat
--- holds. Metadata only, never the content. Deleted chats are left out.
--- p_kind is an artifact type or null; p_query matches titles (the LIKE
--- wildcards in it are escaped here). Paging is by (created_at, key), newest
--- first, where key is '<conversation id>/<artifact id>'.
-create or replace function ai_artifact_list(p_account text, p_kind text default null, p_query text default null,
-                                            p_before timestamptz default null, p_before_key text default null, p_limit integer default 30)
-returns table (conversation_id uuid, conversation_title text, artifact_id text, message_id uuid, kind text, title text,
-               language text, incomplete boolean, versions integer, created_at timestamptz, key text)
-language sql stable set search_path = public, pg_temp as $$
-  with pat as (
-    select '%' || replace(replace(replace(coalesce(p_query, ''), '\', '\\'), '%', '\%'), '_', '\_') || '%' as p
-  ),
-  found as (
-    select m.conversation_id as cid, c.title as ctitle, m.id as mid, m.created_at as at, e.value as a, e.ord
-    from ai_conversations c
-    join ai_messages m on m.conversation_id = c.id
-    cross join lateral jsonb_array_elements(case when jsonb_typeof(m.artifacts) = 'array' then m.artifacts else '[]'::jsonb end) with ordinality e(value, ord)
-    where c.account_id = p_account and c.deleted_at is null and m.artifacts is not null
-  ),
-  latest as (
-    select distinct on (f.cid, f.a ->> 'id')
-      f.cid, f.ctitle, f.a ->> 'id' as aid, f.mid, f.a ->> 'type' as akind, f.a ->> 'title' as atitle, f.a ->> 'language' as alang,
-      coalesce((f.a ->> 'incomplete')::boolean, false) as aincomplete,
-      (count(*) over (partition by f.cid, f.a ->> 'id'))::integer as n, f.at,
-      f.cid::text || '/' || (f.a ->> 'id') as k
-    from found f
-    where coalesce(f.a ->> 'id', '') <> ''
-    order by f.cid, f.a ->> 'id', f.at desc, f.ord desc
-  )
-  select l.cid, l.ctitle, l.aid, l.mid, l.akind, l.atitle, l.alang, l.aincomplete, l.n, l.at, l.k
-  from latest l, pat
-  where (p_kind is null or l.akind = p_kind)
-    and (coalesce(p_query, '') = '' or l.atitle ilike pat.p)
-    and (p_before is null or (l.at, l.k) < (p_before, coalesce(p_before_key, '')))
-  order by l.at desc, l.k desc
-  limit greatest(1, least(coalesce(p_limit, 30), 100));
-$$;
-
--- Global daily allowances for VinaX AI's paid or capped calls: 'search' (the
--- search API, SEARCH_DAILY_LIMIT) and 'grounding' (Google Search grounding,
--- kept under the free tier). One row per UTC day and kind.
-create table if not exists ai_daily_usage (
-  day    date not null,
-  kind   text not null,
-  count  integer not null default 0,
-  primary key (day, kind)
-);
-
--- Take one from today's allowance of `kind`: true when taken, false when
--- today's `p_limit` is already used (or the limit is 0). Atomic, so every
--- Worker isolate shares one count.
-create or replace function ai_take_daily(p_kind text, p_limit integer)
-returns boolean
-language plpgsql set search_path = public, pg_temp as $$
-declare n integer;
-begin
-  if p_limit is null or p_limit <= 0 then
-    return false;
-  end if;
-  insert into ai_daily_usage as u (day, kind, count)
-    values ((now() at time zone 'utc')::date, p_kind, 1)
-    on conflict (day, kind) do update set count = u.count + 1 where u.count < p_limit
-    returning u.count into n;
-  return n is not null;
-end
-$$;
-
--- Version 8: a shared VinaX AI chat. A snapshot of one chat's active branch,
--- taken when its owner made the link or last updated it: the text of each
--- turn (artifacts are inside it), files as names only (never their contents),
--- the web sources; no reasoning. Anyone with the id (128 random bits) can read
--- it through the Worker. One link per chat; stopping sharing deletes the row,
--- and so does deleting the chat (the Worker at once, the purge's cascade
--- too) or the account.
-create table if not exists ai_shares (
-  id               text primary key,
-  account_id       text not null references accounts (id) on delete cascade,
-  conversation_id  uuid not null references ai_conversations (id) on delete cascade,
-  title            text not null,
-  messages         jsonb not null,
-  message_count    integer not null,
-  bytes            integer not null,
-  created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  constraint ai_shares_id_shape check (id ~ '^[A-Za-z0-9_-]{22}$'),
-  constraint ai_shares_title_len check (char_length(title) between 1 and 120),
-  constraint ai_shares_messages_shape check (jsonb_typeof(messages) = 'array'),
-  constraint ai_shares_size check (bytes between 0 and 1000000)
-);
-create unique index if not exists ai_shares_conversation_key on ai_shares (conversation_id);
-create index if not exists ai_shares_account_idx on ai_shares (account_id, updated_at desc);
-
--- Version 9: VinaX AI projects. A named workspace with instructions every chat
--- in it follows and files (project knowledge) every chat in it can read. A
--- knowledge file is an ai_attachments row with project_id set and no
--- conversation. Deleting a project removes its files (the Worker removes the
--- stored bytes first); its chats either go with it (the Worker hides them, the
--- hourly purge removes them) or stay as ordinary chats (project_id set null).
--- Deleting the account removes every project.
-create table if not exists ai_projects (
-  id            uuid primary key,
-  account_id    text not null references accounts (id) on delete cascade,
-  name          text not null,
-  description   text,
-  instructions  text,
-  starred       boolean not null default false,
-  created_at    timestamptz not null default now(),
-  updated_at    timestamptz not null default now(),
-  constraint ai_projects_name_len check (char_length(name) between 1 and 60),
-  constraint ai_projects_description_len check (description is null or char_length(description) <= 300),
-  constraint ai_projects_instructions_len check (instructions is null or char_length(instructions) <= 8000)
-);
-create index if not exists ai_projects_account_idx on ai_projects (account_id, updated_at desc);
-alter table ai_conversations add column if not exists project_id uuid references ai_projects (id) on delete set null;
-create index if not exists ai_conversations_project_idx on ai_conversations (project_id, updated_at desc) where project_id is not null;
-alter table ai_attachments add column if not exists project_id uuid references ai_projects (id) on delete cascade;
-create index if not exists ai_attachments_project_idx on ai_attachments (project_id, created_at) where project_id is not null;
-
--- One account's chats with every message (all branches), newest chat first,
--- and its projects (instructions, and knowledge files by name): the file
--- GET /api/ai/export hands the listener. Deleted chats are left out. Defined
--- after ai_projects, which it reads.
-create or replace function ai_export(p_account text)
-returns jsonb
-language sql stable set search_path = public, pg_temp as $$
-  select jsonb_build_object(
-    'format', 'vinax-ai-chats',
-    'version', 1,
-    'exportedAt', now(),
-    'conversations', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'title', c.title, 'starred', c.starred, 'projectId', c.project_id,
-        'createdAt', c.created_at, 'updatedAt', c.updated_at, 'activeLeafId', c.active_leaf_id,
-        'messages', coalesce((
-          select jsonb_agg(jsonb_build_object(
-            'id', m.id, 'parentId', m.parent_id, 'role', m.role, 'content', m.content, 'thinking', m.thinking,
-            'model', m.model_id, 'stopReason', m.stop_reason, 'createdAt', m.created_at) order by m.created_at)
-          from ai_messages m where m.conversation_id = c.id), '[]'::jsonb)
-      ) order by c.updated_at desc)
-      from ai_conversations c
-      where c.account_id = p_account and c.deleted_at is null), '[]'::jsonb),
-    'projects', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', p.id, 'name', p.name, 'description', p.description, 'instructions', p.instructions, 'starred', p.starred,
-        'createdAt', p.created_at, 'updatedAt', p.updated_at,
-        'files', coalesce((
-          select jsonb_agg(jsonb_build_object('name', a.name, 'kind', a.kind, 'size', a.size) order by a.created_at)
-          from ai_attachments a where a.project_id = p.id), '[]'::jsonb)
-      ) order by p.updated_at desc)
-      from ai_projects p
-      where p.account_id = p_account), '[]'::jsonb));
-$$;
-
--- Version 9: VinaX AI memory. Short notes about the listener (at most 50 of
--- at most 200 characters, enforced by the Worker), learned from their chats
--- or added by them in VinaX AI's settings, and put into the system prompt of
--- each new reply. One row per note, so each can be deleted on its own and
--- learning only inserts and deletes rows (no read-modify-write of a list).
--- A note keeps the chat it came from until that chat is purged. The
--- listener's two switches live in ai_memory_prefs (no row = both on); an
--- incognito chat never reads or writes memory. Everything goes with the
--- account.
-create table if not exists ai_memories (
-  id               uuid primary key,
-  account_id       text not null references accounts (id) on delete cascade,
-  text             text not null,
-  origin           text not null default 'chat',
-  conversation_id  uuid references ai_conversations (id) on delete set null,
-  created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  constraint ai_memories_text_len check (char_length(text) between 1 and 200),
-  constraint ai_memories_origin check (origin in ('chat', 'user'))
-);
-create index if not exists ai_memories_account_idx on ai_memories (account_id, created_at);
-create index if not exists ai_memories_conversation_idx on ai_memories (conversation_id) where conversation_id is not null;
-
-create table if not exists ai_memory_prefs (
-  account_id  text primary key references accounts (id) on delete cascade,
-  use_memory  boolean not null default true,
-  learn       boolean not null default true,
-  updated_at  timestamptz not null default now()
-);
-
-alter table ai_conversations add column if not exists incognito boolean not null default false;
-
--- Version 24: thumbs up and down on VinaX AI replies (POST /api/ai/feedback).
--- One rating per reply per account, changeable; a thumbs down may carry a
--- reason and a short note. model_id and provider are the reply's own, copied
--- by the Worker, so the console can score each model (ai_feedback_stats).
--- No link to ai_messages: a rating outlives its chat (the purge clears
--- conversation_id) so the score keeps counting; it goes with the account.
-create table if not exists ai_feedback (
-  message_id       uuid not null,
-  account_id       text not null references accounts (id) on delete cascade,
-  conversation_id  uuid references ai_conversations (id) on delete set null,
-  model_id         text,
-  provider         text,
-  rating           text not null,
-  reason           text,
-  note             text,
-  created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  primary key (message_id, account_id),
-  constraint ai_feedback_rating check (rating in ('up', 'down')),
-  constraint ai_feedback_reason check (reason is null or reason in ('wrong', 'not_helpful', 'too_slow', 'other')),
-  constraint ai_feedback_note_len check (note is null or char_length(note) <= 300)
-);
-create index if not exists ai_feedback_model_idx on ai_feedback (updated_at, model_id);
-create index if not exists ai_feedback_conversation_idx on ai_feedback (conversation_id) where conversation_id is not null;
-create index if not exists ai_feedback_account_idx on ai_feedback (account_id);
-
--- Version 27: VinaX AI connectors. A connector is a set of
--- tools a reply may call: two are built into the Worker (VinaX Music, the
--- Web); these rows are the ones a listener adds, each a remote MCP server
--- (Model Context Protocol, Streamable HTTP) with an optional key. The key is
--- sealed by the Worker (AES-GCM under its session secret) before it is
--- written; the plain value never reaches the database. tools is the server's
--- tool list as last read, refreshed every few hours. Everything goes with the
--- account. ai_messages.tools keeps the tool calls a reply made.
-create table if not exists ai_connectors (
-  id           uuid primary key,
-  account_id   text not null references accounts (id) on delete cascade,
-  name         text not null,
-  url          text not null,
-  auth         jsonb,
-  enabled      boolean not null default true,
-  tools        jsonb,
-  tools_at     timestamptz,
-  last_error   text,
-  created_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now(),
-  constraint ai_connectors_name_len check (char_length(name) between 1 and 60),
-  constraint ai_connectors_url_len check (char_length(url) between 8 and 500),
-  constraint ai_connectors_url_https check (url like 'https://%')
-);
-create index if not exists ai_connectors_account_idx on ai_connectors (account_id, created_at);
-alter table ai_connectors enable row level security;
-alter table ai_connectors force row level security;
-comment on table ai_connectors is 'A listener''s own VinaX AI connectors: remote MCP servers with a sealed key and a cached tool list. Cascades with the account.';
-alter table ai_messages add column if not exists tools jsonb;
-
--- Version 29: a listener's own VinaX AI skills (Settings → Capabilities →
--- Skills): a name, a one-line description, trigger words (comma-separated)
--- and the instructions VinaX AI follows when the page picks the skill for a
--- reply. The skills that come with VinaX live in the Worker, not here.
-create table if not exists ai_skills (
-  id            uuid primary key,
-  account_id    text not null references accounts (id) on delete cascade,
-  name          text not null,
-  description   text not null,
-  triggers      text not null default '',
-  instructions  text not null,
-  enabled       boolean not null default true,
-  created_at    timestamptz not null default now(),
-  updated_at    timestamptz not null default now(),
-  constraint ai_skills_name_len check (char_length(name) between 1 and 64),
-  constraint ai_skills_description_len check (char_length(description) between 1 and 300),
-  constraint ai_skills_triggers_len check (char_length(triggers) <= 500),
-  constraint ai_skills_instructions_len check (char_length(instructions) between 1 and 20000)
-);
-create index if not exists ai_skills_account_idx on ai_skills (account_id, created_at);
-alter table ai_skills enable row level security;
-alter table ai_skills force row level security;
-comment on table ai_skills is 'A listener''s own VinaX AI skills (v29): instructions used for a reply when picked. Cascades with the account.';
-
--- Version 33: VinaX AI settings that follow the account (Settings →
--- Personalization): the person's preferences (free text, at most 4000
--- characters), the reply style they picked (a built-in style id, or the id of
--- one of their own styles) and their own styles (at most 20 of
--- { id, name ≤ 40, text ≤ 1500 }, checked by the Worker). One row per
--- account, no row = nothing set. Goes with the account.
-create table if not exists ai_settings (
-  account_id     text primary key references accounts (id) on delete cascade,
-  preferences    text,
-  style          text,
-  custom_styles  jsonb not null default '[]'::jsonb,
-  updated_at     timestamptz not null default now(),
-  constraint ai_settings_preferences_len check (preferences is null or char_length(preferences) <= 4000),
-  constraint ai_settings_style_len check (style is null or char_length(style) between 1 and 64),
-  constraint ai_settings_custom_styles_shape check (
-    case when jsonb_typeof(custom_styles) = 'array' then jsonb_array_length(custom_styles) <= 20 and octet_length(custom_styles::text) <= 80000 else false end)
-);
-
--- Version 33: VinaX AI scheduled tasks. A prompt the Worker runs for the
--- person on a schedule ({ kind: 'daily' | 'weekly' | 'once', time: 'HH:MM',
--- weekday?: 0–6, date?: 'YYYY-MM-DD', tz }), writing the reply into
--- conversation_id (a new chat when that is null or the chat was deleted).
--- next_run_at is worked out by the Worker after each run; ai_tasks_due hands
--- it the tasks whose time has come. Goes with the account.
-create table if not exists ai_tasks (
-  id               uuid primary key default gen_random_uuid(),
-  account_id       text not null references accounts (id) on delete cascade,
-  conversation_id  uuid references ai_conversations (id) on delete set null,
-  title            text not null,
-  prompt           text not null,
-  schedule         jsonb not null,
-  enabled          boolean not null default true,
-  next_run_at      timestamptz,
-  last_run_at      timestamptz,
-  last_status      text,
-  created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  constraint ai_tasks_title_len check (char_length(title) between 1 and 80),
-  constraint ai_tasks_prompt_len check (char_length(prompt) between 1 and 2000),
-  constraint ai_tasks_schedule_shape check (
-    jsonb_typeof(schedule) = 'object'
-    and coalesce(schedule ->> 'kind', '') in ('daily', 'weekly', 'once')
-    and coalesce(schedule ->> 'time', '') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
-  constraint ai_tasks_status_len check (last_status is null or char_length(last_status) <= 200)
-);
-create index if not exists ai_tasks_due_idx on ai_tasks (enabled, next_run_at);
-create index if not exists ai_tasks_account_idx on ai_tasks (account_id, created_at);
-
--- The enabled tasks whose next run is at or before p_now, the longest
--- waiting first, at most p_limit (1–100).
-create or replace function ai_tasks_due(p_now timestamptz, p_limit integer default 20)
-returns setof ai_tasks
-language sql stable set search_path = public, pg_temp as $$
-  select t.*
-  from ai_tasks t
-  where t.enabled
-    and t.next_run_at is not null
-    and t.next_run_at <= coalesce(p_now, now())
-  order by t.next_run_at
-  limit greatest(1, least(coalesce(p_limit, 20), 100));
-$$;
-
--- Version 33: "Reference past chats" (Settings → Memory). Off by default:
--- when on, a message that refers to an earlier chat ("last time", "we talked
--- about") gets short snippets of the matching chats (ai_chat_recall).
-alter table ai_memory_prefs add column if not exists reference_chats boolean not null default false;
-
--- The person's earlier chats that best match p_query (the Worker sends a few
--- plain words): one row per chat, the message that matches the most words
--- (then the newest), with about 320 characters around the first match.
--- Deleted and incognito chats are left out. At most p_limit (1–10) rows.
-create or replace function ai_chat_recall(p_account text, p_query text, p_limit integer default 5)
-returns table (conversation_id uuid, title text, snippet text, created_at timestamptz)
-language sql stable set search_path = public, pg_temp as $$
-  with words as (
-    select distinct lower(w) as w
-    from regexp_split_to_table(coalesce(p_query, ''), '\s+') as w
-    where char_length(w) between 3 and 40
-    limit 8
-  ),
-  hits as (
-    select c.id as cid, c.title as ctitle, m.created_at as at, t.body, s.score, s.pos
-    from ai_conversations c
-    join ai_messages m on m.conversation_id = c.id
-    cross join lateral jsonb_array_elements(case when jsonb_typeof(m.content) = 'array' then m.content else '[]'::jsonb end) e
-    cross join lateral (select e ->> 'text' as body) t
-    cross join lateral (
-      select count(*)::integer as score, min(position(wd.w in lower(t.body))) as pos
-      from words wd
-      where position(wd.w in lower(t.body)) > 0
-    ) s
-    where c.account_id = p_account
-      and c.deleted_at is null
-      and c.incognito is not true
-      and t.body is not null
-      and s.score > 0
-  ),
-  best as (
-    select distinct on (h.cid) h.cid, h.ctitle, h.at, h.body, h.score, h.pos
-    from hits h
-    order by h.cid, h.score desc, h.at desc
-  )
-  select b.cid, b.ctitle, substr(b.body, greatest(1, b.pos - 120), 320), b.at
-  from best b
-  order by b.score desc, b.at desc
-  limit greatest(1, least(coalesce(p_limit, 5), 10));
-$$;
-
--- Each model's thumbs in the last p_days days (1–365): [{ model, up, down,
--- reasons: { wrong, not_helpful, too_slow, other } }], most rated first.
-create or replace function ai_feedback_stats(p_days integer default 30)
-returns jsonb
-language sql stable set search_path = public, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'model', t.model_id, 'up', t.up, 'down', t.down,
-           'reasons', jsonb_build_object('wrong', t.wrong, 'not_helpful', t.not_helpful, 'too_slow', t.too_slow, 'other', t.other))
-         order by t.up + t.down desc, t.model_id), '[]'::jsonb)
-  from (
-    select model_id,
-           count(*) filter (where rating = 'up') as up,
-           count(*) filter (where rating = 'down') as down,
-           count(*) filter (where reason = 'wrong') as wrong,
-           count(*) filter (where reason = 'not_helpful') as not_helpful,
-           count(*) filter (where reason = 'too_slow') as too_slow,
-           count(*) filter (where reason = 'other') as other
-    from ai_feedback
-    where model_id is not null
-      and updated_at >= now() - make_interval(days => greatest(1, least(coalesce(p_days, 30), 365)))
-    group by model_id
-  ) t;
-$$;
 
 -- ------------------------------------------------------------- 10. views --
 
@@ -2418,7 +1910,6 @@ declare
   v_listener text := coalesce(p_listener, (select listener_id from accounts where id = p_account));
   v_account  text := coalesce(p_account, (select account_id from listeners where id = p_listener), (select id from accounts where listener_id = p_listener limit 1));
   n_events bigint := 0; n_members bigint := 0; n_feedback bigint := 0; n_listener bigint := 0; n_account bigint := 0;
-  n_ai_feedback bigint := 0;
 begin
   if v_listener is not null then
     delete from events where listener_id = v_listener; get diagnostics n_events = row_count;
@@ -2430,14 +1921,13 @@ begin
     update feedback set listener_id = null where listener_id = v_listener; get diagnostics n_feedback = row_count;
   end if;
   if v_account is not null then
-    delete from ai_feedback where account_id = v_account; get diagnostics n_ai_feedback = row_count; -- v24
     delete from accounts where id = v_account; get diagnostics n_account = row_count;
   end if;
   if v_listener is not null then
     delete from listeners where id = v_listener; get diagnostics n_listener = row_count;
   end if;
   return jsonb_build_object('listener', n_listener, 'account', n_account, 'events', n_events,
-                            'memberships', n_members, 'feedbackDetached', n_feedback, 'aiFeedback', n_ai_feedback);
+                            'memberships', n_members, 'feedbackDetached', n_feedback);
 end;
 $$;
 
@@ -3409,16 +2899,6 @@ language sql stable set search_path = public, pg_temp as $$
     'admins', (select count(*) from admins),
     'error_status', (select count(*) from error_status),
     'job_runs', (select count(*) from job_runs),
-    'ai_conversations', (select count(*) from ai_conversations),
-    'ai_messages', (select count(*) from ai_messages),
-    'ai_shares', (select count(*) from ai_shares),
-    'ai_projects', (select count(*) from ai_projects),
-    'ai_memories', (select count(*) from ai_memories),
-    'ai_feedback', (select count(*) from ai_feedback),
-    'ai_connectors', (select count(*) from ai_connectors),
-    'ai_skills', (select count(*) from ai_skills),
-    'ai_settings', (select count(*) from ai_settings),
-    'ai_tasks', (select count(*) from ai_tasks),
     'events', (select greatest(reltuples, 0)::bigint from pg_class where oid = 'public.events'::regclass)
   );
 $$;
@@ -3708,10 +3188,7 @@ begin
     'blocked_content', 'rooms', 'room_members', 'push_devices', 'notifications',
     'settings', 'settings_history', 'experiments', 'audit_log', 'uptime_days', 'uptime_latest', 'job_runs',
     'admins', 'error_status',
-    'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
-    'ai_feedback', 'ai_connectors',
-    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled', 'ai_skills',
-    'ai_settings', 'ai_tasks',
+    'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled',
     'events_old', 'event_devices', 'event_songs', 'event_places']
   loop
     execute format('alter table public.%I enable row level security', t);
@@ -3735,8 +3212,6 @@ begin
                         'stats_song_problems', 'stats_experiment',
                         'listener_profile', 'delete_listener', 'room_request', 'room_control', 'room_sweep',
                         'purge_events', 'retire_push_devices', 'uptime_tick', 'uptime_report', 'table_stats', 'table_counts', 'db_size',
-                        'ai_conversation_search', 'ai_artifact_list', 'ai_export', 'ai_take_daily', 'ai_feedback_stats',
-                        'ai_tasks_due', 'ai_chat_recall',
                         'profile_extras', 'owner_tags',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
@@ -3764,7 +3239,7 @@ reset statement_timeout;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 33, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 33, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 34, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 34, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 33 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 34 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

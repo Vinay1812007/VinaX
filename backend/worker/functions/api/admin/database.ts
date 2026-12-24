@@ -2,7 +2,7 @@
  * GET  /api/admin/database → { configured, reachable, schema, schemaWanted, tables, counts, jobs, retention, missing,
  *                               database: { bytes, allowanceBytes, readOnly } | null (schema 30),
  *                               databases: [{ id, provider, holds, bytes, allowanceBytes, readOnly?, error? }],
- *                               copies: ['blobs' | 'ai'] }   the groups whose rows can be copied to their new database now
+ *                               copies: ['blobs'] }   the groups whose rows can be copied to their new database now
  * POST /api/admin/database (owner)
  *        { action: 'purge_events', days } | { action: 'sweep_rooms' } | { action: 'retire_push', days }
  *        { action: 'run_job', job } | { action: 'job_setting', job, enabled?, every? }
@@ -30,7 +30,6 @@ export const EXPECTED_TABLES = [
   'meta', 'listeners', 'accounts', 'account_backups', 'profiles', 'follows', 'shared_playlists', 'events', 'feedback', 'blocked_content', 'rooms', 'room_members',
   'push_devices', 'notifications', 'settings', 'settings_history', 'experiments', 'audit_log', 'uptime_days', 'uptime_latest', 'job_runs',
   'admins', 'error_status', 'activity_days', 'events_old', 'event_devices', 'event_songs', 'event_places',
-  'ai_conversations', 'ai_messages', 'ai_attachments', 'ai_daily_usage', 'ai_shares', 'ai_projects', 'ai_memories', 'ai_memory_prefs',
 ] as const;
 
 /** What each table holds, in plain words (the technical name is shown small beside it). */
@@ -64,11 +63,6 @@ export const TABLE_NAMES: Record<string, { name: string; about: string }> = {
   job_runs: { name: 'Scheduled job runs', about: 'When each background job ran and how it went.' },
   admins: { name: 'Admins', about: 'Who can open this console, and their role.' },
   error_status: { name: 'Error decisions', about: 'Whether each kind of app error is new, being looked at, fixed or ignored.' },
-  ai_conversations: { name: 'VinaX AI chats', about: 'Chats users had with the AI assistant.' },
-  ai_messages: { name: 'VinaX AI messages', about: 'The messages inside those chats.' },
-  ai_attachments: { name: 'VinaX AI files', about: 'Pictures and documents users added to chats.' },
-  ai_daily_usage: { name: 'VinaX AI daily limits', about: 'How much of each daily allowance was used.' },
-  ai_feedback: { name: 'VinaX AI ratings', about: 'Thumbs up and down users gave AI replies, with the model that wrote each one.' },
 };
 
 /** The large tables whose row counts come from the database's quick estimate. */
@@ -83,9 +77,6 @@ function keptFor(table: string, r: ReturnType<typeof retentionOf>): string {
     case 'notifications': return d(r.notificationsDays);
     case 'push_devices': return '180 days after the last notification';
     case 'rooms': case 'room_members': return 'Until the room is empty';
-    case 'ai_daily_usage': return '90 days';
-    case 'ai_conversations': case 'ai_messages': case 'ai_attachments': return 'Until the user deletes it';
-    case 'ai_feedback': return 'Until the user deletes their account';
     default: return 'Forever';
   }
 }
@@ -147,7 +138,7 @@ export const onRequestGet = adminGet(async ({ env }) => {
     totalBytes: tableRows.reduce((n, t) => n + (Number(t.bytes) || 0), 0),
     database: size[0].bytes ? { bytes: size[0].bytes, allowanceBytes: size[0].allowanceBytes, readOnly: size[0].readOnly === true } : null,
     databases: size,
-    copies: (['blobs', 'ai'] as const).filter((g) => copyRefusal(env, g) === null),
+    copies: (['blobs'] as const).filter((g) => copyRefusal(env, g) === null),
     jobs,
     jobsReadable: runs.ok,
     retention,
@@ -211,7 +202,7 @@ export const onRequestPost = adminPost(async ({ env, body, audit, me }) => {
     return adminJson({ ok: true, job: spec.id, ...next });
   }
   if (body.action === 'shard_copy' || body.action === 'shard_verify' || body.action === 'shard_repair') {
-    if (!isGroup(body.group)) return badRequest('bad_group', { groups: ['ai', 'blobs'] });
+    if (!isGroup(body.group)) return badRequest('bad_group', { groups: ['blobs'] });
     const group = body.group;
     if (body.action === 'shard_verify') return adminJson({ ok: true, group, tables: await verifyGroup(env, group) });
     const refusal = copyRefusal(env, group);
@@ -224,7 +215,7 @@ export const onRequestPost = adminPost(async ({ env, body, audit, me }) => {
       return adminJson({ ok: true, copied: r.copied });
     }
     const offset = intIn(body.offset, 0, 100_000_000) ?? 0;
-    const limit = intIn(body.limit, 1, 1000) ?? (group === 'blobs' ? 50 : 200);
+    const limit = intIn(body.limit, 1, 1000) ?? 50;
     const r = await copyPage(env, group, typeof body.table === 'string' ? body.table : undefined, offset, limit);
     if (!r.ok) return adminJson({ error: 'shard_copy_failed', reason: r.error }, 502);
     if (!r.step.next) await audit({ action: 'shard-copy', summary: `finished copying the ${group} group to its shards`, target: group });

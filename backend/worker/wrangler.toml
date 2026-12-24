@@ -50,8 +50,7 @@ routes = [
   # The retired AI pages (/ai-playlist, /ai/shared/*) are NOT Worker routes:
   # frontend/public/_redirects sends them Home with a 301 (and the app's
   # router does too), so a crawler hit costs nothing from the daily quota.
-  # /vinaxai is NOT a Worker route either: the VinaX AI chat is an ordinary
-  # app page served by the static host; its API is /api/ai/*.
+  # The retired chat (/vinaxai) goes Home the same way.
 
   # Host-level redirects handled by functions/_middleware.ts
   { pattern = "update.vinaxmusic.online/*", zone_name = "vinaxmusic.online" },
@@ -88,9 +87,6 @@ GITHUB_REPO = "Vinay1812007/VinaX"
 # "VinaX Music" project (comma-separate several). Not a secret. Sessions are
 # signed with the AUTH_SECRET secret (else DEVICE_ID_SECRET).
 GOOGLE_CLIENT_ID = "152181244509-biv1p3bge1endo5pd8qpc1ormhb4a75l.apps.googleusercontent.com"
-# VinaX AI — which web search API backs the SEARCH_API_KEY secret:
-# "tavily" (the default) or "serper". See README.md (VinaX AI).
-SEARCH_API_PROVIDER = "tavily"
 # Cloudflare Turnstile — the public site key of the sign-in security check
 # (app and console). Not a secret. The check runs only while the
 # TURNSTILE_SECRET_KEY secret is set too; see README.md (Operations).
@@ -113,13 +109,6 @@ REALTIME_KEY = "sb_publishable__HaUd2EdtNC4Z-fFDTewfg_0XUpwSJ7"
 [[kv_namespaces]]
 binding = "HANDOFF"
 id = "34a611e441644d0b9eb77cbbe584a766"
-
-# VinaX AI — Cloudflare Workers AI, the last model in Auto's default ladder
-# (worker/functions/_lib/ai/adapters/workersAi.ts). The free pool is about
-# 10,000 neurons a day for the whole account; a spent pool rests until
-# 00:00 UTC. See README.md (VinaX AI).
-[ai]
-binding = "AI"
 
 # Workers Rate Limiting (7.2.0) — see worker/functions/_lib/ratelimit.ts.
 # Counters are shared by every isolate in ONE Cloudflare location (not

@@ -27,7 +27,7 @@ export async function withSecondLook(first: Song[], query: string, ask: (variant
   return [...first, ...found];
 }
 
-/** Songs for words somebody typed or said, best answer first: voice, VinaX AI and the command palette. */
+/** Songs for words somebody typed or said, best answer first: voice and the command palette. */
 export async function findSongs(query: string, limit = 20, opts?: { signal?: AbortSignal; priority?: RequestPriority }): Promise<Song[]> {
   const first = await searchSongs(query, Math.max(limit, 20), opts);
   const all = await withSecondLook(first, query, (v) => searchSongs(v, 20, { ...opts, priority: 'standard' }));

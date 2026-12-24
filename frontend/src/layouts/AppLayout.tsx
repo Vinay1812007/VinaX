@@ -17,7 +17,6 @@ import { PlayerBar } from '@/components/shell/PlayerBar';
 // A computer's Now playing panel: a phone never fetches it.
 const NowPanel = lazy(() => import('@/components/shell/NowPanel').then((m) => ({ default: m.NowPanel })));
 import { Toasts } from '@/components/Toasts';
-import { useLiveCall } from '@/features/vinaxai/engine/live/liveCall';
 import { NowPlayingAnnouncer } from '@/components/NowPlayingAnnouncer';
 const NextUpCard = lazy(() => import('@/components/NextUpCard').then(m => ({ default: m.NextUpCard })));
 import { RouteTransition } from '@/motion/RouteTransition';
@@ -119,8 +118,6 @@ const RecsDebugPanel = lazy(() => import('@/features/recommendation/RecsDebugPan
 // 10.0 — Listen Together runs app-wide while a session is live (see
 // services/together/session.ts); the engine and its pill load only then.
 const TogetherController = lazy(() => import('@/features/together/TogetherController'));
-// VinaX AI Live voice, app-wide so a call goes on while the listener browses (features/vinaxai/engine/live/liveCall.ts).
-const LiveHost = lazy(() => import('@/features/vinaxai/ui/voice/LiveHost'));
 // Read once: the debug view is opt-in (?debug=recs / localStorage flag) or a dev build.
 const recsDebugWanted = recsDebugEnabled();
 
@@ -167,8 +164,6 @@ export function AppLayout() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        // VinaX AI uses the key for searching its chats (features/vinaxai/ui/AiApp.tsx).
-        if (window.location.pathname.startsWith('/vinaxai')) return;
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }
@@ -215,15 +210,11 @@ export function AppLayout() {
   const outlet = useOutlet();
   const navigate = useNavigate();
   const { pathname } = location;
-  // VinaX AI is full screen too: its own header, no app chrome.
-  const isChat = pathname === '/vinaxai' || pathname.startsWith('/vinaxai/');
-  const liveOn = useLiveCall((s) => !!s.call);
   const npOpen = pathname === '/now-playing';
-  // VinaX AI has the whole window: the song keeps playing, and its pill in the header (NowPlayingPill) pauses it and opens the player.
-  const showFoot = isChat ? false : !npOpen || !compact;
+  const showFoot = !npOpen || !compact;
   // Under Now Playing the page it was opened from stays as it was: same element, same scroll.
   const underRef = useRef<{ outlet: typeof outlet; key: string }>({ outlet, key: pathname });
-  if (!npOpen) underRef.current = { outlet, key: pathname.startsWith('/search') ? '/search' : isChat ? '/vinaxai' : pathname };
+  if (!npOpen) underRef.current = { outlet, key: pathname.startsWith('/search') ? '/search' : pathname };
   // Its chunk is fetched once something is queued, so opening it (and the morph) never waits on the network.
   useEffect(() => {
     if (!hasTrack) return;
@@ -527,7 +518,7 @@ export function AppLayout() {
     // 2026-12-07 — also the pages with no catalogue of their own (personal mixes, the radio, video and
     // podcast players) and lyrics (the song page is the one to index); seo/pages.ts marks the same pages noindex.
     const noindex =
-      /^\/(search|library|favorites|history|queue|now-playing|stats|settings|taste-profile|offline|collection|cache-info|flow|vinaxai\/share)/.test(pathname) ||
+      /^\/(search|library|favorites|history|queue|now-playing|stats|settings|taste-profile|offline|collection|cache-info|flow)/.test(pathname) ||
       /^\/(lyrics|made-for-you|podcasts|radio|videos)(\/|$)/.test(pathname);
     let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robots) {
@@ -580,36 +571,36 @@ export function AppLayout() {
       </a>
       <GetAppSlot />
       {/* Under Now Playing the frame is shown, not used: no focus, no screen reader, no clicks. */}
-      <div className={isChat ? 'vx-frame is-chat' : 'vx-frame'} inert={npOpen || undefined}>
-        {!compact && !isChat && <Sidebar />}
+      <div className="vx-frame" inert={npOpen || undefined}>
+        {!compact && <Sidebar />}
         <main
           ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className={isChat ? 'vx-workspace is-chat overflow-hidden' : 'vx-workspace overflow-y-auto'}
+          className="vx-workspace overflow-y-auto"
           // The top of the page is washed with its artwork's colour (EntityHeader), Home's with the playing song's.
           data-wash={pageTone ? 'page' : underRef.current.key === '/' ? 'home' : undefined}
           style={pageTone ? ({ '--page-tone': pageTone, '--page-tone-a': washStrength(pageTone) } as CSSProperties) : undefined}
         >
-          {!isChat && <TopBar onCommands={() => setPaletteOpen(true)} />}
+          <TopBar onCommands={() => setPaletteOpen(true)} />
           <DiagBanner />
           <OfflineBanner />
-          {!isChat && <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>}
+          <Suspense fallback={null}><BroadcastBar /><VersionNotice /></Suspense>
           <ErrorBoundary resetKey={pathname}>
             {/* Page changes slide in the direction of travel (Motion); the old page goes at once.
                 Search keeps one mount across /search → /search/:q so committing a
-                query doesn't reset filters or scroll (P1-17); VinaX AI is one screen.
+                query doesn't reset filters or scroll (P1-17).
                 Each page has its own Suspense, inside the transition: a page still
                 loading shows its skeleton. */}
             <RouteTransition
               routeKey={underRef.current.key}
-              className={isChat ? 'h-full' : coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
+              className={coldBoot ? 'vx-route vx-cold-boot' : 'vx-route'}
             >
               <Suspense fallback={<PageSkeleton />}>{underRef.current.outlet}</Suspense>
             </RouteTransition>
           </ErrorBoundary>
         </main>
-        {rightPanel.visible && hasTrack && !isChat && (
+        {rightPanel.visible && hasTrack && (
           <PlayerErrorBoundary silent>
             <Suspense fallback={<div className="vx-now-slot" />}><div className="vx-now-slot"><NowPanel /></div></Suspense>
           </PlayerErrorBoundary>
@@ -635,14 +626,9 @@ export function AppLayout() {
         </AnimatePresence>
       </PlayerErrorBoundary>
       <Toasts />
-      {liveOn && (
-        <Suspense fallback={<div className="axv-live" role="status" aria-label="Opening Live voice" />}>
-          <LiveHost />
-        </Suspense>
-      )}
       <PlayerErrorBoundary silent>
         <NowPlayingAnnouncer />
-        {hasTrack && !isChat && <Suspense fallback={null}><NextUpCard /></Suspense>}
+        {hasTrack && <Suspense fallback={null}><NextUpCard /></Suspense>}
       {recsDebugWanted && <Suspense fallback={null}><RecsDebugPanel /></Suspense>}
       {inSession && <Suspense fallback={null}><TogetherController /></Suspense>}
       </PlayerErrorBoundary>

@@ -4,7 +4,6 @@
  *   HANDOFF                 KV namespace   -> fileKv (one JSON file on disk)
  *   RATE_LIMIT_* and
  *   ADMIN_AUTH_FAILS        Rate Limiting  -> fixedWindowLimiter (in memory)
- *   AI                      Workers AI     -> workersAiRest (Cloudflare's REST API)
  *   request.cf              edge metadata  -> cfFromHeaders (Cloudflare's
  *                                             visitor location headers)
  *
@@ -112,63 +111,6 @@ export function fixedWindowLimiter(limit: number, periodSec: number, now: () => 
       }
       w.count += 1;
       return { success: w.count <= limit };
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Workers AI
-
-export interface AiLike {
-  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
-}
-
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
-
-/**
- * `env.AI.run(model, inputs)` over Cloudflare's REST API
- * (POST /accounts/{id}/ai/run/{model}). It draws on the same free daily
- * neuron pool as the binding did.
- *
- * - `stream: true` answers the SSE body as a ReadableStream, as the binding does.
- * - Otherwise it answers the JSON `result` (FLUX answers `{ image: base64 }`),
- *   or the raw bytes when the model answers a picture directly.
- * - Failures throw an Error whose message carries Cloudflare's code
- *   ("4006: …"), which is what adapters/workersAi.ts workersAiError reads.
- */
-export function workersAiRest(accountId: string, token: string, fetchImpl: FetchLike = fetch): AiLike {
-  const base = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/`;
-  return {
-    async run(model, inputs) {
-      const res = await fetchImpl(base + encodeURI(model), {
-        method: 'POST',
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(inputs),
-      });
-      const type = res.headers.get('content-type') ?? '';
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        let detail = text.slice(0, 300) || `HTTP ${res.status}`;
-        try {
-          const j = JSON.parse(text) as { errors?: Array<{ code?: number; message?: string }> };
-          const first = j.errors?.[0];
-          if (first) detail = `${first.code ?? res.status}: ${first.message ?? ''}`;
-        } catch {
-          // Not JSON: keep the text.
-        }
-        if (res.status === 429 && !/\b(4006|3036)\b/.test(detail)) detail = `3036: rate limit (${detail})`;
-        throw new Error(`Workers AI ${detail}`);
-      }
-      if (inputs.stream === true && type.includes('text/event-stream')) return res.body;
-      if (type.includes('application/json')) {
-        const j = (await res.json()) as { result?: unknown; success?: boolean; errors?: Array<{ code?: number; message?: string }> };
-        if (j.success === false) {
-          const first = j.errors?.[0];
-          throw new Error(`Workers AI ${first?.code ?? 'error'}: ${first?.message ?? 'failed'}`);
-        }
-        return j.result;
-      }
-      return new Uint8Array(await res.arrayBuffer());
     },
   };
 }

@@ -7,19 +7,15 @@
  *   status-tick              every 30 min   probe the public components, uptime_tick each
  *   housekeeping             hourly         room_sweep · old data removed per the `retention` setting · sign-ins after 90 days
  *                                           (usage, error reports, feedback, notification history)
- *                                           · retire_push_devices · VinaX AI chats deleted more than a
- *                                           day ago · every database's size
+ *                                           · retire_push_devices · every database's size
  *   alerts                   every run      Smart Alerts: errors rising, site down, no plays, new
  *                                           feedback, a job failing or late, the daily request allowance
  *                                           running low → one push to the admins' phones (_lib/alerts.ts)
- *   scheduled-notifications  every run      send notifications whose scheduled time has come, then answer
- *                                           the VinaX AI scheduled tasks that are due (_lib/ai/tasks.ts)
+ *   scheduled-notifications  every run      send notifications whose scheduled time has come
  *   indexnow                 every 6 hours  tell Bing and the other IndexNow engines about new pages
  *                                           in the sitemaps (_lib/indexnow.ts)
  *   weekly-summary           hourly         Monday from 9 AM India time: last week's numbers emailed to
  *                                           the owner, once a week (_lib/weeklySummary.ts)
- *   ai-model-check           daily          one tiny request to each paused VinaX AI model; one that answers
- *                                           within 12 s is back in the model menu (_lib/ai/modelCheck.ts)
  *   event-archive            hourly         one day of usage events older than the recent days moves to the
  *                                           archive and the compact history (_lib/eventArchive.ts). On the
  *                                           Worker it has a Cron Trigger to itself: see runScheduled
@@ -35,15 +31,12 @@
  */
 import { DAY_MS, databaseUsage, db, dbConfigured, q, since, type DbEnv } from './db';
 import { setting } from './settings';
-import { purgeAiChats } from './ai/cleanup';
 import { COMPONENTS, probeAll } from '../api/status';
 import { runScheduledNotifications } from './scheduledPush';
 import { runAlerts } from './alerts';
 import { runIndexNow, type IndexNowEnv } from './indexnow';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
-import { runModelCheck } from './ai/modelCheck';
-import { runAiTasks } from './ai/tasks';
 import { purgeArchive, runEventArchive } from './eventArchive';
 import { isDue, jobSettings, JOBS, type JobContext, type JobId, type RecentRun, type RecentRuns } from './jobSpecs';
 
@@ -88,14 +81,10 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   const usage = keep.errorsDays
     ? db.rpc<number>(env, 'purge_kind', { p_kind: 'plays', p_keep_days: keep.eventsDays })
     : db.rpc<number>(env, 'purge_events', { p_keep_days: keep.eventsDays });
-  const [rooms, purged, retired, chats] = await Promise.all([
+  const [rooms, purged, retired] = await Promise.all([
     db.rpc<{ rooms: number; members: number }>(env, 'room_sweep'),
     usage,
     db.rpc<number>(env, 'retire_push_devices', { p_days: 180 }),
-    // Deleted VinaX AI chats are hidden at once and removed (with messages and files) a day later.
-    purgeAiChats(env),
-    // VinaX AI's daily allowance rows are only needed for today; keep a quarter for the record.
-    db.remove(env, 'ai_daily_usage', q().lt('day', since(90 * DAY_MS).slice(0, 10))),
   ]);
   const out: Record<string, unknown> = { eventsKeptDays: keep.eventsDays };
   out.roomsSwept = rooms.ok ? rooms.value : `failed: ${rooms.error}`;
@@ -122,9 +111,6 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   if (!archivePurged.ok) out.archivePurged = `failed: ${archivePurged.error}`;
   // How full every database is: Smart Alerts' databaseFull reads it from this run's summary.
   out.databases = (await databaseUsage(env)).map((d) => ({ id: d.id, provider: d.provider, bytes: d.bytes, allowanceBytes: d.allowanceBytes }));
-  // Not fatal: before schema v4 is applied the table does not exist yet.
-  out.aiChatsPurged = chats.chats;
-  out.aiFilesPurged = chats.files;
   // Automatic notifications (schema 18) keep 180 days of per-person rows. Not fatal before the update.
   const outreach = await db.remove(env, 'outreach', q().lt('sent_at', since(180 * DAY_MS)));
   out.outreachPruned = outreach.ok ? 'done' : `failed: ${outreach.error}`;
@@ -140,14 +126,6 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   if (!rooms.ok || !purged.ok || !retired.ok) throw new Error('housekeeping: a step failed');
   if (!archivePurged.ok) throw new Error(`housekeeping: event archive purge ${archivePurged.error}`);
   return out;
-}
-
-
-/** Scheduled notifications, then the due VinaX AI tasks (in the log only when the owner has tasks on). */
-async function scheduledSends(env: DbEnv, now: number): Promise<Record<string, unknown>> {
-  const sent = await runScheduledNotifications(env as never, now);
-  const tasks = await runAiTasks(env as never, now);
-  return { ...sent, ...(tasks.off === 'switch' ? {} : { aiTasks: tasks }) };
 }
 
 /**
@@ -178,13 +156,11 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
   try {
     summary =
       job === 'status-tick' ? await statusTick(env, now)
-          // VinaX AI's scheduled tasks ride on this every-run job (_lib/ai/tasks.ts): no extra job, no extra run read.
-          : job === 'scheduled-notifications' ? await scheduledSends(env, now)
+          : job === 'scheduled-notifications' ? { ...(await runScheduledNotifications(env as never, now)) }
             : job === 'alerts' ? await alertsJob(env, now, jobs)
             : job === 'indexnow' ? await runIndexNow(env as IndexNowEnv)
             : job === 'weekly-summary' ? await runWeeklySummary(env as never, now)
             : job === 'outreach' ? await runOutreach(env as never, now)
-            : job === 'ai-model-check' ? await runModelCheck(env as never, now)
             : job === 'event-archive' ? await eventArchive(env)
             : await housekeeping(env, now);
   } catch (e) {

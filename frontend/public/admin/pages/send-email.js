@@ -19,7 +19,7 @@
   var PAGES = [
     { value: '', label: 'No button' }, { value: '/', label: 'Home' }, { value: '/discover', label: 'Discover' }, { value: '/library', label: 'Library' },
     { value: '/made-for-you', label: 'Made For You' }, { value: '/podcasts', label: 'Podcasts' }, { value: '/together', label: 'Listen Together' },
-    { value: '/vinaxai', label: 'VinaX AI' }, { value: '/settings', label: 'Settings' }, { value: '/help', label: 'Help Center' }
+    { value: '/settings', label: 'Settings' }, { value: '/help', label: 'Help Center' }
   ];
   var ERRORS = {
     not_configured: 'Email is not set up on the server yet (RESEND_API_KEY).',

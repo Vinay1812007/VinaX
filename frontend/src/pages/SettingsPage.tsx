@@ -39,7 +39,7 @@ import {
   type SettingsView,
 } from '@/features/settings/SettingsControls';
 import { useSearchStore } from '@/store/searchStore';
-import { AI_PICKS_NOTE, DISCOVERY_OPTIONS, intensityWords } from '@/features/settings/recommendationCopy';
+import { DISCOVERY_OPTIONS, intensityWords } from '@/features/settings/recommendationCopy';
 import { PersonalizationPreview } from '@/features/personalization/PersonalizationPreview';
 import { HomeSettings } from '@/features/home/HomeSettings';
 import { SoftMuteList } from '@/features/personalization/SoftMuteList';
@@ -264,7 +264,6 @@ const ERASE_LABELS: Record<string, string> = {
   userHandle: 'Your username',
   signedDeviceId: 'Service-issued device token',
   updateSnooze: '“Update later” choice',
-  vxaiDrafts: 'VinaX AI unsent messages',
   analyticsConsent: 'Analytics consent choice',
   downloads: 'Downloads index',
   dailyPuzzle: 'Daily Puzzle results',
@@ -366,26 +365,6 @@ function ClearRecentSearchesRow() {
         }}
       >
         Clear
-      </RowButton>
-    </Row>
-  );
-}
-
-/** VinaX AI: download every chat (signed in only). The export code ships with the chat, not with Settings. */
-function AiChatsExportRow() {
-  const account = useAccount();
-  if (!account) return null;
-  return (
-    <Row label="Export VinaX AI chats" note="A JSON file of every chat you had with VinaX AI, with all its versions. Your chats stay with your account; the file is yours to keep." keywords="assistant conversations download json">
-      <RowButton
-        onClick={() => {
-          void import('@/features/vinaxai/engine/exportChats')
-            .then((m) => m.downloadAiChats())
-            .then(() => toast('VinaX AI chats downloaded'))
-            .catch(() => toast('Couldn’t download your chats. Try again.'));
-        }}
-      >
-        Export
       </RowButton>
     </Row>
   );
@@ -693,20 +672,6 @@ export default function SettingsPage() {
                 <Toggle on={!!s.neverRepeat} onChange={s.setNeverRepeat} label="Never repeat" />
               </Row>
               <Row
-                label="Picks by VinaX AI"
-                note={`New songs from your taste, on Home and in what plays next. ${AI_PICKS_NOTE}`}
-                keywords="ai artificial intelligence nvidia model new songs recommendations smart picks"
-              >
-                <Toggle
-                  on={s.smartPicks}
-                  onChange={(v) => {
-                    s.setSmartPicks(v);
-                    if (!v) void import('@/services/recs/aiPicks').then((m) => m.forgetAiPicks()).catch(() => undefined);
-                  }}
-                  label="Picks by VinaX AI"
-                />
-              </Row>
-              <Row
                 label="Time and day awareness"
                 note="VinaX learns what you play at each time of day on weekdays and weekends, from your history on this device, and leans a Home shelf towards it."
                 keywords="moment time of day weekday weekend morning evening habit personalised"
@@ -967,7 +932,6 @@ export default function SettingsPage() {
               >
                 <RowButton onClick={() => { void downloadProfileExport(); toast('Backup file downloaded'); }}>Export</RowButton>
               </Row>
-              <AiChatsExportRow />
               <Row label="Restore a backup (quick)" note="Replaces the same categories on this device. A damaged file changes nothing." keywords="import older exports migrated">
                 <>
                   <input

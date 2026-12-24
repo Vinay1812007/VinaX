@@ -98,7 +98,7 @@ describe('worker entry point on the update host', () => {
   });
 });
 
-describe('the retired AI pages and VinaX AI', () => {
+describe('the retired AI pages', () => {
   const toml = async (): Promise<string> => {
     const { readFileSync } = await import('node:fs');
     return readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
@@ -108,10 +108,8 @@ describe('the retired AI pages and VinaX AI', () => {
     const routes = await toml();
     expect(routes).not.toMatch(/pattern = "www\.vinaxmusic\.online\/ai-playlist/);
     expect(routes).not.toMatch(/pattern = "www\.vinaxmusic\.online\/ai\/shared/);
+    expect(routes).not.toMatch(/vinaxmusic\.online\/vinaxai/i);
     const redirects = readFileSync(new URL('../../../frontend/public/_redirects', import.meta.url), 'utf8');
-    for (const from of ['/ai-playlist', '/ai-playlist/*', '/ai/shared/*']) expect(redirects).toMatch(new RegExp(`^${from.replace(/[/*]/g, '\\$&')}\\s+/\\s+301$`, 'm'));
-  });
-  it('/vinaxai is not a Worker route in wrangler.toml (the static host serves the app shell)', async () => {
-    expect(await toml()).not.toMatch(/vinaxmusic\.online\/vinaxai/i);
+    for (const from of ['/ai-playlist', '/ai-playlist/*', '/ai/shared/*', '/vinaxai', '/vinaxai/*']) expect(redirects).toMatch(new RegExp(`^${from.replace(/[/*]/g, '\\$&')}\\s+/\\s+301$`, 'm'));
   });
 });

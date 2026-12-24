@@ -128,21 +128,12 @@ const TopArtistsPage = lazy(() => import('@/pages/TopArtistsPage'));
 const TopPlaylistsPage = lazy(() => import('@/pages/TopPlaylistsPage'));
 // 10.1 — Flow: a full-screen, swipeable feed of song previews.
 const FlowPage = lazy(() => import('@/pages/FlowPage'));
-// VinaX AI — the chat assistant (src/features/vinaxai, README.md (VinaX AI)).
-const VinaXAIPage = lazy(() => import('@/pages/VinaXAIPage'));
-// A shared VinaX AI chat: read-only, opens signed out.
-const VinaXAISharePage = lazy(() => import('@/pages/VinaXAISharePage'));
-// Every artifact the listener's VinaX AI chats made.
 // Design system v2 style guide: unlinked, noindex, never precached.
 const DesignPage = lazy(() => import('@/pages/DesignPage'));
 // Sign in, create an account, set a new password: own pages (one chunk), outside the app shell.
 const AuthPage = lazy(() => import('@/pages/auth'));
 
 export const router = createBrowserRouter([
-  // The old spelling of the chat address. Case-sensitive on purpose: the
-  // router ignores case by default, which would catch /vinaxai itself.
-  { path: '/VinaXAI', caseSensitive: true, element: <Navigate to="/vinaxai" replace /> },
-  { path: '/VinaXAI/*', caseSensitive: true, element: <Navigate to="/vinaxai" replace /> },
   ...(['login', 'signup', 'forgot'] as const).map((page) => ({
     path: page === 'forgot' ? '/forgot-password' : `/${page}`,
     element: (
@@ -180,16 +171,7 @@ export const router = createBrowserRouter([
       // Retired AI pages; frontend/public/_redirects 301s them too.
       { path: 'ai-playlist/*', element: <Navigate to="/" replace /> },
       { path: 'ai/shared/*', element: <Navigate to="/" replace /> },
-      { path: 'vinaxai', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/c/:id', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/chats', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/settings', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/settings/:section', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/artifacts', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/tasks', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/projects', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/project/:projectId', caseSensitive: true, element: <VinaXAIPage /> },
-      { path: 'vinaxai/share/:shareId', caseSensitive: true, element: <VinaXAISharePage /> },
+      { path: 'vinaxai/*', element: <Navigate to="/" replace /> },
       { path: 'weekly', element: <WeeklyMixPage /> },
       // Mixes was the same mixes as Made for you; old links and saved last routes land there.
       { path: 'mixes', element: <Navigate to="/made-for-you" replace /> },

@@ -4,7 +4,7 @@
  * server; ?filters=1 gives the dropdown choices; ?account= gives one
  * person's profile, shown on its own page (#/user?id=<account id>).
  * Actions: block / unblock, sign one device out, delete a person's data
- * (owner only, type-to-confirm), add as VinaX AI testers, send a notification.
+ * (owner only, type-to-confirm), send a notification.
  * Schema 15: the profile's notes and tags, hour pattern, skips and searches
  * live in pages/user-extras.js; All Users filters by tag (?tag=). */
 (function () {
@@ -48,29 +48,6 @@
   function old(r, newest) { return !!(newest && r.appVersion && /^\d+(\.\d+)*$/.test(r.appVersion) && cmpVersion(r.appVersion, newest) < 0); }
   function playingNow(r) { return r.isPlaying && obj(r.nowPlaying).title && Date.parse(r.lastSeen) > Date.now() - 5 * 60000; }
 
-  /** Add people to the VinaX AI testers (the vinax-ai setting), after a confirm. */
-  VX.addAiTesters = function (people) {
-    people = (people || []).filter(function (p) { return p && p.id; });
-    if (!people.length) return Promise.resolve(false);
-    return VX.api.get('/api/admin/settings', { key: 'vinax-ai' }, { fresh: true }).then(function (res) {
-      if (!res.ok) { VX.toast('Something went wrong — ' + res.message, 'bad'); return false; }
-      var value = obj(obj(res.data).value);
-      var testers = arr(value.testers).filter(function (t) { return typeof t === 'string'; });
-      var fresh = people.filter(function (p) { return testers.indexOf(p.id) < 0; });
-      if (!fresh.length) { VX.toast(people.length === 1 ? who(people[0]) + ' is already an AI tester.' : 'They are all AI testers already.', 'ok'); return false; }
-      if (testers.length + fresh.length > 50) { VX.toast('VinaX AI allows up to 50 testers. Remove some on App Settings → Features & AI first.', 'bad'); return false; }
-      var names = fresh.slice(0, 3).map(who).join(', ') + (fresh.length > 3 ? ' and ' + (fresh.length - 3) + ' more' : '');
-      return VX.confirm({ title: 'Add as AI testers?', body: names + ' will be able to use VinaX AI before it is open to everyone. Users see this within 1 minute.', confirmLabel: 'Add testers' }).then(function (ok) {
-        if (!ok) return false;
-        var next = Object.assign({}, value, { testers: testers.concat(fresh.map(function (p) { return p.id; })) });
-        return VX.api.post('/api/admin/settings', { key: 'vinax-ai', value: next }).then(function (r) {
-          VX.toast(r.ok ? 'Added ' + fmt.plural(fresh.length, 'AI tester') + ' ✓' : 'Something went wrong — ' + r.message, r.ok ? 'ok' : 'bad');
-          return r.ok;
-        });
-      });
-    });
-  };
-
   function setBlocked(u, block, done) {
     return VX.confirm({
       title: block ? 'Block ' + who(u) + '?' : 'Unblock ' + who(u) + '?',
@@ -90,7 +67,7 @@
     var m = VX.modal({
       title: 'Delete everything about ' + who(u) + '?',
       body: [
-        h('p', 'This removes their Google sign-in, their synced library, their listening history on every device, their VinaX AI chats and files. It cannot be undone.'),
+        h('p', 'This removes their Google sign-in, their synced library and their listening history on every device. It cannot be undone.'),
         ui.dropdown('Why?', ['They asked us to delete it', 'Spam or abuse', 'Test account', 'Other reason'], reason, function (v) { reason = v; })
       ],
       actions: [
@@ -117,7 +94,6 @@
       { label: 'Send notification', icon: 'send', hidden: !edit, onClick: function () { ctx.go('send-notification', null, { users: u.id }); } },
       { label: 'Send email', icon: 'mail', hidden: !owner || !u.email, onClick: function () { ctx.go('send-email', null, { users: u.id }); } },
       { label: 'Copy email', icon: 'copy', hidden: !u.email, onClick: function () { VX.copy(u.email, 'Email copied'); } },
-      { label: 'Add as AI tester', icon: 'spark', hidden: !edit, onClick: function () { VX.addAiTesters([u]); } },
       { label: u.blocked ? 'Unblock user' : 'Block user', icon: 'lock', hidden: !edit, danger: !u.blocked, onClick: function () { setBlocked(u, !u.blocked, reload); } },
       owner ? '-' : null,
       { label: 'Delete user’s data', icon: 'trash', danger: true, hidden: !owner, onClick: function () { deleteData(u, onProfile ? function () { ctx.go('users'); } : reload); } }
@@ -309,8 +285,7 @@
           bulk: [
             { label: 'Send notification', icon: 'send', onClick: function (sel) { if (!VX.can('edit')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } ctx.go('send-notification', null, { users: sel.map(function (u) { return u.id; }).join(',') }); } },
             { label: 'Send email', icon: 'mail', onClick: function (sel) { if (!VX.can('owner')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } if (sel.length > 50) { VX.toast('Choose at most 50 people for an email.', 'bad'); return; } ctx.go('send-email', null, { users: sel.map(function (u) { return u.id; }).join(',') }); } },
-            { label: 'Export', icon: 'download', onClick: function (sel) { VX.download.csv('vinax-users-' + VX.stamp(), sel, columns().filter(function (cl) { return cl.label; }).map(function (cl) { return { key: cl.key, label: cl.label, csv: cl.csv }; })); } },
-            { label: 'Add as AI testers', icon: 'spark', onClick: function (sel) { if (!VX.can('edit')) { VX.toast(VX.errorText('forbidden'), 'bad'); return; } VX.addAiTesters(sel); } }
+            { label: 'Export', icon: 'download', onClick: function (sel) { VX.download.csv('vinax-users-' + VX.stamp(), sel, columns().filter(function (cl) { return cl.label; }).map(function (cl) { return { key: cl.key, label: cl.label, csv: cl.csv }; })); } }
           ],
           server: {
             total: total, offset: state.offset, limit: state.limit, sortKey: sortKey, sortDir: state.sort === 'name' ? 'asc' : 'desc',

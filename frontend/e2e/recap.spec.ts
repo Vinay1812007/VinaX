@@ -6,7 +6,7 @@ import { latestNotesFingerprint } from '../src/constants/changelog';
  * the full-screen story at /recap/2026 driven by keys, taps and its own
  * timer, the summary's Play and Share, hiding the card for the year, the
  * empty state, a phone in light mode with reduced motion — and no AI or
- * personal-engine call anywhere (the music side has no AI).
+ * personal-engine call anywhere (VinaX has no AI).
  */
 interface Song {
   kind: 'song'; id: string; title: string; subtitle: string; artists: { id: string; name: string }[];

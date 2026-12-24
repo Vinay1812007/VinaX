@@ -42,8 +42,6 @@ export function AuthShell({ title, lede, next, google = false, children, switche
     if (run) setTimeout(run, 0);
   }, [account, next]);
   if (account) return <Navigate to={next} replace />;
-  // VinaX AI's address sends here too, with a line about the chat.
-  const forChat = /^\/vinaxai(\/|$|\?)/i.test(next);
   return (
     <>
       <GetAppSlot />
@@ -60,7 +58,7 @@ export function AuthShell({ title, lede, next, google = false, children, switche
           <h1 id="vx-auth-title" className="vx-auth-title">
             {t(title)}
           </h1>
-          <p className="vx-auth-lede">{t(forChat ? 'Sign in to chat with VinaX AI, the assistant built into VinaX. Your chats are saved with your account.' : lede)}</p>
+          <p className="vx-auth-lede">{t(lede)}</p>
           {google && (
             <>
               <div className="vx-auth-google">

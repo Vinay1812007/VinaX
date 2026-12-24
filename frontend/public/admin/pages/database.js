@@ -240,7 +240,7 @@
 
   /* Copying a group of tables to its new database, page by page, then comparing both sides
      (the same steps as backend/scripts/shard-move.sh). Safe to run again. */
-  var COPY = { blobs: { what: 'library backups and shared playlists', page: 20 }, ai: { what: 'VinaX AI chats', page: 100 } };
+  var COPY = { blobs: { what: 'library backups and shared playlists', page: 20 } };
   function copyCard(group, owner) {
     var line = h('p.muted', { role: 'status', 'aria-live': 'polite' }, 'Not started.');
     function say(t) { VX.mount(line, t); }

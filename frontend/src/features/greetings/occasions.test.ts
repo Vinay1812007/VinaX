@@ -31,7 +31,7 @@ describe('greeting days', () => {
   });
 
   it('leaves the player, driving and full-screen pages alone', () => {
-    for (const p of ['/now-playing', '/drive', '/karaoke', '/flow', '/vinaxai/c/1', '/together', '/recap/2026']) expect(canGreetOn(p), p).toBe(false);
+    for (const p of ['/now-playing', '/drive', '/karaoke', '/flow', '/together', '/recap/2026']) expect(canGreetOn(p), p).toBe(false);
     for (const p of ['/', '/search/love', '/library', '/song/1', '/flowers']) expect(canGreetOn(p), p).toBe(true);
   });
 });

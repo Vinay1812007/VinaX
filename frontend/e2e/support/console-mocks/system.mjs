@@ -44,25 +44,11 @@ export default {
     };
   },
   'GET /api/admin/musicapi': () => ({ checkedAt: new Date().toISOString(), mirrors: [{ id: 'vinax-cat', ok: true, songs: 10, ms: 340 }, { id: 'direct', ok: true, songs: 0, ms: 900 }, { id: 'x', label: 'saavn.sumit.co', ok: false, ms: 10000, note: 'No answer' }] }),
-  'GET /api/admin/ai': () => ({
-    settings: { enabled: false, testers: ['1', '2'] },
-    providers: [{ name: 'Groq', configured: true, restingUntil: null, lastError: null }, { name: 'Google Gemini', configured: true, restingUntil: null, lastError: { kind: 'rate', at: ago(30) } }, { name: 'NVIDIA', configured: false }],
-    models: [
-      { id: 'groq:gpt-oss-20b', name: 'GPT OSS 20B', provider: 'Groq', group: 'Fast', configured: true, ownerEnabled: true },
-      { id: 'gemini:gemini-3.5-flash', name: 'Gemini 3.5 Flash', provider: 'Google Gemini', group: 'Smart', configured: true, ownerEnabled: true, restingUntil: new Date(Date.now() + 20 * 60000).toISOString(), restKind: 'quota' },
-      { id: 'nvidia:llama', name: 'Llama 4', provider: 'NVIDIA', group: null, configured: false, ownerEnabled: false },
-    ],
-    search: { grounding: { usedToday: 12, dailyLimit: 450, configured: true }, api: { usedToday: 3, dailyLimit: 100, configured: true, provider: 'tavily' } },
-    voice: { dictation: true, readAloud: true, live: false },
-    feedback: { days: 30, models: { 'groq:gpt-oss-20b': { up: 14, down: 3 } } },
-  }),
-  'POST /api/admin/ai': () => ({ ok: true, firstTokenMs: 420 }),
-  'POST /api/admin/ai-search': () => ({ ok: true, provider: 'tavily', count: 6, ms: 840, status: 200, site: 'en.wikipedia.org' }),
   'GET /api/admin/releases': () => ({
-    configured: true, release: { tag: 'v1.8.3', name: 'VinaX 1.8.3', notes: 'VinaX AI settings, Claude-style replies and live previews.', assets: [{ name: 'vinax-1.8.3.apk', url: 'https://github.com/x/y/releases/download/v1.8.3/vinax.apk' }] },
+    configured: true, release: { tag: 'v1.8.3', name: 'VinaX 1.8.3', notes: 'Sharper artwork and a steadier queue.', assets: [{ name: 'vinax-1.8.3.apk', url: 'https://github.com/x/y/releases/download/v1.8.3/vinax.apk' }] },
     live: { version: '1.8.3', build: 183, minBuild: 170 },
     runs: [{ name: 'Build Android APK', title: 'release: 1.8.3', status: 'completed', conclusion: 'success', started: ago(300), finished: ago(290), url: 'https://github.com/x/y/actions/runs/1' }, { name: 'CI', title: 'Fix a bug', status: 'completed', conclusion: 'failure', started: ago(400), finished: ago(395), url: 'https://github.com/x/y/actions/runs/2' }],
-    commits: [{ message: 'VinaX AI settings, Claude-style replies and live previews (#205)', author: 'Sirimilla Vinay', at: ago(320), url: 'https://github.com/x/y/commit/1' }],
+    commits: [{ message: 'Sharper artwork and a steadier queue (#205)', author: 'Sirimilla Vinay', at: ago(320), url: 'https://github.com/x/y/commit/1' }],
   }),
   'GET /api/admin/envcheck': () => ({
     checkedAt: new Date().toISOString(), missingRequired: [],
@@ -75,7 +61,6 @@ export default {
       { name: 'FCM_SERVICE_ACCOUNT', label: 'Android notifications', group: 'Push', required: false, set: false, note: 'Android push' },
       { name: 'CF_ANALYTICS_TOKEN', label: 'Daily request meter (Cloudflare analytics key)', group: 'Monitoring', required: false, set: true, note: 'Cloudflare API token with only Account Analytics: Read' },
       { name: 'CF_ACCOUNT_ID', label: 'Daily request meter (Cloudflare account)', group: 'Monitoring', required: false, set: true, note: 'the Cloudflare account id the Worker runs on' },
-      { name: 'GEMINI_API_KEY', label: 'AI provider: Google Gemini', group: 'VinaX AI', required: false, set: true, note: 'Gemini chat models' },
     ],
   }),
   'GET /api/admin/database': () => ({
@@ -83,7 +68,6 @@ export default {
     database: { bytes: 441 * 1024 * 1024, allowanceBytes: 500 * 1024 * 1024, readOnly: false },
     databases: [
       { id: 'core', provider: 'Supabase', holds: 'Users, devices, recent activity, statistics and settings', bytes: 441 * 1024 * 1024, allowanceBytes: 500 * 1024 * 1024, readOnly: false },
-      { id: 'neon', provider: 'Neon', holds: 'VinaX AI chats, files and settings', bytes: 31 * 1024 * 1024, allowanceBytes: 1024 * 1024 * 1024, readOnly: false },
       { id: 'turso', provider: 'Turso', holds: 'Library backups and shared playlists', bytes: 42 * 1024 * 1024, allowanceBytes: 5120 * 1024 * 1024 },
       { id: 'd1', provider: 'Cloudflare D1', holds: 'Raw activity older than the recent days', bytes: null, allowanceBytes: 500 * 1024 * 1024, error: 'unavailable' },
     ],

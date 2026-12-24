@@ -17,7 +17,6 @@ const COPY: Record<SignInReason, { title: string; text: string }> = {
   account: { title: 'Sign in to VinaX', text: 'Play any song, save it, and get picks made from what you listen to.' },
   radio: { title: 'Sign in to start Radio', text: 'Radio plays endless music from a song, an artist or a mood. Sign in once, free, and it starts right here.' },
   flow: { title: 'Sign in to open Flow', text: 'Flow is a swipeable feed of song videos picked for you. Sign in once, free, to start watching.' },
-  ai: { title: 'Sign in to chat with VinaX AI', text: 'VinaX AI is the assistant built into VinaX. Your chats are saved with your account, on every device.' },
   library: { title: 'Sign in to see your library', text: 'Liked songs, playlists, history and downloads live in your account, so they are there on every device.' },
 };
 
