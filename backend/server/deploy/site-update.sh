@@ -34,7 +34,8 @@ fi
 
 : "${GITHUB_TOKEN:=$(sed -nE "s/^GITHUB_TOKEN=['\"]?([^'\"]+)['\"]?$/\1/p" "${VINAX_ENV_FILE:-/etc/vinax-api/env}")}"
 # The token goes in through a file descriptor, so it never shows in `ps`.
-gh_get() { curl -fsSL --retry 2 -m "$1" -H @<(printf 'authorization: Bearer %s' "$GITHUB_TOKEN") -H "accept: $2" -H 'user-agent: VinaX-Site' "${@:3}"; }
+# A stalled transfer is dropped after 20 s and tried again.
+gh_get() { curl -fsSL --connect-timeout 10 --speed-limit 1000 --speed-time 20 --retry 4 --retry-all-errors -m "$1" -H @<(printf 'authorization: Bearer %s' "$GITHUB_TOKEN") -H "accept: $2" -H 'user-agent: VinaX-Site' "${@:3}"; }
 
 asset="$(gh_get 30 application/vnd.github+json "$api/releases/tags/website" | jq -c '[.assets[] | select(.name == "website.tar.zst" and .state == "uploaded")][0] // empty')"
 [ -n "$asset" ] || { echo "website: no build published yet"; exit 0; }
