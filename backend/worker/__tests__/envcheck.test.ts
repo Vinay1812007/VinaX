@@ -23,7 +23,7 @@ describe('/api/admin/envcheck', () => {
     expect(set.ADMIN_LOGIN_PASSWORD).toBe(true);
     expect(set.SUPABASE_URL).toBe(true);
     expect(set.DEVICE_ID_SECRET).toBe(false); // blank counts as missing
-    expect(body.missingRequired).toEqual(expect.arrayContaining(['DEVICE_ID_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'ASSETS_HOST', 'HANDOFF']));
+    expect(body.missingRequired).toEqual(expect.arrayContaining(['DEVICE_ID_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'HANDOFF']));
     expect(JSON.stringify(body)).not.toContain('https://db.test');
   });
 

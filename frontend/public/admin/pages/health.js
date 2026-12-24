@@ -273,9 +273,9 @@
           h('p', 'The free plan allows ' + fmt.num(allowance) + ' server requests a day. When they run out, everything in the app that needs the server stops working until 05:30 India time. Add two keys to see today’s count here, on the Dashboard and in Smart Alerts.'),
           h('ol.steps', { style: { 'margin-top': '10px' } },
             h('li', 'In Cloudflare, open My Profile › API Tokens › Create Token › Custom token, and give it only ', h('strong', 'Account › Account Analytics › Read'), '.'),
-            h('li', 'Set the Worker keys ', h('code.mono', 'CF_ANALYTICS_TOKEN'), ' (that token) and ', h('code.mono', 'CF_ACCOUNT_ID'), ' (the account id on the Workers page).'),
+            h('li', 'Set the server settings ', h('code.mono', 'CF_ANALYTICS_TOKEN'), ' (that token) and ', h('code.mono', 'CF_ACCOUNT_ID'), ' (the account id on the Workers page).'),
             h('li', 'Come back to this page. The count shows on the next check.')),
-          h('pre.json', { style: { 'margin-top': '10px' } }, missing.map(function (k) { return 'npx wrangler secret put ' + k + ' --config worker/wrangler.toml'; }).join('\n')),
+          h('pre.json', { style: { 'margin-top': '10px' } }, missing.map(function (k) { return k + '=…'; }).join('\n') + '\n\nsudo nano /etc/vinax-api/env\nsudo systemctl restart vinax-api'),
           ctx && ctx.go ? h('div.toolbar', { style: { 'margin-top': '12px' } }, ui.button('See API Keys Status', { kind: 'ghost', small: true, icon: 'key', onClick: function () { ctx.go('api-keys'); } })) : null
         ]
       });
@@ -460,8 +460,8 @@
           })) });
         })),
         h('details.dev-help', h('summary', 'How a developer adds a missing key'),
-          h('p.muted.small', 'From the backend folder of the code, run the command below and paste the value when asked. It works on the next request; nothing needs redeploying.'),
-          h('pre.json', 'npx wrangler secret put <NAME> --config worker/wrangler.toml'))
+          h('p.muted.small', 'On the server, add a line NAME=value to the settings file, then restart the server.'),
+          h('pre.json', 'sudo nano /etc/vinax-api/env\nsudo systemctl restart vinax-api'))
       ];
     });
   }

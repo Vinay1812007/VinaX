@@ -17,7 +17,7 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 describe('env', () => {
   it('reads the [vars] table of wrangler.toml and nothing else', () => {
     const vars = readWranglerVars(readFileSync(fileURLToPath(new URL('../worker/wrangler.toml', import.meta.url)), 'utf8'));
-    expect(vars.ASSETS_HOST).toBe('vinax.pages.dev');
+    expect(vars.ASSETS_HOST).toBe('www.vinaxmusic.online');
     expect(vars.GITHUB_REPO).toBe('Vinay1812007/VinaX');
     expect(vars.REALTIME_URL).toMatch(/^wss:\/\//);
     // Keys of other tables stay out.

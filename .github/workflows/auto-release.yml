@@ -20,11 +20,10 @@
 #      Only a subject or a bare "release: …" line counts: the first automatic
 #      release was skipped by the prose that documented the marker.
 #   2. The release commit ("release: 14.0.2 — <title>") is pushed to main.
-#      The static host builds the web app from it as it does for any push.
+#      The Website workflow builds it for the server, as it does for any push.
 #   3. Build Android APK is dispatched on that commit, so one signed APK and
 #      one GitHub Release carry the new version. Its own push trigger is
 #      gone: a merge would otherwise also build the OLD version first.
-#      Deploy Worker keeps its push trigger (backend/** on the merge itself).
 #
 # A push made with the workflow's own token starts no other workflow, which
 # is why step 3 dispatches explicitly and why this workflow cannot loop on

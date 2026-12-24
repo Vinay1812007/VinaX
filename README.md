@@ -1,6 +1,6 @@
 # VinaX
 
-VinaX is a free music web app and Android app built from one codebase. It plays from a public catalogue and builds what plays next on the device. There are no ads and no payments. Since 2026-12-24 one Node server on an Oracle Cloud VM serves the website, the API and the scheduled jobs. Cloudflare is only in front of it: the domain, the tunnel and Turnstile. The Cloudflare Pages project `vinax` and the Worker `vinax-api` are idle backups that get no traffic.
+VinaX is a free music web app and Android app built from one codebase. It plays from a public catalogue and builds what plays next on the device. There are no ads and no payments. Since 2026-12-24 one Node server on an Oracle Cloud VM serves the website, the API and the scheduled jobs. Cloudflare is only in front of it: the domain, the tunnel and Turnstile. The Cloudflare Pages project `vinax` and the Worker `vinax-api` were deleted that day.
 
 This README is the only document in the repository. Version source of truth: `frontend/src/constants/version.ts` (`LATEST_VERSION`, `DISPLAY_VERSION`). The current line is **VinaX V2**, which restarted at 1.0.0 after 15.0.1; listeners see "VinaX V2 <major>.<minor>". The Worker has its own number in `backend/package.json`.
 
@@ -59,7 +59,6 @@ This README is the only document in the repository. Version source of truth: `fr
         v
  API = backend/worker/index.ts
    Node server (backend/server/) on the VM: https://api.vinaxmusic.online
-   Worker "vinax-api": idle backup, no routes and no cron
         | service-role key
         v
  one hosted Postgres (backend/supabase/)
@@ -69,7 +68,7 @@ This README is the only document in the repository. Version source of truth: `fr
 | --- | --- | --- |
 | Frontend | `frontend/` → `dist/`: lazy-chunk SPA, static SEO pages, console `/admin/`, `/status/` | `seo-pages.yml` builds it after every push; the server fetches it within 2 minutes ([The website on the server](#the-website-on-the-server)) |
 | API server | `backend/server/` serves every address of the domain and runs the jobs: the Worker code under Node behind a Cloudflare Tunnel, with no daily request limit | [Operations](#operations) › Running the API on a server |
-| Worker `vinax-api` | `backend/worker/`; idle backup since 2026-12-24: no routes, no cron | **Deploy Worker** (push touching `backend/**`) |
+| Backend code | `backend/worker/`: the routes and jobs, written as a Cloudflare Worker, run by the server | with the API server |
 | Database | `backend/supabase/schema.sql`, with deny-all row-level security; the API is its only client | **Schema** workflow |
 | Android | the same bundle in a Capacitor wrapper | **Build Android APK** |
 
@@ -147,8 +146,6 @@ The app runs without secrets: the catalogue works and data features answer "not 
 | --- | --- |
 | `npm run preview` (frontend) | serves `dist/` |
 | `npm run cap:sync`, `android:debug` (frontend) | Android build (Java 21 + SDK) |
-| `npm run deploy:pages` (frontend) | `wrangler pages deploy dist --project-name vinax` |
-| `npm run deploy` (backend) | `wrangler deploy --config worker/wrangler.toml` |
 
 **Where to change things.** Styles: `src/styles/`. Shell: `AppLayout.tsx`, `TopBar.tsx`, `Sidebar.tsx`, `BottomNav.tsx`. What plays next: `src/services/recommendation/`, `src/store/playerStore.ts`. Help and tours: `features/help/helpContent.ts`, `features/tutorials/tutorials.ts`. Console: `public/admin/`. Android native: `native-android/`, `scripts/patch-android.js`.
 
@@ -210,43 +207,37 @@ All are in `.github/workflows/`. Times are UTC.
 | --- | --- | --- |
 | `ci.yml`, `e2e.yml` | push to `main`, PRs | gates, browser suite |
 | `lighthouse.yml` | push to `main` | audits pages; accessibility and SEO checks fail the run |
-| `worker-deploy.yml` | push touching `backend/**`; manual `dry_run` | gates, deploy, poll `/api/status` |
 | `schema.yml` | changes in `backend/supabase/**`; manual `apply` | proves `schema.sql`; on `main` applies it when `SUPABASE_DB_URL` is set |
 | `auto-release.yml` | push to `main` | version, card, APK dispatch |
 | `buildapk.yml` | dispatch (manual `strict`) | debug APK, and the signed release when the keystore secrets exist |
 | `seo-pages.yml` | daily 20:30; after every push (from `auto-release.yml`) | builds the website for the server ([The website on the server](#the-website-on-the-server)); nightly also grows pages ([SEO and indexing](#seo-and-indexing)) |
 | `synthetic-uptime.yml` | every 30 min | probes the shell and `/api/geo` (must be JSON), runs `edge-integrity.mjs`; opens one de-duplicated issue |
 
-Data jobs run on the Worker's Cron Trigger ([Operations](#operations)).
+Data jobs run on the server ([Operations](#operations)).
 
 ## Deployment
 
 Both applications live on `main`; there are no separate frontend/backend branches.
 
-### Frontend - static hosting
+### Frontend - the website build
 
-An idle backup since 2026-12-24: the domain points at the server. Static project `vinax` (`vinax.pages.dev`), Git-connected: branch `main`, root `frontend`, build `npm run build`, output `dist`, Node 22+, no variables or secrets. Manual deploy from `frontend/`: `npm ci && npm run deploy:pages`.
+The **Website** workflow builds it and the server fetches it: [The website on the server](#the-website-on-the-server).
 
 - `npm run build` runs `tsc`, `vite build`, then `scripts/seo/build.mjs` (every static SEO page, the sitemaps, llms.txt, robots.txt; see [SEO and indexing](#seo-and-indexing)), `changelog-json.mjs`, `admin-stamp.mjs`.
-- Entity pages (`dist/song/<slug>-<id>.html`) are built only on the host (`CF_PAGES=1`; locally `PRERENDER_ENTITIES=1`) from VinaX's catalogue API and mirrors, never this site's `/api`. Limits are `ENTITY_*` vars; `ENTITY_MIN_PAGES` (300) fails a thin build so Pages keeps the last good one.
-- CSP hashes: after changing an inline script in `index.html`, build, then `node scripts/csp-hashes.mjs` (updates `public/_headers`); `cspHashes.test.ts` fails on drift. `_headers` also sets console files `no-cache`, `noindex` on `status.` and `vinax.pages.dev`, and serves `/.well-known/assetlinks.json` as JSON; `_routes.json` and `_redirects` must never touch `/.well-known/*`.
+- Entity pages (`dist/song/<slug>-<id>.html`) are built only with `PRERENDER_ENTITIES=1` (the Website workflow sets it) from VinaX's catalogue API and mirrors, never this site's `/api`. Limits are `ENTITY_*` vars; `ENTITY_MIN_PAGES` (300) fails a thin build, so the server keeps the last good one.
+- CSP hashes: after changing an inline script in `index.html`, build, then `node scripts/csp-hashes.mjs` (updates `public/_headers`); `cspHashes.test.ts` fails on drift. `_headers` also sets console files `no-cache`, `noindex` on `status.`, and serves `/.well-known/assetlinks.json` as JSON; `_routes.json` and `_redirects` must never touch `/.well-known/*`.
 
-### Backend - the Worker
+### Backend
 
-`backend/worker/wrangler.toml`: name `vinax-api`, routes, `[vars]` (`ASSETS_HOST` = the static host), cron, KV `HANDOFF`, rate-limit bindings. Never secrets.
-
-**Routes:** `www.vinaxmusic.online/api/*`, `/img`, `/apk`, `update.vinaxmusic.online/*`, `admin.vinaxmusic.online/` and `admin.vinaxmusic.online/api/*`.
-
-**Must NOT be Worker routes** (every routed request costs [daily quota](#the-daily-request-quota)): song/album/artist/playlist pages, the mood hubs, sitemaps (all static), the apex (`_redirects` 301s to `www`), retired `/ai-playlist*`, `/ai/shared/*` and `/vinaxai*` (301 Home; `hostRouting.test.ts`). Never route a page family to the Worker again.
+`backend/worker/` is written as a Cloudflare Worker and runs under Node on the server. `backend/worker/wrangler.toml` serves local runs (`npm run dev`) and holds the plain `[vars]` the server bakes in. Never secrets. Nothing is deployed to Cloudflare.
 
 ```sh
 cd backend
 npm ci && npm run lint && npm run typecheck && npm test
-npx wrangler deploy --config worker/wrangler.toml --dry-run --outdir /tmp/vinax-worker-dry
-npm run deploy           # wrangler deploy --config worker/wrangler.toml
+VINAX_VM=ubuntu@129.225.84.151 VINAX_VM_KEY=~/.ssh/vinax_oracle server/deploy/deploy.sh
 ```
 
-`npx wrangler login` once per machine. The **Deploy Worker** workflow also deploys (needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; without the token it passes without deploying). Deploying registers the Cron Trigger.
+A push never updates the server's code: run `deploy.sh`. Song, album, artist and playlist pages, the mood hubs and the sitemaps are static files; retired `/ai-playlist*`, `/ai/shared/*` and `/vinaxai*` go Home with a 301 (`hostRouting.test.ts`).
 
 ### Database - once per project
 
@@ -264,16 +255,15 @@ Create the Supabase project; run `backend/supabase/schema.sql` in the SQL editor
 | Symptom | Go to |
 | --- | --- |
 | New `/api/*` route answers `405` | [Runbook](#runbook-the-app-is-newer-than-the-api) |
-| "Workers Builds: vinax-api" red | [The known-red check](#the-known-red-check) |
-| Deploy Worker fails "Verify the Cloudflare token" | Rotate `CLOUDFLARE_API_TOKEN` |
+| The site did not change after a push | the **Website** workflow, then `journalctl -u vinax-site` on the VM |
 | Stuck on boot splash | [Rollback](#rollback) |
 | Console "database is not set up" | Database secrets or `schema.sql` missing |
 
 ## Secrets and environment variables
 
-The frontend has none. Set each Worker secret with `cd backend && npx wrangler secret put <NAME> --config worker/wrangler.toml` (type at the prompt, never paste into files or chat); `npx wrangler secret list ...` shows them. Locally: `backend/worker/.dev.vars`; all names in `backend/.env.example`. The API server reads the same names from `/etc/vinax-api/env`.
+The frontend has none. The server reads them from `/etc/vinax-api/env` (`NAME=value` lines; edit with `sudo nano`, then `sudo systemctl restart vinax-api`; never paste them into files or chat). Locally: `backend/worker/.dev.vars`; all names in `backend/.env.example`.
 
-### Worker secrets
+### Server secrets
 
 | Names | Without them |
 | --- | --- |
@@ -294,19 +284,19 @@ The frontend has none. Set each Worker secret with `cd backend && npx wrangler s
 
 Deletable leftovers: old `VINAX_..._API_KEY` names, `NVIDIA_BASE_URL`, `VINAX_MAESTRO_MODEL`, `SERPER_API_KEY`, `SERPER_DAILY_LIMIT`, `RESEARCH_DAILY_LIMIT`, the `CRON_SECRET` Actions secret.
 
-### Worker plain vars, bindings
+### Plain vars and bindings
 
-- Vars: `ASSETS_HOST` (`vinax.pages.dev`), `GITHUB_REPO`, `GOOGLE_CLIENT_ID` (sign-in `503` without it), `TURNSTILE_SITE_KEY`, `REALTIME_URL` + `REALTIME_KEY` (Listen Together live line; rooms poll without), `CF_ACCOUNT_ID`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
+- Vars: `ASSETS_HOST` (where a local run gets the website from), `GITHUB_REPO`, `GOOGLE_CLIENT_ID` (sign-in `503` without it), `TURNSTILE_SITE_KEY`, `REALTIME_URL` + `REALTIME_KEY` (Listen Together live line; rooms poll without), `CF_ACCOUNT_ID`, `EMAIL_FROM`, `EMAIL_REPLY_TO`.
 - Bindings: KV `HANDOFF` (IndexNow list, Android push reports), `RATE_LIMIT_10/30/60/300`, `ADMIN_AUTH_FAILS` (15 wrong tokens per 60 s).
 - Frontend build (public): `VITE_API_BASES`, `VITE_APP_NAME`, `VITE_BUILD_NUMBER`; `VINAX_PLAY_STORE_BUILD=1` drops `REQUEST_INSTALL_PACKAGES`; tests `E2E_*`, `QA_SWEEP`, `EVAL_*`; operator `CLOUDFLARE_ZONE_TOKEN` (Zone > Firewall Services > Edit; revoke after use).
 
 ### Repository Actions secrets
 
-`CLOUDFLARE_API_TOKEN` (Edit Cloudflare Workers; plus Pages > Edit for the SEO workflow), `CLOUDFLARE_ACCOUNT_ID`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `SUPABASE_DB_URL` (Schema workflow), `LHCI_GITHUB_APP_TOKEN`.
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `SUPABASE_DB_URL` (Schema workflow), `LHCI_GITHUB_APP_TOKEN`.
 
 ### Google sign-in
 
-Google project **VinaX Music** (`vinax-music`); the Worker verifies the ID token (`_lib/googleAuth.ts`) and issues its own session. Authorised JavaScript origins: `https://www.vinaxmusic.online`, `https://vinaxmusic.online`, `https://vinax.pages.dev`, `http://localhost:5173`, `https://admin.vinaxmusic.online`; a new domain must be added or the button will not load. Android needs the app's SHA-1 in the project.
+Google project **VinaX Music** (`vinax-music`); the Worker verifies the ID token (`_lib/googleAuth.ts`) and issues its own session. Authorised JavaScript origins: `https://www.vinaxmusic.online`, `https://vinaxmusic.online`, `http://localhost:5173`, `https://admin.vinaxmusic.online`; a new domain must be added or the button will not load. Android needs the app's SHA-1 in the project.
 
 ### Email and password sign-in
 
@@ -328,31 +318,26 @@ Welcome, sign-in alert (time, browser, IP, place), admin invite, Monday weekly s
 
 | Piece | Runs on | Deploys by |
 | --- | --- | --- |
-| Frontend | Static project `vinax` | Git, every push to `main` |
+| Website | Oracle VM: www, the apex, `admin.`, `update.`, `status.` | **Website** workflow after every push, fetched by the VM |
 | API server | Oracle VM, `api.vinaxmusic.online` | `backend/server/deploy/deploy.sh` |
-| Worker `vinax-api` | Idle backup | **Deploy Worker** workflow or `npm run deploy` |
 | Android | GitHub release | Build Android APK |
 | Database | One Supabase project | `schema.sql` (Schema workflow) |
 
-- The Worker owns `admin.` (to `/admin/`) and `update.` (package download).
-- The apex is redirected to `www` by `_redirects` and zone rule "Apex to www", **never** the Worker. Lesson: an over-quota Worker on the apex answered 429 for `robots.txt` and Google stopped crawling. Keep robots.txt on every host off Worker routes.
+- `functions/_middleware.ts` answers `admin.` (to `/admin/`) and `update.` (package download).
+- The apex is redirected to `www` by the zone rule "Apex to www" (and `_redirects` behind it).
 - `status.vinaxmusic.online` uses zone rules: URL Rewrite "Status host serves the status page", Redirect "Status host to status page" (except `/icons/*`), Redirect "www status path to status host".
 - Host-based `_redirects` lines never fire; host redirects are Cloudflare Redirect Rules.
 
-### The known-red check
-
-"Workers Builds: vinax-api" fails on every commit because the host's Git build token expired. Harmless while **Deploy Worker** is green. To clear: Workers & Pages > `vinax-api` > Settings > Build > reconnect or regenerate the token.
-
 ### Runbook: the app is newer than the API
 
-Probe a route the newest backend added, e.g. `GET https://www.vinaxmusic.online/api/recommendations/similar/<real song id>?limit=5`: `404`/`405`/HTML shell = stale, JSON = fine. **Not** `/api/version` (that is the Android release). Fix in order: (1) rotate `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template), confirm `CLOUDFLARE_ACCOUNT_ID`, run Deploy Worker; (2) repair the host Git build; (3) `cd backend && npm run deploy`.
+Probe a route the newest backend added, e.g. `GET https://www.vinaxmusic.online/api/recommendations/similar/<real song id>?limit=5`: `404`/`405`/HTML shell = stale, JSON = fine. **Not** `/api/version` (that is the Android release). Fix: run `backend/server/deploy/deploy.sh`.
 
 ### Rollback
 
 | Piece | How |
 | --- | --- |
-| Frontend | Promote the previous deployment |
-| Worker | Its version history, separately |
+| Website | On the VM: `sudo -u vinax bash /opt/vinax-api/site-update.sh rollback` |
+| Server code | Check out the older commit and run `deploy.sh` |
 | Settings | Console **Restore this version** (`settings_history`) or reset to built-in |
 | Database | Nothing to roll back; re-run `schema.sql` after a partial paste |
 | Android | Cannot recall; publish a fix; `min-version` can force it |
@@ -361,11 +346,9 @@ A cached bad asset: purge the edge cache; if cached immutable, bump the epoch (`
 
 ### The daily request quota
 
-The Worker free plan allows **100,000 requests a day for the whole account**. When spent, Cloudflare answers error **1027** until 00:00 UTC (05:30 IST); a redeploy does not help. Since 2026-11-18 the app's `/api/*` traffic goes to the API server (no daily limit), so the Worker quota is used only by fallback traffic, admin/update hosts, `/img` and `/apk`.
+There is none since 2026-12-24: the server has no request limit. The Worker's free plan allowed 100,000 a day. The console's request meter (`_lib/cfAnalytics.ts`, `GET /api/admin/quota`, Smart Alert `quotaHigh`) counts Worker requests only, so it stays "not set up" and can be ignored.
 
-The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (`workersInvocationsAdaptive`) with `CF_ANALYTICS_TOKEN` + `CF_ACCOUNT_ID`: totals by Worker and outcome, cached 10 minutes, **no request path** (use the dashboard's Worker Metrics). Warns at 80%, urgent at 95%; shown on Server Checks (`GET /api/admin/quota`), the Dashboard and Smart Alert `quotaHigh`.
-
-**Scraper traffic on entity pages.** A 2026-10-06 scraper (fake browser agents, thousands of IPv6 addresses) took ~98% of requests on edge-rendered entity pages; they are now static files. The Worker no longer renders any page (the edge renderer and its guard were removed with the 2026-12 SEO rebuild); if pages ever go back on a Worker route, add zone rules first: `CLOUDFLARE_ZONE_TOKEN=... node backend/scripts/cf-edge-rules.mjs --dry-run` (then without the flag; `--challenge` adds the managed challenge). A routed request is counted before any code runs, so code can never protect the quota.
+**Scraper traffic on entity pages.** A 2026-10-06 scraper (fake browser agents, thousands of IPv6 addresses) took ~98% of requests on pages rendered on demand; they are static files now. Zone rules against it: `CLOUDFLARE_ZONE_TOKEN=... node backend/scripts/cf-edge-rules.mjs --dry-run` (then without the flag; `--challenge` adds the managed challenge).
 
 ### Running the API on a server
 
@@ -387,10 +370,10 @@ The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (
 **VM setup:**
 
 1. `scp backend/server/deploy/{setup-vm.sh,site-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer} ubuntu@<vm>:` then `ssh ubuntu@<vm> 'sudo bash setup-vm.sh'` (Node 22, `cloudflared`, security updates, user `vinax`, `/opt/vinax-api`, env file, systemd unit; opens **no** ports).
-2. Fill `/etc/vinax-api/env` with every Worker secret.
+2. Fill `/etc/vinax-api/env` with every secret.
 3. Deploy from the Mac: `VINAX_VM=ubuntu@<vm> backend/server/deploy/deploy.sh` (builds, copies, restarts, checks `/__health`). It uses plain `ssh`/`scp`, so load the key first (`ssh-add ~/.ssh/vinax_oracle`).
 4. Cloudflare Tunnel (locally managed, free), on the VM: `cloudflared tunnel login` (the owner authorizes the zone in the browser), `cloudflared tunnel create vinax-api`, `cloudflared tunnel route dns vinax-api api.vinaxmusic.online`, then `/etc/cloudflared/config.yml` (ingress `api.vinaxmusic.online` -> `http://127.0.0.1:8787`, else `http_status:404`, credentials file copied to `/etc/cloudflared/`) and `sudo cloudflared service install`. Delete `~/.cloudflared/cert.pem` afterwards; run `tunnel login` again to manage tunnels. Listening on localhost means client IP/country headers can only come from Cloudflare.
-5. Jobs: `VINAX_CRON=on` and restart, with the Worker's cron off (it is, since 2026-12-24). **Never both**, or jobs run twice.
+5. Jobs: `VINAX_CRON=on` and restart. On one server only, or jobs run twice.
 
 **Production:** Oracle Cloud Free Tier, Hyderabad, VM.Standard.E2.1.Micro (1 GB RAM + 2 GB swap), Ubuntu 24.04, public IP `129.225.84.151`, user `ubuntu`, key `~/.ssh/vinax_oracle` on the owner's Mac. Tunnel `vinax-api` (id `e943750d-b2a2-42e1-843f-0284c9c6106c`, config `/etc/cloudflared/config.yml`). systemd services `vinax-api` and `cloudflared`; logs `journalctl -u vinax-api -f`. The env file was filled from the Worker's own secrets by a one-off encrypted transfer (a temporary Worker version, rolled straight back), so the values match. **Never upgrade the account to Pay As You Go** (owner wants free only).
 
@@ -400,12 +383,11 @@ The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (
 
 ### The website on the server
 
-Since 2026-12-24 the same Node process serves the website: www, the apex, `admin.`, `update.` and `status.` are tunnel hostnames in the VM's `/etc/cloudflared/config.yml` and proxied CNAMEs to the tunnel. `backend/server/site.ts` reads the built `dist/` from `VINAX_SITE_DIR` (`/opt/vinax-site/current`) and answers as Cloudflare Pages did: `_redirects`, `_headers`, clean addresses (308 to the one spelling), the nearest `404.html`, else the app shell; `ETag`/304. A page asked for over http goes to https (301). An unknown `/api/*` address, and any page on the `api.` host, is a JSON 404. Without `VINAX_SITE_DIR` pages come from `ASSETS_HOST`, as on the Worker.
+Since 2026-12-24 the same Node process serves the website: www, the apex, `admin.`, `update.` and `status.` are tunnel hostnames in the VM's `/etc/cloudflared/config.yml` and proxied CNAMEs to the tunnel. `backend/server/site.ts` reads the built `dist/` from `VINAX_SITE_DIR` (`/opt/vinax-site/current`) and answers as Cloudflare Pages did: `_redirects`, `_headers`, clean addresses (308 to the one spelling), the nearest `404.html`, else the app shell; `ETag`/304. A page asked for over http goes to https (301). An unknown `/api/*` address, and any page on the `api.` host, is a JSON 404. Without a build every page is a 503.
 
 - **Where a build comes from:** `seo-pages.yml` (nightly, and started by `auto-release.yml` after every push) builds the site with its song, album and artist pages and uploads `website.tar.zst` to the GitHub pre-release `website` (never "latest", so the Android updater ignores it).
 - **How it gets here:** `vinax-site.timer` runs `site-update.sh` every 2 minutes: checksum, required files, at least 80% of the live build's file count, then one symlink swap. No restart, no open port, no key to the server on GitHub. The build before is kept: its hashed files still answer for pages opened earlier.
 - **Go back a build:** `sudo -u vinax bash /opt/vinax-api/site-update.sh rollback` (stays until the next new build). Log: `journalctl -u vinax-site`.
-- **Go back to Cloudflare** (while `vinax` and `vinax-api` exist): point the five CNAMEs at `vinax.pages.dev`, restore `routes` and `crons` in `wrangler.toml` from git (before 2026-12-24) and deploy the Worker, and remove `VINAX_CRON=on` from `/etc/vinax-api/env`. After a DNS change Cloudflare answers from the old place for one to two minutes.
 
 ### The database, operationally
 
@@ -416,7 +398,7 @@ Since 2026-12-24 the same Node process serves the website: www, the apex, `admin
 
 ### Scheduled jobs
 
-Every 5 minutes (`VINAX_CRON=on` on the server; the Worker's cron is off, and the two must never run together) `_lib/jobs.ts` runs due jobs and records them in `job_runs`. Owner-only `jobs` setting `{ "<job>": { enabled, every } }`. "Running late" = no run for `max(2 x every + 15, 45)` minutes.
+Every 5 minutes (`VINAX_CRON=on` on the server) `_lib/jobs.ts` runs due jobs and records them in `job_runs`. Owner-only `jobs` setting `{ "<job>": { enabled, every } }`. "Running late" = no run for `max(2 x every + 15, 45)` minutes.
 
 | Job | Default | Does |
 | --- | --- | --- |
@@ -463,7 +445,7 @@ So that no free plan runs out, the data is spread by how it is used. Every query
 
 Measured 2026-12-12 on a local copy of the real data (816,330 events): all 63 console answers equal before and after, except the first partial hour of windows longer than the raw days and a "first event" time that can move by under an hour; 397 MB of `events` became 91 MB (8 raw days) plus 39–49 MB of history; the archive of 41 days is 58 MB and about 200 rows written a day; a restored day is identical to the original.
 
-**The map** (API server env file, and a secret on the fallback Worker; `$NAME` is read from that secret):
+**The map** (in the server's env file; `$NAME` is read from that setting):
 
 ```json
 {"shards":{
@@ -476,7 +458,7 @@ Measured 2026-12-12 on a local copy of the real data (816,330 events): all 63 co
 
 A broken map fails closed for the grouped tables only. A map that still names the group `ai` (VinaX AI, on Neon until 1.40) is fine: that group and a database only it uses are skipped (`RETIRED_GROUPS` in `_lib/shards/config.ts`). A shard may carry `allowanceMb` when its plan is not the free one. `blobs` and `archive` may list several shards (rows are hashed by key); never change the list of a group that is already read from them without copying again.
 
-**Connect Turso** (a new server only): the owner runs `backend/scripts/shards-setup.sh setup`, which asks for the key (hidden), makes and tests the tables, deploys the server code and installs the settings on the API server and the fallback Worker; `shards-setup.sh map blobs new` and `map blobs done` are steps 3 and 4 below; `show` prints the map in use. Created 2026-12-12: Turso `vinax-blobs` (Mumbai).
+**Connect Turso** (a new server only): the owner runs `backend/scripts/shards-setup.sh setup`, which asks for the key (hidden), makes and tests the tables, deploys the server code and installs the settings on the server; `shards-setup.sh map blobs new` and `map blobs done` are steps 3 and 4 below; `show` prints the map in use. Created 2026-12-12: Turso `vinax-blobs` (Mumbai).
 
 **By hand.** Turso: `turso db shell <db> < backend/supabase/shards/blobs.sqlite.sql`. The archive, on the VM, only when there is none (an empty file hides that the old days are lost): `sudo -u vinax node -e 'new (require("node:sqlite").DatabaseSync)("/opt/vinax-api/data/archive.db").exec(require("node:fs").readFileSync("archive.sqlite.sql","utf8"))'`.
 
@@ -581,7 +563,7 @@ The Java is never compiled by tests. Use the [Real-device QA script](#real-devic
 Closed-app notifications start once `FCM_SERVICE_ACCOUNT` is set; until then tokens are stored but nothing is sent (`fcmConfigured()` in `_lib/fcm.ts`).
 
 1. Firebase project from `frontend/native-android/google-services.json` (**VinaX Music**, `vinax-music`, number `152181244509`, free plan; also runs Google sign-in) > Project settings > Service accounts > generate a new private key.
-2. `cd backend && npx wrangler secret put FCM_SERVICE_ACCOUNT --config worker/wrangler.toml`, paste the whole JSON (and put it in `/etc/vinax-api/env`). No app rebuild needed.
+2. Put the whole JSON in `/etc/vinax-api/env` as `FCM_SERVICE_ACCOUNT='…'` and restart `vinax-api`. No app rebuild needed.
 3. Fingerprints: the app is registered under the CI key SHA-1 `71:27:BB:E2:25:1F:9E:A4:89:61:EC:9B:76:A5:07:5F:94:DE:A2:CC`; **published APKs use the release key**:
    - SHA-1 `D9:55:85:C3:D4:4F:52:92:47:39:7C:95:A0:E5:F9:D1:11:BA:62:BE`
    - SHA-256 `8C:AF:24:E7:AA:83:B7:EA:12:E1:2C:E3:FF:C1:14:DD:8C:EB:57:38:25:AB:EB:82:3E:FE:AE:E4:F2:6B:7C:CE`
@@ -1019,4 +1001,4 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
 - Versions restarted at 1.0.0 after 15.0.1. Older audits and write-ups are in git history.
 - 1.14 removed all AI from the music side; 1.35 added Picks by VinaX AI, opt-in; 1.40 removed VinaX AI and its picks, so no AI is left.
 - 2026-11-18: release 1.17.3 moved the app's API calls to its own server at `api.vinaxmusic.online` (Oracle Cloud Always Free VM), with the Worker as fallback.
-- 2026-12-24: the website, the admin, update and status addresses and the scheduled jobs moved from Cloudflare Pages and the Worker to the VM.
+- 2026-12-24: the website, the admin, update and status addresses and the scheduled jobs moved from Cloudflare Pages and the Worker to the VM, and both Cloudflare projects were deleted.

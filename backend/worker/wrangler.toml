@@ -1,13 +1,14 @@
-# VinaX backend — Cloudflare Worker configuration.
-# Deploy: npx wrangler deploy --config worker/wrangler.toml
+# VinaX backend — settings for local runs (`npm run dev`) and the plain [vars]
+# the server bakes in (server/build.mjs). Nothing is deployed to Cloudflare: the
+# Worker and the Pages project were deleted on 2026-12-24, and the server on the
+# VM answers every address and runs every job (README, "The website on the server").
 name = "vinax-api"
 main = "index.ts"
 compatibility_date = "2026-08-01"
 
 
-# Since 2026-12-24 the server on the VM answers every address and runs every job
-# (README, "The website on the server"). This Worker is only a backup: no routes,
-# no workers.dev address and no cron, so a deploy cannot take traffic back.
+# No routes, no workers.dev address and no cron: a deploy by mistake must not
+# take traffic or run a job twice.
 routes = []
 workers_dev = false
 preview_urls = false
@@ -26,8 +27,8 @@ preview_urls = false
 crons = []
 
 [vars]
-# Host of the Pages deployment serving the static frontend.
-ASSETS_HOST = "vinax.pages.dev"
+# Where a local run gets the website from. The server has its own copy (server/site.ts).
+ASSETS_HOST = "www.vinaxmusic.online"
 GITHUB_REPO = "Vinay1812007/VinaX"
 # 12.2 — optional Google sign-in: the public web OAuth client id of the
 # "VinaX Music" project (comma-separate several). Not a secret. Sessions are
@@ -46,7 +47,7 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAFxurV4s1_LIX_00"
 REALTIME_URL = "wss://tuccemfflasvshzyqqrg.supabase.co/realtime/v1"
 REALTIME_KEY = "sb_publishable__HaUd2EdtNC4Z-fFDTewfg_0XUpwSJ7"
 
-# Secrets (set with `npx wrangler secret put <NAME> --config worker/wrangler.toml`
+# Secrets (on the server: /etc/vinax-api/env; for a local run: worker/.dev.vars
 # or the Workers dashboard, never in this file) — every name documented in
 # .env.example now lives on this Worker instead of the Pages project.
 # Small edge KV: the IndexNow list (_lib/indexnow.ts) and Android push reports

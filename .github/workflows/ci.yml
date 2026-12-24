@@ -64,5 +64,6 @@ jobs:
         run: npm run typecheck
       - name: Test
         run: npm test
-      - name: Worker dry-run
+      # Never deployed (the server runs this code): proves that it still bundles.
+      - name: Bundle check
         run: npx wrangler deploy --config worker/wrangler.toml --dry-run --outdir /tmp/wrangler-dry

@@ -1,15 +1,15 @@
 /**
- * VinaX backend — standalone Cloudflare Worker.
+ * VinaX backend, written as a Cloudflare Worker and run by the Node server
+ * (server/main.ts) since 2026-12-24; `wrangler dev` runs it locally.
  *
  * Serves every dynamic route that used to run as Cloudflare Pages Functions
- * (modules under ./functions are unchanged). Bound to the production domain
- * via the routes in wrangler.toml; the static frontend stays on Cloudflare
- * Pages, which is also the fallthrough origin for anything unmatched.
+ * (modules under ./functions are unchanged). The website's files answer
+ * anything unmatched: the server's own copy, or ASSETS_HOST in a local run.
  *
  * The adapter reproduces the Pages Functions contract:
  * { request, env, params, next, waitUntil, data } plus an env.ASSETS.fetch
- * shim that fetches the Pages deployment named by ASSETS_HOST (redirects
- * followed, so /index.html normalization on Pages still yields the shell).
+ * shim that reads the website's files (redirects followed, so /index.html
+ * still yields the shell).
  */
 
 import { readOnlyRefusal } from './functions/_lib/readOnly';
@@ -118,9 +118,7 @@ interface ExecCtx {
 
 interface Env {
   /**
-   * Host of the Cloudflare Pages deployment serving the static frontend
-   * (e.g. "vinax.pages.dev"). The ASSETS shim and next() fetch from here so
-   * the Worker never re-enters its own routes.
+   * Host of the website for a local run. Unused on the server, which has SITE.
    */
   ASSETS_HOST?: string;
   /** The Node server's own copy of the website (server/site.ts), when it has one. */

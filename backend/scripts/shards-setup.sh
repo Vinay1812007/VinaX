@@ -16,8 +16,7 @@
 #
 # The database is tested before anything is installed. The key and SHARD_MAP
 # go to the API server's env file (the old file is kept beside it, and put back
-# when the server does not come up) and to the fallback Worker's secrets
-# (wrangler opens the browser to sign in). setup also deploys this checkout's
+# when the server does not come up). setup also deploys this checkout's
 # server code first, because an older one would refuse the map.
 #
 # Needs curl, jq, ssh and the server's key.
@@ -108,13 +107,6 @@ deploy_server() {
   VINAX_VM="$VINAX_VM" VINAX_VM_KEY="$VINAX_VM_KEY" server/deploy/deploy.sh </dev/null
 }
 
-install_worker() {
-  say "Fallback Worker (wrangler may open the browser to sign in)"
-  # Standard input carries the secrets: the sign-in must not read it.
-  npx wrangler whoami </dev/null 2>&1 | grep -q 'You are logged in' || npx wrangler login </dev/null
-  npx wrangler secret bulk --config worker/wrangler.toml
-}
-
 case "${1:-}" in
   setup)
     # It would put blobs back to reading Supabase's old copy.
@@ -126,7 +118,6 @@ case "${1:-}" in
     deploy_server
     m=$(base_map)
     printf "TURSO_TOKEN='%s'\nSHARD_MAP='%s'\n" "$TURSO_TOKEN" "$m" | install_server
-    TURSO_TOKEN="$TURSO_TOKEN" SHARD_MAP="$m" jq -nc '{TURSO_TOKEN: env.TURSO_TOKEN, SHARD_MAP: env.SHARD_MAP}' | install_worker
     say "done: old activity starts moving with the next hourly clean-up"
     ;;
   move)
@@ -149,8 +140,6 @@ case "${1:-}" in
       done:new) die "$2 already uses only the new database" ;;
     esac
     m=$(set_group "$m" "$2" "${3:-}")
-    # The Worker first, so no write misses the new side while the server changes over.
-    SHARD_MAP="$m" jq -nc '{SHARD_MAP: env.SHARD_MAP}' | install_worker
     printf "SHARD_MAP='%s'\n" "$m" | install_server
     say "done: $2 is $3"
     ;;

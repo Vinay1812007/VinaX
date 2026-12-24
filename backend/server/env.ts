@@ -47,7 +47,7 @@ export interface ServerSettings {
   /** Scheme for request.url when no x-forwarded-proto arrives. */
   protocol: 'http' | 'https';
   dataDir: string;
-  /** The website's files (a symlink to the current build); empty = Pages serves the website. */
+  /** The website's files (a symlink to the current build); empty = no website, only the API. */
   siteDir: string;
   /** Run the 5-minute jobs here (turn the Worker's cron off first). */
   cron: boolean;

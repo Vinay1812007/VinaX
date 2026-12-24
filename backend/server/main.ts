@@ -27,7 +27,8 @@ const values: Record<string, string> = { ...__VINAX_VARS__, ...fileEnv };
 const env = buildEnv(values, resolve(settings.dataDir));
 const files = localSqlite(resolve(settings.dataDir));
 useLocalSqlite(files);
-if (settings.siteDir) env.SITE = createSite(resolve(settings.siteDir));
+// Always the server's own files, and 503 without a build: ASSETS_HOST names this very server.
+env.SITE = createSite(settings.siteDir ? resolve(settings.siteDir) : resolve(settings.dataDir, 'no-website'));
 const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests });
 const stopCron = settings.cron ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
 
@@ -39,7 +40,7 @@ app.server.listen(settings.port, settings.host, () => {
   console.log(
     `vinax-api ${__VINAX_BUILD__} on http://${settings.host}:${settings.port}` +
       ` (env file ${envPath}${Object.keys(fileEnv).length ? '' : ': not found or empty'};` +
-      ` cron ${settings.cron ? 'on' : 'off'}; website ${settings.siteDir || 'on Pages'})`,
+      ` cron ${settings.cron ? 'on' : 'off'}; website ${settings.siteDir || 'not set'})`,
   );
   if (missing.length) console.warn(`[warn] not set: ${missing.join(', ')}; database routes answer "not configured"`);
 });

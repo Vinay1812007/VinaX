@@ -40,8 +40,7 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
   { name: 'FCM_SERVICE_ACCOUNT', group: 'Push', required: false, note: 'Android push (FCM v1)' },
   { name: 'GITHUB_TOKEN', group: 'Releases', required: false, note: 'APK release proxy + Releases & CI panel' },
   { name: 'GITHUB_REPO', group: 'Releases', required: false, note: 'owner/repo for releases' },
-  { name: 'ASSETS_HOST', group: 'Edge', required: true, note: 'Pages origin the Worker proxies' },
-  { name: 'HANDOFF', group: 'Edge', required: true, note: 'KV namespace for the IndexNow list and Android push reports (the old device-handoff name)' },
+  { name: 'HANDOFF', group: 'Edge', required: true, note: 'small storage for the IndexNow list and Android push reports (the old device-handoff name)' },
   { name: 'NOTIFY_MIN_GAP_HOURS', group: 'Push', required: false, note: 'push frequency cap' },
   // The daily request meter (_lib/cfAnalytics.ts): Server Checks, the Dashboard and Smart Alerts' quotaHigh. Both or nothing.
   { name: 'CF_ANALYTICS_TOKEN', group: 'Monitoring', required: false, note: 'Cloudflare API token with only Account > Account Analytics > Read: today\'s Worker requests against the 100,000 a day allowance' },
@@ -78,7 +77,6 @@ export const PLAIN: Record<string, string> = {
   FCM_SERVICE_ACCOUNT: 'Android notifications',
   GITHUB_TOKEN: 'App releases access',
   GITHUB_REPO: 'App releases location',
-  ASSETS_HOST: 'Website files location',
   HANDOFF: 'Small edge storage (search-engine pings, push reports)',
   NOTIFY_MIN_GAP_HOURS: 'Old notification limit',
   CF_ANALYTICS_TOKEN: 'Daily request meter (Cloudflare analytics key)',
