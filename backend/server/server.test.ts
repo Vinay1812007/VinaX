@@ -39,7 +39,7 @@ describe('env', () => {
   });
 
   it('server settings: safe defaults, process env over the file', () => {
-    expect(serverSettings({}, {})).toEqual({ host: '127.0.0.1', port: 8787, protocol: 'https', dataDir: './data', cron: false, logRequests: false });
+    expect(serverSettings({}, {})).toEqual({ host: '127.0.0.1', port: 8787, protocol: 'https', dataDir: './data', siteDir: '', cron: false, logRequests: false });
     const s = serverSettings({ PORT: '9000', VINAX_CRON: 'on' }, { PORT: '9100', VINAX_PROTO: 'http' });
     expect(s.port).toBe(9100);
     expect(s.cron).toBe(true);

@@ -47,6 +47,8 @@ export interface ServerSettings {
   /** Scheme for request.url when no x-forwarded-proto arrives. */
   protocol: 'http' | 'https';
   dataDir: string;
+  /** The website's files (a symlink to the current build); empty = Pages serves the website. */
+  siteDir: string;
   /** Run the 5-minute jobs here (turn the Worker's cron off first). */
   cron: boolean;
   /** Log one line per request. */
@@ -63,6 +65,7 @@ export function serverSettings(fileEnv: Record<string, string>, processEnv: Reco
     port: Number.isInteger(port) && port > 0 && port < 65536 ? port : 8787,
     protocol: get('VINAX_PROTO') === 'http' ? 'http' : 'https',
     dataDir: get('VINAX_DATA_DIR') ?? './data',
+    siteDir: get('VINAX_SITE_DIR') ?? '',
     cron: on('VINAX_CRON'),
     logRequests: on('VINAX_LOG_REQUESTS'),
   };

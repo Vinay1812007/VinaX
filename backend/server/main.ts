@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import worker from '../worker/index';
 import { buildEnv, createApp, startCron, type WorkerLike } from './app';
 import { readEnvFile, serverSettings } from './env';
+import { createSite } from './site';
 
 declare const __VINAX_VARS__: Record<string, string>;
 declare const __VINAX_BUILD__: string;
@@ -22,6 +23,7 @@ const settings = serverSettings(fileEnv, process.env);
 // HOME, …) never reaches the handlers.
 const values: Record<string, string> = { ...__VINAX_VARS__, ...fileEnv };
 const env = buildEnv(values, resolve(settings.dataDir));
+if (settings.siteDir) env.SITE = createSite(resolve(settings.siteDir));
 const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests });
 const stopCron = settings.cron ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
 
@@ -33,7 +35,7 @@ app.server.listen(settings.port, settings.host, () => {
   console.log(
     `vinax-api ${__VINAX_BUILD__} on http://${settings.host}:${settings.port}` +
       ` (env file ${envPath}${Object.keys(fileEnv).length ? '' : ': not found or empty'};` +
-      ` cron ${settings.cron ? 'on' : 'off'})`,
+      ` cron ${settings.cron ? 'on' : 'off'}; website ${settings.siteDir || 'on Pages'})`,
   );
   if (missing.length) console.warn(`[warn] not set: ${missing.join(', ')}; database routes answer "not configured"`);
 });

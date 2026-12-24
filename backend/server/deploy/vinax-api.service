@@ -14,6 +14,7 @@ WorkingDirectory=/opt/vinax-api
 Environment=NODE_ENV=production
 Environment=VINAX_ENV_FILE=/etc/vinax-api/env
 Environment=VINAX_DATA_DIR=/opt/vinax-api/data
+Environment=VINAX_SITE_DIR=/opt/vinax-site/current
 ExecStart=/usr/bin/node --enable-source-maps /opt/vinax-api/vinax-api.mjs
 Restart=always
 RestartSec=2

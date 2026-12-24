@@ -133,3 +133,11 @@ jobs:
           REF=$(git rev-parse HEAD)
           gh workflow run buildapk.yml --ref main
           echo "::notice title=Android::Build Android APK dispatched on main ($REF); it publishes the release when the signing secrets are set."
+
+      # The website for the server, with its song, album and artist pages
+      # (a push by this workflow starts no other workflow, so ask for it).
+      - name: Build the website for the server
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run seo-pages.yml --ref main -f new_pages=0

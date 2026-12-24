@@ -121,7 +121,7 @@ backend/
   worker/functions/api/, _lib/  endpoints; db.ts, auth, rate limits, ...
   worker/__tests__/           Worker tests
   worker/wrangler.toml        name, routes, vars, bindings, Cron Trigger
-  server/                     the API as a Node server: app.ts, bindings.ts, http.ts, build.mjs
+  server/                     the API (and the website, site.ts) as a Node server: app.ts, bindings.ts, http.ts, build.mjs
   server/deploy/              VM setup script, systemd unit, deploy script
   supabase/schema.sql         the whole database (idempotent); reset.sql; check.sql, ci.sh
   scripts/                    cf-edge-rules.mjs
@@ -214,7 +214,7 @@ All are in `.github/workflows/`. Times are UTC.
 | `schema.yml` | changes in `backend/supabase/**`; manual `apply` | proves `schema.sql`; on `main` applies it when `SUPABASE_DB_URL` is set |
 | `auto-release.yml` | push to `main` | version, card, APK dispatch |
 | `buildapk.yml` | dispatch (manual `strict`) | debug APK, and the signed release when the keystore secrets exist |
-| `seo-pages.yml` | daily 20:30 | grows pages ([SEO and indexing](#seo-and-indexing)) |
+| `seo-pages.yml` | daily 20:30; after every push (from `auto-release.yml`) | builds the website for the server ([The website on the server](#the-website-on-the-server)); nightly also grows pages ([SEO and indexing](#seo-and-indexing)) |
 | `synthetic-uptime.yml` | every 30 min | probes the shell and `/api/geo` (must be JSON), runs `edge-integrity.mjs`; opens one de-duplicated issue |
 
 Data jobs run on the Worker's Cron Trigger ([Operations](#operations)).
@@ -386,7 +386,7 @@ The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (
 
 **VM setup:**
 
-1. `scp backend/server/deploy/{setup-vm.sh,vinax-api.service} ubuntu@<vm>:` then `ssh ubuntu@<vm> 'sudo bash setup-vm.sh'` (Node 22, `cloudflared`, security updates, user `vinax`, `/opt/vinax-api`, env file, systemd unit; opens **no** ports).
+1. `scp backend/server/deploy/{setup-vm.sh,site-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer} ubuntu@<vm>:` then `ssh ubuntu@<vm> 'sudo bash setup-vm.sh'` (Node 22, `cloudflared`, security updates, user `vinax`, `/opt/vinax-api`, env file, systemd unit; opens **no** ports).
 2. Fill `/etc/vinax-api/env` with every Worker secret.
 3. Deploy from the Mac: `VINAX_VM=ubuntu@<vm> backend/server/deploy/deploy.sh` (builds, copies, restarts, checks `/__health`). It uses plain `ssh`/`scp`, so load the key first (`ssh-add ~/.ssh/vinax_oracle`).
 4. Cloudflare Tunnel (locally managed, free), on the VM: `cloudflared tunnel login` (the owner authorizes the zone in the browser), `cloudflared tunnel create vinax-api`, `cloudflared tunnel route dns vinax-api api.vinaxmusic.online`, then `/etc/cloudflared/config.yml` (ingress `api.vinaxmusic.online` -> `http://127.0.0.1:8787`, else `http_status:404`, credentials file copied to `/etc/cloudflared/`) and `sudo cloudflared service install`. Delete `~/.cloudflared/cert.pem` afterwards; run `tunnel login` again to manage tunnels. Listening on localhost means client IP/country headers can only come from Cloudflare.
@@ -397,6 +397,14 @@ The request meter (`_lib/cfAnalytics.ts`) reads Cloudflare's GraphQL Analytics (
 **How the app reaches it:** `frontend/src/apiHost.ts`, imported by `main.tsx` right after `apexRedirect`, wraps `fetch` and `navigator.sendBeacon` on www and apex only (not local dev, previews or e2e) and sends every `/api/*` call, relative or `https://www.vinaxmusic.online/api/...`, to the API host. The Android app loads the same page from www, so it switches with the web. `/api/apk` and `/api/push/unsubscribe` (same-origin by design) stay on the Worker. If the API host cannot be reached (network error, or Cloudflare's own 5xx page instead of JSON), the call is repeated on the site's origin and calls go there for the next minute: a stopped VM degrades to the Worker and its quota, never to errors. Calls are cross-origin, so `backend/server/cors.ts` answers preflights from the app's origins (the asked-for methods and headers, cached a day) and adds `Access-Control-Allow-Origin`, `Vary: Origin`, `Access-Control-Expose-Headers: *`; Bearer tokens, no cookies, no credentials mode. The Worker stays deployed as the fallback and for `admin.`, `update.`, `/img`, `/apk`.
 
 **To undo:** delete the `import './apiHost';` line in `main.tsx` and release: every call is back on the Worker at once.
+
+### The website on the server
+
+The same Node process can serve the website too, so the domain can point at the VM instead of Cloudflare Pages. `backend/server/site.ts` reads the built `dist/` from `VINAX_SITE_DIR` (`/opt/vinax-site/current`) and answers as Pages did: `_redirects`, `_headers`, clean addresses (308 to the one spelling), the nearest `404.html`, else the app shell; `ETag`/304. An unknown `/api/*` address, and any page on the `api.` host, is a JSON 404. Without `VINAX_SITE_DIR` pages come from `ASSETS_HOST`, as on the Worker.
+
+- **Where a build comes from:** `seo-pages.yml` (nightly, and started by `auto-release.yml` after every push) builds the site with its song, album and artist pages and uploads `website.tar.zst` to the GitHub pre-release `website` (never "latest", so the Android updater ignores it).
+- **How it gets here:** `vinax-site.timer` runs `site-update.sh` every 2 minutes: checksum, required files, at least 80% of the live build's file count, then one symlink swap. No restart, no open port, no key to the server on GitHub. The build before is kept: its hashed files still answer for pages opened earlier.
+- **Go back a build:** `sudo -u vinax bash /opt/vinax-api/site-update.sh rollback` (stays until the next new build). Log: `journalctl -u vinax-site`.
 
 ### The database, operationally
 

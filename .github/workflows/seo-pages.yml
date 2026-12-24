@@ -37,7 +37,7 @@ on:
         default: 3000
 
 permissions:
-  contents: read
+  contents: write # the `website` pre-release holds the build for the server
 
 concurrency:
   group: seo-pages
@@ -106,7 +106,7 @@ jobs:
           # 4,000 a night: at the 18,800-page cap no new pages are added and the time
           # goes to re-rendering, so a new page wording reaches every page in about
           # five nights.
-          ENTITY_REFRESH: '4000'
+          ENTITY_REFRESH: ${{ (github.event_name == 'schedule' || inputs.new_pages > 0) && '4000' || '0' }}
           ENTITY_BUDGET_MS: '2400000'
         run: npm run build
 
@@ -127,8 +127,23 @@ jobs:
           path: frontend/.seo-corpus
           key: seo-corpus-${{ github.run_id }}
 
-      - name: Deploy to Cloudflare Pages
+      # The server looks here every 2 minutes (backend/server/deploy/site-update.sh).
+      # A pre-release is never "latest", so the Android updater does not see it.
+      - name: Publish the build for the server
         if: steps.config.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          tar --sort=name --owner=0 --group=0 --numeric-owner -C dist -cf - . | zstd -q -T0 -12 -o /tmp/website.tar.zst
+          ls -lh /tmp/website.tar.zst
+          gh release view website >/dev/null 2>&1 || gh release create website --prerelease --latest=false --title "Website build" --notes "The newest build of www.vinaxmusic.online, for the server. Replaced by every website build; not an app release."
+          gh release upload website /tmp/website.tar.zst --clobber
+
+      # A release's own push already makes Pages build it.
+      - name: Deploy to Cloudflare Pages
+        if: steps.config.outputs.configured == 'true' && (github.event_name == 'schedule' || inputs.new_pages > 0)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

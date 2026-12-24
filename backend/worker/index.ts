@@ -123,6 +123,8 @@ interface Env {
    * the Worker never re-enters its own routes.
    */
   ASSETS_HOST?: string;
+  /** The Node server's own copy of the website (server/site.ts), when it has one. */
+  SITE?: { fetch(request: Request): Promise<Response> };
   [key: string]: unknown;
 }
 
@@ -224,6 +226,7 @@ const toAssetsUrl = (env: Env, input: Request | string | URL): URL => {
 const assetsFetch =
   (env: Env) =>
   (input: Request | string | URL): Promise<Response> => {
+    if (env.SITE) return env.SITE.fetch(input instanceof Request ? input : new Request(input));
     const url = toAssetsUrl(env, input);
     if (input instanceof Request) return fetch(new Request(url.toString(), input));
     return fetch(url.toString(), { redirect: 'follow' });

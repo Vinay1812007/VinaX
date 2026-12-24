@@ -2,7 +2,7 @@
 # One-time setup of a fresh Ubuntu 24.04 VM (Oracle Cloud Always Free,
 # Ampere A1 / arm64, or any other) for the VinaX API.
 #
-#   scp backend/server/deploy/{setup-vm.sh,vinax-api.service} ubuntu@<vm>:
+#   scp backend/server/deploy/{setup-vm.sh,site-update.sh,vinax-api.service,vinax-site.service,vinax-site.timer} ubuntu@<vm>:
 #   ssh ubuntu@<vm> 'sudo bash setup-vm.sh'
 #
 # It installs Node 22, cloudflared and automatic security updates, creates
@@ -14,7 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -yq ca-certificates curl gnupg unattended-upgrades
+apt-get install -yq ca-certificates curl gnupg jq zstd unattended-upgrades
 
 # Node.js 22 LTS (NodeSource).
 if ! node -v 2>/dev/null | grep -qE '^v(2[2-9]|[3-9][0-9])\.'; then
@@ -48,6 +48,7 @@ CONF
 id vinax >/dev/null 2>&1 || useradd --system --home /opt/vinax-api --shell /usr/sbin/nologin vinax
 install -d -o vinax -g vinax -m 0755 /opt/vinax-api
 install -d -o vinax -g vinax -m 0700 /opt/vinax-api/data
+install -d -o vinax -g vinax -m 0755 /opt/vinax-site
 install -d -o root -g vinax -m 0750 /etc/vinax-api
 if [ ! -f /etc/vinax-api/env ]; then
   install -o root -g vinax -m 0640 /dev/null /etc/vinax-api/env
@@ -60,8 +61,12 @@ usermod -aG vinax "$deployer"
 chmod g+w /opt/vinax-api
 
 install -m 0644 "$here/vinax-api.service" /etc/systemd/system/vinax-api.service
+install -m 0644 "$here/vinax-site.service" /etc/systemd/system/vinax-site.service
+install -m 0644 "$here/vinax-site.timer" /etc/systemd/system/vinax-site.timer
+install -m 0755 "$here/site-update.sh" /opt/vinax-api/site-update.sh
 systemctl daemon-reload
 systemctl enable vinax-api >/dev/null
+systemctl enable --now vinax-site.timer >/dev/null
 # Let the deploying account restart the service without a password.
 echo "$deployer ALL=(root) NOPASSWD: /usr/bin/systemctl restart vinax-api, /usr/bin/systemctl status vinax-api *" > /etc/sudoers.d/vinax-api
 chmod 0440 /etc/sudoers.d/vinax-api
