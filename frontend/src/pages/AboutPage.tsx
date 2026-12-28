@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { BRAND } from '@/seo/brand';
 import { pageSeo } from '@/seo/pages';
 import { DISPLAY_VERSION } from '@/constants/version';
 import { canInstall, onInstallAvailable, promptInstall } from '@/utils/installPrompt';
@@ -65,6 +66,10 @@ export default function AboutPage() {
           Inside: one look in dark, light and black, Radio, synced lyrics, Listen Together, offline downloads in the Android app, Drive mode, weekly mixes and a
           Ctrl+K command palette. Music streams from independent public catalogues, and VinaX tries another source
           when one is unavailable.
+        </p>
+        <p>
+          VinaX Music was founded by {BRAND.founder.name}
+          {' '}(<a href={BRAND.founder.url} target="_blank" rel="noopener noreferrer">Instagram</a>).
         </p>
       </div>
 

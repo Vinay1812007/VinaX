@@ -41,6 +41,8 @@ export const BRAND = Object.freeze({
   card: `${ORIGIN}/icons/share-card.png`,
   /** Public profiles that are really VinaX's. */
   sameAs: ['https://github.com/Vinay1812007/VinaX'],
+  /** Who started VinaX, as the About page says it; `url` is the founder's own public profile. */
+  founder: { name: 'Sirimilla Vinay', url: 'https://www.instagram.com/sirimilla_vinay/' },
   /** The catalogue's languages, in the order the site names them. */
   languages: ['Hindi', 'Telugu', 'Tamil', 'Punjabi', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Bhojpuri', 'Gujarati', 'Urdu', 'English'],
   /** The Android package page. */
@@ -52,6 +54,7 @@ export const IDS = Object.freeze({
   org: `${ORIGIN}/#org`,
   site: `${ORIGIN}/#website`,
   app: `${ORIGIN}/#app`,
+  founder: `${ORIGIN}/#founder`,
 });
 
 /** The brand graph: who VinaX is, the website (with its search box) and the app. */
@@ -70,6 +73,7 @@ export function brandGraph(): Record<string, unknown> {
         slogan: BRAND.tagline,
         description: BRAND.description,
         email: BRAND.email,
+        founder: { '@type': 'Person', '@id': IDS.founder, name: BRAND.founder.name, url: BRAND.founder.url, sameAs: [BRAND.founder.url] },
         foundingLocation: { '@type': 'Country', name: 'India' },
         areaServed: { '@type': 'Country', name: 'India' },
         knowsLanguage: BRAND.languages,

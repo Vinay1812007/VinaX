@@ -38,6 +38,7 @@ describe('the brand', () => {
       expect(node.alternateName).toEqual(expect.arrayContaining(['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic', 'Music VinaX', 'MusicVinaX']));
       expect(node.alternateName).not.toContain('vinaxmusic.online');
     }
+    expect(org.founder).toMatchObject({ '@type': 'Person', name: 'Sirimilla Vinay', sameAs: ['https://www.instagram.com/sirimilla_vinay/'] });
     expect(site.potentialAction).toMatchObject({ '@type': 'SearchAction' });
     expect(g.find((n) => n['@type'] === 'SoftwareApplication')).toMatchObject({ offers: { price: '0' }, isAccessibleForFree: true });
     expect(BRAND.description).toContain('VinaX Music');
