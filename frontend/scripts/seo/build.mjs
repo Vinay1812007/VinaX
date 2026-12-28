@@ -401,7 +401,8 @@ async function main() {
         write(file, html);
         built.set(k, v.path);
         const img = /<meta property="og:image" content="(https:\/\/[^"]+)"/.exec(html)?.[1];
-        if (img) images.set(v.path, img.replace(/&amp;/g, '&'));
+        // A copy: the piece cut out by the match keeps its whole page in memory (V8 sliced strings), 2 GB at 23,000 pages.
+        if (img) images.set(v.path, JSON.parse(JSON.stringify(img)).replace(/&amp;/g, '&'));
         seo.linkedEntities(html, links);
         kept++;
       }
@@ -430,7 +431,7 @@ async function main() {
       // Every entity page: links to unbuilt pages become text, a kept page gets today's wording, and the "Trending now" block is (re)placed.
       let pruned = 0;
       const entries = [];
-      const facts = [];
+      const read = [];
       for (const path of built.values()) {
         const file = fileFor(path);
         if (!file) continue;
@@ -441,7 +442,7 @@ async function main() {
           const entry = seo.azEntryFromHtml(path, out);
           if (entry) entries.push(entry);
           const fact = seo.factFromHtml(path, out);
-          if (fact) facts.push(fact);
+          if (fact) read.push(fact);
         } catch {
           /* not written */
         }
@@ -458,6 +459,7 @@ async function main() {
       log(`${pruned} entity pages updated (links, wording, Trending now)`);
 
       // Songs by year, film, composer, actor …: grouped from what the built pages say, then linked from those pages.
+      const facts = seo.withoutReissueYears(read);
       const rank = (path) => links.get(seo.entityKey(path) ?? '') ?? 0;
       // By plays where a page states a real number of them, else by how many built pages link to it.
       const plays = new Map(facts.filter((f) => f.plays >= 100_000).map((f) => [f.path, 1_000_000 + f.plays]));

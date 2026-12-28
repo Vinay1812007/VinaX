@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isCollectionPath } from '@/constants/collections';
 import {
   auditHtml, buildCollections, castOf, COLLECTION_MIN, collectionHtml, CollectionIndex, collectionIndexes, collectionIndexHtml, collectionIndexPath, collectionSections, entityHtml, entityLinkCount,
-  entitySitemaps, factFromHtml, fromCatalogSong, isPerson, ORIGIN, sitemapPaths, songPage, withRelated, withTrending, type PageFact,
+  entitySitemaps, factFromHtml, fromCatalogSong, isPerson, ORIGIN, sitemapPaths, songPage, withoutReissueYears, withRelated, withTrending, type PageFact,
 } from '../index';
 
 const SHELL = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>VinaX</title><meta name="description" content="x"/></head><body><div id="root"><div id="seo-slot"></div></div></body></html>`;
@@ -45,6 +45,25 @@ describe('what a built page says about itself', () => {
     });
     expect(factFromHtml('/playlist/x-1', '<main id="seo-content"><h1>X</h1><p>Playlist</p></main>')).toBeNull();
     expect(factFromHtml('/song/x-1', '<p>nothing</p>')).toBeNull();
+  });
+
+  it('a film song on a compilation: the film without a year, and the record it sits on', () => {
+    const old = { ...RAAVANA, title: 'Pagale Vennela (From "Pooja Phalamu")', album: { id: '9', name: 'Classic Memorables of ANR' } };
+    const page = songPage(old);
+    expect(page.details).toEqual(expect.arrayContaining([['Movie', 'Pooja Phalamu'], ['Album', 'Classic Memorables of ANR']]));
+    expect(JSON.stringify(page)).not.toContain('2017 Telugu movie Pooja Phalamu');
+    expect(factFromHtml('/song/pagale-vennela-kwCjWLgI', entityHtml(SHELL, page, () => null))).toMatchObject({ album: 'Pooja Phalamu', record: 'Classic Memorables of ANR', year: 2017 });
+  });
+
+  it('the year of a compilation is not the year of its songs', () => {
+    const rows = [
+      song(1),
+      song(2, { album: 'Pooja Phalamu', record: 'Memorables' }), song(3, { album: 'Prem Nagar', record: 'Memorables' }), song(4, { album: 'Memorables' }),
+      song(5, { album: 'Gilli', record: 'Isai Sangamam' }), song(6, { album: 'Isai Sangamam' }),
+      song(7, { album: 'Tamil on Repeat 2026' }), song(8, { album: 'Best of Deva' }), song(9, { album: undefined }), film(1),
+    ];
+    expect(withoutReissueYears(rows).map((f) => f.year)).toEqual([2017, undefined, undefined, undefined, undefined, 2017, undefined, undefined, 2017, 2017]);
+    expect(rows[1].year).toBe(2017);
   });
 
   it('credits that name nobody are no person', () => {

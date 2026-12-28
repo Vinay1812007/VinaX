@@ -43,6 +43,8 @@ export interface PageFact {
   language?: string;
   year?: number;
   album?: string;
+  /** The record it sits on, when that is not the film's own. */
+  record?: string;
   /** "Singer", "Music director" … (artists). */
   role?: string;
   singers: string[];
@@ -113,7 +115,9 @@ export function factFromHtml(path: string, html: string): PageFact | null {
   const rest = parts.slice(1);
   const year = Number(rest.find((p) => /^(?:19|20)\d\d$/.test(p)) ?? NaN);
   const language = ID_OF_LABEL.get(details.get('Language') ?? details.get('Main language') ?? '');
-  const album = details.get('Movie')?.replace(/ \(\d{4}\)$/, '') ?? details.get('Album');
+  const film = details.get('Movie')?.replace(/ \(\d{4}\)$/, '');
+  const record = details.get('Album');
+  const album = film ?? record;
   return {
     path,
     kind,
@@ -123,6 +127,8 @@ export function factFromHtml(path: string, html: string): PageFact | null {
     ...(language ? { language } : {}),
     ...(Number.isFinite(year) ? { year } : {}),
     ...(kind === 'song' && album ? { album } : {}),
+    // A film and a record of another name: the song is from the one, and sits on the other.
+    ...(kind === 'song' && film && record ? { record } : {}),
     ...(details.get('Known as') ? { role: details.get('Known as') } : {}),
     singers: splitNames(details.get('Singers') ?? details.get('Singer')),
     music: composer ?? splitNames(details.get('Music')),
@@ -161,7 +167,7 @@ const voicesOf = (f: PageFact): readonly string[] => {
 };
 
 /** The films and albums the songs are from, compilations ("Tamil on Repeat 2026", "Arijit Singh Hits") left out. */
-const albumsOf = (items: readonly PageFact[]): string[] => [...new Set(items.map((f) => f.album).filter((a): a is string => !!a && !COMPILATION.test(a) && !/\bon repeat\b/i.test(a)))];
+const albumsOf = (items: readonly PageFact[]): string[] => [...new Set(items.map((f) => f.album).filter((a): a is string => !!a && !isCompilation(a)))];
 
 /** "A, B, C and more": some of a longer list. */
 const among = (list: readonly string[]): string => `${list.join(', ')} and more`;
@@ -194,6 +200,29 @@ export function castOf(songs: readonly PageFact[]): Map<string, string[]> {
     for (const f of list) if (f.starring.length) out.set(f.path, f.starring.filter((a) => n.get(a)! * 2 >= list.length));
   }
   return out;
+}
+
+/** Is this record a compilation by its name? */
+const isCompilation = (album: string): boolean => COMPILATION.test(album) || /\bon repeat\b/i.test(album);
+
+/**
+ * The facts, without the year on songs that sit on a compilation: that is the
+ * year of the record, not of the song ("Classic Memorables of ANR", 2017, holds
+ * film songs of the 1960s). A record is one when its name says so, or when its
+ * songs come from two films or more; a song from another film than its record's
+ * name loses the year by itself.
+ */
+export function withoutReissueYears(facts: readonly PageFact[]): PageFact[] {
+  const recordOf = (f: PageFact): string => `${f.record ?? f.album}|${f.year}`;
+  const filmsOn = new Map<string, Set<string>>();
+  for (const f of facts) if (f.record) filmsOn.set(recordOf(f), (filmsOn.get(recordOf(f)) ?? new Set()).add(f.album!));
+  return facts.map((f) => {
+    if (f.kind !== 'song' || !f.album || !f.year) return f;
+    if (!f.record && !isCompilation(f.album) && (filmsOn.get(recordOf(f))?.size ?? 0) < 2) return f;
+    const undated = { ...f };
+    delete undated.year;
+    return undated;
+  });
 }
 
 /** "80s", "2010s". */

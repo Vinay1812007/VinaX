@@ -189,10 +189,13 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
     starring.length ? `On screen the song features ${listText(starring)}.` : '',
     `Listen to ${s.title} online and stream more ${L ? `${L} ` : ''}songs free on VinaX Music.`,
   ].filter(Boolean).join(' ');
+  // On a record of another name than the film (a compilation) the year is the record's, not the film's.
+  const onOther = !!film && !!album && !ownAlbum && !album.toLowerCase().includes(film.toLowerCase());
+  const filmYear = onOther ? undefined : s.year;
   const details: Array<[string, string]> = [
     ['Song', short],
-    ...(film ? [['Movie', `${film}${s.year ? ` (${s.year})` : ''}`] as [string, string]] : []),
-    ...(album && !ownAlbum && (!film || !album.toLowerCase().includes(film.toLowerCase())) ? [['Album', album] as [string, string]] : []),
+    ...(film ? [['Movie', `${film}${filmYear ? ` (${filmYear})` : ''}`] as [string, string]] : []),
+    ...(album && !ownAlbum && (!film || onOther) ? [['Album', album] as [string, string]] : []),
     ...(voices.length ? [[sung ? (voices.length > 1 ? 'Singers' : 'Singer') : 'Artist', listText(voices)] as [string, string]] : []),
     ...(music.length ? [['Music', listText(music)] as [string, string]] : []),
     ...(lyrics.length ? [['Lyrics', listText(lyrics)] as [string, string]] : []),
@@ -206,7 +209,7 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
   const faq: Array<[string, string]> = [
     ...(voices.length && sung ? [[`Who sang ${short}?`, `${short} is sung by ${listText(voices)}.`] as [string, string]] : []),
     ...(film
-      ? [[`Which movie is ${short} from?`, `${short} is from the ${[s.year, L].filter(Boolean).join(' ')}${s.year || L ? ' ' : ''}movie ${film}.`] as [string, string]]
+      ? [[`Which movie is ${short} from?`, `${short} is from the ${[filmYear, L].filter(Boolean).join(' ')}${filmYear || L ? ' ' : ''}movie ${film}.`] as [string, string]]
       : !ownAlbum ? [[`Which album is ${short} from?`, `${short} is from the album ${album}${s.year ? `, released in ${s.year}` : ''}.`] as [string, string]] : []),
     ...(music.length ? [[`Who composed the music for ${short}?`, `The music of ${short} is composed by ${listText(music)}.`] as [string, string]] : []),
     ...(lyrics.length ? [[`Who wrote the lyrics of ${short}?`, `The lyrics of ${short} are written by ${listText(lyrics)}.`] as [string, string]] : []),
