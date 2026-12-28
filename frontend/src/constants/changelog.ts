@@ -25,6 +25,16 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.41.0': {
+    title: 'Find songs by year, film, composer and actor',
+    changes: [
+      { type: 'new', text: 'New song lists by year, decade and film year, such as Telugu Songs 2017 and 80s Hindi Songs. Find them in Discover.' },
+      { type: 'new', text: 'New pages for composers, lyricists and actors, with their songs in one place.' },
+      { type: 'improved', text: 'The About page says who founded VinaX Music.' },
+      { type: 'improved', text: 'Saved bot choices on the Google Search page are live within a minute.', audience: 'admin' },
+      { type: 'fixed', text: 'The Google button on the console\'s sign-in page no longer sits in a white box, and the page fits small phones.', audience: 'admin' },
+    ],
+  },
   '1.40.0': {
     title: 'VinaX AI is gone: VinaX is only about music now',
     changes: [
