@@ -237,7 +237,7 @@ async function main() {
     const HOME_PROMISE =
       `<p><strong>${esc(seo.BRAND.fullName)} is free, and stays free.</strong> No subscription, no premium tier and no ads in the player: ` +
       'sign in with Google or your email and press play. Hindi, Telugu, Tamil, Punjabi and 8 more languages, with top charts, new releases, synced lyrics, Radio, ' +
-      'Listen Together rooms and offline downloads in the Android app. People also write it as Vinax, Vinax Music or VinaxMusic; this is the only VinaX Music, at vinaxmusic.online.</p>';
+      'Listen Together rooms and offline downloads in the Android app. People also write it as Vinax, Vinax Music, VinaxMusic, Music Vinax or MusicVinax; this is the only VinaX Music, at vinaxmusic.online.</p>';
     const LANGS_ALL = seo.LANGUAGE_PAGES.map((p) => p.path.slice(1).replace(/-songs$/, ''));
     const moodsBody = MOOD_HUBS.map((m) => `<h2>${esc(m.label)} songs</h2><p>${esc(m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1))}. ${LANGS_ALL.map((l) => `<a href="/${l}-${m.slug}-songs">${esc(hubName(seo.langLabel(l), m, true))}</a>`).join(' · ')}</p>`).join('');
     const languagesBody = seo.LANGUAGE_PAGES.map((p) => {

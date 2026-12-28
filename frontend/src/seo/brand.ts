@@ -25,8 +25,12 @@ export const BRAND = Object.freeze({
   fullName: 'VinaX Music',
   /** The short name, for a title with no room for the full one and for app copy. */
   short: 'VinaX',
-  /** Spellings and phrasings people use for the brand ("vinax", "vinaxmusic"). */
-  alternateNames: ['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic', 'vinaxmusic.online', 'VinaX Music App'],
+  /**
+   * Spellings and phrasings people use for the brand ("vinax", "vinaxmusic",
+   * "music vinax"). Not the domain: Google showed "vinaxmusic.online" as the
+   * site's name while it was listed here (2026-12-28).
+   */
+  alternateNames: ['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic', 'Music VinaX', 'MusicVinaX', 'VinaX Music App'],
   tagline: 'Free music streaming for India',
   description:
     'VinaX Music is a free music streaming app for India: Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali, Marathi, Bhojpuri, Gujarati, Urdu and English songs, charts, lyrics and radio. No subscription, no ads in the player; on the web and as an Android app.',

@@ -41,7 +41,7 @@ export function HomeAbout() {
       <div className="vx-article">
         <h2 id="vx-home-about">About VinaX Music</h2>
         <p>
-          VinaX Music (also written Vinax, Vinax Music or VinaxMusic) is a free music app for India, at vinaxmusic.online. It plays Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali,
+          VinaX Music (also written Vinax, Vinax Music, VinaxMusic, Music Vinax or MusicVinax) is a free music app for India, at vinaxmusic.online. It plays Telugu, Hindi, Tamil, Punjabi, Kannada, Malayalam, Bengali,
           Marathi, Bhojpuri, Gujarati, Urdu and English songs: sign in with Google or your email and press play.
           It works in the browser and as an Android app with background playback and offline downloads.
         </p>

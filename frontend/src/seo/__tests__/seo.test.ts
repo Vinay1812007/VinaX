@@ -35,7 +35,8 @@ describe('the brand', () => {
     const org = g.find((n) => n['@type'] === 'Organization')!;
     for (const node of [site, org]) {
       expect(node.name).toBe('VinaX Music');
-      expect(node.alternateName).toEqual(expect.arrayContaining(['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic']));
+      expect(node.alternateName).toEqual(expect.arrayContaining(['VinaX', 'Vinax', 'Vinax Music', 'VinaxMusic', 'vinaxmusic', 'Music VinaX', 'MusicVinaX']));
+      expect(node.alternateName).not.toContain('vinaxmusic.online');
     }
     expect(site.potentialAction).toMatchObject({ '@type': 'SearchAction' });
     expect(g.find((n) => n['@type'] === 'SoftwareApplication')).toMatchObject({ offers: { price: '0' }, isAccessibleForFree: true });
