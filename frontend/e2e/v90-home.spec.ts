@@ -66,7 +66,8 @@ test('returning to Home inside the half hour reuses the shelves; Refresh Home bu
   const seen = await seed(page, baseURL!);
   await page.goto('/');
   await page.waitForSelector('.vx-hero');
-  await scrollDown(page);
+  // Further than the second visit goes: a row first reached on the way back asks for the first time.
+  await scrollDown(page, 28);
   await expect.poll(() => seen.searches.length, { timeout: 20_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1500);
   const before = new Set(seen.searches);
