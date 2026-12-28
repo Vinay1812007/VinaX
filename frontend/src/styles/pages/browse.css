@@ -436,9 +436,18 @@
   /* Six to a row leaves a destination ~170px: the icon goes above the words
      and the line may wrap to two, instead of cutting "New Releases" to
      "New Relea…" and "Fresh albums and songs" to "Fresh albums…" (v2). */
-  .vx-browse .bx-dests:not(.is-thirds) .bx-dest { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; }
-  .vx-browse .bx-dests:not(.is-thirds) .bx-dest-text { align-self: stretch; }
-  .vx-browse .bx-dests:not(.is-thirds) .bx-dest-meta { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .vx-browse .bx-dests:not(.is-four) .bx-dest { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; }
+  .vx-browse .bx-dests:not(.is-four) .bx-dest-text { align-self: stretch; }
+  .vx-browse .bx-dests:not(.is-four) .bx-dest-meta { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+
+/* Four of them (the collections): two and two, then one row with the icon beside the words. */
+@container (min-width: 600px) {
+  .vx-browse .bx-dests.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 330px) {
+  .vx-browse .bx-dests.is-four .bx-dest { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .vx-browse .bx-dests.is-four .bx-dest-text { align-self: stretch; }
 }
 
 /* Tile grids (moods, hubs) and the sideways tile rail. */

@@ -21,6 +21,7 @@ import { useSessionState } from '@/hooks/useSessionState';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionHeader } from '@/components/SectionHeader';
 import { BrowseTile, TileGlyph } from '@/features/discover/BrowseTile';
+import { CollectionTiles } from '@/features/discover/CollectionTiles';
 import { moodTone } from '@/features/discover/tones';
 import { FlowEntryCard } from '@/features/flow/FlowEntryCard';
 import { DecadeRadio, SurpriseAlbumButton, YearPicker } from '@/features/discover/EraPlay';
@@ -74,6 +75,7 @@ export default function DiscoverPage() {
       <DestinationGrid area="discover" chartSongs={trending.data} />
       <FlowEntryCard />
       <LanguageGrid />
+      <CollectionTiles />
 
       <SectionHeader title="Pick a language" explanation="Every shelf below follows it." />
       <div className="vx-chip-rail" role="group" aria-label="Language">

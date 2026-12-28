@@ -12,6 +12,7 @@ import {
   AudioWaveform,
   Bell,
   Bookmark,
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronUp,
@@ -28,6 +29,7 @@ import {
   Heart,
   House,
   LayoutGrid,
+  PenLine,
   Library,
   Lightbulb,
   List,
@@ -124,6 +126,8 @@ export const QueueIcon = /* @__PURE__ */ icon(ListMusic);
 export const DotsIcon = /* @__PURE__ */ icon(Ellipsis);
 export const SparkleIcon = /* @__PURE__ */ icon(Sparkles);
 export const GlobeIcon = /* @__PURE__ */ icon(Globe);
+export const CalendarIcon = /* @__PURE__ */ icon(CalendarDays);
+export const PenIcon = /* @__PURE__ */ icon(PenLine);
 export const FilmIcon = /* @__PURE__ */ icon(Film);
 export const MusicIcon = /* @__PURE__ */ icon(Music);
 export const ClockIcon = /* @__PURE__ */ icon(Clock);

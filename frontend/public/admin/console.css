@@ -61,6 +61,14 @@ code, pre, .mono { font-family: var(--font-mono); font-size: 12.5px; }
 .login-card > .muted { font-size: 13px; }
 .login-err { color: var(--bad); min-height: 1.4em; font-size: 13px; }
 .gsi-btn { display: flex; justify-content: center; min-height: 44px; margin: 16px 0 4px; }
+/* Google and Cloudflare draw these in frames of their own; in a dark page the browser puts a white sheet behind a light frame. */
+.gsi-btn, .gsi-btn iframe, .ts-box { color-scheme: normal; }
+.login-err:empty { min-height: 0; }
+/* Cloudflare's box is 300px at its smallest: the card gives it that on a small phone. */
+@media (max-width: 420px) {
+  .login { padding: 12px; }
+  .login-card { padding: 28px 16px 20px; }
+}
 .pw-box { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; text-align: left; }
 .pw-box summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
 .pw-box form { display: grid; gap: 8px; margin-top: 10px; }

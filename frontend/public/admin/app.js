@@ -641,7 +641,7 @@
       try {
         window.google.accounts.id.initialize({ client_id: clientId, callback: onGoogle, ux_mode: 'popup', auto_select: false });
         VX.clear($('gsiBtn'));
-        window.google.accounts.id.renderButton($('gsiBtn'), { theme: document.documentElement.classList.contains('light') ? 'outline' : 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', width: 280 });
+        window.google.accounts.id.renderButton($('gsiBtn'), { theme: document.documentElement.classList.contains('light') ? 'outline' : 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', width: 300 });
       } catch (e) {
         VX.mount($('gsiBtn'), h('p.login-err', 'Google sign-in could not start. Reload the page to try again.'));
       }
