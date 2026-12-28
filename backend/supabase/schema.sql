@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 34
+-- VinaX database · schema version 35
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -55,6 +55,9 @@
 --  version 24 adds, in section 11, stats_song_problems (songs that fail to
 --  play or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 35 gives weekly_summary a time limit of its own (60 s): two weeks
+--  of plays took longer than the 8 s a request gets, so the Monday email
+--  had stopped. Nothing new is stored;
 --  version 34 stops creating the VinaX AI tables and functions (versions 4
 --  to 33: chats, files, projects, memory, tasks and the rest): VinaX has no
 --  AI any more. schema.sql never deletes data, so remove-vinaxai.sql drops
@@ -2910,8 +2913,10 @@ $$;
 -- count every report. `atRisk` is the At Risk page's own count (stats_at_risk,
 -- version 14: quiet 7+ days after 2 h or 5 active days in the 30 days before),
 -- as of now, whatever week p_to names.
+-- Version 35: its own time limit. Two weeks of plays take longer than the 8 s
+-- Supabase gives a request, so the email stopped after 2026-12-07.
 create or replace function weekly_summary(p_to date default null) returns jsonb
-language sql stable set search_path = public, pg_temp as $$
+language sql stable set search_path = public, pg_temp set statement_timeout = '60s' as $$
   with b as (
     select coalesce(p_to, _ist_today()) as d_to,
            (coalesce(p_to, _ist_today()) - 7)::timestamp at time zone 'Asia/Kolkata' as t_from,
@@ -3239,7 +3244,7 @@ reset statement_timeout;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 34, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 34, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 35, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 35, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 34 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 35 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

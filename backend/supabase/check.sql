@@ -332,6 +332,7 @@ begin
   assert (v -> 'brands' -> 0 ->> 'brand') = 'Samsung' and (v -> 'display' ->> 'installed')::int = 1 and (v -> 'android' -> 0 ->> 'version') = '14', 'device_breakdown';
   assert (v ->> 'devices')::int >= 1 and (v ->> 'modelKnown')::int = 1, 'device_breakdown: counts';
   -- version 17: the owner's weekly summary (the 7 days before today, and the 7 before those)
+  assert (select 'statement_timeout=60s' = any(proconfig) from pg_proc where oid = 'public.weekly_summary(date)'::regprocedure), 'weekly_summary: its own time limit';
   v := weekly_summary();
   assert (v ->> 'to')::date = _ist_today() - 1 and (v ->> 'from')::date = _ist_today() - 7, 'weekly_summary: last seven whole days';
   assert (v ->> 'totalUsers') is not null and jsonb_typeof(v -> 'topSongs') = 'array' and jsonb_typeof(v -> 'topArtists') = 'array', 'weekly_summary: shape';
@@ -550,7 +551,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 34, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 35, 'meta.schema.version';
   -- v34: VinaX AI is gone. A new database has none of its tables or functions
   -- (an older one is cleaned by remove-vinaxai.sql).
   assert not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'ai\_%'), 'no ai_ table';
