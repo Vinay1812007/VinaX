@@ -10,7 +10,10 @@ import worker from '../worker/index';
 import { buildEnv, createApp, startCron, type WorkerLike } from './app';
 import { readEnvFile, serverSettings } from './env';
 import { localSqlite } from './localSqlite';
+import { createLivePages } from './livePages';
 import { createSite } from './site';
+import { robotsTxt } from '../worker/functions/_lib/robots';
+import { readSettings } from '../worker/functions/_lib/settings';
 import { useLocalSqlite } from '../worker/functions/_lib/shards/sqlite';
 
 declare const __VINAX_VARS__: Record<string, string>;
@@ -28,7 +31,14 @@ const env = buildEnv(values, resolve(settings.dataDir));
 const files = localSqlite(resolve(settings.dataDir));
 useLocalSqlite(files);
 // Always the server's own files, and 503 without a build: ASSETS_HOST names this very server.
-env.SITE = createSite(settings.siteDir ? resolve(settings.siteDir) : resolve(settings.dataDir, 'no-website'));
+const pages = createLivePages({ dataDir: resolve(settings.dataDir) });
+env.SITE = createSite(settings.siteDir ? resolve(settings.siteDir) : resolve(settings.dataDir, 'no-website'), Date.now, {
+  pages,
+  robots: async () => {
+    const r = await readSettings(env);
+    return r.ok ? robotsTxt(r.rows.find((x) => x.key === 'robots')?.value ?? null) : null;
+  },
+});
 const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests, build: __VINAX_BUILD__ });
 const stopCron = settings.cron ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
 
@@ -59,6 +69,7 @@ const stop = (signal: string): void => {
   void app.drain(9_000).then(() => {
     app.server.closeAllConnections();
     files.close();
+    pages.close();
     process.exit(0);
   });
 };

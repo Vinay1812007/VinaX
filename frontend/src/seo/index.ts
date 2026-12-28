@@ -7,6 +7,8 @@
  *   entities.ts  song, album, artist and playlist page models and JSON-LD
  *   hubs.ts      the mood pages
  *   azindex.ts   the A–Z browse pages (/songs/a …)
+ *   collections.ts  songs by year, decade, film year, singer, composer, lyricist, actor
+ *   render.ts    one entity page from the catalogue (the build and the server)
  *   html.ts      the static HTML for a crawler, from the app shell
  *   sections.ts  the song lists the browse pages carry
  *   sitemaps.ts  the sitemaps
@@ -25,6 +27,8 @@ export * from './catalog';
 export * from './entities';
 export * from './hubs';
 export * from './azindex';
+export * from './collections';
+export * from './render';
 export * from './html';
 export * from './sections';
 export * from './sitemaps';

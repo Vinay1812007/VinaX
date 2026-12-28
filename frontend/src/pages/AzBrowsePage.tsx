@@ -1,6 +1,8 @@
 /**
  * 2026-12-07 — the A–Z browse pages (/songs/, /songs/a, /albums/…, /artists/…)
- * inside the app. The build writes them as static pages (src/seo/azindex.ts)
+ * and, since 2026-12-28, the collection pages (/telugu-songs-2017,
+ * /composer/…, constants/collections.ts) inside the app. The build writes them
+ * as static pages (src/seo/azindex.ts, src/seo/collections.ts)
  * from the pages it built, so the app has nothing to compute: it shows the
  * page's own text, the one the server sent with this URL (a page load) or
  * the static file fetched for it (a link inside the app). Links stay inside
@@ -19,6 +21,9 @@ type State = { status: 'loading' } | { status: 'ready'; html: string; title: str
 
 const titleOf = (html: string): string => /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() ?? 'Browse A to Z';
 
+/** The page's own <title>, so the tab reads the same as the search result. */
+const docTitle = (doc: string): string | undefined => new DOMParser().parseFromString(doc, 'text/html').title || undefined;
+
 /** The #seo-content of a static page, when its canonical names this path. */
 export function seoContentOf(doc: string, path: string): string | null {
   const parsed = new DOMParser().parseFromString(doc, 'text/html');
@@ -34,13 +39,13 @@ export default function AzBrowsePage() {
   const navigate = useNavigate();
   const [state, setState] = useState<State>(() => {
     const kept = serverPageFor(pathname);
-    return kept ? { status: 'ready', html: kept.html, title: titleOf(kept.html) } : { status: 'loading' };
+    return kept ? { status: 'ready', html: kept.html, title: kept.title ?? titleOf(kept.html) } : { status: 'loading' };
   });
 
   useEffect(() => {
     const kept = serverPageFor(pathname);
     if (kept) {
-      setState({ status: 'ready', html: kept.html, title: titleOf(kept.html) });
+      setState({ status: 'ready', html: kept.html, title: kept.title ?? titleOf(kept.html) });
       return;
     }
     const ctl = new AbortController();
@@ -49,7 +54,7 @@ export default function AzBrowsePage() {
       .then((r) => (r.ok ? r.text() : ''))
       .then((doc) => {
         const html = doc ? seoContentOf(doc, pathname) : null;
-        setState(html ? { status: 'ready', html, title: titleOf(html) } : { status: 'missing' });
+        setState(html ? { status: 'ready', html, title: docTitle(doc) ?? titleOf(html) } : { status: 'missing' });
       })
       .catch(() => {
         if (!ctl.signal.aborted) setState({ status: 'missing' });
@@ -74,7 +79,7 @@ export default function AzBrowsePage() {
       <div className="vx-sec">
         <EmptyState
           title="Nothing here yet"
-          message="This A to Z page is not built yet. Discover has every language, mood and chart."
+          message="This page is not built yet. Discover has every language, mood and chart."
           action={<Link to="/discover" className="px-5 rounded-full btn-primary text-sm">Open Discover</Link>}
         />
       </div>

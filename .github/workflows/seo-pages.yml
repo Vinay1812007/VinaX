@@ -6,17 +6,19 @@
 # the SEO engine in frontend/src/seo/) restored from the Actions cache and
 # uploads it as the `website` pre-release. The server looks there every 2
 # minutes (backend/server/deploy/site-update.sh). The nightly run also
-# re-renders the 4,000 oldest pages and adds up to 3,000 new ones that the
-# others link to, until ENTITY_MAX_TOTAL.
+# adds up to 6,000 new pages (the ones Google or visitors asked for, then the
+# ones the others link to) until ENTITY_MAX_TOTAL, then re-renders the oldest.
 #
 # Pages are rendered from VinaX's own catalogue API (musicapi.vinaxmusic.online)
 # and the public mirrors. Each build first downloads the pages the live site
 # has that the store lacks, and a build that would drop more than 20% of the
 # live pages fails and leaves the live site as it is.
 #
-# ENTITY_MAX_TOTAL: every page made so far (22,739 on 2026-12-24) fits under it.
-# Cloudflare Pages allowed 20,000 files; the server has no such limit. Lowering
-# it turns pages Google knows into 404s.
+# ENTITY_MAX_TOTAL: 60,000 pages are about 2.6 GB unpacked; the server keeps two
+# builds and unpacks a third (45 GB disk, 37 GB free on 2026-12-28), and this
+# runner has room for the store and the site. Any other song, album, artist or
+# playlist is made by the server when it is opened (server/livePages.ts), so
+# lowering the number no longer turns pages into 404s, but they leave the sitemap.
 #
 # Actions pinned by SHA — rotate via Dependabot (github-actions ecosystem).
 name: Website
@@ -29,7 +31,7 @@ on:
       new_pages:
         description: 'New pages to add this run (0 = only keep and refresh)'
         type: number
-        default: 3000
+        default: 6000
 
 permissions:
   contents: write # the `website` pre-release holds the build for the server
@@ -41,7 +43,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: frontend
@@ -68,20 +70,21 @@ jobs:
           PRERENDER_ENTITIES: '1'
           VINAX_ROBOTS_URL: https://www.vinaxmusic.online/api/robots
           ENTITY_CORPUS_DIR: .seo-corpus
-          ENTITY_MAX_TOTAL: '23000'
-          PAGES_FILE_LIMIT: '40000'
-          ENTITY_MAX_LINKED: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.new_pages) || '3000' }}
-          # 4,000 a night: once the cap is reached the time goes to re-rendering, so a new page wording reaches every page in about
-          # five nights.
+          ENTITY_MAX_TOTAL: '60000'
+          PAGES_FILE_LIMIT: '80000'
+          ENTITY_MAX_LINKED: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.new_pages) || '6000' }}
+          # The oldest pages, in the time the new ones leave: a new page wording reaches every page over some nights.
           ENTITY_REFRESH: ${{ (github.event_name == 'schedule' || inputs.new_pages > 0) && '4000' || '0' }}
-          ENTITY_BUDGET_MS: '2400000'
+          # 45 minutes: about 350 pages a minute, so the charts (3,200), 6,000 new pages and most of the refresh.
+          ENTITY_BUDGET_MS: '2700000'
         run: npm run build
 
       - name: Count the pages
         run: |
           files=$(find dist -type f | wc -l)
           pages=$(grep -o '<loc>' dist/entity-pages.xml | wc -l)
-          echo "::notice title=Website::${pages} song, album and artist pages; ${files} files"
+          lists=$(grep -o '<loc>' dist/sitemap-collections.xml | wc -l)
+          echo "::notice title=Website::${pages} song, album and artist pages; ${lists} collection pages; ${files} files"
 
       # Saved before the deploy: the pages rendered tonight are kept even if
       # the upload fails, and the next run deploys them.

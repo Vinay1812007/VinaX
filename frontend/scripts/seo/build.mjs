@@ -7,6 +7,7 @@
  *   dist/index.html, dist/<page>/index.html   the site's own pages and the language pages
  *   dist/<lang>-<mood>-songs.html             the mood pages (constants/hubs.ts), with their songs
  *   dist/songs|albums|artists/index.html, <letter>.html   the A–Z browse pages
+ *   dist/telugu-songs-2017.html, composer/<name>.html …   the collection pages (src/seo/collections.ts)
  *   dist/song|album|artist|playlist/<slug>-<id>.html   the entity pages (static-host builds)
  *   dist/<dir>/404.html, login.html …         noindex app shells for addresses with no page
  *   dist/sitemap*.xml, entity-pages.xml, llms.txt, robots.txt
@@ -19,8 +20,8 @@
  * build keeps the pages the live site already has (a page store, seeded from
  * the live sitemap), rebuilds the charts' pages, re-renders the oldest
  * ENTITY_REFRESH, and adds up to ENTITY_MAX_LINKED new pages (the ones Google
- * asks for, then the ones built pages link to most), within ENTITY_MAX_TOTAL
- * and the host's file limit. A build that would shrink the live site fails.
+ * asks for, the ones visitors opened on the server, then the ones built pages
+ * link to most), within ENTITY_MAX_TOTAL and the host's file limit. A build that would shrink the live site fails.
  *
  * Environment: PRERENDER_DIST, PRERENDER_ENTITIES, CF_PAGES, ENTITY_MIN_PAGES,
  * ENTITY_SONGS_PER_LANG, ENTITY_MAX_ALBUMS, ENTITY_MAX_ARTISTS,
@@ -28,7 +29,7 @@
  * ENTITY_MAX_TOTAL, ENTITY_REFRESH, PAGES_FILE_LIMIT, ENTITY_CONCURRENCY,
  * ENTITY_BUDGET_MS, VINAX_ROBOTS_URL. README.md (SEO and indexing).
  */
-/* global fetch, AbortSignal, setTimeout */
+/* global fetch, AbortSignal */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,7 +76,7 @@ const CHART_PAGES = ['/charts', '/top-songs', '/trending', '/new-releases', '/te
 const MIN_PAGE_LINKS = num(process.env.SEO_MIN_PAGE_LINKS, 20);
 
 const LANGS = ['telugu', 'hindi', 'tamil', 'punjabi', 'kannada', 'malayalam', 'bengali', 'marathi', 'bhojpuri', 'gujarati', 'urdu', 'english'];
-const SHELL_DIRS = ['song', 'album', 'artist', 'playlist', 'lyrics'];
+const SHELL_DIRS = ['song', 'album', 'artist', 'playlist', 'lyrics', 'composer', 'lyricist', 'actor'];
 
 const log = (...a) => console.log('seo:', ...a);
 const warn = (...a) => console.warn('seo:', ...a);
@@ -162,6 +163,20 @@ async function seedFromLive(seo, store, skip) {
   return paths.length;
 }
 
+/** The pages the server made because somebody opened them (backend/server/livePages.ts), as refs; [] when there are none. */
+async function pagesAskedFor(seo) {
+  if (!SEED_FROM) return [];
+  try {
+    const r = await fetch(`${SEED_FROM}/sitemap-more.xml`, { signal: AbortSignal.timeout(20_000) });
+    // A server without this map answers the app shell.
+    const xml = r.ok ? await r.text() : '';
+    return seo.sitemapPaths(xml).map((p) => seo.entityKey(p)).filter(Boolean).map(seo.refOf);
+  } catch (e) {
+    warn(`could not read the pages made on request (${e && e.message})`);
+    return [];
+  }
+}
+
 /** The file a page path is served from: flat .html files answer with a 200 at the path itself. */
 const fileFor = (path) => (/^\/(song|album|artist|playlist)\/[\w-]+$/.test(path) || /^\/[a-z]+-[a-z0-9]+-songs$/.test(path) ? join(DIST, `${path.slice(1)}.html`) : null);
 
@@ -192,6 +207,8 @@ async function main() {
   const images = new Map();
   const lastmods = new Map();
   const azPaths = [];
+  const collectionPaths = [];
+  let asked = [];
   let liveCount = null;
   let written = 0;
   try {
@@ -329,23 +346,15 @@ async function main() {
       const links = new Map();
       let rendered = 0;
       let failed = 0;
+      let thin = 0;
       let entityIssues = 0;
-      const within = (p, ms) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), ms))]);
       const linkAll = (row) => `/song/${seo.slugify(row.title)}-${row.id}`;
       const renderEntity = async (kind, id) => {
-        if (kind === 'song') {
-          const s = await catalog.song(id);
-          if (!s) return null;
-          const [album, artist] = await Promise.all([s.album?.id ? within(catalog.album(s.album.id), 2500) : null, s.artists[0]?.id ? within(catalog.artist(s.artists[0].id), 2500) : null]);
-          const page = seo.songPage(s, { albumSongs: album?.songs ?? [], artistSongs: artist?.topSongs ?? [] });
-          return { path: page.path, html: seo.entityHtml(shell, page, linkAll), image: page.image };
-        }
-        const data = kind === 'album' ? await catalog.album(id) : kind === 'artist' ? await catalog.artist(id) : await catalog.playlist(id);
-        if (!data) return null;
-        const page = kind === 'album' ? seo.albumPage(data) : kind === 'artist' ? seo.artistPage(data) : seo.playlistPage(data);
-        return { path: page.path, html: seo.entityHtml(shell, page, linkAll), image: page.image };
+        const r = await seo.renderEntity(catalog, kind, id);
+        return r && { index: r.index, path: r.page.path, html: seo.entityHtml(shell, r.page, linkAll), image: r.page.image };
       };
-      const buildAll = async (list) => {
+      /** `growing`: new pages with too little on them are left to the server, which answers them noindex. */
+      const buildAll = async (list, growing = false) => {
         let next = 0;
         const worker = async () => {
           while (next < list.length && Date.now() - started < BUDGET_MS) {
@@ -358,6 +367,7 @@ async function main() {
               const page = await renderEntity(kind, id);
               const file = page && fileFor(page.path);
               if (!page || !file) { failed++; continue; }
+              if (growing && !page.index) { thin++; continue; }
               const k = seo.entityKey(page.path) ?? key;
               const old = store.get(k);
               if (old && old.path !== page.path) store.delete(k);
@@ -377,10 +387,6 @@ async function main() {
         return list.length - next;
       };
       let skipped = await buildAll(todo);
-      if (REFRESH > 0) {
-        const oldest = [...store.entries()].filter(([k]) => !tried.has(k)).sort((a, b) => a[1].at - b[1].at).slice(0, REFRESH).map(([k]) => seo.refOf(k));
-        skipped += await buildAll(oldest);
-      }
       let kept = 0;
       for (const [k, v] of store) {
         if (built.has(k) || built.size >= room) continue;
@@ -399,13 +405,19 @@ async function main() {
         seo.linkedEntities(html, links);
         kept++;
       }
-      const wanted = seo.wantedPages(readList('wanted.txt'), built, tried, room - built.size);
+      asked = await pagesAskedFor(seo);
+      const wanted = MAX_LINKED > 0 ? seo.wantedPages([...readList('wanted.txt'), ...asked], built, tried, room - built.size) : [];
       const wantedKeys = new Set(wanted.map(seo.keyOf));
       const linked = seo.nextPages(links, built, tried, room - built.size - wanted.length, MAX_LINKED).filter((r) => !wantedKeys.has(seo.keyOf(r)));
-      log(`${kept} entity pages kept as they were; ${wanted.length} new ones Google already knows; ${linked.length} new ones that built pages link to`);
-      if (!skipped) skipped = await buildAll([...wanted, ...linked]);
+      log(`${kept} entity pages kept as they were; ${wanted.length} new ones Google or visitors asked for; ${linked.length} new ones that built pages link to`);
+      if (!skipped) skipped = await buildAll([...wanted, ...linked], true);
+      // New pages first, then the time that is left re-renders the oldest ones.
+      if (REFRESH > 0 && !skipped) {
+        const oldest = [...store.entries()].filter(([k]) => !tried.has(k)).sort((a, b) => a[1].at - b[1].at).slice(0, REFRESH).map(([k]) => seo.refOf(k));
+        skipped += await buildAll(oldest);
+      }
       urls.push(...built.values());
-      log(`${urls.length} entity pages in this build (${rendered} rendered, ${kept} kept, ${failed} unavailable, ${entityIssues} with a crawler issue${skipped > 0 ? `, ${skipped} left for the time budget` : ''}) in ${Math.round((Date.now() - started) / 1000)} s`);
+      log(`${urls.length} entity pages in this build (${rendered} rendered, ${kept} kept, ${failed} unavailable, ${thin} too thin to add, ${entityIssues} with a crawler issue${skipped > 0 ? `, ${skipped} left for the time budget` : ''}) in ${Math.round((Date.now() - started) / 1000)} s`);
 
       // Song lists into the browse pages, then links to unbuilt pages become text everywhere.
       const rows = [];
@@ -418,6 +430,7 @@ async function main() {
       // Every entity page: links to unbuilt pages become text, a kept page gets today's wording, and the "Trending now" block is (re)placed.
       let pruned = 0;
       const entries = [];
+      const facts = [];
       for (const path of built.values()) {
         const file = fileFor(path);
         if (!file) continue;
@@ -427,6 +440,8 @@ async function main() {
           if (out !== html) { writeFileSync(file, out); pruned++; }
           const entry = seo.azEntryFromHtml(path, out);
           if (entry) entries.push(entry);
+          const fact = seo.factFromHtml(path, out);
+          if (fact) facts.push(fact);
         } catch {
           /* not written */
         }
@@ -442,10 +457,32 @@ async function main() {
       }
       log(`${pruned} entity pages updated (links, wording, Trending now)`);
 
-      // Song lists and browse lists into the site's pages.
+      // Songs by year, film, composer, actor …: grouped from what the built pages say, then linked from those pages.
       const rank = (path) => links.get(seo.entityKey(path) ?? '') ?? 0;
+      // By plays where a page states a real number of them, else by how many built pages link to it.
+      const plays = new Map(facts.filter((f) => f.plays >= 100_000).map((f) => [f.path, 1_000_000 + f.plays]));
+      const collections = new seo.CollectionIndex(seo.buildCollections(facts, (path) => plays.get(path) ?? rank(path)));
+      const artists = new Map(facts.filter((f) => f.kind === 'artist').sort((x, y) => rank(x.path) - rank(y.path)).map((f) => [seo.slugify(f.name), f.path]));
+      const writeCollection = (path, file, html) => {
+        const audit = seo.auditHtml(path, html, ORIGIN);
+        if (audit.issues.length) { failures.push(`${path}: ${audit.issues.join('; ')}`); return; }
+        write(file, html);
+        collectionPaths.push(path);
+      };
+      for (const name of seo.collectionIndexes(collections)) writeCollection(seo.collectionIndexPath(name), join(DIST, name, 'index.html'), seo.collectionIndexHtml(inlined, name, collections));
+      for (const c of collections.all) writeCollection(c.path, join(DIST, `${c.path.slice(1)}.html`), seo.collectionHtml(shell, c, collections, (name) => artists.get(seo.slugify(name))));
+      const cast = seo.castOf(facts.filter((f) => f.kind === 'song'));
+      let related = 0;
+      for (const f of facts) {
+        const html = readFileSync(fileFor(f.path), 'utf8');
+        const out = seo.withRelated(html, collections.forFact(f, cast.get(f.path) ?? []));
+        if (out !== html) { writeFileSync(fileFor(f.path), out); related++; }
+      }
+      log(`${collectionPaths.length} collection pages; ${related} entity pages link to theirs`);
+
+      // Song lists and browse lists into the site's pages.
       let injected = 0;
-      for (const set of [seo.songSections(rows), seo.browseSections(entries, rank, rows)]) {
+      for (const set of [seo.songSections(rows), seo.browseSections(entries, rank, rows), seo.collectionSections(collections)]) {
         for (const [route, section] of Object.entries(set)) {
           const file = route === '/' ? join(DIST, 'index.html') : join(DIST, route.slice(1), 'index.html');
           try {
@@ -509,10 +546,15 @@ async function main() {
     }
 
     /* ---- 5. sitemaps, llms.txt, robots.txt ---- */
-    write(join(DIST, 'sitemap.xml'), seo.sitemapIndex());
     write(join(DIST, 'sitemap-static.xml'), seo.staticSitemap());
     write(join(DIST, 'sitemap-hubs.xml'), seo.hubsSitemap(azPaths));
-    write(join(DIST, 'entity-pages.xml'), seo.entitySitemap(urls.sort(), images, lastmods));
+    const maps = seo.entitySitemaps(urls.sort(), images, lastmods);
+    for (const m of maps) write(join(DIST, m.name), m.xml);
+    if (collectionPaths.length) write(join(DIST, 'sitemap-collections.xml'), seo.collectionsSitemap(collectionPaths));
+    // The server answers sitemap-more.xml; it is listed once it has a page in it (an empty map is an error in Search Console).
+    write(join(DIST, 'sitemap.xml'), seo.sitemapIndex(new Date(), [...(collectionPaths.length ? ['sitemap-collections.xml'] : []), ...maps.map((m) => m.name), ...(asked.length ? ['sitemap-more.xml'] : [])]));
+    // Every entity page in one file: what the next build, the server and the console read.
+    write(join(DIST, 'entity-pages.xml'), seo.entitySitemap(urls, images, lastmods));
     write(join(DIST, 'llms.txt'), seo.llmsTxt());
     if (process.env.CF_PAGES === '1' || process.env.VINAX_ROBOTS_URL !== undefined) {
       try {

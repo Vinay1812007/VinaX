@@ -223,17 +223,6 @@ describe('bots and robots.txt', () => {
     const bots = r.body?.bots as Array<{ id: string; allowed: boolean; live: boolean | null }>;
     expect(bots.find((b) => b.id === 'GPTBot')).toMatchObject({ allowed: true, live: false });
     expect(bots.find((b) => b.id === 'Googlebot')).toMatchObject({ allowed: true, live: true });
-    expect(r.body?.publishReady).toBe(false);
-  });
-
-  it('publishing calls the website rebuild link (editors and owners only)', async () => {
-    const viewerEnv = { ...ENV, PAGES_DEPLOY_HOOK: 'https://api.cloudflare.com/hook/abc' };
-    expect((await call(seo.onRequestPost, req('/api/admin/seo', 'owner-pass', { action: 'publish_robots' }), ENV)).body?.error).toBe('publish_not_configured');
-    stub((c) => (c.url.host === 'api.cloudflare.com' ? json({ success: true }) : undefined));
-    const r = await call(seo.onRequestPost, req('/api/admin/seo', 'owner-pass', { action: 'publish_robots' }), viewerEnv);
-    expect(r.body).toEqual({ ok: true });
-    expect(calls.some((c) => c.url.host === 'api.cloudflare.com' && c.method === 'POST')).toBe(true);
-    expect((await call(seo.onRequestPost, req('/api/admin/seo', null, { action: 'publish_robots' }), viewerEnv)).status).toBe(401);
   });
 });
 

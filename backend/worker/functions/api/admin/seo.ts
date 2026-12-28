@@ -5,14 +5,14 @@
  *   - robots.txt: reachable, which sitemap it names, which crawlers it blocks;
  *   - the sitemap index and every map it lists: URL counts and last-modified;
  *   - a page audit of a fixed sample (home, key routes, three mood × language
- *     hubs, the first song / album / artist pages in entity-pages.xml) or of
+ *     hubs, the first pages of the collection, song, album and artist maps) or of
  *     one path the owner asks about: status, title, description, canonical,
  *     H1, JSON-LD types, indexable text, social image, and what is wrong.
  *
  * Console rebuild — ?view=bots answers the crawler list (Allow / Block per bot,
  * the owner's choices from the `robots` setting, and whether the live file
- * matches); POST { action: 'publish_robots' } asks the website host to rebuild
- * so robots.txt picks the choices up (PAGES_DEPLOY_HOOK). See _lib/robots.ts.
+ * matches). The server answers robots.txt from that setting (server/site.ts),
+ * so a saved choice is live within a minute. See _lib/robots.ts.
  *
  * ?view=all&part=N checks EVERY page the static and hub sitemaps list (the
  * sample above is 12 pages, and a problem on any other page went unseen):
@@ -24,18 +24,13 @@
  * route spends about twenty sub-requests, only when the owner opens the tab,
  * and is rate-limited.
  */
-import { adminJson, badRequest, isAdminAsync, requireRole, unauthorized, type AdminAuthEnv } from '../../_lib/admin';
-import { audit } from '../../_lib/audit';
-import { readJsonCapped } from '../../_lib/body';
+import { isAdminAsync, unauthorized, type AdminAuthEnv } from '../../_lib/admin';
 import { dbConfigured, type DbEnv } from '../../_lib/db';
 import { rateLimitAsync } from '../../_lib/ratelimit';
 import { BOT_GROUPS, BOTS, botChoices, readRobotsBlocked } from '../../_lib/robots';
 import { setting } from '../../_lib/settings';
 
-type Env = AdminAuthEnv & DbEnv & {
-  /** Cloudflare Pages deploy hook URL: POSTing it rebuilds the website (robots.txt comes from the build). */
-  PAGES_DEPLOY_HOOK?: string;
-};
+type Env = AdminAuthEnv & DbEnv;
 
 const json = (o: unknown, status = 200): Response =>
   new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -192,7 +187,6 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
       groups: BOT_GROUPS,
       bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, group: b.group, allowByDefault: b.allowByDefault, allowed: choices[b.id], live: liveBlocked ? !liveBlocked.has(b.id) : null })),
       saved: !!raw,
-      publishReady: !!env.PAGES_DEPLOY_HOOK,
       liveStatus: live.status,
     });
   }
@@ -225,24 +219,17 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   const [robotsRes, indexRes] = await Promise.all([get(`${origin}/robots.txt`), get(`${origin}/sitemap.xml`)]);
   const robots = { status: robotsRes.status, ...readRobots(robotsRes.text) };
   const index = readSitemap(indexRes.text);
-  const childPaths = index.locs.map((l) => l.replace(origin, '')).filter((p) => p.startsWith('/')).slice(0, 8);
+  const childPaths = index.locs.map((l) => l.replace(origin, '')).filter((p) => p.startsWith('/')).slice(0, 40);
   const maps: MapInfo[] = await Promise.all(childPaths.map(async (path) => {
     const r = await get(`${origin}${path}`);
     const m = readSitemap(r.text);
-    return { path, status: r.status, urls: m.locs.length, lastmod: m.lastmod, sample: m.locs.slice(0, 3).map((l) => l.replace(origin, '')) };
+    return { path, status: r.status, urls: m.locs.length, lastmod: m.lastmod, sample: m.locs.slice(0, 6).map((l) => l.replace(origin, '')) };
   }));
 
-  // The audit sample: the fixed routes, then the first song, album and artist page.
-  const entityMap = maps.find((m) => m.path.includes('entity'));
-  let entitySample: string[] = [];
-  if (entityMap && entityMap.urls) {
-    const all = readSitemap((await get(`${origin}${entityMap.path}`)).text).locs.map((l) => l.replace(origin, ''));
-    for (const kind of ['/song/', '/album/', '/artist/']) {
-      const p = all.find((x) => x.startsWith(kind));
-      if (p) entitySample.push(p);
-    }
-  }
-  entitySample = entitySample.slice(0, 3);
+  // The audit sample: the fixed routes, then the first page of each big map.
+  const entitySample = ['/sitemap-collections.xml', '/sitemap-songs-1.xml', '/sitemap-albums-1.xml', '/sitemap-artists-1.xml']
+    .map((name) => maps.find((m) => m.path === name)?.sample.find((p) => !p.endsWith('/')))
+    .filter((p): p is string => !!p);
   const pages: PageAudit[] = await Promise.all([...AUDIT_PATHS, ...entitySample].map(async (path) => {
     const r = await get(`${origin}${path}`);
     return { ...auditHtml(path, r.status, r.text, origin), ms: r.ms };
@@ -259,26 +246,4 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
     pages,
     issues: pages.reduce((n, p) => n + p.issues.length, 0) + (robots.status !== 200 ? 1 : 0) + (indexRes.status !== 200 ? 1 : 0) + (robots.disallowAll ? 1 : 0),
   });
-};
-
-/** POST { action: 'publish_robots' } — rebuild the website so robots.txt follows the saved choices (editor). */
-export const onRequestPost = async (context: { request: Request; env: Env; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response> => {
-  const { request, env } = context;
-  const auth = await requireRole(request, env, 'editor');
-  if (!auth.ok) return auth.response;
-  const read = await readJsonCapped<{ action?: unknown } | null>(request, 2048);
-  if (!read.ok || !read.value || read.value.action !== 'publish_robots') return badRequest('unknown_action');
-  const hook = env.PAGES_DEPLOY_HOOK?.trim();
-  if (!hook || !/^https:\/\//.test(hook)) return adminJson({ ok: false, error: 'publish_not_configured' }, 400);
-  let ok: boolean;
-  try {
-    const r = await fetch(hook, { method: 'POST', signal: AbortSignal.timeout(10_000) });
-    await r.body?.cancel().catch(() => undefined);
-    ok = r.ok;
-  } catch {
-    ok = false;
-  }
-  if (!ok) return adminJson({ ok: false, error: 'publish_failed' }, 502);
-  if (dbConfigured(env)) await audit({ env, request, waitUntil: context.waitUntil, actor: auth.me.email }, { action: 'robots-publish', summary: 'rebuilt the website so robots.txt uses the saved bot choices' });
-  return adminJson({ ok: true });
 };

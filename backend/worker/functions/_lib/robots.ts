@@ -3,13 +3,11 @@
  * Google Search → "Bots allowed to read the site" (the `robots` setting:
  * `{ bots: { "<bot>": true | false } }`, true = allow, false = block).
  *
- * robots.txt itself stays a STATIC file on the website host, never a Worker
- * route: when the Worker's daily quota ran out, a Worker-served robots.txt
- * answered 429 and Google stopped crawling the whole domain (wrangler.toml,
- * 11.0.3). Instead GET /api/robots answers the text this module builds, and
- * the website build (frontend/scripts/robots-from-api.mjs, on Cloudflare
- * Pages only) writes it into dist/robots.txt. A save in the console asks the
- * host to rebuild (the PAGES_DEPLOY_HOOK secret) so it is live in minutes.
+ * The server answers /robots.txt with the text this module builds
+ * (server/site.ts), so a save in the console is live within a minute. The
+ * website build also writes it into dist/robots.txt (from GET /api/robots):
+ * that file answers whenever the database cannot, because a robots.txt that
+ * fails once stopped Google crawling the whole domain (11.0.3).
  *
  * With no setting the text is exactly today's policy: search engines welcome,
  * AI-training scrapers and SEO-tool crawlers blocked.

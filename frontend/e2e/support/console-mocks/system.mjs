@@ -55,7 +55,6 @@ export default {
     items: [
       { name: 'ADMIN_OWNER_EMAILS', label: 'First owners of this console', group: 'Admin', required: false, set: true, note: 'Google emails that are always Owners of this console (the first admins)' },
       { name: 'ADMIN_LOGIN_PASSWORD', label: 'Owner recovery password', group: 'Admin', required: false, set: true, note: 'owner recovery password for the console' },
-      { name: 'PAGES_DEPLOY_HOOK', label: 'Website rebuild link', group: 'Admin', required: false, set: false, note: 'lets Google Search → Bots publish robots.txt right away' },
       { name: 'SUPABASE_URL', label: 'Database address', group: 'Database', required: true, set: true, note: 'database project URL' },
       { name: 'SUPABASE_SERVICE_ROLE_KEY', label: 'Database key', group: 'Database', required: true, set: true, note: 'server only' },
       { name: 'FCM_SERVICE_ACCOUNT', label: 'Android notifications', group: 'Push', required: false, set: false, note: 'Android push' },
@@ -99,7 +98,7 @@ export default {
   'GET /api/admin/seo': (url) => {
     if (url.searchParams.get('view') === 'bots') {
       const B = [['Googlebot', 'Google', 'search', true], ['Bingbot', 'Bing', 'search', true], ['GPTBot', 'GPTBot', 'ai', false], ['ClaudeBot', 'ClaudeBot', 'ai', false], ['PerplexityBot', 'PerplexityBot', 'ai', false], ['AhrefsBot', 'Ahrefs', 'seo', false]];
-      return { groups: { search: 'Search engines', ai: 'AI bots', seo: 'SEO tools' }, saved: false, publishReady: false, liveStatus: 200, bots: B.map(([id, name, group, allowed]) => ({ id, name, group, about: name + ' crawler', allowByDefault: allowed, allowed, live: allowed })) };
+      return { groups: { search: 'Search engines', ai: 'AI bots', seo: 'SEO tools' }, saved: false, liveStatus: 200, bots: B.map(([id, name, group, allowed]) => ({ id, name, group, about: name + ' crawler', allowByDefault: allowed, allowed, live: allowed })) };
     }
     if (url.searchParams.get('path')) return { page: { path: url.searchParams.get('path'), status: 200, ms: 120, title: 'Page', issues: ['no meta description'] } };
     return {

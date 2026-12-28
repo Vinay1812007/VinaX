@@ -327,7 +327,7 @@ export const NAV_LINKS: ReadonlyArray<readonly [path: string, label: string]> = 
   ['/new-releases', 'New Releases'], ['/most-searched', 'Most Searched'], ['/moods', 'Moods'], ['/movies', 'Movies'], ['/languages', 'Languages'],
   ['/telugu-songs', 'Telugu Songs'], ['/hindi-songs', 'Hindi Songs'], ['/tamil-songs', 'Tamil Songs'],
   ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/daily', 'Daily Puzzle'], ['/radio', 'Radio'], ['/videos', 'Videos'],
-  ['/songs', 'Songs A–Z'], ['/albums', 'Albums A–Z'], ['/artists', 'Artists A–Z'],
+  ['/songs', 'Songs A–Z'], ['/albums', 'Albums A–Z'], ['/artists', 'Artists A–Z'], ['/collections', 'Collections'],
   ['/download', 'Get the app'], ['/about', 'About'], ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/contact', 'Contact'],
 ];
 

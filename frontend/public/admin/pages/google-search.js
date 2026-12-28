@@ -133,7 +133,7 @@
         sync();
       }
       function save() {
-        return VX.confirm({ title: 'Save & apply?', body: d.publishReady ? 'The website is rebuilt so robots.txt uses your choices. Bots see it within a few minutes.' : 'Your choices are saved. They reach robots.txt the next time the website is updated (with the next release). Add the “Website rebuild link” key to make this instant.', confirmLabel: 'Save & apply' }).then(function (ok) {
+        return VX.confirm({ title: 'Save & apply?', body: 'robots.txt uses your choices within a minute. Each bot sees them the next time it reads the file.', confirmLabel: 'Save & apply' }).then(function (ok) {
           if (!ok) return;
           var value = { bots: {} };
           bots.forEach(function (b) { if (draft[b.id] !== b.allowByDefault) value.bots[b.id] = draft[b.id]; });
@@ -142,10 +142,7 @@
             saved = Object.assign({}, draft);
             d.saved = Object.keys(value.bots).length > 0;
             draw();
-            if (!d.publishReady) { VX.toast('Saved ✓ — live with the next website update', 'ok'); return; }
-            return VX.api.post('/api/admin/seo', { action: 'publish_robots' }).then(function (r2) {
-              VX.toast(r2.ok ? 'Saved ✓ — the website is updating now' : 'Saved ✓, but the website could not be rebuilt — ' + r2.message, r2.ok ? 'ok' : 'bad');
-            });
+            VX.toast('Saved ✓ — live within a minute', 'ok');
           });
         });
       }
@@ -154,7 +151,7 @@
         actions: [chip], body: [
           !canEdit ? ui.readOnlyNote() : null,
           list,
-          h('div.save-bar', saveBtn, cancelBtn, h('span.grow'), h('span.muted.small', d.publishReady ? 'Changes go live within a few minutes.' : 'Changes go live with the next website update.'))
+          h('div.save-bar', saveBtn, cancelBtn, h('span.grow'), h('span.muted.small', 'Changes go live within a minute.'))
         ] });
     });
   }

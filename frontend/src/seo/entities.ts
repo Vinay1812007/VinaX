@@ -248,6 +248,8 @@ export function songPage(s: SeoSong, extras: SongExtras = {}): EntityPage {
       ? { '@type': 'MusicComposition', name: short, composer: music.length ? music.map((n) => ({ '@type': 'Person', name: n })) : undefined, lyricist: lyrics.length ? lyrics.map((n) => ({ '@type': 'Person', name: n })) : undefined }
       : undefined,
     ...(s.label ? { recordLabel: { '@type': 'Organization', name: s.label } } : {}),
+    // The catalogue's play count: the collection pages order their songs by it.
+    ...(s.playCount ? { interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/ListenAction', userInteractionCount: s.playCount } } : {}),
     potentialAction: listenAction(url),
     isPartOf: { '@id': IDS.site },
   };

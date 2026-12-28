@@ -3,11 +3,12 @@ import { lazy, Suspense } from 'react';
 import { preloadable, registerPreload } from './preload';
 import { SiteGate } from '@/components/SiteGate';
 import { AuthGate } from '@/components/AuthGate';
-import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { RouteError } from '@/components/ErrorBoundary';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { MOOD_HUBS } from '@/constants/hubs';
+import { COLLECTION_INDEXES, isCollectionPath, PERSON_FAMILIES } from '@/constants/collections';
 import { isNativePlatform } from '@/services/native';
 import { useDownloadsStore } from '@/store/downloadsStore';
 import { standaloneWeb } from '@/utils/platform';
@@ -105,6 +106,12 @@ const TermsPage = lazy(() => import('@/pages/TermsPage'));
 const ContactPage = lazy(() => import('@/pages/ContactPage'));
 const DmcaPage = lazy(() => import('@/pages/DmcaPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+
+/** Every address no route names: a collection page (/telugu-songs-2017, /telugu-singers …), else "Page not found". */
+function OtherPage() {
+  return isCollectionPath(useLocation().pathname) ? <AzBrowsePage /> : <NotFoundPage />;
+}
+
 // Round 8 — Share to VinaX: the share target of the installed web app and the Android app.
 const SharePage = lazy(() => import('@/pages/SharePage'));
 // v5.7.9 — music videos: browse. 1.17.2 — Flow is the one video player.
@@ -210,6 +217,8 @@ export const router = createBrowserRouter([
       { path: 'browse/:id', element: <BrowseCategoryPage /> },
       // 2026-12-07 — A–Z browse pages the build writes (src/seo/azindex.ts).
       ...['songs', 'albums', 'artists'].flatMap((k) => [{ path: k, element: <AzBrowsePage /> }, { path: `${k}/:letter`, element: <AzBrowsePage /> }]),
+      ...COLLECTION_INDEXES.map((k) => ({ path: k, element: <AzBrowsePage /> })),
+      ...PERSON_FAMILIES.map((k) => ({ path: `${k}/:name`, element: <AzBrowsePage /> })),
       { path: 'podcasts', element: <PodcastsPage /> },
       { path: 'podcast/:id', element: <PodcastPage /> },
       { path: 'regions', element: <Navigate to="/languages" replace /> },
@@ -246,7 +255,7 @@ export const router = createBrowserRouter([
       { path: 'disco', element: <DiscoPage /> },
       { path: 'design', element: <DesignPage /> },
       // `notFound` lets AuthGate show this page signed out instead of the sign-in wall (QA 2026-12-21).
-      { path: '*', element: <NotFoundPage />, handle: { notFound: true } },
+      { path: '*', element: <OtherPage />, handle: { notFound: true } },
     ],
   },
 ]);

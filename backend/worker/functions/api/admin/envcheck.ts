@@ -14,7 +14,6 @@ const json = (o: unknown, status = 200): Response =>
 export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; note: string }> = [
   { name: 'ADMIN_OWNER_EMAILS', group: 'Admin', required: false, note: 'Google emails that are always Owners of this console (the first admins)' },
   { name: 'ADMIN_LOGIN_PASSWORD', group: 'Admin', required: false, note: 'owner recovery password for the console (Google sign-in is the normal way in)' },
-  { name: 'PAGES_DEPLOY_HOOK', group: 'Admin', required: false, note: 'lets Google Search → Bots publish robots.txt right away (a website rebuild)' },
   { name: 'DEVICE_ID_SECRET', group: 'Data', required: true, note: 'signed device ids for telemetry' },
   { name: 'TELEMETRY_PEPPER', group: 'Data', required: false, note: 'device id hashing (falls back to DEVICE_ID_SECRET)' },
   { name: 'GOOGLE_CLIENT_ID', group: 'Data', required: false, note: 'optional Google sign-in (plain var; sign-in is off without it)' },
@@ -51,7 +50,6 @@ export const ENV_ITEMS: Array<{ name: string; group: string; required: boolean; 
 export const PLAIN: Record<string, string> = {
   ADMIN_OWNER_EMAILS: 'First owners of this console',
   ADMIN_LOGIN_PASSWORD: 'Owner recovery password',
-  PAGES_DEPLOY_HOOK: 'Website rebuild link',
   DEVICE_ID_SECRET: 'Device signing key',
   TELEMETRY_PEPPER: 'Privacy salt for device ids',
   GOOGLE_CLIENT_ID: 'Google sign-in',

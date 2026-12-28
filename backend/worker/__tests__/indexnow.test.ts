@@ -23,29 +23,31 @@ function fetcher(maps: Record<string, string>, postStatus = 200) {
   return { f, posts };
 }
 
-const MAPS = { 'sitemap-static.xml': map('/', '/charts/'), 'sitemap-hubs.xml': map('/telugu-romantic-songs'), 'entity-pages.xml': map('/song/a-1') };
+const INDEX = `<sitemapindex>${['sitemap-static.xml', 'sitemap-hubs.xml', 'sitemap-songs-1.xml', 'sitemap-more.xml'].map((m) => `<sitemap><loc>${O}/${m}</loc></sitemap>`).join('')}</sitemapindex>`;
+const MAPS = { 'sitemap.xml': INDEX, 'sitemap-more.xml': map(), 'sitemap-static.xml': map('/', '/charts/'), 'sitemap-hubs.xml': map('/telugu-romantic-songs'), 'sitemap-songs-1.xml': map('/song/a-1') };
 
 describe('IndexNow', () => {
   it('reads only this site\'s URLs from a sitemap', () => {
     expect(sitemapLocs(`<loc> ${O}/a </loc><loc>https://evil.example/x</loc>`)).toEqual([`${O}/a`]);
   });
 
-  it('sends every URL on the first run, then only new ones', async () => {
+  it('sends every URL on the first run, then only new ones (every map the index lists)', async () => {
     const env = { HANDOFF: kv() };
     const one = fetcher(MAPS);
     expect(await runIndexNow(env, one.f)).toEqual({ urls: 4, submitted: 4 });
     expect(one.posts[0]).toMatchObject({ host: 'www.vinaxmusic.online', key: INDEXNOW_KEY });
-    const two = fetcher({ ...MAPS, 'entity-pages.xml': map('/song/a-1', '/album/b-2') });
+    const two = fetcher({ ...MAPS, 'sitemap-songs-1.xml': map('/song/a-1', '/album/b-2') });
     expect(await runIndexNow(env, two.f)).toEqual({ urls: 5, submitted: 1 });
     expect(two.posts[0].urlList).toEqual([`${O}/album/b-2`]);
-    const three = fetcher({ ...MAPS, 'entity-pages.xml': map('/song/a-1', '/album/b-2') });
+    const three = fetcher({ ...MAPS, 'sitemap-songs-1.xml': map('/song/a-1', '/album/b-2') });
     expect(await runIndexNow(env, three.f)).toEqual({ urls: 5, submitted: 0 });
     expect(three.posts).toHaveLength(0);
   });
 
   it('saves nothing when a map is empty or the post fails, so the next run retries', async () => {
     const env = { HANDOFF: kv() };
-    await expect(runIndexNow(env, fetcher({ ...MAPS, 'entity-pages.xml': map() }).f)).rejects.toThrow(/entity-pages/);
+    await expect(runIndexNow(env, fetcher({ ...MAPS, 'sitemap-songs-1.xml': map() }).f)).rejects.toThrow(/sitemap-songs-1/);
+    await expect(runIndexNow(env, fetcher({ ...MAPS, 'sitemap.xml': '' }).f)).rejects.toThrow(/sitemap\.xml/);
     await expect(runIndexNow(env, fetcher(MAPS, 403).f)).rejects.toThrow(/403/);
     expect(env.HANDOFF.store.size).toBe(0);
   });

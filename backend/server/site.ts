@@ -13,6 +13,10 @@
  * - `_headers`: every matching rule applies; the default Cache-Control asks
  *   the browser to check back each time. A 404 is never stored.
  *
+ * - An entity address with no file (/song/…, /album/…, /artist/…,
+ *   /playlist/…) is made on request when `pages` is given (livePages.ts), and
+ *   robots.txt comes from `robots`, with the build's file behind it.
+ *
  * `dir` is a symlink the updater (deploy/site-update.sh) swaps to a new build
  * in one step; it is looked up again every few seconds. A hashed file the new
  * build no longer has is still served from the previous one, so a page opened
@@ -21,6 +25,18 @@
 import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
+import type { LivePages } from './livePages';
+
+export interface SiteExtras {
+  /** Pages the build does not have, and /sitemap-more.xml. */
+  pages?: Pick<LivePages, 'answer' | 'sitemap'>;
+  /** robots.txt as the console has it now; null (or a throw) = use the build's file. */
+  robots?: () => Promise<string | null>;
+}
+
+const ENTITY = /^\/(?:song|album|artist|playlist)\/[\w-]+$/;
+/** Longest wait for the console's robots.txt before the build's file answers. */
+const ROBOTS_WAIT_MS = 1_500;
 
 export interface Site {
   fetch(request: Request): Promise<Response>;
@@ -166,13 +182,32 @@ async function find(root: string, path: string): Promise<Found> {
   return { file: at('/index.html'), status: 200 };
 }
 
+/** The browser already has this version. Cloudflare marks the tag weak when it compresses the answer. */
+const sameTag = (request: Request, etag: string): boolean =>
+  (request.headers.get('if-none-match') ?? '').split(',').some((t) => t.trim().replace(/^W\//, '') === etag || t.trim() === '*');
+
 const notFound = (): Response =>
   new Response(JSON.stringify({ error: 'not_found' }), { status: 404, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-export function createSite(dir: string, now: () => number = Date.now): Site {
+export function createSite(dir: string, now: () => number = Date.now, extras: SiteExtras = {}): Site {
   let build: Build | null = null;
   let previous: Build | null = null;
   let checked = -Infinity;
+  let robots: string | null = null;
+
+  /** The console's robots.txt; the last good one when it cannot be read; null before there ever was one. */
+  const liveRobots = async (): Promise<string | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const text = await Promise.race([extras.robots!(), new Promise<null>((r) => { timer = setTimeout(() => r(null), ROBOTS_WAIT_MS); })]);
+      if (text && /^User-agent:\s*\*/m.test(text) && /^Sitemap:\s*https:\/\//m.test(text)) robots = text;
+    } catch {
+      /* the last good one */
+    } finally {
+      clearTimeout(timer);
+    }
+    return robots;
+  };
 
   const current = async (): Promise<Build | null> => {
     if (now() - checked < RECHECK_MS) return build;
@@ -237,6 +272,24 @@ export function createSite(dir: string, now: () => number = Date.now): Site {
         return new Response(null, { status, headers: h });
       };
 
+      /** Text made here rather than read from a file. */
+      const made = (text: string, type: string): Response => {
+        const h = headersFor(DEFAULT_CACHE, true);
+        h.set('content-type', TYPES[type]);
+        const etag = `"${createHash('sha1').update(text).digest('hex')}"`;
+        h.set('etag', etag);
+        if (sameTag(request, etag)) return new Response(null, { status: 304, headers: h });
+        const body = Buffer.from(text);
+        h.set('content-length', String(body.byteLength));
+        return new Response(request.method === 'HEAD' ? null : new Uint8Array(body), { status: 200, headers: h });
+      };
+      const publicHost = !/^(?:admin|status|update)\./.test(host);
+      if (publicHost && path === '/robots.txt' && extras.robots) {
+        const text = await liveRobots();
+        if (text) return made(text, '.txt');
+      }
+      if (publicHost && path === '/sitemap-more.xml' && extras.pages) return made(extras.pages.sitemap(), '.xml');
+
       for (const rule of site.redirects) {
         if (rule.host !== null && rule.host !== host) continue;
         const m = rule.re.exec(path);
@@ -258,6 +311,18 @@ export function createSite(dir: string, now: () => number = Date.now): Site {
         if (await isFile(old)) found = { file: old, status: 200 };
       }
 
+      let busy = false;
+      if (found.status === 404 && publicHost && extras.pages && ENTITY.test(path)) {
+        const live = await extras.pages.answer(path, site.root).catch((e: unknown) => {
+          console.error(`[pages] ${path}`, e);
+          return { kind: 'missing' } as const;
+        });
+        if (live.kind === 'page') return made(live.html, '.html');
+        // Not for an address a rule rewrote (/artist/x/songs): the app reads the one that was asked for.
+        if (live.kind === 'moved' && path === asked) return redirect(encodeURI(live.to) + url.search, 301);
+        busy = live.kind === 'busy';
+      }
+
       let body: Buffer;
       try {
         body = await readFile(found.file);
@@ -275,12 +340,12 @@ export function createSite(dir: string, now: () => number = Date.now): Site {
           site.etags.set(key, etag);
         }
         h.set('etag', etag);
-        // Cloudflare marks the tag weak when it compresses the answer.
-        const known = request.headers.get('if-none-match');
-        if (known && known.split(',').some((t) => t.trim().replace(/^W\//, '') === etag || t.trim() === '*')) return new Response(null, { status: 304, headers: h });
+        if (sameTag(request, etag)) return new Response(null, { status: 304, headers: h });
       }
+      // The app opens from this shell either way; 503 tells a crawler to come back instead of dropping the address.
+      if (busy) h.set('retry-after', '120');
       h.set('content-length', String(body.byteLength));
-      return new Response(request.method === 'HEAD' ? null : new Uint8Array(body), { status: found.status, headers: h });
+      return new Response(request.method === 'HEAD' ? null : new Uint8Array(body), { status: busy ? 503 : found.status, headers: h });
     },
   };
 }

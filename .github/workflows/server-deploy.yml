@@ -18,6 +18,11 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
+      # The server makes song pages with the website's SEO engine (server/livePages.ts).
+      - 'frontend/src/seo/**'
+      - 'frontend/src/constants/**'
+      - '!frontend/src/constants/changelog.ts'
+      - '!frontend/src/**/__tests__/**'
       - '!backend/supabase/**'
       - '!backend/scripts/**'
       - '!backend/server/deploy/**'

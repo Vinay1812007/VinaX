@@ -64,17 +64,18 @@ describe('GET /api/admin/seo', () => {
       const path = new URL(u).pathname;
       seen.push(new URL(u).origin + path);
       if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml`);
-      if (path === '/sitemap.xml') return new Response(`<sitemapindex><sitemap><loc>${ORIGIN}/sitemap-hubs.xml</loc><lastmod>2026-10-25</lastmod></sitemap><sitemap><loc>${ORIGIN}/entity-pages.xml</loc></sitemap></sitemapindex>`);
+      if (path === '/sitemap.xml') return new Response(`<sitemapindex><sitemap><loc>${ORIGIN}/sitemap-hubs.xml</loc><lastmod>2026-10-25</lastmod></sitemap><sitemap><loc>${ORIGIN}/sitemap-songs-1.xml</loc></sitemap><sitemap><loc>${ORIGIN}/sitemap-collections.xml</loc></sitemap></sitemapindex>`);
       if (path === '/sitemap-hubs.xml') return new Response(`<urlset><url><loc>${ORIGIN}/telugu-romantic-songs</loc></url><url><loc>${ORIGIN}/hindi-romantic-songs</loc></url></urlset>`);
-      if (path === '/entity-pages.xml') return new Response(`<urlset><url><loc>${ORIGIN}/song/a-1</loc></url><url><loc>${ORIGIN}/artist/b-2</loc></url></urlset>`);
+      if (path === '/sitemap-songs-1.xml') return new Response(`<urlset><url><loc>${ORIGIN}/song/a-1</loc></url></urlset>`);
+      if (path === '/sitemap-collections.xml') return new Response(`<urlset><url><loc>${ORIGIN}/collections/</loc></url><url><loc>${ORIGIN}/composer/b</loc></url></urlset>`);
       return new Response(good.replace(/\/telugu-romantic-songs"/, `${path}"`));
     }));
     const res = await onRequestGet({ request: req(), env });
     expect(res.status).toBe(200);
     const d = (await res.json()) as { indexable: number; maps: Array<{ urls: number }>; pages: Array<{ path: string }>; robots: { sitemaps: string[] } };
-    expect(d.indexable).toBe(4);
-    expect(d.maps.map((m) => m.urls)).toEqual([2, 2]);
-    expect(d.pages.map((p) => p.path)).toEqual(expect.arrayContaining(['/', '/telugu-romantic-songs', '/song/a-1', '/artist/b-2']));
+    expect(d.indexable).toBe(5);
+    expect(d.maps.map((m) => m.urls)).toEqual([2, 1, 2]);
+    expect(d.pages.map((p) => p.path)).toEqual(expect.arrayContaining(['/', '/telugu-romantic-songs', '/song/a-1', '/composer/b']));
     expect(d.robots.sitemaps).toEqual([`${ORIGIN}/sitemap.xml`]);
     // It reads the public site (www), never the console host.
     expect(seen.every((u) => u.startsWith(ORIGIN))).toBe(true);

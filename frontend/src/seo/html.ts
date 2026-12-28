@@ -116,7 +116,7 @@ export function languageLinksHtml(language: string | undefined): string {
   return `<h2>More ${esc(more.label)} music</h2><p><a href="${more.hub}">${esc(more.label)} songs</a>: trending, new releases, top artists and a guide to ${esc(more.label)} music. By mood: ${more.moods.map((m) => `<a href="${m.href}">${esc(m.label)}</a>`).join(' · ')}.</p>`;
 }
 
-const ENTITY_NAV = `<nav aria-label="VinaX"><a href="/">Home</a> <a href="/charts/">Top Charts</a> <a href="/trending/">Trending</a> <a href="/new-releases/">New Releases</a> <a href="/discover/">Discover</a> <a href="/telugu-songs/">Telugu Songs</a> <a href="/hindi-songs/">Hindi Songs</a> <a href="/tamil-songs/">Tamil Songs</a> <a href="/songs/">Songs A–Z</a> <a href="/albums/">Albums A–Z</a> <a href="/artists/">Artists A–Z</a> <a href="/download/">Get the app</a></nav>${BRAND_LINE}`;
+const ENTITY_NAV = `<nav aria-label="VinaX"><a href="/">Home</a> <a href="/charts/">Top Charts</a> <a href="/trending/">Trending</a> <a href="/new-releases/">New Releases</a> <a href="/discover/">Discover</a> <a href="/telugu-songs/">Telugu Songs</a> <a href="/hindi-songs/">Hindi Songs</a> <a href="/tamil-songs/">Tamil Songs</a> <a href="/songs/">Songs A–Z</a> <a href="/albums/">Albums A–Z</a> <a href="/artists/">Artists A–Z</a> <a href="/collections/">Collections</a> <a href="/download/">Get the app</a></nav>${BRAND_LINE}`;
 
 /** Where the build puts the "Trending now" block on an entity page (replaced on every build, so a kept page never carries a stale one). */
 export const TRENDING_MARK = '<section id="seo-trending">';
@@ -160,7 +160,7 @@ export function entityBodyHtml(p: EntityPage, hrefOf: (row: SongRow) => string |
 }
 
 /** A whole entity page from the shell. */
-export function entityHtml(shell: string, p: EntityPage, hrefOf: (row: SongRow) => string | null): string {
+export function entityHtml(shell: string, p: EntityPage, hrefOf: (row: SongRow) => string | null, opts: { noindex?: boolean } = {}): string {
   const head: Head = {
     title: p.title,
     description: p.description,
@@ -169,6 +169,7 @@ export function entityHtml(shell: string, p: EntityPage, hrefOf: (row: SongRow) 
     image: p.image,
     og: p.og.music,
     jsonLd: p.jsonLd,
+    noindex: opts.noindex,
   };
   return withContent(withHead(shell, head), entityBodyHtml(p, hrefOf));
 }

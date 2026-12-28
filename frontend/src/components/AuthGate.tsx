@@ -27,6 +27,7 @@ import { guestBrowseChosen, rememberGuestBrowse, setGuestBrowsing } from '@/serv
 import { serverPageFor } from '@/services/seo/serverPage';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { MOOD_HUBS } from '@/constants/hubs';
+import { isCollectionPath } from '@/constants/collections';
 import { useAccount } from './useAccount';
 import { GetAppSlot } from './GetAppSlot';
 
@@ -60,7 +61,7 @@ const HUB_PATHS = new Set(HUB_LANGUAGES.flatMap((l) => [`/${l}-songs`, ...MOOD_H
  *  there) opens signed out, as /video/<id> did; Flow without one stays personal. */
 export function browsableSignedOut(path: string, search = ''): boolean {
   if (path === '/flow') return !!new URLSearchParams(search).get('v');
-  return path === '/' || BROWSE_PATHS.has(path) || HUB_PATHS.has(path) || BROWSE_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);
+  return path === '/' || BROWSE_PATHS.has(path) || HUB_PATHS.has(path) || isCollectionPath(path) || BROWSE_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);
 }
 
 export function AuthGate({ children }: { children: ReactNode }): ReactNode {

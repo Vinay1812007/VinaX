@@ -212,9 +212,10 @@ describe('mood pages', () => {
 });
 
 describe('sitemaps and llms.txt', () => {
-  it('the index lists the three maps; the maps list the pages, with cover art', () => {
+  it('the index lists the maps the build wrote; the maps list the pages, with cover art', () => {
     const idx = sitemapIndex(new Date('2026-12-03T00:00:00Z'));
-    expect(sitemapPaths(idx)).toEqual(['/sitemap-static.xml', '/sitemap-hubs.xml', '/entity-pages.xml']);
+    expect(sitemapPaths(idx)).toEqual(['/sitemap-static.xml', '/sitemap-hubs.xml']);
+    expect(sitemapPaths(sitemapIndex(undefined, ['sitemap-songs-1.xml']))).toContain('/sitemap-songs-1.xml');
     expect(idx).toContain('<lastmod>2026-12-03</lastmod>');
     const stat = sitemapPaths(staticSitemap());
     expect(stat[0]).toBe('/');

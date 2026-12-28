@@ -17,6 +17,8 @@ export interface ServerPage {
   path: string;
   /** Inner HTML of the server's #seo-content block. */
   html: string;
+  /** The page's own <title>. */
+  title?: string;
 }
 
 let captured: ServerPage | null = null;
@@ -37,7 +39,7 @@ export function captureServerPage(doc: Document = document, loc: Pick<Location, 
     if (path !== normPath(loc.pathname)) return null;
     const html = block.innerHTML.trim();
     if (!html) return null;
-    captured = { path, html };
+    captured = { path, html, title: doc.title || undefined };
   } catch {
     captured = null;
   }
