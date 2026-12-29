@@ -25,6 +25,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.43.1': {
+    title: 'Backup restore: the right path of the server\'s env file',
+    changes: [
+      { type: 'improved', text: 'Backup restore: the right path of the server\'s env file.' },
+    ],
+  },
   '1.43.0': {
     title: 'Plan a party, sign in with a passkey, and playlists with covers and folders',
     changes: [
