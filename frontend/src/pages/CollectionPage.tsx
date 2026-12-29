@@ -13,6 +13,9 @@ import { SongRow, TrackListHead } from '@/components/SongRow';
 import { toast } from '@/store/toastStore';
 import { DownloadButton } from '@/components/DownloadButton';
 import { collageArt, CollageCover } from '@/features/library/CollageCover';
+import { coverUrl } from '@/features/library/cover';
+import { CoverSheet } from '@/features/library/CoverSheet';
+import { FolderSheet } from '@/features/library/FolderSheet';
 import { findDuplicates } from '@/features/library/duplicates';
 import { SORT_OPTIONS, sortSongs, type CollectionSort } from '@/features/library/sort';
 import { canShareText, collectionToText, copyText, shareText } from '@/features/library/collectionText';
@@ -64,6 +67,7 @@ export default function CollectionPage() {
   const [targetId, setTargetId] = useState('');
   const [editing, setEditing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [sheet, setSheet] = useState<'cover' | 'folder' | null>(null);
   const [name, setName] = useState(collection?.name ?? '');
   const [emoji, setEmoji] = useState(collection?.emoji ?? '');
   const [description, setDescription] = useState(collection?.description ?? '');
@@ -219,8 +223,8 @@ export default function CollectionPage() {
         kind="Playlist"
         title={<>{collection.emoji && <span className="mr-3" aria-hidden>{collection.emoji}</span>}{collection.name}</>}
         titleText={collection.name}
-        art={<CollageCover songs={songs} emoji={collection.emoji} minPx={300} />}
-        artUrl={collageArt(songs, 150)[0]}
+        art={<CollageCover songs={songs} cover={collection.cover} name={collection.name} emoji={collection.emoji} minPx={300} />}
+        artUrl={collection.cover ? coverUrl(collection.cover, collection.name) : collageArt(songs, 150)[0]}
         description={!editing && collection.description ? collection.description : undefined}
         meta={
           <EntityMeta
@@ -229,6 +233,7 @@ export default function CollectionPage() {
               totalDuration(songs),
               hasDownloads && downloadedCount > 0 && `${downloadedCount} downloaded`,
               collection.pinned && 'Pinned',
+              collection.folder && `In ${collection.folder}`,
             ]}
           />
         }
@@ -243,6 +248,8 @@ export default function CollectionPage() {
             <EntityMenu
               items={[
                 { label: 'Edit details', onSelect: startEdit },
+                { label: 'Change cover', onSelect: () => setSheet('cover') },
+                { label: 'Move to folder', onSelect: () => setSheet('folder') },
                 { label: 'Share…', onSelect: () => setShareOpen(true) },
                 { label: pinLabel, onSelect: togglePin },
                 { label: 'Copy as text', onSelect: () => void copyAsText(), disabled: !songs.length },
@@ -292,6 +299,9 @@ export default function CollectionPage() {
           <TagChips tags={collection.tags} className="mt-2" />
         )}
       </EntityHeader>
+
+      {sheet === 'cover' && <CoverSheet collection={collection} onClose={() => setSheet(null)} />}
+      {sheet === 'folder' && <FolderSheet collection={collection} onClose={() => setSheet(null)} />}
 
       {duplicates > 0 && (
         <div role="status" className="vx-strip">

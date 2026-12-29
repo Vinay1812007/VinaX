@@ -607,7 +607,7 @@ test('a jam: the guest pauses, plays, adds, takes out and skips for everyone; th
   // The host removes the guest: they are out, and told.
   await host.getByRole('button', { name: 'Remove Ravi from the session' }).click();
   await host.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(guest.getByText('Asha removed you from this session')).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByText('You were removed from this session')).toBeVisible({ timeout: 10_000 });
   await expect(guest.getByRole('button', { name: 'Start a session' })).toBeVisible();
   await expect(host.locator('section[aria-labelledby="vx-lt-people"]')).not.toContainText('Ravi', { timeout: 10_000 });
 

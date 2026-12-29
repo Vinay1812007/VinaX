@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { KEYS } from '@/constants/storage-keys';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { useTogether } from '@/services/together/session';
+import { markFeature } from '@/services/analytics/featureUse';
 import { runSession, tapToListen } from './engine';
 import { PartySky } from './PartySky';
 import { useRoom } from './room';
@@ -153,6 +154,10 @@ export default function TogetherController(): ReactNode {
   const unread = useTogether((s) => s.unread);
   const { pathname } = useLocation();
   const { spot, dragging, bind } = useMovable();
+
+  useEffect(() => {
+    if (mode !== 'idle') markFeature('listenTogether');
+  }, [mode]);
 
   useEffect(() => {
     if (mode === 'idle' || !code) return;

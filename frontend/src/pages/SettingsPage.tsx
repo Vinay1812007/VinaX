@@ -84,6 +84,9 @@ import {
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { GoogleSignIn, useAccount } from '@/components/GoogleSignIn';
 import { PasswordRow } from '@/features/settings/PasswordRow';
+import { PasskeysRow } from '@/features/settings/PasskeysRow';
+import { DevicesRow } from '@/features/settings/DevicesRow';
+import { FriendAlerts } from '@/features/settings/FriendAlerts';
 import { onSyncStatus, syncNow, syncStatus, type SyncStatus } from '@/services/account/sync';
 import { deleteAccount } from '@/services/auth/google';
 import '@/styles/pages/settings.css';
@@ -267,6 +270,7 @@ const ERASE_LABELS: Record<string, string> = {
   analyticsConsent: 'Analytics consent choice',
   downloads: 'Downloads index',
   dailyPuzzle: 'Daily Puzzle results',
+  featureMarks: 'Parts of the app used today',
   alarm: 'Wake alarm',
   lyricsOffset: 'Lyric sync offsets',
   karaoke: 'Karaoke history',
@@ -305,7 +309,7 @@ function AccountRow() {
           : sync === 'error'
             ? 'Could not sync just now — VinaX will try again.'
             : 'Your library, history, taste and settings follow your account.';
-  const via = !account || !account.via || account.via === 'google' ? 'Google' : 'email';
+  const via = !account || !account.via || account.via === 'google' ? 'Google' : account.via === 'passkey' ? 'a passkey' : 'email';
   const note = account ? `Signed in with ${via}${handle ? ` · @${handle}` : ''}. ${syncLine}` : 'Sign in with Google or your email to use VinaX.';
   return (
     <Row label="Account" note={note} keywords="sign in google email password login account username" stack>
@@ -514,6 +518,8 @@ export default function SettingsPage() {
           <Section title="Profile" id="profile" lede="Your account (Google, or email and password), what syncs with it, and what VinaX has learned about you.">
             <AccountRow />
             <PasswordRow />
+            <PasskeysRow />
+            <DevicesRow />
             <LinkRow to="/languages" label="Music languages" note="The languages Home, charts, radio and search lean on." keywords="language pick choose content hindi telugu tamil english punjabi" />
             <ClearRecentSearchesRow />
             <ProfileSettings />
@@ -813,6 +819,7 @@ export default function SettingsPage() {
                 </Row>}
                 </>
               )}
+              <FriendAlerts />
             </Section>
           )}
 

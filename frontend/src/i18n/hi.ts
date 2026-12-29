@@ -515,5 +515,10 @@ const HI: Record<string, string> = {
   "See the 3D greeting": "3D शुभकामना देखें",
   "Festival effects": "त्योहार के इफ़ेक्ट",
   "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "क्रिसमस पर बर्फ़, 1 जनवरी को आतिशबाज़ी और 18 जनवरी को गुब्बारे।",
+  "Sign in with a passkey": "पासकी से साइन इन करें",
+  "VinaX does not know that passkey any more. Sign in another way, then add it again in Settings.": "VinaX अब उस पासकी को नहीं पहचानता। किसी और तरीके से साइन इन करें, फिर सेटिंग्स में उसे दोबारा जोड़ें।",
+  "This device already has a passkey for your account.": "इस डिवाइस पर आपके खाते की पासकी पहले से है।",
+  "You have 10 passkeys already. Remove one first.": "आपके पास पहले से 10 पासकी हैं। पहले एक हटाएँ।",
+  "Passkeys didn’t work just now. Try again, or sign in another way.": "पासकी अभी काम नहीं कर पाई। फिर कोशिश करें, या किसी और तरीके से साइन इन करें।",
 };
 export default HI;

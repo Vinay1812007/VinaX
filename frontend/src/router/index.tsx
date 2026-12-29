@@ -128,6 +128,7 @@ function VideoToFlow() {
   const { id = '' } = useParams();
   return <Navigate to={id ? `/flow?v=${encodeURIComponent(id)}` : '/flow'} replace />;
 }
+const PartyPage = lazy(() => import('@/pages/PartyPage'));
 // 8.2.0 — Radio: endless music from a song, an artist, a mood or a station.
 const RadioPage = lazy(() => import('@/pages/RadioPage'));
 // Browse pages: New Releases, Top Artists, Top Playlists.
@@ -246,6 +247,7 @@ export const router = createBrowserRouter([
       { path: 'p/:id', element: <SharedPlaylistPage /> },
       { path: 'offline', element: <OfflinePage /> },
       { path: 'together', element: <FeatureGate flag="listenTogether"><ListenTogetherPage /></FeatureGate> },
+      { path: 'party/:id', element: <FeatureGate flag="listenTogether"><PartyPage /></FeatureGate> },
       { path: 'share', element: <SharePage /> },
       { path: 'collection/:id', element: <CollectionPage /> },
       { path: 'smart/:id', element: <SmartCollectionPage /> },

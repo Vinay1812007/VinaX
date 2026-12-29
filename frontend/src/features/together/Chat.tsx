@@ -8,6 +8,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { openChat, retryPhoto, say, sayPhoto, sentLines, typing, unsay } from './engine';
 import { readyPhoto } from './photo';
 import { chatRows, typingText, useRoom, type ChatRow } from './room';
+import { ReportDialog, useReported, type ReportTarget } from './Report';
 
 /** A photo in the chat: its box has the picture's shape before it loads, so the chat never jumps. Tap to see it whole. */
 function Photo({ row, src, onOpen }: { row: ChatRow; src: string; onOpen: () => void }): ReactNode {
@@ -44,6 +45,9 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
   const picker = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
   const [open, setOpen] = useState<ChatRow | null>(null);
+  const [report, setReport] = useState<ReportTarget | null>(null);
+  const reported = useReported();
+  const canReport = (r: ChatRow): boolean => !r.mine && r.state === 'sent' && !!r.h;
   const srcOf = (r: ChatRow): string => r.local?.src ?? (r.photo ? photoUrl(code, r.photo.id) : '');
   const tell = (problem: string | null): void => {
     if (problem) toast(problem);
@@ -63,7 +67,7 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
   const list = useRef<HTMLUListElement>(null);
   /** True while the listener is reading the end of the chat (not scrolled up into it). */
   const atEnd = useRef(true);
-  const rows = useMemo(() => chatRows(messages, extra, sentLines()), [messages, extra]);
+  const rows = useMemo(() => chatRows(messages.filter((m) => !(m.id && reported.lines.includes(m.id)) && !(m.h && reported.people.includes(m.h))), extra.filter((x) => !reported.lines.includes(x.id)), sentLines()), [messages, extra, reported]);
   const who = typingText(typers);
 
   // 1.14 — while the chat is on screen nothing is unread.
@@ -109,7 +113,14 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
                     Not sent · Tap to try again
                   </button>
                 ) : (
-                  last && <span className="vx-lt-msg-meta">{r.state === 'sending' ? 'Sending…' : clock(r.at)}</span>
+                  last && <span className="vx-lt-msg-meta">
+                      {r.state === 'sending' ? 'Sending…' : clock(r.at)}
+                      {canReport(r) && (
+                        <button type="button" className="vx-lt-report" onClick={() => setReport({ id: r.key, name: r.by, photo: !!r.photo })} aria-label={`Report ${r.photo ? 'the photo' : 'the message'} from ${r.by}`}>
+                          Report
+                        </button>
+                      )}
+                    </span>
                 )}
               </li>
             );
@@ -175,21 +186,38 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
         size="md"
         title={open?.mine ? 'Your photo' : `Photo from ${open?.by ?? ''}`}
         subtitle="Deleted when the room ends"
-        actions={open && open.state === 'sent' && (open.mine || host) ? (
-          <button
-            type="button"
-            className="vx-sec-pill is-danger"
-            onClick={() => {
-              void unsay(open.key);
-              setOpen(null);
-            }}
-          >
-            Remove for everyone
-          </button>
+        actions={open && open.state === 'sent' && (open.mine || host || canReport(open)) ? (
+          <>
+            {canReport(open) && (
+              <button
+                type="button"
+                className="vx-sec-pill"
+                onClick={() => {
+                  setReport({ id: open.key, name: open.by, photo: true });
+                  setOpen(null);
+                }}
+              >
+                Report photo
+              </button>
+            )}
+            {(open.mine || host) && (
+              <button
+                type="button"
+                className="vx-sec-pill is-danger"
+                onClick={() => {
+                  void unsay(open.key);
+                  setOpen(null);
+                }}
+              >
+                Remove for everyone
+              </button>
+            )}
+          </>
         ) : undefined}
       >
         {open && <img src={srcOf(open)} alt={open.mine ? 'Your photo' : `Photo from ${open.by}`} className="vx-lt-photo-full" />}
       </Dialog>
+      <ReportDialog target={report} onClose={() => setReport(null)} />
     </section>
   );
 }

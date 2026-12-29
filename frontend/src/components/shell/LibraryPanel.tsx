@@ -4,6 +4,7 @@ import { cn } from '@/utils/cn';
 import { savedPath, useLibraryStore } from '@/store/libraryStore';
 import { usePlayerStore } from '@/store/playerStore';
 import { bestImage } from '@/utils/images';
+import { coverUrl } from '@/features/library/cover';
 import { useT } from '@/i18n';
 import { BookmarkIcon, ClockIcon, DownloadIcon, HeartIcon, LibraryIcon, PlusIcon, SearchIcon, VolumeIcon, XIcon } from '../Icons';
 import { IconButton } from '../IconButton';
@@ -145,7 +146,7 @@ export function LibraryPanel({ collapsed }: { collapsed: boolean }) {
       to: `/collection/${c.id}`,
       title: c.name,
       meta: `Playlist · ${count(c.songs.length, 'song')}`,
-      art: <Art image={c.songs[0] ? bestImage(c.songs[0].images, 150) : null} glyph={c.emoji || c.name.slice(0, 1).toUpperCase()} />,
+      art: <Art image={c.cover ? coverUrl(c.cover, c.name) : c.songs[0] ? bestImage(c.songs[0].images, 150) : null} glyph={c.emoji || c.name.slice(0, 1).toUpperCase()} />,
       // Pinned playlists first, then the listener's own order.
       at: c.pinned ? Number.MAX_SAFE_INTEGER - i : Number.MAX_SAFE_INTEGER / 2 - i,
     }));

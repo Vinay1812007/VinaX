@@ -45,6 +45,8 @@ export const KEYS = {
   smartDownloads: `${STORAGE_PREFIX}.smart-downloads.v1`,
   /** The owner's feature switches as last read, already worked out for this device (features/flags). */
   featureFlags: `${STORAGE_PREFIX}.feature-flags.v1`,
+  /** The parts of the app marked as used today (services/analytics/featureUse.ts). */
+  featureMarks: `${STORAGE_PREFIX}.feature-marks.v1`,
   /** 1.38 — Daily Puzzle: the day's tries, streaks and wins, per language (features/daily). */
   dailyPuzzle: `${STORAGE_PREFIX}.daily-puzzle.v1`,
   /** 15.0 — the own public profile and following list (features/social/store.ts). */

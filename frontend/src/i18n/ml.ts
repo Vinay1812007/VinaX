@@ -519,5 +519,10 @@ const ML: Record<string, string> = {
   "See the 3D greeting": "3D ആശംസ കാണുക",
   "Festival effects": "ആഘോഷ ഇഫക്റ്റുകൾ",
   "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "ക്രിസ്മസിന് മഞ്ഞ്, ജനുവരി 1-ന് വെടിക്കെട്ട്, ജനുവരി 18-ന് ബലൂണുകൾ.",
+  "Sign in with a passkey": "പാസ്‌കീ ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക",
+  "VinaX does not know that passkey any more. Sign in another way, then add it again in Settings.": "ആ പാസ്‌കീ ഇപ്പോൾ VinaX-ന് അറിയില്ല. മറ്റൊരു രീതിയിൽ സൈൻ ഇൻ ചെയ്ത്, സെറ്റിംഗ്സിൽ വീണ്ടും ചേർക്കുക.",
+  "This device already has a passkey for your account.": "ഈ ഉപകരണത്തിൽ നിങ്ങളുടെ അക്കൗണ്ടിന്റെ പാസ്‌കീ ഇതിനകം ഉണ്ട്.",
+  "You have 10 passkeys already. Remove one first.": "നിങ്ങൾക്ക് ഇതിനകം 10 പാസ്‌കീകളുണ്ട്. ആദ്യം ഒന്ന് നീക്കുക.",
+  "Passkeys didn’t work just now. Try again, or sign in another way.": "പാസ്‌കീ ഇപ്പോൾ പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ മറ്റൊരു രീതിയിൽ സൈൻ ഇൻ ചെയ്യുക.",
 };
 export default ML;

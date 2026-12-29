@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { emailAuthMessage, signInWithPassword, type EmailAuthResult } from '@/services/auth/email';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { passkeyMessage, passkeysHere, signInWithPasskey } from '@/services/auth/passkey';
 import { AuthShell, useAuthQuery } from './AuthShell';
 import { useT } from '@/i18n';
 
@@ -25,6 +26,16 @@ export default function LoginPage(): ReactNode {
     setBusy(false);
     // Signed in: AuthShell sees the account and moves on to `next`.
     if (r.result !== 'ok') setError({ result: r.result, text: emailAuthMessage(r) ?? '' });
+  };
+
+  const withPasskey = async (): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const r = await signInWithPasskey();
+    setBusy(false);
+    const words = passkeyMessage(r);
+    if (words) setError({ result: 'unavailable', text: words });
   };
 
   return (
@@ -69,6 +80,11 @@ export default function LoginPage(): ReactNode {
         <button type="submit" className="vx-auth-submit" disabled={busy || !email.trim() || !password}>
           {t(busy ? 'Signing in…' : 'Sign in')}
         </button>
+        {passkeysHere() && (
+          <button type="button" className="vx-auth-passkey" disabled={busy} onClick={() => void withPasskey()}>
+            {t('Sign in with a passkey')}
+          </button>
+        )}
       </form>
     </AuthShell>
   );

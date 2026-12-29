@@ -49,7 +49,12 @@ export default function PrivacyPage() {
           was your first sign-in or a device your account hadn&rsquo;t used before. It is kept so that you and VinaX can
           spot a sign-in that wasn&rsquo;t you. VinaX&rsquo;s owner can see it in the admin console; it is deleted
           automatically after 90 days, and at once when you delete your account. This is the only place VinaX keeps an
-          IP address.
+          IP address. Settings &rarr; Profile &rarr; Your devices shows you your own, without the IP address.
+        </p>
+        <p>
+          <strong>Passkeys.</strong> If you add a passkey, your fingerprint, face or screen lock never leaves your
+          device. VinaX stores the passkey&rsquo;s public key, a name for the device it was made on (for example
+          &ldquo;Chrome on Windows&rdquo;) and when it was last used, until you remove it or delete your account.
         </p>
         <p>
           VinaX emails your account&rsquo;s address about your account only: a welcome the first time you sign in, an
@@ -72,6 +77,10 @@ export default function PrivacyPage() {
           and area-level location, to VinaX&rsquo;s own database and nowhere else. <strong>No IP address is stored
           with usage</strong> (only with your sign-in history, above). No names, no emails, no exact location and no advertising identifiers. Switching it off
           stops this entirely, at once.
+        </p>
+        <p>
+          It also marks, once a day, which parts of the app your device used (such as Flow, the Daily Puzzle or Radio), so VinaX&rsquo;s
+          owner can see what is worth improving. The mark says only that a part was used, not what you did there.
         </p>
         <p>
           A song counts as played once you have heard at least 5 seconds of it, the same rule your taste profile uses,
@@ -103,7 +112,8 @@ export default function PrivacyPage() {
         <p>
           If you turn notifications on, your browser gives us a delivery address (a push endpoint) — that&rsquo;s all
           we store, and turning notifications off deletes it. You may get new releases by your top artists (at most one a day), a weekly recap and rare owner
-          announcements.
+          announcements. VinaX also tells you when a friend starts a room you may join, when someone adds songs to your shared playlist or follows
+          you, and when a party you said yes to opens. Settings &rarr; Notifications has a switch for each. A record of these is kept for 30 days.
         </p>
         <H>AI</H>
         <p>
@@ -129,6 +139,16 @@ export default function PrivacyPage() {
           Someone in the room can still save what they see.
         </p>
         <p>
+          <strong>Reports.</strong> If you report a message, a photo or a person in a room, VinaX&rsquo;s owner sees the reason, the message
+          or photo, the name used in the room, and the device and account behind it and behind the report, if signed in. The person you report is
+          not told. A reported photo is copied and kept until the owner has looked at it, for 7 days at most; the report itself is
+          deleted after 90 days. Someone who breaks the rules can be kept out of rooms for a time or for good, and that is stored for as long as it lasts.
+        </p>
+        <p>
+          <strong>Planned parties.</strong> A party you plan is kept with its name, its time and who said they are coming, and is deleted a week
+          after it was due. Anyone with its link sees your name and picture, and how many people are coming, not who.
+        </p>
+        <p>
           If you switch on &ldquo;Let people I follow join my room&rdquo; (Settings &rarr; Profile; off by default), the
           code of a room you host is kept with your profile while the room is live, so people you follow who follow you
           back can join it from Home or your profile. Nobody else is shown it, and it is cleared when the room ends.
@@ -139,6 +159,12 @@ export default function PrivacyPage() {
           shares: the song the host is playing and where it is, chat lines, reactions, the name you gave the room and
           the fact that you are typing. It is passed on to the room and not kept there; the connection closes when you
           leave.
+        </p>
+        <H>Daily Puzzle</H>
+        <p>
+          Your puzzle results stay on your device. If you switch on &ldquo;Compare with friends&rdquo; (off by default), each
+          day&rsquo;s number of tries is sent to VinaX and shown to people you follow who follow you back and compare too. It is
+          deleted after 30 days, and at once with your account.
         </p>
         <H>Ads and trackers — the honest version</H>
         <p>
@@ -153,7 +179,7 @@ export default function PrivacyPage() {
         <H>Your controls</H>
         <p>
           Settings → Your data can export your entire profile as one file, import it on a new device, or erase
-          everything in one tap. Because nothing personal is on our servers, local erase is total erase.
+          everything on this device in one tap. What is kept with your account stays until you delete the account (Settings → Profile).
         </p>
         <p className="vx-doc-end">
           The enforced technical rules behind this page live in the project&rsquo;s privacy baseline. Questions?{' '}

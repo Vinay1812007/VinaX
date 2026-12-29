@@ -515,5 +515,10 @@ const TA: Record<string, string> = {
   "See the 3D greeting": "3D வாழ்த்தைப் பாருங்கள்",
   "Festival effects": "பண்டிகை எஃபெக்ட்கள்",
   "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "கிறிஸ்துமஸில் பனி, ஜனவரி 1 அன்று வாணவேடிக்கை, ஜனவரி 18 அன்று பலூன்கள்.",
+  "Sign in with a passkey": "பாஸ்கீ மூலம் உள்நுழையவும்",
+  "VinaX does not know that passkey any more. Sign in another way, then add it again in Settings.": "அந்த பாஸ்கீ இப்போது VinaX-க்குத் தெரியவில்லை. வேறு வழியில் உள்நுழைந்து, அமைப்புகளில் மீண்டும் சேர்க்கவும்.",
+  "This device already has a passkey for your account.": "இந்தச் சாதனத்தில் உங்கள் கணக்கிற்கான பாஸ்கீ ஏற்கனவே உள்ளது.",
+  "You have 10 passkeys already. Remove one first.": "உங்களிடம் ஏற்கனவே 10 பாஸ்கீகள் உள்ளன. முதலில் ஒன்றை நீக்கவும்.",
+  "Passkeys didn’t work just now. Try again, or sign in another way.": "பாஸ்கீ இப்போது வேலை செய்யவில்லை. மீண்டும் முயலவும், அல்லது வேறு வழியில் உள்நுழையவும்.",
 };
 export default TA;

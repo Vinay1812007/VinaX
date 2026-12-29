@@ -42,7 +42,7 @@ export interface AccountUser {
   admin?: boolean;
 }
 /** How this device signed in. */
-export type SignInVia = 'google' | 'password' | 'email';
+export type SignInVia = 'google' | 'password' | 'email' | 'passkey';
 export interface Account {
   session: string;
   user: AccountUser;

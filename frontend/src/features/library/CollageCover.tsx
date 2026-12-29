@@ -8,9 +8,13 @@ import type { Song } from '@/types';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { LibraryIcon } from '@/components/Icons';
 import { cn } from '@/utils/cn';
+import { coverUrl, type PlaylistCover } from './cover';
 
 interface Props {
   songs: Song[];
+  /** The playlist's own cover, shown in place of the artworks; `name` is what a colour cover says without a title. */
+  cover?: PlaylistCover;
+  name?: string;
   /** Placeholder glyph when there is no artwork. */
   emoji?: string;
   /** Size hint for `bestImage` — 150 for tiles, 300 for a page header. */
@@ -34,8 +38,8 @@ const swapToFallback = (e: SyntheticEvent<HTMLImageElement>) => {
   (e.target as HTMLImageElement).src = FALLBACK_ART;
 };
 
-export function CollageCover({ songs, emoji, minPx = 150, className }: Props) {
-  const art = collageArt(songs, minPx);
+export function CollageCover({ songs, cover, name = '', emoji, minPx = 150, className }: Props) {
+  const art = cover ? [coverUrl(cover, name)] : collageArt(songs, minPx);
   const base = cn('relative overflow-hidden rounded-xl bg-ink-800 shrink-0', className);
 
   if (art.length === 0) {

@@ -812,3 +812,26 @@
 .vx-dlist > a { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 52px; }
 .vx-dlist-art { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; border-radius: var(--radius-sm); background: rgb(var(--ink-800)); color: rgb(var(--ink-300)); }
 .vx-dlist-art img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ================================================= covers and folders */
+.vx-cover-now { display: grid; place-items: center; margin-bottom: 16px; }
+.vx-cover-now > * { width: 176px; height: 176px; border-radius: var(--radius-md); object-fit: cover; }
+.vx-cover-photo { display: flex; justify-content: center; width: 100%; }
+.vx-cover-or { margin: 18px 0 8px; color: rgb(var(--ink-300)); font-size: 13.5px; font-weight: 600; }
+.vx-cover-tones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.vx-cover-tones button { min-height: 44px; border-radius: var(--radius-sm); }
+.vx-cover-tones button[aria-pressed='true'] { outline: 3px solid rgb(var(--ink-100)); outline-offset: 2px; }
+.vx-cover-title { display: grid; gap: 6px; margin-top: 16px; color: rgb(var(--ink-300)); font-size: 13.5px; font-weight: 600; }
+.vx-folder-list { display: grid; gap: 4px; margin-bottom: 14px; }
+.vx-folder-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.06); color: rgb(var(--ink-100)); font-weight: 600; text-align: left; }
+.vx-folder-list button:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.12); }
+.vx-folder-list small { color: rgb(var(--ink-400)); font-weight: 500; }
+.vx-lp-folder { margin-bottom: 6px; }
+.vx-lp-folder-head { display: flex; align-items: center; }
+.vx-lp-folder-head > button { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 0 8px; border-radius: var(--radius-md); color: rgb(var(--ink-100)); text-align: left; }
+.vx-lp-folder-head > button:hover { background: var(--vx-hover); }
+.vx-lp-folder-head > button svg { flex: none; color: rgb(var(--ink-400)); transition: transform var(--dur-quick) var(--ease-standard); }
+.vx-lp-folder-head > button[aria-expanded='true'] svg { transform: rotate(90deg); }
+.vx-lp-folder-head b { overflow: hidden; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.vx-lp-folder-head small { flex: none; color: rgb(var(--ink-400)); font-size: 13px; }
+.vx-lp-folder > .vx-lp-rows, .vx-lp-folder > .vx-lp-grid { margin: 4px 0 14px 14px; }

@@ -163,6 +163,14 @@ export async function unsayInRoom(code: string, id: string): Promise<boolean> {
   return (await post({ action: 'unsay', code, deviceId: me().deviceId, id, ...(hostToken ? { hostToken } : {}) }))?.ok === true;
 }
 
+export const REPORT_REASONS = ['photo', 'abuse', 'spam', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** Tell the owner about a line or photo (`id`) or a person (`who`, a handle). The room is not told. */
+export async function reportInRoom(code: string, what: { id: string } | { who: string }, reason: ReportReason): Promise<boolean> {
+  return (await post({ action: 'report', code, deviceId: me().deviceId, ...what, reason }))?.ok === true;
+}
+
 /** The name this device gives a room. */
 export function myName(): string {
   return me().name;
@@ -190,7 +198,7 @@ export interface RoomState {
 
 export type CreateRoomResult =
   | { code: string; reason?: undefined }
-  | { code: null; reason: 'needs_migration' | 'rate_limited' | 'not_configured' | 'failed' };
+  | { code: null; reason: 'needs_migration' | 'rate_limited' | 'not_configured' | 'banned' | 'failed' };
 
 /** Create with a DISTINGUISHABLE failure reason — "Could not start a session"
  *  hid a server schema gap (missing host_token column) for weeks because
@@ -200,7 +208,7 @@ export async function createRoom(song: Song | null, isPublic = false): Promise<C
     const res = await fetch(BASE, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'create', hostName: me().name, song, ...(isPublic ? { isPublic } : {}) }),
+      body: JSON.stringify({ action: 'create', deviceId: me().deviceId, hostName: me().name, song, ...(isPublic ? { isPublic } : {}) }),
     });
     const r = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     const code = (r?.code as string | undefined) ?? null;
@@ -212,6 +220,7 @@ export async function createRoom(song: Song | null, isPublic = false): Promise<C
     const err = String(r?.error ?? '');
     if (err === 'needs_migration') return { code: null, reason: 'needs_migration' };
     if (err === 'not_configured') return { code: null, reason: 'not_configured' };
+    if (err === 'banned') return { code: null, reason: 'banned' };
     if (res.status === 429) return { code: null, reason: 'rate_limited' };
     return { code: null, reason: 'failed' };
   } catch {

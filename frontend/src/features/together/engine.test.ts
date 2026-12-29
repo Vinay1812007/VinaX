@@ -1083,7 +1083,7 @@ describe('a jam (1.14)', () => {
     const stop = runSession('guest', 'ABC123');
     await vi.advanceTimersByTimeAsync(0);
     expect(useTogether.getState().mode).toBe('idle');
-    expect(lastToast()).toMatch(/Asha removed you/);
+    expect(lastToast()).toMatch(/You were removed/);
     stop();
   });
 

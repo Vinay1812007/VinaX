@@ -28,6 +28,8 @@ type Row = [id: string, title: string, film: string, artists: string[], start: n
 const DAY_MS = 86_400_000;
 const FIRST_DAY = Date.UTC(2026, 11, 22) - 5.5 * 3_600_000;
 export const puzzleDay = (now = Date.now()): number => Math.max(1, Math.floor((now - FIRST_DAY) / DAY_MS) + 1);
+/** The moment a day's puzzle came out. */
+export const dateOfPuzzle = (day: number): Date => new Date(FIRST_DAY + (day - 1) * DAY_MS);
 export const msToNextPuzzle = (now = Date.now()): number => FIRST_DAY + puzzleDay(now) * DAY_MS - now;
 
 const POOLS: Record<PuzzleLanguage, () => Promise<{ default: unknown }>> = {

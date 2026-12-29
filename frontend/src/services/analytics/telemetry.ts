@@ -358,6 +358,12 @@ export function trackSearch(query: string, results: number): void {
   if (q.length < 2) return;
   void send('search', null, { message: `${Math.max(0, Math.floor(results))}|${q}` });
 }
+/** A part of the app was used today (./featureUse.ts). False when usage sharing is off: nothing was sent. */
+export async function trackFeature(key: string): Promise<boolean> {
+  if (!consented()) return false;
+  await send('feature', null, { message: key });
+  return true;
+}
 export function trackSkip(song: Song): void {
   void send('skip', song);
 }

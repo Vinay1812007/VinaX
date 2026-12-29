@@ -69,3 +69,21 @@
 .vx-daily-spread li[data-now] i { background: rgb(var(--ember-500)); color: var(--vx-on-accent); }
 .vx-daily-next { margin-bottom: 6px; color: rgb(var(--ink-200)); font-size: 15px; }
 .vx-daily-next b { font-variant-numeric: tabular-nums; }
+
+.vx-daily-friends { margin: 0 0 24px; }
+.vx-daily-friends h3, .vx-daily-past h2 { margin: 0 0 10px; color: rgb(var(--ink-100)); font-size: 18px; font-weight: 800; }
+.vx-daily-friends ul { margin-top: 8px; }
+.vx-daily-friends li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 56px; }
+.vx-daily-friends li img { grid-row: 1 / 3; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.vx-daily-friends li a { overflow: hidden; align-self: end; color: rgb(var(--ink-100)); font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.vx-daily-friends li small { grid-column: 2; align-self: start; color: rgb(var(--ink-400)); font-size: 13px; }
+.vx-daily-friends li b { grid-row: 1 / 3; grid-column: 3; color: rgb(var(--ink-100)); font-size: 15px; font-variant-numeric: tabular-nums; }
+.vx-daily-past { margin-top: 40px; }
+.vx-daily-past ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.vx-daily-past button:not(.vx-quiet-btn) { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 76px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.06); }
+.vx-daily-past button:not(.vx-quiet-btn):hover { background: rgb(var(--ink-100) / 0.12); }
+.vx-daily-past button[aria-current] { box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
+.vx-daily-past b { color: rgb(var(--ink-100)); font-size: 15px; font-variant-numeric: tabular-nums; }
+.vx-daily-past span { color: rgb(var(--ink-400)); font-size: 12.5px; }
+.vx-daily-past small { color: rgb(var(--ink-300)); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vx-daily-past [data-outcome='won'] small { color: rgb(var(--ember-400)); }

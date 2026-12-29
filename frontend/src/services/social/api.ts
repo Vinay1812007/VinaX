@@ -30,6 +30,8 @@ export interface PublicProfile {
   shareNow?: boolean;
   /** v23 — only on the owner's own profile: "Let people I follow join my room". */
   shareJam?: boolean;
+  /** Only on the owner's own profile: compare Daily Puzzle results with friends. */
+  sharePuzzle?: boolean;
   /** v23 — the room this friend hosts, to join at /together?code=. The server
    *  sends it only to a mutual follower, and only while the room is live. */
   jamCode?: string;
@@ -94,7 +96,8 @@ function isPlaylist(raw: unknown): raw is SharedPlaylist {
   return !!p && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.songs);
 }
 
-async function call<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<T> {
+/** One call to our own API with the listener's session, for the social features beside this file. */
+export async function call<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', 'x-vinax-client': isNativePlatform() ? 'app' : 'web' };
   if (init.body) headers['content-type'] = 'application/json';
   const account = currentAccount();
@@ -120,7 +123,7 @@ export function liteSong(s: Song): LiteSong {
 }
 
 // ---------------------------------------------------------------- profile
-export interface ProfileWrite { handle?: string; public?: boolean; bio?: string | null; summary?: { topArtists: Array<{ name: string; plays: number }>; topLanguages: Array<{ id: string; pct: number }>; recentLikes: LiteSong[]; badges?: string[] }; nowPlaying?: LiteSong | null; shareNow?: boolean; shareJam?: boolean; jam?: { code: string; hostToken: string } | null }
+export interface ProfileWrite { handle?: string; public?: boolean; bio?: string | null; summary?: { topArtists: Array<{ name: string; plays: number }>; topLanguages: Array<{ id: string; pct: number }>; recentLikes: LiteSong[]; badges?: string[] }; nowPlaying?: LiteSong | null; shareNow?: boolean; shareJam?: boolean; sharePuzzle?: boolean; jam?: { code: string; hostToken: string } | null }
 
 export const getMyProfile = () => call<{ profile?: PublicProfile } | null>('/profile', { auth: true }).then((r) => profileOrNull(r?.profile));
 export const putMyProfile = (patch: ProfileWrite) => call<{ profile?: PublicProfile }>('/profile', { method: 'PUT', body: JSON.stringify(patch), auth: true }).then((r) => profileOrNull(r?.profile));

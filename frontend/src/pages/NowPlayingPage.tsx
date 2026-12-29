@@ -16,6 +16,7 @@ import { beginArtSwipe, endArtSwipe, moveArtSwipe, swipeFollow, type ArtSwipe } 
 import { CreditsPanel } from '@/features/player/CreditsPanel';
 import { SleepTimerButton, SleepTimerOptions, SleepTimerSheet } from '@/features/player/SleepTimer';
 import { StageLyrics } from '@/features/lyrics/StageLyrics';
+import { markFeature } from '@/services/analytics/featureUse';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
 import { Seekbar } from '@/components/Seekbar';
 import { Scrubber } from '@/components/Scrubber';
@@ -229,6 +230,9 @@ export default function NowPlayingPage() {
   const [immersive, setImmersive] = useState(false);
   // Android back exits immersive lyrics before it leaves the player (P0-2).
   useDismissOnBack(immersive, () => setImmersive(false));
+  useEffect(() => {
+    if (immersive) markFeature('lyrics');
+  }, [immersive]);
   const immersiveRef = useRef<HTMLDivElement>(null);
   useFocusTrap(immersiveRef, immersive, () => setImmersive(false));
   // v5.8.2 — immersive canvas: tap the clip and every control drops

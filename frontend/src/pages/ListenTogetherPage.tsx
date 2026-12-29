@@ -33,6 +33,8 @@ import { ENERGY_FULL, useRoom } from '@/features/together/room';
 import { JoinRoom } from '@/features/together/JoinRoom';
 import { PartyPanel } from '@/features/together/PartyPanel';
 import { PublicRooms } from '@/features/together/PublicRooms';
+import { PartyPlans } from '@/features/together/PartyPlans';
+import { ReportDialog, useReported, type ReportTarget } from '@/features/together/Report';
 import { OpenInApp } from '@/features/together/OpenInApp';
 import { useInviteQr } from '@/features/together/useInviteQr';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -365,6 +367,8 @@ function People(): ReactNode {
   const hostH = useTogether((s) => s.hostH);
   const listenerCount = useTogether((s) => s.listenerCount);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [report, setReport] = useState<ReportTarget | null>(null);
+  const reported = useReported((s) => s.people);
   const count = Math.max(listenerCount, people.length, members.length, names.length, 1);
   // The host first, then you, then everyone else.
   const rank = (h: string): number => (h === hostH ? 0 : h === me ? 1 : 2);
@@ -383,6 +387,13 @@ function People(): ReactNode {
               {p.h === hostH && <span className="vx-lt-tag">Host</span>}
               {p.h === me && p.h !== hostH && <span className="vx-lt-tag is-you">You</span>}
               {p.h !== me && isOld(p) && <span className="vx-lt-tag is-old" title="This person’s VinaX is out of date">Old app</span>}
+              {p.h !== me && confirm !== p.h && (
+                reported.includes(p.h) ? (
+                  <span className="vx-lt-tag is-old">Reported</span>
+                ) : (
+                  <button type="button" className="vx-lt-report is-person" onClick={() => setReport({ who: p.h, name: p.name })} aria-label={`Report ${p.name}`}>Report</button>
+                )
+              )}
               {mode === 'host' && p.h !== me && (
                 confirm === p.h ? (
                   <span className="vx-lt-person-ask">
@@ -416,6 +427,7 @@ function People(): ReactNode {
           ? 'Everyone hears what plays here, from any page you are on. Leave and the session ends for everyone.'
           : 'Your player follows the room by itself, even while you browse other pages.'}
       </p>
+      <ReportDialog target={report} onClose={() => setReport(null)} />
     </section>
   );
 }
@@ -572,6 +584,7 @@ function Idle(): ReactNode {
           <p className="vx-lt-foot">Your player follows the room. Songs you add go straight into the shared queue.</p>
         </section>
       </div>
+      <PartyPlans />
       {publicOn && <PublicRooms disabled={busy !== null} />}
       {/* 1.13 — on an Android phone's browser: carry on in the app. */}
       <OpenInApp code={linkCode || undefined} />

@@ -5,6 +5,8 @@ import { KEYS } from '@/constants/storage-keys';
 import { recordDislike, recordFavorite, recordPlaylistAdd } from '@/services/personalization/updater';
 import { findDuplicates } from '@/features/library/duplicates';
 import { pruneTrash, type TrashEntry } from '@/features/library/trash';
+import { cleanCover, photosSize, PHOTOS_MAX, type PlaylistCover } from '@/features/library/cover';
+import { cleanFolder, folderNamed } from '@/features/library/folders';
 import { normalizeTags } from '@/features/library/tags';
 import { guardedLocalStorage } from '@/services/storage/local';
 import { requireAccount } from '@/services/auth/gate';
@@ -71,6 +73,18 @@ export interface LocalCollection {
   emoji?: string;
   /** v5.19.0 — lower-case labels (max 8, 24 chars each) the Library can filter by. */
   tags?: string[];
+  /** The playlist's own cover; without one it shows its songs' artworks. */
+  cover?: PlaylistCover;
+  /** The folder it is shown in, by name (features/library/folders.ts). */
+  folder?: string;
+  /** When its name, cover, folder, tags, pin or description last changed: of two devices' copies, the later one's details stay. */
+  editedAt?: number;
+}
+
+function inFolder(c: LocalCollection, folder: string | null): LocalCollection {
+  const { folder: _old, ...rest } = c;
+  void _old;
+  return { ...rest, ...(folder ? { folder } : {}), editedAt: Date.now() };
 }
 
 /** v5.17.0 — editable metadata beyond the name. */
@@ -183,6 +197,12 @@ export interface LibraryState {
   updateCollectionMeta(id: string, meta: CollectionMeta): void;
   /** v5.19.0 — replace a collection's tags (normalised; an empty list clears the field). */
   setCollectionTags(id: string, tags: string[] | string): void;
+  /** A cover of its own, or null for the artworks. False when the photos would be too much for the account's sync. */
+  setCollectionCover(id: string, cover: PlaylistCover | null): boolean;
+  /** Into a folder (made by being named), or null: out of it. */
+  setCollectionFolder(id: string, folder: string | null): void;
+  /** Every playlist of a folder moves to the new name; null empties the folder. */
+  renameFolder(from: string, to: string | null): void;
   /** v6.1.0 — add many songs (already-present ids are skipped); returns how many were added. */
   addManyToCollection(collectionId: string, songs: Song[]): number;
   /** v6.1.0 — remove many songs; returns the removed entries with their positions so the edit can be undone. */
@@ -335,7 +355,7 @@ export const useLibraryStore = create<LibraryState>()(
       },
       purgeTrash: () => set({ trash: [] }),
       togglePinCollection: (id) =>
-        set({ collections: get().collections.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)) }),
+        set({ collections: get().collections.map((c) => (c.id === id ? { ...c, pinned: !c.pinned, editedAt: Date.now() } : c)) }),
       dedupeCollection: (id) => {
         const target = get().collections.find((c) => c.id === id);
         if (!target) return 0;
@@ -348,7 +368,7 @@ export const useLibraryStore = create<LibraryState>()(
         set({
           collections: get().collections.map((c) => {
             if (c.id !== id) return c;
-            const next: LocalCollection = { ...c };
+            const next: LocalCollection = { ...c, editedAt: Date.now() };
             if (meta.description !== undefined) {
               const d = meta.description.trim().slice(0, 280);
               if (d) next.description = d;
@@ -367,12 +387,35 @@ export const useLibraryStore = create<LibraryState>()(
           collections: get().collections.map((c) => {
             if (c.id !== id) return c;
             const clean = normalizeTags(tags);
-            const next: LocalCollection = { ...c };
+            const next: LocalCollection = { ...c, editedAt: Date.now() };
             if (clean.length) next.tags = clean;
             else delete next.tags;
             return next;
           }),
         }),
+      setCollectionCover: (id, cover) => {
+        const clean = cover && cleanCover(cover);
+        const collections = get().collections.map((c): LocalCollection => {
+          if (c.id !== id) return c;
+          const { cover: _old, ...rest } = c;
+          void _old;
+          return { ...rest, ...(clean ? { cover: clean } : {}), editedAt: Date.now() };
+        });
+        if (clean && 'photo' in clean && photosSize(collections) > PHOTOS_MAX) return false;
+        set({ collections });
+        return true;
+      },
+      setCollectionFolder: (id, folder) => {
+        const all = get().collections;
+        const name = folder && folderNamed(all, cleanFolder(folder));
+        set({ collections: all.map((c) => (c.id === id ? inFolder(c, name || null) : c)) });
+      },
+      renameFolder: (from, to) => {
+        const all = get().collections;
+        // The folder's own old spelling does not hold the new one back ("gym" → "Gym").
+        const name = to && folderNamed(all.filter((c) => c.folder !== from), cleanFolder(to));
+        set({ collections: all.map((c) => (c.folder === from ? inFolder(c, name || null) : c)) });
+      },
       addToCollection: (collectionId, song) => {
         if (!requireAccount('save', () => get().addToCollection(collectionId, song))) return;
         let added = false;
@@ -437,7 +480,7 @@ export const useLibraryStore = create<LibraryState>()(
           ),
         }),
       renameCollection: (id, name) =>
-        set({ collections: get().collections.map((c) => (c.id === id ? { ...c, name } : c)) }),
+        set({ collections: get().collections.map((c) => (c.id === id ? { ...c, name, editedAt: Date.now() } : c)) }),
       moveInCollection: (collectionId, from, to) =>
         set({
           collections: get().collections.map((c) => {

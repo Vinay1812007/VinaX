@@ -782,3 +782,11 @@ html[data-template] .vx-settings .vx-set-rows {
 }
 /* A field beside a button shrinks to the row (it overflowed a 360px phone at the largest display size). */
 .vx-settings .vx-set-input { min-width: 0; }
+
+/* Your devices, Passkeys: a short list of what the account has. */
+.vx-set-list { display: grid; margin-bottom: 14px; }
+.vx-set-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--vx-border); }
+.vx-set-list li > span { flex: 1 1 200px; min-width: 0; color: rgb(var(--ink-100)); font-size: 14.5px; }
+.vx-set-list b { font-weight: 600; }
+.vx-set-list em { margin-left: 8px; color: rgb(var(--ember-400)); font-size: 12.5px; font-style: normal; font-weight: 700; }
+.vx-set-list small { color: rgb(var(--ink-400)); font-size: 13px; }

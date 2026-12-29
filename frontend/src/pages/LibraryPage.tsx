@@ -13,13 +13,15 @@ import { PageHeader } from '@/components/PageHeader';
 import { SectionHeader } from '@/components/SectionHeader';
 import { IconButton } from '@/components/IconButton';
 import { Chip } from '@/components/Chip';
-import type { EntityMenuItem } from '@/components/EntityHeader';
+import { EntityMenu, type EntityMenuItem } from '@/components/EntityHeader';
 import { ChevronRightIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, SparkleIcon, UsersIcon, WaveIcon, XIcon } from '@/components/Icons';
 import { recapYearFor } from '@/features/recap/season';
 import { ImportPlaylistSheet } from '@/components/ImportPlaylistSheet';
 import { useFeature } from '@/features/flags';
 import { CollageCover } from '@/features/library/CollageCover';
 import { LibraryCard, LibraryRow, type LibraryItem } from '@/features/library/LibraryItems';
+import { FolderSheet, RenameFolderSheet } from '@/features/library/FolderSheet';
+import { allFolders } from '@/features/library/folders';
 import { LibraryShortcuts } from '@/features/library/LibraryShortcuts';
 import { BackupIcon, ImportTextIcon } from '@/features/library/LibraryGlyphs';
 import { trashDaysLeft } from '@/features/library/trash';
@@ -95,6 +97,9 @@ export default function LibraryPage() {
   const [importing, setImporting] = useState(false);
   const [smartOpen, setSmartOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [moving, setMoving] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [openFolders, setOpenFolders] = useSessionState<string[]>('vinax.library.folders.v1', []);
 
   const q = normal(query.trim());
   const searching = q.length > 0;
@@ -147,6 +152,12 @@ export default function LibraryPage() {
     if (sort === 'az') pinned.sort((a, b) => collator.compare(a.title, b.title));
     return [...pinned, ...rest];
   }, [collections, saved, showCollections, showAll, kind, activeTags, q, sort, filterOn, hasDownloads, downloads]);
+
+  // Folders stand above the list and hold their playlists. A search or a filter looks through everything, so it shows one flat list.
+  const foldersOn = showCollections && !searching && !filterOn && activeTags.length === 0;
+  const folders = useMemo(() => (foldersOn ? allFolders(collections) : []), [foldersOn, collections]);
+  const folderOf = (it: LibraryItem): string | undefined => (it.type === 'collection' ? it.col.folder : undefined);
+  const loose = folders.length ? items.filter((it) => !folderOf(it)) : items;
 
   const likedShown = useMemo(() => {
     if (!searching && !filterOn) return [];
@@ -201,6 +212,7 @@ export default function LibraryPage() {
           toast(col.pinned ? `Unpinned “${col.name}”` : `Pinned “${col.name}” to the top`);
         },
       },
+      { label: 'Move to folder', onSelect: () => setMoving(col.id) },
       {
         label: 'Delete playlist',
         danger: true,
@@ -220,6 +232,22 @@ export default function LibraryPage() {
     if (e.kind === 'podcast') return undefined;
     return () => void playArtist(e.id, e.title);
   };
+
+  const show = (list: LibraryItem[]) =>
+    view === 'list' ? (
+      <div className="vx-lp-rows">
+        {list.map((it) => <LibraryRow key={it.key} item={it} meta={metaFor(it)} menu={menuFor(it)} />)}
+      </div>
+    ) : (
+      // 1.23 Aurora — the cards rise in one after another (Motion; capped, so a big library never waits).
+      <Stagger className="vx-lp-grid">
+        {list.map((it, i) => (
+          <StaggerItem key={it.key} index={i} className="min-w-0">
+            <LibraryCard item={it} meta={metaFor(it)} menu={menuFor(it)} onPlay={playFor(it)} />
+          </StaggerItem>
+        ))}
+      </Stagger>
+    );
 
   const summary = [
     collections.length ? `${collections.length} playlist${collections.length === 1 ? '' : 's'}` : null,
@@ -365,21 +393,40 @@ export default function LibraryPage() {
       <section className="vx-lp-section" aria-label="Playlists and saved music">
         {items.length === 0 ? (
           <p className="vx-lp-empty">{emptyListCopy}</p>
-        ) : view === 'list' ? (
-          <div className="vx-lp-rows">
-            {items.map((it) => <LibraryRow key={it.key} item={it} meta={metaFor(it)} menu={menuFor(it)} />)}
-          </div>
         ) : (
-          // 1.23 Aurora — the cards rise in one after another (Motion; capped, so a big library never waits).
-          <Stagger className="vx-lp-grid">
-            {items.map((it, i) => (
-              <StaggerItem key={it.key} index={i} className="min-w-0">
-                <LibraryCard item={it} meta={metaFor(it)} menu={menuFor(it)} onPlay={playFor(it)} />
-              </StaggerItem>
-            ))}
-          </Stagger>
+          <>
+            {folders.map((f) => {
+              const inside = items.filter((it) => folderOf(it) === f);
+              const open = openFolders.includes(f);
+              return (
+                <div key={f} className="vx-lp-folder">
+                  <div className="vx-lp-folder-head">
+                    <button type="button" aria-expanded={open} onClick={() => setOpenFolders(open ? openFolders.filter((x) => x !== f) : [...openFolders, f])}>
+                      <ChevronRightIcon className="w-5 h-5" />
+                      <b>{f}</b>
+                      <small>{inside.length} playlist{inside.length === 1 ? '' : 's'}</small>
+                    </button>
+                    <EntityMenu
+                      size="md"
+                      align="end"
+                      label={`More actions for the folder ${f}`}
+                      className="vx-lp-more"
+                      items={[
+                        { label: 'Rename folder', onSelect: () => setRenaming(f) },
+                        { label: 'Take the playlists out', onSelect: () => { useLibraryStore.getState().renameFolder(f, null); toast(`${f} is gone. Its playlists are in your library`); } },
+                      ]}
+                    />
+                  </div>
+                  {open && show(inside)}
+                </div>
+              );
+            })}
+            {loose.length > 0 && show(loose)}
+          </>
         )}
       </section>
+      {moving && collections.some((c) => c.id === moving) && <FolderSheet collection={collections.find((c) => c.id === moving)!} onClose={() => setMoving(null)} />}
+      {renaming && <RenameFolderSheet folder={renaming} onClose={() => setRenaming(null)} />}
 
       {likedShown.length > 0 && (
         <section className="vx-lp-section">
@@ -474,7 +521,7 @@ export default function LibraryPage() {
               return (
                 <div key={col.id} className="vx-lp-row is-trashed">
                   <span className="vx-lp-row-link">
-                    <span className="vx-lp-row-art"><CollageCover songs={col.songs} emoji={col.emoji} /></span>
+                    <span className="vx-lp-row-art"><CollageCover songs={col.songs} cover={col.cover} name={col.name} emoji={col.emoji} /></span>
                     <span className="vx-lp-row-text">
                       <span className="vx-lp-row-title">
                         {col.emoji && <span className="vx-lp-emoji" aria-hidden>{col.emoji}</span>}

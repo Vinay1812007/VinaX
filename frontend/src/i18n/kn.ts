@@ -519,5 +519,10 @@ const KN: Record<string, string> = {
   "See the 3D greeting": "3D ಶುಭಾಶಯ ನೋಡಿ",
   "Festival effects": "ಹಬ್ಬದ ಎಫೆಕ್ಟ್‌ಗಳು",
   "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "ಕ್ರಿಸ್‌ಮಸ್‌ಗೆ ಹಿಮ, ಜನವರಿ 1ರಂದು ಪಟಾಕಿ, ಜನವರಿ 18ರಂದು ಬಲೂನುಗಳು.",
+  "Sign in with a passkey": "ಪಾಸ್‌ಕೀ ಬಳಸಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "VinaX does not know that passkey any more. Sign in another way, then add it again in Settings.": "ಆ ಪಾಸ್‌ಕೀ ಈಗ VinaXಗೆ ಗೊತ್ತಿಲ್ಲ. ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಮತ್ತೆ ಸೇರಿಸಿ.",
+  "This device already has a passkey for your account.": "ಈ ಸಾಧನದಲ್ಲಿ ನಿಮ್ಮ ಖಾತೆಯ ಪಾಸ್‌ಕೀ ಈಗಾಗಲೇ ಇದೆ.",
+  "You have 10 passkeys already. Remove one first.": "ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ 10 ಪಾಸ್‌ಕೀಗಳಿವೆ. ಮೊದಲು ಒಂದನ್ನು ತೆಗೆದುಹಾಕಿ.",
+  "Passkeys didn’t work just now. Try again, or sign in another way.": "ಪಾಸ್‌ಕೀ ಈಗ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
 };
 export default KN;

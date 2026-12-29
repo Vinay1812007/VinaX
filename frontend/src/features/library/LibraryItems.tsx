@@ -29,7 +29,7 @@ const toFallback = (e: SyntheticEvent<HTMLImageElement>) => {
 };
 
 function Art({ item, minPx }: { item: LibraryItem; minPx: number }) {
-  if (item.type === 'collection') return <CollageCover songs={item.col.songs} emoji={item.col.emoji} minPx={minPx} />;
+  if (item.type === 'collection') return <CollageCover songs={item.col.songs} cover={item.col.cover} name={item.col.name} emoji={item.col.emoji} minPx={minPx} />;
   return (
     <img
       src={item.entity.image || FALLBACK_ART}

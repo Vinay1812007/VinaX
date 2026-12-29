@@ -559,6 +559,7 @@ const inFlight = new Map<string, Promise<boolean>>();
 
 export async function downloadSong(song: Song): Promise<boolean> {
   void import('@/services/analytics/telemetry').then((m) => m.trackDownload(song)).catch(() => undefined);
+  void import('@/services/analytics/featureUse').then((m) => m.markFeature('downloads')).catch(() => undefined);
   const native = isNativePlatform();
   if (!native && !webSaveSupported()) return false;
   if (useDownloadsStore.getState().items[song.id]) return true;

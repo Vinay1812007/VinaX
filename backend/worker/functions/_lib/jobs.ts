@@ -173,14 +173,15 @@ async function serverBackup(env: DbEnv): Promise<Record<string, unknown>> {
 
 /** Copies of reported photos go once their report is closed (roomSafety.ts); schema 37's own clean-up. */
 async function tidyRooms(env: DbEnv, now: number): Promise<Record<string, unknown>> {
-  const [reports, bans, parties, told] = await Promise.all([
+  const [reports, bans, parties, told, scores] = await Promise.all([
     db.remove(env, 'room_reports', q().lt('at', since(90 * DAY_MS, now))),
     db.remove(env, 'room_bans', q().lt('until', new Date(now).toISOString())),
     db.remove(env, 'parties', q().lt('starts_at', since(7 * DAY_MS, now))),
     db.remove(env, 'friend_alerts', q().lt('due_at', since(30 * DAY_MS, now))),
+    db.remove(env, 'puzzle_scores', q().lt('at', since(30 * DAY_MS, now))),
   ]);
   const out: Record<string, unknown> = {};
-  for (const [k, r] of Object.entries({ roomReportsPruned: reports, roomBansEnded: bans, partiesPruned: parties, friendAlertsPruned: told })) out[k] = r.ok ? 'done' : `failed: ${r.error}`;
+  for (const [k, r] of Object.entries({ roomReportsPruned: reports, roomBansEnded: bans, partiesPruned: parties, friendAlertsPruned: told, puzzleScoresPruned: scores })) out[k] = r.ok ? 'done' : `failed: ${r.error}`;
   const copies = (env as { REPORT_PHOTOS?: RoomPhotos }).REPORT_PHOTOS;
   const codes = copies ? await copies.codes().catch(() => []) : [];
   if (copies && codes.length) {

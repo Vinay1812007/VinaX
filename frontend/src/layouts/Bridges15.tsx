@@ -4,6 +4,7 @@ import { SmartDownloads } from '@/services/downloads/smart';
 import { AutoEq } from '@/services/audio/autoEq';
 import { useDownloadsStore } from '@/store/downloadsStore';
 import { SocialBridge } from '@/features/social/SocialBridge';
+import { FeatureMarks } from '@/services/analytics/featureUse';
 import { GreetingHost } from '@/features/greetings/GreetingHost';
 
 /** 1.38 — downloads left unfinished carry on, and downloaded playlists follow the library. */
@@ -25,6 +26,7 @@ export default function Bridges15() {
       <DownloadQueue />
       <AutoEq />
       <SocialBridge />
+      <FeatureMarks />
       <GreetingHost />
     </>
   );

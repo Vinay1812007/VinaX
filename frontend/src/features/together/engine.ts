@@ -945,7 +945,7 @@ function runGuest(code: string): () => void {
       return;
     }
     if (d.removed) {
-      toast(`${r.host_name ?? 'The host'} removed you from this session`);
+      toast('You were removed from this session');
       store.reset();
       return;
     }
@@ -1184,6 +1184,8 @@ export async function startHosting(current: Song | null, isPublic = false): Prom
           ? 'Sessions aren’t set up on the server yet — the owner needs to run the rooms database update.'
           : r.reason === 'rate_limited'
             ? 'Too many tries — wait a minute and try again.'
+            : r.reason === 'banned'
+              ? 'You can’t start a session here. Write to us from Contact if you think that is a mistake.'
             : 'Couldn’t start a session — check your connection and try again.',
     };
   }
@@ -1316,7 +1318,7 @@ function refused(r: ControlResult): void {
     st.patch({ guestControl: false });
     toast(`${st.hostName ?? 'The host'} is in charge of playback in this session`, { key: 'lt-ctl' });
   } else if (r === 'removed') {
-    toast(`${st.hostName ?? 'The host'} removed you from this session`);
+    toast('You were removed from this session');
     st.reset();
   } else if (r === 'gone') {
     toast('The host ended the session');

@@ -81,6 +81,8 @@ export interface ChatRow {
   /** ms, or null when the time is not known. */
   at: number | null;
   mine: boolean;
+  /** Who sent it, by handle: what the server lists says it (not yet for a line only the live line has brought). */
+  h?: string;
   state: 'sending' | 'sent' | 'failed';
   photo?: RoomPhoto;
   local?: LiveLineMessage['local'];
@@ -109,6 +111,7 @@ export function chatRows(server: RoomMessage[], extra: LiveLineMessage[], sentId
       at: Number.isFinite(at) ? at : null,
       mine: !!m.id && sentIds.has(m.id),
       state: 'sent',
+      ...(m.h ? { h: m.h } : {}),
       ...(m.photo ? { photo: m.photo } : {}),
     });
   });

@@ -519,5 +519,10 @@ const TE: Record<string, string> = {
   "See the 3D greeting": "3D శుభాకాంక్షలు చూడండి",
   "Festival effects": "పండుగ ఎఫెక్ట్స్",
   "Snow on Christmas, fireworks on New Year’s Day and balloons on 18 January.": "క్రిస్మస్‌కు మంచు, జనవరి 1న బాణసంచా, జనవరి 18న బెలూన్లు.",
+  "Sign in with a passkey": "పాస్‌కీతో సైన్ ఇన్ చేయండి",
+  "VinaX does not know that passkey any more. Sign in another way, then add it again in Settings.": "ఆ పాస్‌కీ ఇప్పుడు VinaXకి తెలియదు. వేరే విధంగా సైన్ ఇన్ చేసి, సెట్టింగ్స్‌లో మళ్లీ జోడించండి.",
+  "This device already has a passkey for your account.": "ఈ పరికరంలో మీ ఖాతాకు పాస్‌కీ ఇప్పటికే ఉంది.",
+  "You have 10 passkeys already. Remove one first.": "మీకు ఇప్పటికే 10 పాస్‌కీలు ఉన్నాయి. ముందు ఒకటి తీసేయండి.",
+  "Passkeys didn’t work just now. Try again, or sign in another way.": "పాస్‌కీ ఇప్పుడు పనిచేయలేదు. మళ్లీ ప్రయత్నించండి, లేదా వేరే విధంగా సైన్ ఇన్ చేయండి.",
 };
 export default TE;

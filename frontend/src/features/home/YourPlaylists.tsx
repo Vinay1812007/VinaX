@@ -4,6 +4,7 @@ import { orderCollections, useLibraryStore, type LocalCollection, type SavedEnti
 import { usePlayerStore } from '@/store/playerStore';
 import { bestImage } from '@/utils/images';
 import { letterAvatar } from '@/utils/avatar';
+import { coverUrl } from '@/features/library/cover';
 import type { ImageVariant, Song } from '@/types';
 
 export interface PlaylistCard {
@@ -30,8 +31,8 @@ export function yourPlaylists(collections: LocalCollection[], saved: SavedEntity
       to: `/collection/${c.id}`,
       title: c.name,
       subtitle: c.songs.length === 1 ? '1 song' : `${c.songs.length} songs`,
-      image: art ? bestImage(art.images) : letterAvatar(c.name),
-      images: art?.images,
+      image: c.cover ? coverUrl(c.cover, c.name) : art ? bestImage(art.images) : letterAvatar(c.name),
+      images: c.cover ? undefined : art?.images,
       songs: c.songs.length ? c.songs : null,
     };
   });

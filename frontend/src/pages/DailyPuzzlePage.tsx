@@ -6,7 +6,9 @@ import { languageLabel } from '@/constants/languages';
 import { PlayIcon, SearchIcon, ShareIcon, XIcon } from '@/components/Icons';
 import { Chip } from '@/components/Chip';
 import { useClip } from '@/features/daily/useClip';
-import { NEW_RECORD, streakOn, usePuzzleStore } from '@/features/daily/store';
+import { NEW_RECORD, streakOn, triesOn, usePuzzleStore } from '@/features/daily/store';
+import { FriendScores } from '@/features/daily/FriendScores';
+import { PastPuzzles } from '@/features/daily/PastPuzzles';
 import {
   CLIPS, PUZZLE_LANGUAGES, TRIES, cluesFor, isPuzzleLanguage, judge, loadPool, msToNextPuzzle, outcomeOf, puzzleDay, shareText as wordsToShare, songForDay, suggest,
   type Guess, type Mark, type PuzzleLanguage, type PuzzleSong,
@@ -47,7 +49,10 @@ export default function DailyPuzzlePage() {
   const pinned = useSettingsStore((s) => s.pinnedLanguages);
   const asked = params.get('lang');
   const language: PuzzleLanguage = isPuzzleLanguage(asked) ? asked : saved ?? pinned.find(isPuzzleLanguage) ?? 'hindi';
-  const day = useDay();
+  const today = useDay();
+  // ?day=3 opens a day gone by; anything else is today.
+  const wanted = Number(params.get('day'));
+  const day = Number.isInteger(wanted) && wanted >= 1 && wanted < today ? wanted : today;
   const [pool, setPool] = useState<{ language: PuzzleLanguage; songs: PuzzleSong[] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -59,9 +64,10 @@ export default function DailyPuzzlePage() {
     };
   }, [language]);
   const songs = pool?.language === language ? pool.songs : null;
+  const go = (l: PuzzleLanguage, d: number): void => setParams({ lang: l, ...(d < today ? { day: String(d) } : {}) }, { replace: true });
   const pick = (l: PuzzleLanguage): void => {
     usePuzzleStore.getState().setLanguage(l);
-    setParams({ lang: l }, { replace: true });
+    go(l, day);
   };
 
   return (
@@ -69,13 +75,17 @@ export default function DailyPuzzlePage() {
       <header className="vx-daily-head">
         <p className="vx-daily-kicker">Puzzle #{day}</p>
         <h1>Daily Puzzle</h1>
-        <p className="vx-daily-intro">Guess the song from its first seconds. Six tries, and everyone gets the same song today.</p>
+        <p className="vx-daily-intro">{day < today ? 'An earlier puzzle, just for fun: it does not change your streak.' : 'Guess the song from its first seconds. Six tries, and everyone gets the same song today.'}</p>
+        {day < today && <button type="button" className="vx-quiet-btn" onClick={() => go(language, today)}>Back to today’s puzzle</button>}
       </header>
       <div className="vx-daily-langs" role="group" aria-label="Puzzle language">
         {PUZZLE_LANGUAGES.map((l) => <Chip key={l} active={l === language} onClick={() => pick(l)}>{languageLabel(l)}</Chip>)}
       </div>
       {songs ? (
-        <Board key={`${language}-${day}`} language={language} day={day} pool={songs} />
+        <>
+          <Board key={`${language}-${day}`} language={language} day={day} today={day === today} pool={songs} />
+          <PastPuzzles language={language} today={today} day={day} onPick={(d) => { go(language, d); window.scrollTo({ top: 0 }); }} />
+        </>
       ) : failed ? (
         <p className="vx-daily-note" role="alert">The puzzle did not load. Check your connection and open this page again.</p>
       ) : (
@@ -85,9 +95,8 @@ export default function DailyPuzzlePage() {
   );
 }
 
-function Board({ language, day, pool }: { language: PuzzleLanguage; day: number; pool: PuzzleSong[] }) {
-  const record = usePuzzleStore((s) => s.records[language]) ?? NEW_RECORD;
-  const guesses = record.day === day ? record.guesses : NONE;
+function Board({ language, day, today, pool }: { language: PuzzleLanguage; day: number; today: boolean; pool: PuzzleSong[] }) {
+  const guesses = usePuzzleStore((s) => triesOn(s, language, day));
   const answer = useMemo(() => songForDay(pool, day), [pool, day]);
   const byId = useMemo(() => new Map(pool.map((s) => [s.id, s])), [pool]);
   const outcome = outcomeOf(guesses);
@@ -98,7 +107,9 @@ function Board({ language, day, pool }: { language: PuzzleLanguage; day: number;
 
   const take = (song: PuzzleSong | null): void => {
     clip.stop();
-    usePuzzleStore.getState().guess(language, day, { id: song?.id ?? null, mark: judge(song, answer) });
+    const g: Guess = { id: song?.id ?? null, mark: judge(song, answer) };
+    if (!today) return usePuzzleStore.getState().guessPast(language, day, g);
+    usePuzzleStore.getState().guess(language, day, g);
   };
 
   return (
@@ -123,7 +134,7 @@ function Board({ language, day, pool }: { language: PuzzleLanguage; day: number;
       </ol>
 
       {over ? (
-        <Result language={language} day={day} guesses={guesses} answer={answer} song={clip.song} won={outcome === 'won'} />
+        <Result language={language} day={day} today={today} guesses={guesses} answer={answer} song={clip.song} won={outcome === 'won'} />
       ) : (
         <>
           {clues.length > 0 && <ul className="vx-daily-clues" aria-label="Clues">{clues.map((c) => <li key={c}>{c}</li>)}</ul>}
@@ -135,15 +146,13 @@ function Board({ language, day, pool }: { language: PuzzleLanguage; day: number;
     </>
   );
 }
-const NONE: Guess[] = [];
-
 /** Play, and a bar of the whole 30 seconds with a line where each try ends. */
 function Player({ clip, seconds }: { clip: ReturnType<typeof useClip>; seconds: number }) {
   const whole = CLIPS[TRIES - 1];
   if (clip.state === 'error') {
     return (
       <div className="vx-daily-player" role="alert">
-        <p className="vx-daily-note">Today’s song did not load.</p>
+        <p className="vx-daily-note">The song did not load.</p>
         <button type="button" className="vx-quiet-btn" onClick={clip.retry}>Try again</button>
       </div>
     );
@@ -159,7 +168,7 @@ function Player({ clip, seconds }: { clip: ReturnType<typeof useClip>; seconds: 
       <button type="button" className="vx-play-fab is-lg" disabled={clip.state === 'loading'} onClick={() => (playing ? clip.stop() : clip.play(seconds))} aria-label={playing ? 'Stop' : `Play the first ${seconds} seconds`}>
         {playing ? <span className="vx-daily-stop" aria-hidden /> : <PlayIcon />}
       </button>
-      <p className="vx-daily-note" aria-hidden>{clip.state === 'loading' ? 'Loading today’s song…' : `First ${seconds} seconds`}</p>
+      <p className="vx-daily-note" aria-hidden>{clip.state === 'loading' ? 'Loading the song…' : `First ${seconds} seconds`}</p>
     </div>
   );
 }
@@ -251,12 +260,12 @@ function NextIn() {
   return <p className="vx-daily-next">Next puzzle in <b>{clock(left)}</b></p>;
 }
 
-function Result({ language, day, guesses, answer, song, won }: { language: PuzzleLanguage; day: number; guesses: Guess[]; answer: PuzzleSong; song: ReturnType<typeof useClip>['song']; won: boolean }) {
+function Result({ language, day, today, guesses, answer, song, won }: { language: PuzzleLanguage; day: number; today: boolean; guesses: Guess[]; answer: PuzzleSong; song: ReturnType<typeof useClip>['song']; won: boolean }) {
   const record = usePuzzleStore((s) => s.records[language]) ?? NEW_RECORD;
   const streak = streakOn(record, day);
   const most = Math.max(1, ...record.spread);
   const share = async (): Promise<void> => {
-    const text = wordsToShare({ day, label: languageLabel(language), language, guesses, streak });
+    const text = wordsToShare({ day, label: languageLabel(language), language, guesses, streak: today ? streak : 0 });
     // A phone has a share sheet with WhatsApp in it; at a computer the text goes to the clipboard, ready to paste.
     if (canShareText() && onPhone()) {
       await shareText(`VinaX Daily Puzzle #${day}`, text);
@@ -266,7 +275,7 @@ function Result({ language, day, guesses, answer, song, won }: { language: Puzzl
   };
   return (
     <section className="vx-daily-result" aria-label="Result">
-      <h2>{won ? (guesses.length === 1 ? 'First try!' : `Solved in ${guesses.length}`) : 'Today’s song was'}</h2>
+      <h2>{won ? (guesses.length === 1 ? 'First try!' : `Solved in ${guesses.length}`) : today ? 'Today’s song was' : 'The song was'}</h2>
       <div className="vx-daily-answer">
         <img src={song ? bestImage(song.images, 300) : FALLBACK_ART} onError={(e) => { e.currentTarget.src = FALLBACK_ART; }} alt="" width={96} height={96} />
         <div className="min-w-0">
@@ -279,6 +288,8 @@ function Result({ language, day, guesses, answer, song, won }: { language: Puzzl
         <button type="button" className="btn-primary vx-daily-share" onClick={() => void share()}><ShareIcon className="w-5 h-5" /> Share result</button>
         <button type="button" className="vx-quiet-btn" disabled={!song} onClick={() => song && usePlayerStore.getState().playQueue([song], 0, { from: null })}><PlayIcon className="w-4 h-4" /> Play the full song</button>
       </div>
+      {today && <FriendScores language={language} day={day} guesses={guesses} />}
+      {today && <>
       <dl className="vx-daily-stats">
         <div><dt>Played</dt><dd>{record.played}</dd></div>
         <div><dt>Won</dt><dd>{record.played ? Math.round((record.won / record.played) * 100) : 0}%</dd></div>
@@ -294,7 +305,7 @@ function Result({ language, day, guesses, answer, song, won }: { language: Puzzl
         ))}
       </ol>
       <NextIn />
-      <p className="vx-daily-note">Your results stay on this device.</p>
+      </>}
     </section>
   );
 }

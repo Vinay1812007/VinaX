@@ -4,6 +4,8 @@ import { getLocal, setLocal, writeLocalBatch, type StorageFailure } from '@/serv
 import { HOME_DESIGN_KEY, validateHomeDesign } from '@/services/recommendation/homeDesign';
 import { pruneTrash, type TrashEntry } from '@/features/library/trash';
 import { normalizeTags } from '@/features/library/tags';
+import { cleanCover, type PlaylistCover } from '@/features/library/cover';
+import { cleanFolder } from '@/features/library/folders';
 import { SMART_COLLECTIONS_KEY, sanitizeSmartCollections } from '@/features/library/smartCollections';
 import { normalizeProfile } from '@/services/personalization/profile';
 import { mergeShareMaps, migrateShareTokens, sanitizeShareMap, type ShareMap } from '@/features/social/shareMap';
@@ -238,6 +240,9 @@ interface Collection {
   description?: string;
   emoji?: string;
   tags?: string[];
+  cover?: PlaylistCover;
+  folder?: string;
+  editedAt?: number;
 }
 
 function sanitizeCollection(v: unknown, ctx?: SanitizeContext): Collection | null {
@@ -255,6 +260,12 @@ function sanitizeCollection(v: unknown, ctx?: SanitizeContext): Collection | nul
     const tags = normalizeTags(v.tags.filter((t): t is string => typeof t === 'string'));
     if (tags.length) c.tags = tags;
   }
+  const cover = cleanCover(v.cover);
+  if (cover) c.cover = cover;
+  const folder = cleanFolder(v.folder);
+  if (folder) c.folder = folder;
+  const editedAt = num(v.editedAt);
+  if (editedAt !== null) c.editedAt = editedAt;
   return c;
 }
 
@@ -313,7 +324,7 @@ const isSavedKind = (k: unknown): k is SavedEntity['kind'] => k === 'album' || k
 const libraryCategory: BackupCategory = {
   id: 'library',
   label: 'Library',
-  description: 'Favourites, playlists (with tags, pins, descriptions and their share links), Listen Later, saved albums, artists and podcasts, and hidden songs.',
+  description: 'Favourites, playlists (with covers, folders, tags, pins, descriptions and their share links), Listen Later, saved albums, artists and podcasts, and hidden songs.',
   // 1.15 — the share links (local playlist → its /p/ copy) ride with the
   // playlists. Optional: older files without them still load.
   keys: [{ key: KEYS.library }, { key: KEYS.sharedPlaylists }],
@@ -396,7 +407,8 @@ const libraryCategory: BackupCategory = {
     const colsB = list(B.collections) as Collection[];
     const collections = colsA.map((c) => {
       const twin = colsB.find((d) => d.id === c.id);
-      return twin ? { ...c, songs: uniqueById([...c.songs, ...twin.songs]) } : c;
+      // Its name, cover, folder and the rest come from the copy that was edited last.
+      return twin ? { ...((twin.editedAt ?? 0) > (c.editedAt ?? 0) ? twin : c), songs: uniqueById([...c.songs, ...twin.songs]) } : c;
     });
     for (const d of colsB) if (!collections.some((c) => c.id === d.id)) collections.push(d);
     const strs = (x: unknown[], y: unknown[]) => [...new Set([...(x as string[]), ...(y as string[])])];

@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { albumPath, artistPath, playlistPath } from '@/utils/slug';
 import { useNavigate, useNavigationType, useParams } from 'react-router-dom';
+import { markFeature } from '@/services/analytics/featureUse';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { SongRow } from '@/components/SongRow';
@@ -447,6 +448,7 @@ export default function SearchPage() {
     lastTracked.current = q;
     const count = all.data.songs.length;
     void import('@/services/analytics/telemetry').then((mm) => mm.trackSearch(q, count)).catch(() => undefined);
+    markFeature('search');
   }, [q, all.data, allPlaceholder]);
   const topResult = rankedAllSongs[0];
   // When the words are an artist's exact name, that artist is the clearest top

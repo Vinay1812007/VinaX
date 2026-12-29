@@ -92,6 +92,13 @@
 /* Not ready yet (empty fields): still the accent, just quieter — a flat grey
    bar read as broken, and 45% turned the gradient a muddy brown on black. */
 .vx-auth-submit:disabled { opacity: 0.6; box-shadow: none; }
+.vx-auth-passkey {
+  min-height: 48px; border-radius: var(--radius-control); font-size: 15px; font-weight: 700;
+  color: rgb(var(--ink-100)); background: rgb(var(--ink-100) / 0.08);
+}
+.vx-auth-passkey:hover:not(:disabled) { background: rgb(var(--ink-100) / 0.14); }
+.vx-auth-passkey:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vx-auth-passkey:disabled { opacity: 0.6; }
 .vx-auth-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
 .vx-auth-link {
   display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px;
