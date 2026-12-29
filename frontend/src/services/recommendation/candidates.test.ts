@@ -41,7 +41,7 @@ vi.mock('@/services/api', () => ({
   getSong: (id: string) => fake({ fn: 'song', key: id }).then((songs) => songs[0] ?? null),
 }));
 
-import { gatherCandidates, generateNextCandidates, resetCandidateCache, CANDIDATE_FETCH_CONCURRENCY, TREND_RESOLVE } from './candidates';
+import { creditedTo, gatherCandidates, generateNextCandidates, resetCandidateCache, CANDIDATE_FETCH_CONCURRENCY, TREND_RESOLVE } from './candidates';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { recordAutoOutcome, resetRecMemory } from './recMemory';
@@ -66,7 +66,7 @@ beforeEach(() => {
 describe('provenance', () => {
   it('keeps ONE candidate per song, with every source and seed title, and intent as the primary', async () => {
     const seed = makeSong('seed', { title: 'Seed', artist: 'Sid Sriram' });
-    const shared = makeSong('x', { artist: 'Anirudh' });
+    const shared = makeSong('x', { artist: 'Anirudh', artists: [{ id: 'ar-ani', name: 'Anirudh' }, { id: 'ar-sid', name: 'Sid Sriram' }] });
     respond = (c) => {
       if (c.fn === 'suggest') return { songs: [shared, makeSong('r1', { artist: 'R' })], ms: 1 };
       if (c.key.startsWith('telugu devotional')) return { songs: [shared], ms: 2 };
@@ -80,6 +80,14 @@ describe('provenance', () => {
     expect(xs[0].sources).toEqual(['intent', 'related', 'favorite-artist']);
     expect(xs[0].seedTitles).toEqual(expect.arrayContaining(['Seed', 'telugu devotional songs', 'Sid Sriram']));
     expect(out.find((c) => c.song.id === 'r1')?.sources).toEqual(['related']);
+  });
+
+  it('1.44 — a search for an artist offers only songs that credit them', async () => {
+    const seed = makeSong('seed', { title: 'Ishq', artist: 'Amir Ameer' });
+    respond = (c) => ({ songs: c.key.startsWith('Amir Ameer') ? [makeSong('umer', { title: 'Umer Umer', artist: 'Anaida' }), makeSong('own', { title: 'Bichadna', artist: 'Amir  Ameer' })] : [], ms: 1 });
+    expect((await generateNextCandidates(seed, makeContext())).map((c) => c.song.id)).toEqual(['own']);
+    // A singer named only in the full credits counts.
+    expect(creditedTo(makeSong('s', { artist: 'Pritam', credits: [{ id: '7', name: 'A. R. Rahman' }] } as never), { name: 'A.R. Rahman' })).toBe(true);
   });
 });
 

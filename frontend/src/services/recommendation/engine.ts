@@ -144,6 +144,8 @@ export function invalidateRecommendationCache(): void {
 const DISCOVERY_SHARE = { familiar: 0.05, balanced: 0.2, discover: 0.45 } as const;
 
 export interface NextRecommendationOptions {
+  /** 1.44 — songs one lead artist may have in this stretch while others can fill it. Default: a quarter of `limit`. */
+  artistCap?: number;
   limit?: number;
   excludeIds?: string[];
   excludeKeys?: string[];
@@ -319,7 +321,9 @@ export async function planNextSongs(seed: Song, ctx: RecommendationContext, opti
   }
   const heard = ctx.history.slice(0, 12).filter((e) => e?.song && !skippedNow(e)).slice(0, 6).map((e) => e.song);
   const activeStyle = sessionStyle({ seed, recent: heard, sitting, previous, tune });
-  const style = activeStyle?.style ?? null;
+  // 1.44 — a style the songs set has to have been set by a song the listener chose.
+  const started = !activeStyle || activeStyle.from === 'tune' || !ctx.styleStarters || ctx.styleStarters.some((s) => matchesStyle(s, activeStyle.style));
+  const style = (started ? activeStyle?.style : null) ?? null;
   const isStyled = (s: Song): boolean => !!style && matchesStyle(s, style);
   // 7.2.0 — verified charts, read from the snapshot already in memory (never waited for).
   const trend = trendSignalNow(ctx);
@@ -492,7 +496,7 @@ export async function planNextSongs(seed: Song, ctx: RecommendationContext, opti
   // Under 'prefer' the sequencer already priced every detour; validation keeps the allow-list (in `rules`) and drops the lock.
   // 9.0.0 — artists this sitting pushed away (two skips, a "Not interested": a pull of −0.6 or below) come last.
   const avoidLeads = new Set(Object.entries(intent?.artistPull ?? {}).filter(([, pull]) => pull <= SITTING_AVOID_PULL).map(([lead]) => lead));
-  const validateOptions: ValidateOptions = { ...rules, limit, lockLanguage: languagePolicy === 'lock' ? lock : null, leadLanguage: languagePolicy === 'prefer' ? lock : null, familiarLanguages, discoveryIds, discoveryShare, previous, avoidLeads, ...(style ? { style: { matches: isStyled, min: Math.ceil(STYLE_MIN_SHARE * limit), label: styleLabel(style) } } : {}) };
+  const validateOptions: ValidateOptions = { ...rules, limit, ...(options.artistCap ? { artistCap: options.artistCap } : {}), lockLanguage: languagePolicy === 'lock' ? lock : null, leadLanguage: languagePolicy === 'prefer' ? lock : null, familiarLanguages, discoveryIds, discoveryShare, previous, avoidLeads, ...(style ? { style: { matches: isStyled, min: Math.ceil(STYLE_MIN_SHARE * limit), label: styleLabel(style) } } : {}) };
   const arcIds = new Set(arc.songs.map((s) => s.song.id));
   const local = validateSequence([...arc.songs.map((s) => s.song), ...orderedPool.filter((s) => !arcIds.has(s.id))], validateOptions);
   const songs = local.songs;

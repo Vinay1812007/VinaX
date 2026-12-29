@@ -1,5 +1,6 @@
 import { getAlbum, getArtist, getArtistTopSongs, getSong, getSongSuggestions, searchSongsPage } from '@/services/api';
 import { isBlockedSong } from '@/services/content/blocklist';
+import { normalizeIdentityText } from './identityCore';
 import { isJunkTrack } from './quality';
 import { topArtists, topLanguages } from '@/services/personalization/profile';
 import { trendingSeed } from '@/constants/seeds';
@@ -148,6 +149,22 @@ interface Task {
   key: string;
   limit: number;
   fetch: (limit: number, signal: AbortSignal) => Promise<Song[]>;
+  /** 1.44 — of the answer, the songs this source may offer (see `creditedTo`). Not part of `key`: the answer itself is shared. */
+  keep?: (song: Song) => boolean;
+}
+
+const nameKey = (name: string | null | undefined): string => normalizeIdentityText(name ?? '').replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
+
+/**
+ * 1.44 — is this song by that artist? The catalogue has no "songs by" search:
+ * the name goes in as words, and it answers with whatever sounds like them.
+ * "Amir Ameer" brings back "Umer Umer", "Bali Umer" and "UMER", each of which
+ * then scored as a song by an artist the listener loves. Its artist pages
+ * fill up with strangers the same way once the artist's own songs run out.
+ */
+export function creditedTo(song: Song, artist: { id?: string | null; name?: string | null }): boolean {
+  const name = nameKey(artist.name);
+  return [...(song.artists ?? []), ...(song.credits ?? [])].some((a) => (!!artist.id && a?.id === artist.id) || (!!name && nameKey(a?.name) === name));
 }
 
 const cache = new Map<string, { at: number; limit: number; songs: Song[] }>();
@@ -226,7 +243,7 @@ async function relatedArtistSongs(seed: Song, limit: number, signal: AbortSignal
     if (signal.aborted || out.length >= limit) break;
     for (const page of deep ? [0, 1] : [0]) {
       if (signal.aborted) break;
-      out.push(...((await getArtistTopSongs(artist.id, page)) ?? []).slice(0, deep ? SONGS_PER_RELATED_ARTIST * 2 : SONGS_PER_RELATED_ARTIST));
+      out.push(...((await getArtistTopSongs(artist.id, page)) ?? []).filter((s) => creditedTo(s, artist)).slice(0, deep ? SONGS_PER_RELATED_ARTIST * 2 : SONGS_PER_RELATED_ARTIST));
     }
   }
   return out.slice(0, limit);
@@ -307,7 +324,7 @@ function runTasks(tasks: Task[], local: number, o: GatherOptions, now: () => num
             running -= 1;
             if (done) return;
             for (const i of members) {
-              out[i] = songs.slice(0, tasks[i].limit);
+              out[i] = (tasks[i].keep ? songs.filter(tasks[i].keep!) : songs).slice(0, tasks[i].limit);
               settled += 1;
               for (const s of out[i]!) ids.add(s.id);
             }
@@ -344,7 +361,7 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
   const now = opts.now ?? Date.now;
   const salt = Math.abs(ctx.salt);
   const tasks: Task[] = [];
-  const add = (source: CandidateSource, detail: string, req: Pick<Task, 'key' | 'limit' | 'fetch'>, seedTitle?: string, required = false): void => {
+  const add = (source: CandidateSource, detail: string, req: Pick<Task, 'key' | 'limit' | 'fetch' | 'keep'>, seedTitle?: string, required = false): void => {
     tasks.push({ label: `${source}:${detail}`, source, seedTitle, required, ...req });
   };
   const suggest = (id: string, limit: number): Pick<Task, 'key' | 'limit' | 'fetch'> => ({ key: `s|${id}`, limit, fetch: (n, signal) => getSongSuggestions(id, n, { signal }) });
@@ -357,7 +374,7 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
     const seed = ctx.seedSong;
     add('related', 'seed', suggest(seed.id, 30), seed.title, true);
     const artist = seed.artists[0]?.name;
-    if (artist) add('favorite-artist', 'seed', search(artist, 1, 20), artist);
+    if (artist) add('favorite-artist', 'seed', { ...search(artist, 1, 20), keep: (s) => creditedTo(s, seed.artists[0]) }, artist);
     // v7.1.0 — the listener asked for something (a tune): fetch songs
     // FOR that intent, in the queue's language, instead of only re-scoring the seed's pool.
     if (ctx.intentQuery) for (const page of [1, 2 + (salt % 2)]) add('intent', `p${page}`, search(ctx.intentQuery, page, 20), ctx.intentQuery, true);
@@ -416,7 +433,7 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
     if (seed) {
       add('second-step', seed.id, { key: `w2|${seed.id}|${salt}`, limit: 36, fetch: (_n, signal) => secondStep(seed, rng(1), signal) }, seed.title);
       seed.artists.slice(0, 2).forEach((a, i) => {
-        if (a?.id) add('artist-deep', a.id, { key: `wa|${a.id}|${salt}`, limit: 12, fetch: (_n, signal) => artistDeep(a.id, rng(2 + i), signal) }, a.name);
+        if (a?.id) add('artist-deep', a.id, { key: `wa|${a.id}|${salt}`, limit: 12, fetch: (_n, signal) => artistDeep(a.id, rng(2 + i), signal), keep: (s) => creditedTo(s, a) }, a.name);
       });
       const albumId = seed.album?.id;
       if (albumId) add('similar-album', albumId, { key: `wsa|${albumId}|${salt}`, limit: 16, fetch: (_n, signal) => similarAlbumSongs(albumId, rng(4), signal) }, seed.album?.name);
@@ -433,7 +450,7 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
     // Home: a deeper page of two of the listener's artists (the profile keys an artist by its catalogue id when it knows one).
     if (!seed) {
       const known = topArtists(ctx.profile, 8).filter((a) => a.key && !a.key.startsWith('name:'));
-      rotate(known, ctx.salt, 2).forEach((a, i) => add('artist-deep', a.key, { key: `wa|${a.key}|${salt}`, limit: 10, fetch: (_n, signal) => artistDeep(a.key, rng(8 + i), signal) }, a.affinity.name));
+      rotate(known, ctx.salt, 2).forEach((a, i) => add('artist-deep', a.key, { key: `wa|${a.key}|${salt}`, limit: 10, fetch: (_n, signal) => artistDeep(a.key, rng(8 + i), signal), keep: (s) => creditedTo(s, { id: a.key, name: a.affinity.name }) }, a.affinity.name));
     }
   }
 
@@ -457,7 +474,7 @@ export async function gatherCandidates(ctx: RecommendationContext, opts: GatherO
   if (!artists.length) artists = [...new Set(ctx.favorites.map((f) => f.artists?.[0]?.name).filter((n): n is string => !!n))];
   // 9.1.0 — a wider page stride (BROAD_PAGES) so repeated stretches walk
   // further into each artist's catalogue instead of re-reading pages 1-3.
-  for (const name of rotate(artists, ctx.salt, 3)) add('favorite-artist', name, search(name, 1 + (salt % BROAD_PAGES), 10), name);
+  for (const name of rotate(artists, ctx.salt, 3)) add('favorite-artist', name, { ...search(name, 1 + (salt % BROAD_PAGES), 10), keep: (s) => creditedTo(s, { name }) }, name);
 
   // 3b. 9.1.0 — verified trends as a CANDIDATE SOURCE. Before 9.1 a chart entry
   // could only add a small bonus to a song some other source happened to

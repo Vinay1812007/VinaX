@@ -166,4 +166,14 @@ describe('8.3.0 — a style keeps going', () => {
     expect(lastGatherCtx()).toMatchObject({ style: null });
   });
 
+  it('1.44 — a style is started by a song the listener chose, never by an automatic pick', async () => {
+    pool = djPool();
+    await planNextSongs(seed, ctx({ styleStarters: [film('mine', 'Sid Sriram')] }), { limit: 5 });
+    expect(lastGatherCtx()).toMatchObject({ style: null });
+    await planNextSongs(seed, ctx({ styleStarters: [film('mine', 'Sid Sriram'), djSong('mine2', 'Silaka', 'Laxmi Dasa')] }), { limit: 5 });
+    expect(lastGatherCtx()).toMatchObject({ style: 'dj' });
+    // Asked for by name, it needs no song.
+    await planNextSongs(film('plain', 'Sid Sriram'), ctx({ styleStarters: [film('mine', 'Sid Sriram')] }), { limit: 5, tune: 'dj' });
+    expect(lastGatherCtx()).toMatchObject({ style: 'dj' });
+  });
 });

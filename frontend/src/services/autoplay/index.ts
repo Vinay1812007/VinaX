@@ -11,6 +11,9 @@ import { isEpisode } from '@/features/podcasts/episode';
 import { getSessionIntent } from '@/services/personalization/sessionIntent';
 import { drawAnchors, readSitting, type SittingSong } from './sitting';
 import { artistRecord, leadOf, mix, type MixPlan } from './mixer';
+import { matchesStyle } from '@/services/recommendation/style';
+import { Respellings } from './alike';
+import { loadProfile } from '@/services/personalization/storage';
 import type { CandidateSource } from '@/services/recommendation/types';
 
 /**
@@ -50,6 +53,13 @@ import type { CandidateSource } from '@/services/recommendation/types';
  * explicit songs under Kid mode are never picked, at any step. Each song
  * once, by identity. Podcast episodes are not seeds and never get Autoplay.
  *
+ * 1.44 — a pick never decides what the listener wants. Autoplay's own songs
+ * used to count as the listener's choices, so one stray pick could turn the
+ * whole queue: a single Hanuman Chalisa made a love-song sitting devotional,
+ * one Telugu batch from the ladder made a Tamil sitting Telugu. Only the
+ * songs the listener put there (`BuildOptions.auto` says which they did not)
+ * set the style (`styleStarters`) and say what belongs (`belongsTo`).
+ *
  * Loaded on demand by the player store: it is not part of the first load.
  */
 
@@ -73,10 +83,14 @@ export const MID_RECENT = 50;
 export const HEARD_SHARE = { familiar: 0.6, balanced: 0.25, discover: 0.1 } as const;
 /** Last choice: nothing from this many. */
 export const SHORT_RECENT = 10;
+/** 1.44 — a stretch this long may end early instead of circling one artist (`MixOptions.enough`). */
+export const SHORT_STRETCH = 5;
 /** Enough songs to stop widening. */
 const ENOUGH = 3;
 /** Each taste plan is asked for this many, so the mixer has songs to choose from. */
-const PLAN_ASK = 24;
+const PLAN_ASK = 36;
+/** Songs by one lead artist in a plan: three plans share a few favourites, and the mixer needs others to put between them. */
+const PLAN_ARTIST_CAP = 3;
 /** The taste plans' own budget inside the player's deadline: the rest is kept for the ladder. */
 export const PLAN_DEADLINE_MS = 5_000;
 /** When the listener is already waiting at the end of the queue. */
@@ -124,9 +138,12 @@ export function pickAutoplay(
   const ids = new Set(avoid.map((s) => s.id));
   const keys = new Set(avoid.map(songKey));
   const titles = new Set(avoid.map(baseTitle).filter(Boolean));
+  const respelt = new Respellings();
+  avoid.forEach((s) => respelt.add(s));
   for (const e of useHistoryStore.getState().entries.slice(0, opts.recent ?? RECENT_PLAYS)) {
     ids.add(e.song.id);
     keys.add(songKey(e.song));
+    respelt.add(e.song);
     const t = baseTitle(e.song);
     if (t) titles.add(t);
   }
@@ -136,10 +153,11 @@ export function pickAutoplay(
     if (!allowedForAutoplay(s) || ids.has(s.id)) continue;
     const key = songKey(s);
     const title = baseTitle(s);
-    if (keys.has(key) || (title && titles.has(title))) continue;
+    if (keys.has(key) || (title && titles.has(title)) || respelt.has(s)) continue;
     ids.add(s.id);
     keys.add(key);
     if (title) titles.add(title);
+    respelt.add(s);
     out.push(s);
   }
   return out;
@@ -188,6 +206,48 @@ export function mostlyNew(plans: readonly MixPlan[], heard: (s: Song) => boolean
   }
   return plans.map((p) => ({ ...p, songs: p.songs.filter((s) => fresh.has(songKey(s)) || kept.has(songKey(s))) }));
 }
+
+/**
+ * 1.44 — the songs of this sitting the listener chose: the list they pressed
+ * play on, what they queued themselves, and any Autoplay pick they liked.
+ * Undefined when the caller does not say which songs were Autoplay's.
+ */
+export function listenersOwn(queue: readonly Song[], opts: Pick<BuildOptions, 'auto' | 'chosen'>): Song[] | undefined {
+  const { auto } = opts;
+  if (!auto) return undefined;
+  const library = useLibraryStore.getState();
+  return [...(opts.chosen ?? []), ...queue.filter((s) => !auto.has(s.id) || library.isFavorite(s.id))];
+}
+
+/** A language has to be this much of what somebody plays before it counts as theirs without being picked in Settings. */
+export const OWN_LANGUAGE_SHARE = 0.2;
+
+/** The languages this sitting may play: those of the listener's own songs, the ones they picked, the ones they mostly play. Null = any. */
+export function listenerLanguages(own: readonly Song[] | undefined): Set<string> | null {
+  if (!own) return null;
+  const real = (l: string | null | undefined): l is string => !!l && l !== 'unknown';
+  const out = new Set(own.map((s) => s.language).filter(real));
+  // Nothing they chose says a language: there is nothing to keep to.
+  if (!out.size) return null;
+  for (const l of useSettingsStore.getState().pinnedLanguages) out.add(l);
+  const scores = Object.entries(loadProfile().languages).filter(([l, a]) => real(l) && a.score > 0);
+  const total = scores.reduce((sum, [, a]) => sum + a.score, 0);
+  for (const [l, a] of scores) if (a.score >= total * OWN_LANGUAGE_SHARE) out.add(l);
+  return out;
+}
+
+/**
+ * 1.44 — what belongs in this sitting: the listener's languages, and no
+ * devotional songs unless one of theirs is (nobody wants a chalisa in the
+ * middle of a love-song sitting, and one brings the next). Everything
+ * belongs when the caller does not say which songs were Autoplay's.
+ */
+export function belongsTo(own: readonly Song[] | undefined): (s: Song) => boolean {
+  const languages = listenerLanguages(own);
+  const noPrayers = !!own?.length && !own.some((s) => matchesStyle(s, 'devotional'));
+  return (s) => (!languages || !s.language || s.language === 'unknown' || languages.has(s.language)) && !(noPrayers && matchesStyle(s, 'devotional'));
+}
+type Belongs = (s: Song) => boolean;
 
 const none = (): Song[] => [];
 
@@ -243,7 +303,7 @@ function focusArtist(sitting: readonly SittingSong[], chosen: readonly Song[]): 
  * A taste plan per anchor, mixed into one running order, through Autoplay's
  * own last check. Empty when the engine could not plan in time.
  */
-async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[], signal: AbortSignal | undefined, opts: BuildOptions): Promise<Song[]> {
+async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[], signal: AbortSignal | undefined, opts: BuildOptions, own: Song[] | undefined, belongs: Belongs): Promise<Song[]> {
   const [{ planNextSongs }, { getRecommendationContext }, { armLifts }, { walkRng }, heardSet] = await Promise.all([
     import('@/services/recommendation/engine'),
     import('@/services/recommendation/context'),
@@ -259,12 +319,14 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   const avoid = [...queue, ...recent, ...(opts.removed ?? [])];
   const excludeIds = [...new Set(avoid.map((s) => s.id))];
   const excludeKeys = [...new Set(avoid.map(songKey))];
+  const focus = focusArtist(sitting, opts.chosen ?? []);
   const made = await Promise.all(anchors.map(async (anchor, i) => {
     const base = getRecommendationContext(anchor.song, 'next');
     const salt = base.salt + Math.floor(rand() * 1_000_003);
-    const ctx = { ...base, salt, walk: true, armLift: armLifts(walkRng(salt)), temperature: TEMPERATURE[base.discoveryMode ?? 'balanced'] };
+    const ctx = { ...base, ...(own ? { styleStarters: own } : {}), salt, walk: true, armLift: armLifts(walkRng(salt)), temperature: TEMPERATURE[base.discoveryMode ?? 'balanced'] };
     const plan = await planNextSongs(anchor.song, ctx, {
       limit: PLAN_ASK,
+      ...(focus ? {} : { artistCap: PLAN_ARTIST_CAP }),
       excludeIds,
       excludeKeys,
       signal,
@@ -277,15 +339,16 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   if (signal?.aborted) return [];
   const ready = made.filter((m): m is typeof m & { plan: NonNullable<typeof m.plan> } => !!m.plan?.songs.length);
   if (!ready.length) return [];
-  const lists: MixPlan[] = ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs, queue, PLAN_ASK, { recent: RECENT_PLAYS }) }));
+  const lists: MixPlan[] = ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs.filter(belongs), queue, PLAN_ASK, { recent: RECENT_PLAYS }) }));
   const mixed = mix(
     mostlyNew(lists, heardSet.hasHeard, HEARD_SHARE[ready[0].ctx.discoveryMode ?? 'balanced']),
     {
       limit: AUTOPLAY_BATCH * 2,
+      enough: SHORT_STRETCH,
       before: queue,
       skipped: pushedAway(ready[0].ctx.sessionIntent?.artistPull),
       record: artistRecord(useHistoryStore.getState().entries, useLibraryStore.getState().favorites),
-      focus: focusArtist(sitting, opts.chosen ?? []),
+      focus,
       rand,
     },
   );
@@ -314,6 +377,8 @@ export interface BuildOptions {
   urgent?: boolean;
   /** Songs the listener chose themselves (the list they pressed play on), to tell an artist session from a mix. */
   chosen?: readonly Song[];
+  /** 1.44 — ids of the queue's songs Autoplay put there: they do not say what the listener wants. */
+  auto?: ReadonlySet<string>;
   /** Autoplay songs the listener took out of the queue this sitting: never picked again. */
   removed?: readonly Song[];
 }
@@ -329,16 +394,22 @@ export function onLike(cb: (song: Song) => void): () => void {
 }
 
 /** The 1.20.1 ladder: catalogue lists, widened step by step until enough songs are found. */
-async function catalogueLadder(queue: readonly Song[], seeds: readonly Song[], signal?: AbortSignal): Promise<Song[]> {
+async function catalogueLadder(queue: readonly Song[], seeds: readonly Song[], belongs: Belongs, signal?: AbortSignal): Promise<Song[]> {
   const exclude = [...new Set([...queue.map((s) => s.id), ...useHistoryStore.getState().entries.slice(0, RECENT_PLAYS).map((e) => e.song.id)])];
   const ask = AUTOPLAY_BATCH * 2;
   const pool: Song[] = [];
   // Every source is tried for songs not heard lately before any recent song is let back in.
+  // 1.44 — and every source for songs that belong in the sitting before any that do not.
+  const own = (): Song[] => pool.filter(belongs);
   const fresh = (songs: readonly Song[]): boolean => {
     pool.push(...songs);
-    return pickAutoplay(pool, queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS }).length >= ENOUGH;
+    return pickAutoplay(own(), queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS }).length >= ENOUGH;
   };
-  const done = (): Song[] => (signal?.aborted ? [] : pickWidening(pool, queue));
+  const done = (): Song[] => {
+    if (signal?.aborted) return [];
+    const picked = pickWidening(own(), queue);
+    return picked.length ? picked : pickWidening(pool, queue);
+  };
 
   // 1. The Worker's ranked "songs like these".
   if (fresh(await recommendFromSeeds([...seeds], { limit: ask, exclude, signal }).catch(none)) || signal?.aborted) return done();
@@ -361,15 +432,20 @@ async function catalogueLadder(queue: readonly Song[], seeds: readonly Song[], s
  * the ladder run side by side and whichever has enough first is used.
  */
 export async function findAutoplaySongs(queue: readonly Song[], index: number, signal?: AbortSignal, opts: BuildOptions = {}): Promise<Song[]> {
-  const sitting = sittingSoFar(queue, index, opts.chosen);
-  if (!sitting.length) return [];
+  const own = listenersOwn(queue, opts);
+  const belongs = belongsTo(own);
+  const whole = sittingSoFar(queue, index, opts.chosen);
+  if (!whole.length) return [];
+  // A song that strayed into the sitting is not a place to grow from.
+  const fitting = whole.filter((s) => belongs(s.song));
+  const sitting = fitting.length ? fitting : whole;
   // The ladder asks about the same songs, best pull first; after a run of skips, the newest song is all there is.
   const liked = [...sitting].sort((a, b) => b.pull - a.pull).filter((s) => s.pull > 0).slice(0, ANCHORS).map((s) => s.song);
   const seeds = liked.length ? liked : [sitting[0].song];
   const avoid = [...queue.slice(-SHORT_RECENT), ...(opts.removed ?? [])];
-  const planned = tastePlan(queue, sitting, signal, opts).catch(none);
+  const planned = tastePlan(queue, sitting, signal, opts, own, belongs).catch(none);
   if (opts.urgent) {
-    const ladder = catalogueLadder(queue, seeds, signal).catch(none);
+    const ladder = catalogueLadder(queue, seeds, belongs, signal).catch(none);
     const tasted = await planned;
     if (tasted.length >= ENOUGH || signal?.aborted) return tasted;
     return pickAutoplay([...tasted, ...(await ladder)], queue, AUTOPLAY_BATCH, { recent: 0, avoid });
@@ -377,7 +453,7 @@ export async function findAutoplaySongs(queue: readonly Song[], index: number, s
   const tasted = await planned;
   if (tasted.length >= ENOUGH || signal?.aborted) return tasted;
   // The plans came back short: the ladder fills the rest, the plans' songs first.
-  const ladder = await catalogueLadder(queue, seeds, signal).catch(none);
+  const ladder = await catalogueLadder(queue, seeds, belongs, signal).catch(none);
   if (signal?.aborted) return [];
   return pickAutoplay([...tasted, ...ladder], queue, AUTOPLAY_BATCH, { recent: 0, avoid });
 }

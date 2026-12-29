@@ -26,9 +26,9 @@ vi.mock('@/services/recommendation/engine', () => ({
   planNextSongs: (seed: Song, ctx: unknown, opts?: unknown) => planNextSongs(seed, ctx, opts),
 }));
 
-import { AUTOPLAY_BATCH, findAutoplaySongs, mostlyNew, pickAutoplay, resetAutoplay, sittingSoFar } from './index';
+import { AUTOPLAY_BATCH, SHORT_STRETCH, belongsTo, findAutoplaySongs, mostlyNew, pickAutoplay, resetAutoplay, sittingSoFar } from './index';
 import { PULL, drawAnchors } from './sitting';
-import { ARTIST_GAP, artistRecord, leadOf, mix } from './mixer';
+import { ARTIST_GAP, FILM_GAP, artistRecord, leadOf, mix } from './mixer';
 import { noteSessionEvent, resetSessionIntent } from '@/services/personalization/sessionIntent';
 import { emitPlaybackEvent } from '@/services/playback/session';
 import { armStats, resetArms } from '@/services/recommendation/arms';
@@ -186,9 +186,9 @@ describe('Autoplay', () => {
       const at = out.flatMap((s, i) => (s.artists[0].name === 'One Artist' ? [i] : []));
       expect(at.length).toBeLessThanOrEqual(2);
       if (at.length === 2) expect(at[1] - at[0]).toBeGreaterThan(ARTIST_GAP);
-      // With nobody else to play, the same artist still fills the batch.
+      // With nobody else to play, the same artist still plays, for a short stretch: the next one may find others.
       planNextSongs.mockResolvedValue(plan(same));
-      expect(await findAutoplaySongs([song('a')], 0)).toHaveLength(same.length);
+      expect(await findAutoplaySongs([song('a')], 0)).toHaveLength(SHORT_STRETCH);
     });
 
     it('grows from several songs of the sitting, not only the last one', async () => {
@@ -302,5 +302,67 @@ describe('1.35 — new songs first', () => {
     played(...recent);
     const out = pickAutoplay([...recent.slice(80, 100), ...list(500, 20)], [], 20);
     expect(ids(out).some((id) => Number(id.slice(1)) < 120)).toBe(false);
+  });
+});
+
+describe('1.44 — a pick never decides what the listener wants', () => {
+  const tamil = (id: string, over: Partial<Song> = {}) => song(id, { language: 'tamil', ...over } as Partial<Song>);
+  const chalisa = song('chalisa', { title: 'Shree Hanuman Chalisa' } as Partial<Song>);
+
+  beforeEach(() => useSettingsStore.setState({ pinnedLanguages: [] }));
+
+  it('the ladder keeps to the languages of the songs the listener chose', async () => {
+    recommendFromSeeds.mockResolvedValue([song('te1'), song('te2'), song('te3'), song('te4')]);
+    search.mockResolvedValue([tamil('ta1'), tamil('ta2'), tamil('ta3')]);
+    const chosen = [tamil('a')];
+    expect(ids(await findAutoplaySongs(chosen, 0, undefined, { chosen, auto: new Set() }))).toEqual(['ta1', 'ta2', 'ta3']);
+  });
+
+  it('but never stops for want of them', async () => {
+    recommendFromSeeds.mockResolvedValue([song('te1'), song('te2'), song('te3')]);
+    const chosen = [tamil('a')];
+    expect(ids(await findAutoplaySongs(chosen, 0, undefined, { chosen, auto: new Set() }))).toEqual(['te1', 'te2', 'te3']);
+  });
+
+  it('a pick that strayed is not grown from; the listener\'s own songs set the style', async () => {
+    planNextSongs.mockResolvedValue(plan([tamil('n1'), tamil('n2'), tamil('n3'), { ...chalisa, language: 'tamil' }, song('te1')]));
+    const own = tamil('own');
+    const out = await findAutoplaySongs([own, song('stray')], 1, undefined, { chosen: [own], auto: new Set(['stray']) });
+    expect(planNextSongs.mock.calls.map((c) => c[0].id)).toEqual(['own']);
+    expect((planNextSongs.mock.calls[0][1] as { styleStarters: Song[] }).styleStarters.every((s) => s.id === 'own')).toBe(true);
+    expect(ids(out).sort()).toEqual(['n1', 'n2', 'n3']);
+  });
+
+  it('devotional songs belong once the listener plays one, or likes the one that came', () => {
+    expect(belongsTo([song('love')])(chalisa)).toBe(false);
+    expect(belongsTo([song('love'), chalisa])(song('b', { title: 'Sai Bhajan' } as Partial<Song>))).toBe(true);
+    // Nobody said which songs were Autoplay's: nothing is held back.
+    expect(belongsTo(undefined)(chalisa)).toBe(true);
+  });
+});
+
+describe('1.44 — the mixer keeps films and artists apart', () => {
+  const by = (id: string, name: string, film: string) => song(id, { artists: [{ id: name, name }], album: { id: film, name: film } } as Partial<Song>);
+  const rand = () => 0;
+
+  it('songs of one film wait their turn while others can play', () => {
+    const songs = [by('f1', 'A', 'Ikkis'), by('f2', 'B', 'Ikkis'), by('f3', 'C', 'Ikkis'), ...Array.from({ length: 8 }, (_, i) => by(`o${i}`, `O${i}`, `Film ${i}`))];
+    const out = mix([{ weight: 1, songs }], { limit: 8, before: [], rand });
+    const at = out.flatMap((s, i) => (s.album?.name === 'Ikkis' ? [i] : []));
+    expect(at.length).toBeGreaterThan(0);
+    at.slice(1).forEach((x, i) => expect(x - at[i]).toBeGreaterThan(FILM_GAP));
+  });
+
+  it('gives the film rule up before it brings an artist back too soon', () => {
+    const songs = [by('x2', 'X', 'Other'), by('f2', 'B', 'Ikkis')];
+    const out = mix([{ weight: 1, songs }], { limit: 1, before: [by('x1', 'X', 'One'), by('f1', 'A', 'Ikkis')], rand });
+    expect(ids(out)).toEqual(['f2']);
+  });
+
+  it('ends a stretch early rather than circle one artist', () => {
+    const songs = [...Array.from({ length: 9 }, (_, i) => by(`x${i}`, 'X', `Film ${i}`)), ...Array.from({ length: 5 }, (_, i) => by(`o${i}`, `O${i}`, `Else ${i}`))];
+    const out = mix([{ weight: 1, songs }], { limit: 12, enough: 5, before: [], rand });
+    expect(out).toHaveLength(6);
+    expect(out.filter((s) => leadOf(s) === 'x')).toHaveLength(1);
   });
 });

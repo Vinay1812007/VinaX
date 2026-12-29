@@ -349,6 +349,12 @@ export interface RecommendationContext {
    */
   style?: MusicStyle | null;
   /**
+   * 1.44 — the songs of this sitting the listener chose. A style the songs
+   * set (not a tune) holds only while one of these is in it: Autoplay's own
+   * stray pick does not start a style. Absent = as before.
+   */
+  styleStarters?: readonly Song[];
+  /**
    * 8.3.1 — the language the style source searches in, when it is not the
    * seed's: the language "Switch language" moves the queue to, or null when
    * there is none to switch to (the source is then skipped). Absent = the

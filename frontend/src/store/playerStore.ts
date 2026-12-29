@@ -463,7 +463,9 @@ export const usePlayerStore = create<PlayerState>()(
               if (feedMisses >= 2) feed = null;
             }
             const { queue } = get();
-            const found = await within(findAutoplaySongs(queue, get().index, abort.signal, { urgent: !!opts.urgent, chosen: contextList, removed }), deadline, [] as Song[]);
+            const { runs } = snap();
+            const auto = new Set(queue.filter((_, i) => runs[i] === 'autoplay').map((s) => s.id));
+            const found = await within(findAutoplaySongs(queue, get().index, abort.signal, { urgent: !!opts.urgent, chosen: contextList, removed, auto }), deadline, [] as Song[]);
             // Read the state as it is NOW, after the await: a song hidden or
             // Kid mode switched on meanwhile never gets in.
             if (stale()) return false;
