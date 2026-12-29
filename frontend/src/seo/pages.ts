@@ -20,7 +20,9 @@ import { fitDesc, fitTitle, TITLE_MAX } from './text';
 /** Room for a site page's title before " | VinaX Music" is added. */
 const TITLE_ROOM = TITLE_MAX - ` | ${BRAND.name}`.length;
 
-export const SEO_YEAR = new Date().getFullYear();
+/** The year in India: the nightly build runs at 20:30 UTC, when a UTC clock still says last year on 1 January. */
+export const yearInIndia = (now = Date.now()): number => new Date(now + 330 * 60_000).getUTCFullYear();
+export const SEO_YEAR = yearInIndia();
 
 export type PageKind = 'home' | 'collection' | 'about' | 'app' | 'info' | 'help';
 
@@ -162,7 +164,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/radio',
     title: 'Radio - Endless Music by Language and Mood',
-    description: 'Endless radio from a song, an artist, a mood or a station: Telugu, Hindi, Tamil, Punjabi and more. Start a station and the music keeps going. Free on VinaX.',
+    description: 'Endless radio from a song, an artist or a mood: Telugu, Hindi, Tamil, Punjabi and more. Start a station and the music keeps going. Free on VinaX Music.',
     h1: 'Radio',
     more: 'Start a station and the music keeps going until you stop it, led by the language of the song you began with.',
     noindex: true,
@@ -201,23 +203,31 @@ export const STATIC_PAGES: readonly PageSeo[] = [
     kind: 'app', changefreq: 'weekly', priority: '0.9',
   },
   {
+    path: '/together',
+    title: 'Listen Together - Play Songs in Sync with Friends',
+    description: 'Listen to the same song at the same second with friends on VinaX Music: open a private or public room, share a code, chat, send photos and party. Free.',
+    h1: 'Listen Together',
+    more: 'Start a room and share its code, link or QR. Every phone plays the same second of the same song, everyone can add songs to one queue, and the room has a chat, reactions and party effects. A private room opens only with its code; a public room is listed for anyone to join. It works in the browser and in the Android app.',
+    kind: 'app', changefreq: 'monthly', priority: '0.7',
+  },
+  {
     path: '/help',
     title: 'Help & FAQ - How to Use VinaX Music',
-    description: 'How to use VinaX: guides for playing, searching, lyrics, radio, Listen Together and the Android app, answers to common questions, and how to reach the team.',
+    description: 'How to use VinaX Music: guides for playing, searching, lyrics, radio, Listen Together and the Android app, answers to common questions, and how to reach us.',
     h1: 'Help & Feedback',
     kind: 'help', changefreq: 'monthly', priority: '0.4',
   },
   {
     path: '/privacy',
     title: 'Privacy Policy',
-    description: 'What VinaX stores with your account, what stays on your device, what is shared, and how to export or delete everything. Plain words, no legal maze.',
+    description: 'What VinaX Music stores with your account, what stays on your device, what is shared, and how to export or delete everything. Plain words, no legal maze.',
     h1: 'Privacy',
     kind: 'info', changefreq: 'yearly', priority: '0.3',
   },
   {
     path: '/terms',
     title: 'Terms of Use',
-    description: 'VinaX’s terms of use in plain language: music comes from third-party catalogues, no DRM circumvention, and what you agree to when you sign in.',
+    description: 'The VinaX Music terms of use in plain language: music comes from third-party catalogues, no DRM circumvention, and what you agree to when you sign in.',
     h1: 'Terms of Use',
     kind: 'info', changefreq: 'yearly', priority: '0.3',
   },
@@ -231,7 +241,7 @@ export const STATIC_PAGES: readonly PageSeo[] = [
   {
     path: '/dmca',
     title: 'Copyright & Takedowns',
-    description: 'How VinaX credits artists and labels, where its music comes from, and how rights holders can have content removed quickly.',
+    description: 'How VinaX Music credits artists and labels, where its music comes from, and how rights holders can have content removed quickly.',
     h1: 'Copyright and takedowns',
     kind: 'info', changefreq: 'yearly', priority: '0.3',
   },
@@ -326,7 +336,7 @@ export const NAV_LINKS: ReadonlyArray<readonly [path: string, label: string]> = 
   ['/', 'Home'], ['/discover', 'Discover'], ['/charts', 'Top Charts'], ['/top-songs', 'Top Songs'], ['/trending', 'Trending'],
   ['/new-releases', 'New Releases'], ['/most-searched', 'Most Searched'], ['/moods', 'Moods'], ['/movies', 'Movies'], ['/languages', 'Languages'],
   ['/telugu-songs', 'Telugu Songs'], ['/hindi-songs', 'Hindi Songs'], ['/tamil-songs', 'Tamil Songs'],
-  ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/daily', 'Daily Puzzle'], ['/radio', 'Radio'], ['/videos', 'Videos'],
+  ['/top-playlists', 'Top Playlists'], ['/top-artists', 'Top Artists'], ['/podcasts', 'Podcasts'], ['/daily', 'Daily Puzzle'], ['/together', 'Listen Together'], ['/radio', 'Radio'], ['/videos', 'Videos'],
   ['/songs', 'Songs A–Z'], ['/albums', 'Albums A–Z'], ['/artists', 'Artists A–Z'], ['/collections', 'Collections'],
   ['/download', 'Get the app'], ['/about', 'About'], ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/contact', 'Contact'],
 ];

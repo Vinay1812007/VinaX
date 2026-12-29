@@ -7,7 +7,7 @@
  * block to a signed-out visitor (services/seo/serverPage.ts) and replaces it
  * once it starts.
  */
-import { BRAND, ORIGIN, brandGraph } from './brand';
+import { BRAND, ORIGIN, brandGraph, siteNameLd } from './brand';
 import type { EntityPage, SongRow } from './entities';
 import { moreLanguageLinks } from './entities';
 import { NAV_LINKS, pageJsonLd, pageTitle, pageUrl, type PageSeo } from './pages';
@@ -45,7 +45,7 @@ export function headTags(h: Head): string {
     `<meta name="twitter:title" content="${esc(h.title)}"/>` +
     `<meta name="twitter:description" content="${esc(h.description)}"/>` +
     `<meta name="twitter:image" content="${esc(img)}"/>` +
-    (h.jsonLd?.length ? `<script type="application/ld+json">${jsonForScript(h.jsonLd.length === 1 ? h.jsonLd[0] : h.jsonLd)}</script>` : '')
+    (h.jsonLd ?? []).map((ld) => `<script type="application/ld+json">${jsonForScript(ld)}</script>`).join('')
   );
 }
 
@@ -183,7 +183,7 @@ export function staticHtml(shell: string, p: PageSeo, body: string, opts: { path
   const url = opts.url ?? pageUrl(p.path);
   const own = /<h1[\s>]/i.test(body);
   const intro = own ? '' : `<h1>${esc(p.h1)}</h1><p>${esc(p.intro ?? p.description)}</p>${p.more ? `<p>${esc(p.more)}</p>` : ''}`;
-  const ld = [...(p.kind === 'home' ? [brandGraph()] : []), ...(pageJsonLd(p) ? [pageJsonLd(p)!] : []), ...(opts.extraLd ?? [])];
+  const ld = [...(p.kind === 'home' ? [siteNameLd(), brandGraph()] : []), ...(pageJsonLd(p) ? [pageJsonLd(p)!] : []), ...(opts.extraLd ?? [])];
   const head: Head = { title: pageTitle(p), description: p.description, url, ogType: 'website', jsonLd: ld, noindex: p.noindex };
   const content = slashLinks(`<main id="seo-content">${intro}${body}${navHtml()}</main>`, opts.pathsWithSlash);
   return withContent(withHead(shell, head), content);

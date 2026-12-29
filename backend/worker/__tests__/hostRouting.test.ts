@@ -67,6 +67,11 @@ describe('update host middleware', () => {
     const admin = await run('https://admin.vinaxmusic.online/');
     expect(admin.status).toBe(302);
     expect(admin.headers.get('location')).toBe('https://admin.vinaxmusic.online/admin/');
+    // 2026-12-29: the public pages are not served a second time on the admin address.
+    const copy = await run('https://admin.vinaxmusic.online/charts/?a=1');
+    expect(copy.status).toBe(301);
+    expect(copy.headers.get('location')).toBe('https://www.vinaxmusic.online/charts/?a=1');
+    for (const own of ['/admin/', '/admin/app.js', '/icons/icon-192.png', '/api/admin/session', '/robots.txt']) expect((await run(`https://admin.vinaxmusic.online${own}`)).status, own).not.toBe(301);
     const plain = await run('https://www.vinaxmusic.online/api/apk');
     expect(plain.status).toBe(200);
   });

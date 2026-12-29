@@ -12,7 +12,10 @@
  *   fallback for any apex request that does reach the Worker.
  *   update.<domain>/*  → 302 to /api/apk (streams the newest APK from the
  *   private repo via the server-side token; nothing needs manual uploading).
- *   admin.<domain>/    → 302 to /admin/ (the token-gated admin dashboard).
+ *   admin.<domain>/    → 302 to /admin/ (the token-gated admin dashboard), and
+ *   its public pages → 301 to www: the address answered the whole website, a
+ *   second copy for search engines (2026-12-29). Files (/icons/…, /robots.txt)
+ *   and /api/* stay: the console uses them.
  * All other hosts fall through to the app / other functions.
  */
 
@@ -21,6 +24,10 @@ const CANONICAL_HOST = 'www.vinaxmusic.online';
 /** Paths that stream (or self-redirect to) the APK — never bounced again. */
 export const isApkDownloadPath = (pathname: string): boolean =>
   /^\/(?:api\/)?apk\/?$/.test(pathname);
+
+/** A page of the public website, as opposed to the console, the API or a file (a dot in the last part). */
+export const isPublicPage = (pathname: string): boolean =>
+  !/^\/(?:admin|api|cdn-cgi)(?:\/|$)/.test(pathname) && !/\.[a-z0-9]{2,12}$/i.test(pathname);
 
 export const onRequest = async (context: {
   request: Request;
@@ -42,6 +49,11 @@ export const onRequest = async (context: {
   // Admin subdomain: send the bare root to the (token-gated) dashboard app.
   if (host.startsWith('admin.') && (url.pathname === '/' || url.pathname === '')) {
     return Response.redirect(`${url.origin}/admin/`, 302);
+  }
+
+  if (host.startsWith('admin.') && isPublicPage(url.pathname) && (context.request.method === 'GET' || context.request.method === 'HEAD')) {
+    url.hostname = CANONICAL_HOST;
+    return Response.redirect(url.toString(), 301);
   }
 
   // NOTE (2026-08-21): the hashed-asset guard that lived here is gone —

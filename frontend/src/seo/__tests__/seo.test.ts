@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
+import { yearInIndia, 
   albumPage, albumTitle, artistPage, artistTitle, auditHtml, BRAND, brandGraph, brandTitle, chooseChartSongs, entityHtml, entityKey, entitySitemap, fitDesc, fitTitle,
   fromCatalogAlbum, fromCatalogArtist, fromCatalogSong, fromAppSong, hubsSitemap, injectSection, LANGUAGE_PAGES, languagePageSeo, linkedEntities, llmsTxt, matchLanguagePage, matchMoodPage,
   homeFeedRefs, minimumPages, moodHtml, moodPage, moodPageSeo, MOOD_PAGES, MOOD_PATHS, nextPages, ORIGIN, pageRoom, pageSeo, pageTitle, parseRefList, playlistPage, pruneEntityLinks,
@@ -339,5 +339,21 @@ describe('homeFeedRefs (QA 2026-12-21)', () => {
   it('a missing or broken feed is no pages', () => {
     expect(homeFeedRefs(null)).toEqual([]);
     expect(homeFeedRefs({ data: 'x' })).toEqual([]);
+  });
+});
+
+describe('2026-12-29 — the name Google shows, and the year', () => {
+  it('Home opens with the site name on its own', () => {
+    const html = staticHtml(SHELL, pageSeo('/')!, '', { pathsWithSlash: new Set() });
+    const first = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)![1]) as Record<string, unknown>;
+    expect(first).toMatchObject({ '@type': 'WebSite', name: 'VinaX Music', url: 'https://www.vinaxmusic.online/' });
+    expect(JSON.stringify(first)).not.toMatch(/"vinaxmusic\.online"/);
+  });
+  it('the year turns at midnight in India', () => {
+    expect(yearInIndia(Date.parse('2026-12-31T18:29:00Z'))).toBe(2026);
+    expect(yearInIndia(Date.parse('2026-12-31T20:30:00Z'))).toBe(2027);
+  });
+  it('Listen Together has a page of its own', () => {
+    expect(pageSeo('/together')!.title).toMatch(/Listen Together/);
   });
 });

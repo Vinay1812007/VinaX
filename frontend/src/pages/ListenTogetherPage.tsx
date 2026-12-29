@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { pageSeo } from '@/seo/pages';
 import { ArtistAvatar } from '@/features/stats/artwork';
 import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
 import { appVersion, REACTION_EMOJI, SYNC_PROTOCOL } from '@/services/together';
@@ -702,7 +703,7 @@ function Live(): ReactNode {
 }
 
 export default function ListenTogetherPage(): ReactNode {
-  usePageTitle('Listen Together');
+  usePageTitle('Listen Together', pageSeo('/together')?.title);
   const mode = useTogether((s) => s.mode);
   return mode === 'idle' ? <Idle /> : <Live />;
 }

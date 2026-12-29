@@ -6,6 +6,7 @@
  */
 import { HUB_LANGUAGES, languageLabel } from '@/constants/languages';
 import { ORIGIN } from './brand';
+import { SEO_YEAR } from './pages';
 import type { SongInfo } from './growth';
 import { esc, jsonForScript } from './text';
 
@@ -42,7 +43,7 @@ function itemListLd(name: string, rows: readonly ListRow[]): string {
 }
 
 /** The sections by route ("/charts" → html). */
-export function songSections(rows: readonly ListRow[], year = new Date().getFullYear()): Record<string, string> {
+export function songSections(rows: readonly ListRow[], year = SEO_YEAR): Record<string, string> {
   const byPlays = [...rows].sort((a, b) => b.plays - a.plays);
   const langs = HUB_LANGUAGES.filter((l) => byPlays.some((r) => r.lang === l));
   const out: Record<string, string> = {};
@@ -118,7 +119,7 @@ const AZ_LINKS = '<h2>Browse A to Z</h2><p><a href="/songs/">Songs A–Z</a> · 
  * built pages link to a page stands in for how popular it is), and the
  * charts' songs for Home. Every link is to a built page.
  */
-export function browseSections(entries: readonly BrowseEntry[], rank: (path: string) => number, rows: readonly ListRow[], year = new Date().getFullYear()): Record<string, string> {
+export function browseSections(entries: readonly BrowseEntry[], rank: (path: string) => number, rows: readonly ListRow[], year = SEO_YEAR): Record<string, string> {
   // Songs on the day's charts rank by plays, ahead of the rest; then by inbound links.
   const plays = new Map(rows.map((r) => [r.path, r.plays] as const));
   const top = (kind: string, n: number, keep: (e: BrowseEntry) => boolean = () => true): BrowseEntry[] =>

@@ -313,7 +313,7 @@ async function main() {
     } else {
       const info = new Map();
       const byLang = new Map();
-      const year = new Date().getFullYear();
+      const year = seo.SEO_YEAR;
       for (const lang of LANGS) {
         const pool = [];
         for (const q of [`top ${lang} songs ${year}`, `${lang} popular songs`, `${lang} trending now`]) pool.push(...(await catalog.searchSongs(q, 40)));

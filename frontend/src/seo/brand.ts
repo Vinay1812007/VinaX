@@ -57,6 +57,13 @@ export const IDS = Object.freeze({
   founder: `${ORIGIN}/#founder`,
 });
 
+/**
+ * The site's name on its own, first on Home, in the exact shape Google's
+ * site-name guide shows: results still said "vinaxmusic.online" while it was
+ * only one node of the graph below (2026-12-29).
+ */
+export const siteNameLd = (): Record<string, unknown> => ({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': IDS.site, name: BRAND.name, alternateName: ['VinaX', 'VinaxMusic'], url: `${ORIGIN}/` });
+
 /** The brand graph: who VinaX is, the website (with its search box) and the app. */
 export function brandGraph(): Record<string, unknown> {
   return {
