@@ -78,6 +78,7 @@ interface Room { host_name: string; song: unknown; position: number; playing: bo
 /** Where the stand-in live line is (what /api/room's `live` names). */
 const LINE = { url: 'wss://e2e.supabase.co/realtime/v1', key: 'sb_publishable_e2e' };
 function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean } = {}) {
+  const reports: Array<Record<string, unknown>> = [];
   const rooms = new Map<string, Room>();
   const members = new Map<string, Map<string, number>>();
   /** 1.14 — the jam (only with `jam`, so the other tests keep a pre-1.14 server): names, settings, commands, who was removed. */
@@ -107,6 +108,7 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
     /** How long a host push takes to reach this server (ms): the live line must not wait for it. */
     pushDelayMs: opts.pushDelayMs ?? 0,
     sockets,
+    reports,
     handle(method: string, url: URL, body: Record<string, unknown> | null): unknown {
       if (method === 'GET') {
         if (url.searchParams.has('public')) {
@@ -182,9 +184,12 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
           const r = rooms.get(code);
           if (!r) return { __status: 404 };
           const id = typeof body.id === 'string' ? body.id : undefined;
-          if (!id || !r.messages.some((m) => m.id === id)) r.messages.push({ by: String(body.name ?? ''), text: String(body.text ?? ''), at: new Date().toISOString(), ...(id ? { id } : {}) });
+          if (!id || !r.messages.some((m) => m.id === id)) r.messages.push({ by: String(body.name ?? ''), text: String(body.text ?? ''), at: new Date().toISOString(), ...(id ? { id } : {}), ...(opts.jam ? { h: handleOf(String(body.deviceId)) } : {}) });
           return { ok: true };
         }
+        case 'report':
+          reports.push(body);
+          return { ok: true };
         case 'react':
           reactions.set(String(body.deviceId), { e: String(body.emoji), at: new Date().toISOString() });
           return { ok: true };
@@ -652,6 +657,14 @@ test('new chat lines count up on the pill until the chat is opened, and the play
   // Opening the room reads them.
   await pill.getByRole('link').click();
   await expect(guest.locator('.vx-lt-msg', { hasText: 'second' })).toBeVisible();
+  // A line can be reported: it goes from this phone's chat, and nobody else's.
+  await guest.locator('.vx-lt-msg', { hasText: 'first' }).getByRole('button', { name: 'Report “first” from Asha' }).click();
+  await guest.getByRole('radio').first().check();
+  await guest.screenshot({ path: test.info().outputPath('report.png') });
+  await guest.getByRole('button', { name: 'Send report' }).click();
+  await expect(guest.locator('.vx-lt-msg', { hasText: 'first' })).toHaveCount(0);
+  await expect(host.locator('.vx-lt-msg', { hasText: 'first' })).toHaveCount(1);
+  expect(server.reports).toHaveLength(1);
   await guest.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Search' }).click();
   await expect(guest).toHaveURL(/\/search$/);
   await expect(guest.locator('.vx-lt-status')).toHaveCount(0);

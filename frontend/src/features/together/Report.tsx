@@ -28,6 +28,8 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
     onClose();
   };
   const person = !!target && 'who' in target;
+  // A line of text has no photo to report.
+  const photos = person || (!!target && 'photo' in target && !!target.photo);
   const send = async (): Promise<void> => {
     if (!target || !reason) return;
     setBusy(true);
@@ -56,14 +58,14 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
     >
       <fieldset className="vx-lt-reasons">
         <legend className="sr-only">What is wrong</legend>
-        {REASONS.map(([value, label]) => (
+        {REASONS.filter(([value]) => photos || value !== 'photo').map(([value, label]) => (
           <label key={value} data-on={reason === value ? 'true' : undefined}>
             <input type="radio" name="vx-lt-reason" checked={reason === value} onChange={() => setReason(value)} />
             {label}
           </label>
         ))}
       </fieldset>
-      <p className="vx-lt-photo-note">A reported photo is kept for up to 7 days so that we can look at it.</p>
+      {photos && <p className="vx-lt-photo-note">A reported photo is kept for up to 7 days so that we can look at it.</p>}
     </Dialog>
   );
 }

@@ -44,6 +44,7 @@ import {
   PanelRight,
   Pause,
   Play,
+  Flag,
   Plus,
   Repeat,
   RefreshCw,
@@ -137,6 +138,7 @@ export const DevicesIcon = /* @__PURE__ */ icon(MonitorSmartphone);
 export const DownloadIcon = /* @__PURE__ */ icon(Download);
 export const UsersIcon = /* @__PURE__ */ icon(Users);
 export const XIcon = /* @__PURE__ */ icon(X);
+export const FlagIcon = /* @__PURE__ */ icon(Flag);
 export const PlusIcon = /* @__PURE__ */ icon(Plus);
 export const ShareIcon = /* @__PURE__ */ icon(Share2);
 export const SunIcon = /* @__PURE__ */ icon(Sun);

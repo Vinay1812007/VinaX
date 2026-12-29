@@ -45,7 +45,7 @@ describe('a playlist’s cover and folder', () => {
     const phone = parseBackup(JSON.stringify(createBackup(['library'])));
     // This device still has the older copy.
     useLibraryStore.setState({ collections: [list('a', { name: 'Old name', editedAt: 100 })] });
-    if ('ok' in phone) throw new Error('unreadable');
+    if (!('file' in phone)) throw new Error('unreadable');
     applyBackup(phone, { mode: 'merge', categories: ['library'] });
     const kept = JSON.parse(localStorage.getItem('vinax.library.v1') ?? '{}').state.collections;
     expect(kept).toMatchObject([{ id: 'a', name: 'New name', cover: { tone: 4, title: 'x' }, folder: 'Gym', editedAt: 200 }]);

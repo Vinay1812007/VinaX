@@ -711,6 +711,10 @@ html.reduce-motion .vx-lt-burst { animation-name: vx-lt-fade; }
 .vx-lt-report { position: relative; margin-left: 8px; color: rgb(var(--ink-400)); font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .vx-lt-report::after { content: ''; position: absolute; inset: -8px -6px; }
 .vx-lt-report:hover { color: rgb(var(--ink-100)); }
+.vx-lt-line { display: flex; align-items: center; max-width: 100%; }
+.vx-lt-line > :first-child { min-width: 0; }
+.vx-lt-report.is-line { display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin-left: 2px; }
+.vx-lt-report.is-line svg { width: 15px; height: 15px; }
 .vx-lt-report.is-person { margin-left: auto; font-size: 13px; }
 .vx-lt-report.is-person + * { margin-left: 8px; }
 .vx-lt-reasons { display: grid; gap: 4px; }

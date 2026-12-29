@@ -1006,7 +1006,7 @@ VinaX is free, with no ads. Sign in with Google or with email and a password. **
   - Library > Listen Together > Start a session, then share the code or link.
   - Rooms have chat, reactions and **Fine-tune this phone** for Bluetooth delay.
   - **Plan a party**: a name, a time and a link. Everyone who taps **I'm coming** is told when the host starts it.
-  - **Report** under a message, on a photo or beside a person tells the owner, never the room.
+  - The flag beside a message or photo, or **Report** beside a person, tells the owner, never the room.
 - **Signing in:** Settings > Profile has **Passkeys** (browsers, not the Android app) and **Your devices** with **Sign out everywhere else**. Settings > Notifications > Friends has a switch for each notification about friends.
 - **Friends:** a public profile at `/u/<handle>`, Follow, **Blend**, shared playlists and artist release alerts.
 - **Library and backup:**

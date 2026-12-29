@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useTogether } from '@/services/together/session';
 import { useFeature } from '@/features/flags';
 import { toast } from '@/store/toastStore';
-import { PhotoIcon } from '@/components/Icons';
+import { FlagIcon, PhotoIcon } from '@/components/Icons';
 import { photoUrl } from '@/services/together';
 import { Dialog } from '@/components/ui/Dialog';
 import { openChat, retryPhoto, say, sayPhoto, sentLines, typing, unsay } from './engine';
@@ -107,20 +107,20 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
             return (
               <li key={r.key} className="vx-lt-msg" data-mine={r.mine ? 'true' : undefined} data-joined={r.joined ? 'true' : undefined} data-state={r.state}>
                 {!r.mine && !r.joined && <span className="vx-lt-msg-by">{r.by}</span>}
-                {r.photo || r.local ? <Photo row={r} src={srcOf(r)} onOpen={() => setOpen(r)} /> : <span className="vx-lt-bubble">{r.text}</span>}
+                <span className="vx-lt-line">
+                  {r.photo || r.local ? <Photo row={r} src={srcOf(r)} onOpen={() => setOpen(r)} /> : <span className="vx-lt-bubble">{r.text}</span>}
+                  {canReport(r) && (
+                    <button type="button" className="vx-lt-report is-line" onClick={() => setReport({ id: r.key, name: r.by, photo: !!r.photo })} aria-label={`Report ${r.photo ? 'the photo' : `“${r.text}”`} from ${r.by}`} title="Report">
+                      <FlagIcon />
+                    </button>
+                  )}
+                </span>
                 {r.state === 'failed' ? (
                   <button type="button" className="vx-lt-msg-retry" onClick={() => (r.local ? void retryPhoto(r.key).then(tell) : void say(r.text, r.key))}>
                     Not sent · Tap to try again
                   </button>
                 ) : (
-                  last && <span className="vx-lt-msg-meta">
-                      {r.state === 'sending' ? 'Sending…' : clock(r.at)}
-                      {canReport(r) && (
-                        <button type="button" className="vx-lt-report" onClick={() => setReport({ id: r.key, name: r.by, photo: !!r.photo })} aria-label={`Report ${r.photo ? 'the photo' : 'the message'} from ${r.by}`}>
-                          Report
-                        </button>
-                      )}
-                    </span>
+                  last && <span className="vx-lt-msg-meta">{r.state === 'sending' ? 'Sending…' : clock(r.at)}</span>
                 )}
               </li>
             );

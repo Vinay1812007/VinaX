@@ -7,7 +7,8 @@
 .vx-daily-langs { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
 .vx-daily-langs::-webkit-scrollbar { display: none; }
 .vx-daily-wait { min-height: 420px; }
-.vx-daily-note { color: rgb(var(--ink-400)); font-size: 14px; }
+.vx-daily-note { margin-bottom: 16px; color: rgb(var(--ink-400)); font-size: 14px; }
+.vx-daily-intro + .vx-quiet-btn { margin-top: 12px; }
 
 .vx-daily-tries { display: grid; gap: 4px; margin-bottom: 12px; }
 .vx-daily-tries li {
