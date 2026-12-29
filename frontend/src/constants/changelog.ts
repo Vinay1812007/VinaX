@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.44.0': {
+    title: 'What plays next stays with the music you chose',
+    changes: [
+      { type: 'improved', text: 'What plays next stays in the languages you are listening to.' },
+      { type: 'fixed', text: 'One devotional song no longer turns a whole queue of love songs devotional.' },
+      { type: 'improved', text: 'Songs from the same film or by the same singer are spread further apart.' },
+      { type: 'fixed', text: 'The next songs no longer include strangers whose song only sounds like your artist\'s name.' },
+    ],
+  },
   '1.43.1': {
     title: 'Backup restore: the right path of the server\'s env file',
     changes: [
