@@ -50,7 +50,7 @@ import { DeviceSheet, TvIcon } from '@/components/DeviceSheet';
 import { bestImage } from '@/utils/images';
 import { SongCanvas, SongCanvasBackdrop, useSongCanvas } from '@/components/SongCanvas';
 import { extractVibrantColor } from '@/utils/color';
-import { acquireWakeLock, releaseWakeLock } from '@/utils/wakeLock';
+import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useAudioOutputStore } from '@/services/audio/outputWatcher';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -365,11 +365,7 @@ export default function NowPlayingPage() {
   const lyrics = useSyncedLyrics(song);
 
   // Keep the screen awake while this view is open and music plays.
-  useEffect(() => {
-    if (keepScreenOn && isPlaying) void acquireWakeLock();
-    else releaseWakeLock();
-    return releaseWakeLock;
-  }, [keepScreenOn, isPlaying]);
+  useKeepScreenOn(keepScreenOn && isPlaying);
 
   // Esc closes the full-screen player — unless focus is inside a text field.
   useEffect(() => {

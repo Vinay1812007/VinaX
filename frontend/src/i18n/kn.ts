@@ -402,6 +402,7 @@ const KN: Record<string, string> = {
   'Building your week': 'ನಿಮ್ಮ ವಾರ ಸಿದ್ಧವಾಗುತ್ತಿದೆ',
   'Play a few songs and your weekly mix will appear here.': 'ಕೆಲವು ಹಾಡುಗಳನ್ನು ಕೇಳಿ, ನಿಮ್ಮ ವಾರದ ಮಿಕ್ಸ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
   'This page isn’t available right now': 'ಈ ಪುಟ ಈಗ ಲಭ್ಯವಿಲ್ಲ',
+  'This device won’t let VinaX keep the screen on. Set a longer screen timeout in its settings.': 'ಈ ಸಾಧನವು ಸ್ಕ್ರೀನ್ ಆನ್ ಇಡಲು VinaX ಗೆ ಅನುಮತಿಸುತ್ತಿಲ್ಲ. ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಸ್ಕ್ರೀನ್ ಟೈಮ್‌ಔಟ್ ಹೆಚ್ಚಿಸಿ.',
   'Start a song, then turn on the disco lights.': 'ಒಂದು ಹಾಡು ಆರಂಭಿಸಿ, ನಂತರ ಡಿಸ್ಕೋ ಲೈಟ್ಸ್ ಆನ್ ಮಾಡಿ.',
   'Start a song, then switch to Drive Mode.': 'ಒಂದು ಹಾಡು ಆರಂಭಿಸಿ, ನಂತರ ಡ್ರೈವ್ ಮೋಡ್‌ಗೆ ಬದಲಾಗಿ.',
   'Link copied': 'ಲಿಂಕ್ ಕಾಪಿ ಆಯಿತು',

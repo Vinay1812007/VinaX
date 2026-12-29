@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { DiscoRenderer, FLASH_GAP_MS, MAX_BRIGHTNESS, hueOfTriplet, mixHue, paletteHues, type LightOptions } from './lights';
+import { AUTO_SCENES, DiscoRenderer, FLASH_GAP_MS, SCENE_MS, MAX_BRIGHTNESS, hueOfTriplet, mixHue, paletteHues, type LightOptions } from './lights';
+
+import { DISCO_DEFAULTS, DISCO_STYLES, sanitizeDisco } from './discoStore';
 
 /** A canvas context that accepts every call and draws nothing. */
 function fakeCtx(): CanvasRenderingContext2D {
@@ -74,9 +76,9 @@ describe('flash safety', () => {
     expect(r.flashCount).toBeGreaterThanOrEqual(5);
   });
   it('draws every style without throwing, up to the brightest setting', () => {
-    for (const style of ['party', 'spotlights', 'lasers', 'wash'] as const) {
+    for (const { id: style } of DISCO_STYLES) {
       for (const brightness of [0.2, 1, MAX_BRIGHTNESS]) {
-        expect(() => run(new DiscoRenderer(), opts({ style, brightness }), 400, 1000)).not.toThrow();
+        expect(() => run(new DiscoRenderer(), opts({ style, brightness, strobe: true, confetti: true }), 400, 1000)).not.toThrow();
       }
     }
   });
@@ -84,5 +86,53 @@ describe('flash safety', () => {
     const r = new DiscoRenderer(() => 0.5);
     run(r, opts({ style: 'wash', brightness: MAX_BRIGHTNESS }), 100, 3000);
     expect(r.flashCount).toBeLessThanOrEqual(9);
+  });
+});
+
+describe('scenes and extras (1.42)', () => {
+  it('Auto moves on a beat once a scene has had its time, and goes round every scene', () => {
+    const r = new DiscoRenderer(() => 0.5);
+    run(r, opts({ style: 'auto' }), 500, SCENE_MS - 1000);
+    expect(r.scene).toBe(AUTO_SCENES[0]);
+    const seen = new Set<string>();
+    for (let i = 0; i < AUTO_SCENES.length + 2; i += 1) {
+      seen.add(r.scene!);
+      run(r, opts({ style: 'auto' }), 500, SCENE_MS + 600);
+    }
+    expect([...seen].sort()).toEqual([...AUTO_SCENES].sort());
+    expect(DISCO_STYLES.filter((s) => s.id !== 'auto').map((s) => s.id).sort()).toEqual([...AUTO_SCENES].sort());
+  });
+  it('Auto skips the tunnel under reduced motion', () => {
+    const r = new DiscoRenderer(() => 0.5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 9; i += 1) {
+      run(r, opts({ style: 'auto', calm: true }), 500, 41_000);
+      seen.add(r.scene!);
+    }
+    expect(seen.size).toBe(AUTO_SCENES.length - 1);
+    expect(seen.has('tunnel')).toBe(false);
+  });
+  it('the flash and the strobe lamps share one clock: at most three a second between them', () => {
+    const r = new DiscoRenderer(() => 0.5);
+    run(r, opts({ flash: true, strobe: true }), 100, 3000);
+    expect(r.flashCount).toBeGreaterThan(5);
+    expect(r.flashCount).toBeLessThanOrEqual(9);
+  });
+  it('no strobe and no confetti under reduced motion', () => {
+    const r = new DiscoRenderer(() => 0.5);
+    run(r, opts({ flash: false, strobe: true, confetti: true, calm: true }), 500, 12_000);
+    expect(r.flashCount).toBe(0);
+    expect(r.confettiCount).toBe(0);
+  });
+  it('confetti falls on big beats, well apart', () => {
+    const r = new DiscoRenderer(() => 0.5);
+    run(r, opts({ flash: false, confetti: true }), 500, 20_000);
+    expect(r.confettiCount).toBe(3);
+  });
+  it('strobe is off until asked for, and old saved settings keep their scene', () => {
+    expect(DISCO_DEFAULTS.strobe).toBe(false);
+    expect(DISCO_DEFAULTS.flash).toBe(false);
+    expect(sanitizeDisco({ style: 'lasers', flash: true })).toMatchObject({ style: 'lasers', flash: true, strobe: false, confetti: true });
+    expect(sanitizeDisco({ style: 'gone' }).style).toBe('auto');
   });
 });

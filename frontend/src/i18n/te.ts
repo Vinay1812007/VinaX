@@ -402,6 +402,7 @@ const TE: Record<string, string> = {
   'Building your week': 'మీ వారం సిద్ధమవుతోంది',
   'Play a few songs and your weekly mix will appear here.': 'కొన్ని పాటలు వినండి, మీ వారపు మిక్స్ ఇక్కడ కనిపిస్తుంది.',
   'This page isn’t available right now': 'ఈ పేజీ ఇప్పుడు అందుబాటులో లేదు',
+  'This device won’t let VinaX keep the screen on. Set a longer screen timeout in its settings.': 'ఈ పరికరం VinaX ను స్క్రీన్ ఆన్‌లో ఉంచనివ్వడం లేదు. పరికరం సెట్టింగ్‌లలో స్క్రీన్ టైమ్‌అవుట్ పెంచండి.',
   'Start a song, then turn on the disco lights.': 'ఒక పాట మొదలుపెట్టి, తర్వాత డిస్కో లైట్లు ఆన్ చేయండి.',
   'Start a song, then switch to Drive Mode.': 'ఒక పాట మొదలుపెట్టి, తర్వాత డ్రైవ్ మోడ్‌కు మారండి.',
   'Link copied': 'లింక్ కాపీ అయింది',

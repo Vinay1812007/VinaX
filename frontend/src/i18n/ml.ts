@@ -402,6 +402,7 @@ const ML: Record<string, string> = {
   'Building your week': 'നിങ്ങളുടെ ആഴ്ച ഒരുങ്ങുന്നു',
   'Play a few songs and your weekly mix will appear here.': 'കുറച്ച് പാട്ടുകൾ കേൾക്കൂ, നിങ്ങളുടെ ആഴ്ചയിലെ മിക്സ് ഇവിടെ കാണാം.',
   'This page isn’t available right now': 'ഈ പേജ് ഇപ്പോൾ ലഭ്യമല്ല',
+  'This device won’t let VinaX keep the screen on. Set a longer screen timeout in its settings.': 'സ്ക്രീൻ ഓണാക്കി വെക്കാൻ ഈ ഉപകരണം VinaX നെ അനുവദിക്കുന്നില്ല. ഉപകരണ ക്രമീകരണങ്ങളിൽ സ്ക്രീൻ ടൈംഔട്ട് കൂട്ടുക.',
   'Start a song, then turn on the disco lights.': 'ഒരു പാട്ട് തുടങ്ങൂ, എന്നിട്ട് ഡിസ്കോ ലൈറ്റുകൾ ഓണാക്കൂ.',
   'Start a song, then switch to Drive Mode.': 'ഒരു പാട്ട് തുടങ്ങൂ, എന്നിട്ട് ഡ്രൈവ് മോഡിലേക്ക് മാറൂ.',
   'Link copied': 'ലിങ്ക് കോപ്പി ചെയ്തു',

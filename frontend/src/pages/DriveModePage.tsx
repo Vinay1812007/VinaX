@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { useNavigate } from 'react-router-dom';
 import { usePlayerStore, useCurrentSong } from '@/store/playerStore';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
@@ -27,6 +28,9 @@ export default function DriveModePage() {
   // Full-screen portal = modal: Tab stays inside, Escape exits, focus goes back to the opener.
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, !!song, () => navigate(-1));
+
+  // The screen stays on until Drive Mode closes: nobody should wake a phone while driving.
+  useKeepScreenOn(!!song, true);
 
   // 15.0 — a voice button: "play Srivalli", "next", "pause", "queue Kesariya",
   // "play something in Telugu". The on-device command parser

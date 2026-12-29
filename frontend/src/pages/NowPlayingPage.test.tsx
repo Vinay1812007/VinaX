@@ -25,7 +25,7 @@ vi.mock('@/services/personalization/updater', () => ({
   recordComplete: vi.fn(), recordPlay: vi.fn(), recordQueueAdd: vi.fn(), recordSkip: vi.fn(), recordFavorite: vi.fn(), softMuteArtist: vi.fn(),
 }));
 vi.mock('@/utils/color', () => ({ extractAverageColor: vi.fn(async () => null), extractVibrantColor: vi.fn(async () => null), applyArtColor: vi.fn() }));
-vi.mock('@/utils/wakeLock', () => ({ acquireWakeLock: vi.fn(async () => undefined), releaseWakeLock: vi.fn() }));
+vi.mock('@/hooks/useKeepScreenOn', () => ({ useKeepScreenOn: vi.fn() }));
 vi.mock('@/components/SongCanvas', () => ({
   useSongCanvas: () => ({
     video: null, src: null, hasVideo: false, off: false, toggle: vi.fn(), markFailed: vi.fn(),

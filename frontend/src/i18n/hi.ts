@@ -398,6 +398,7 @@ const HI: Record<string, string> = {
   'Building your week': 'आपका हफ़्ता बन रहा है',
   'Play a few songs and your weekly mix will appear here.': 'कुछ गाने सुनें, आपका हफ़्ते का मिक्स यहाँ दिखेगा।',
   'This page isn’t available right now': 'यह पेज अभी उपलब्ध नहीं है',
+  'This device won’t let VinaX keep the screen on. Set a longer screen timeout in its settings.': 'यह डिवाइस VinaX को स्क्रीन चालू नहीं रखने दे रहा। डिवाइस की सेटिंग्स में स्क्रीन टाइमआउट बढ़ाएँ।',
   'Start a song, then turn on the disco lights.': 'कोई गाना शुरू करें, फिर डिस्को लाइट चालू करें।',
   'Start a song, then switch to Drive Mode.': 'कोई गाना शुरू करें, फिर ड्राइव मोड पर जाएँ।',
   'Link copied': 'लिंक कॉपी हुआ',

@@ -398,6 +398,7 @@ const TA: Record<string, string> = {
   'Building your week': 'உங்கள் வாரம் உருவாகிறது',
   'Play a few songs and your weekly mix will appear here.': 'சில பாடல்களைக் கேளுங்கள், உங்கள் வார மிக்ஸ் இங்கே தோன்றும்.',
   'This page isn’t available right now': 'இந்தப் பக்கம் இப்போது கிடைக்கவில்லை',
+  'This device won’t let VinaX keep the screen on. Set a longer screen timeout in its settings.': 'இந்தச் சாதனம் திரையை ஒளிர வைக்க VinaX ஐ அனுமதிக்கவில்லை. சாதன அமைப்புகளில் திரை நேர முடிவை அதிகரிக்கவும்.',
   'Start a song, then turn on the disco lights.': 'ஒரு பாடலைத் தொடங்கி, பிறகு டிஸ்கோ விளக்குகளை இயக்குங்கள்.',
   'Start a song, then switch to Drive Mode.': 'ஒரு பாடலைத் தொடங்கி, பிறகு டிரைவ் பயன்முறைக்கு மாறுங்கள்.',
   'Link copied': 'இணைப்பு நகலெடுக்கப்பட்டது',

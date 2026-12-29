@@ -7,17 +7,34 @@
  * Lights add up (`lighter` compositing) over a near-black room, with a short
  * trail so beams leave a little light behind them as they sweep.
  *
- * Photosensitivity: the white flash is off unless the listener turns it on,
- * never fires closer than FLASH_GAP_MS (under three a second), and never
- * fires under reduced motion. The full-screen wash changes colour at most
+ * 1.42: eight scenes (the newer four are in scenes.ts) and Auto, which moves
+ * to another on a beat once a scene has had its time, one fading into the next.
+ *
+ * Photosensitivity: the white flash and the strobe lamps are off unless the
+ * listener turns them on, share one clock that never fires closer than
+ * FLASH_GAP_MS (under three a second between them), and never fire under
+ * reduced motion. The beat itself lifts the lights no more often than that
+ * either, however fast the song. The full-screen wash changes colour at most
  * every WASH_STEP_MS and fades between colours rather than cutting.
  */
-import type { DiscoPalette, DiscoStyle } from './discoStore';
+import type { DiscoPalette, DiscoScene, DiscoStyle } from './discoStore';
+import { Confetti, DanceFloor, glowAt, mirrorBall, StageLights, Tunnel, type Stage } from './scenes';
 
 /** Never more than three flashes a second. */
 export const FLASH_GAP_MS = 340;
 /** The wash changes colour at most twice a second. */
 export const WASH_STEP_MS = 500;
+/** How long Auto stays with a scene before the next beat may change it. */
+export const SCENE_MS = 14_000;
+/** …and under reduced motion. */
+export const SCENE_CALM_MS = 40_000;
+/** One scene fading into the next. */
+const SCENE_FADE_MS = 900;
+/** Auto's running order: a busy scene, then a wide one. */
+export const AUTO_SCENES: readonly DiscoScene[] = ['mirrorball', 'stage', 'lasers', 'floor', 'party', 'tunnel', 'spotlights', 'wash'];
+/** No rushing rings while the device asks for reduced motion. */
+const AUTO_CALM: readonly DiscoScene[] = AUTO_SCENES.filter((s) => s !== 'tunnel');
+
 /** The Brightness slider's top (150%). */
 export const MAX_BRIGHTNESS = 1.5;
 /** How quickly the beat pulse fades (ms time constant). */
@@ -41,6 +58,8 @@ export interface LightOptions {
   brightness: number;
   speed: number;
   flash: boolean;
+  strobe?: boolean;
+  confetti?: boolean;
   /** Reduced motion: slower, softer, never a flash. */
   calm: boolean;
 }
@@ -89,6 +108,9 @@ export function mixHue(a: number, b: number, k: number): number {
   return (a + d * Math.max(0, Math.min(1, k)) + 360) % 360;
 }
 
+/** How much of the last frame each scene wipes: less leaves longer trails (0.3 unless named). */
+const TRAIL: Partial<Record<DiscoScene, number>> = { mirrorball: 0.6, floor: 0.7, stage: 0.5, tunnel: 0.42 };
+
 interface Dot { x: number; y: number; r: number; v: number; seed: number }
 
 export class DiscoRenderer {
@@ -99,6 +121,18 @@ export class DiscoRenderer {
   private flashA = 0;
   private lastFlash = -Infinity;
   private step = 0;
+  private lastPulse = -Infinity;
+  private strobeA = 0;
+  private strobeAt = 0;
+  /** The scene on screen, the one leaving, and how far the change has come (1 = done). */
+  private showing: DiscoScene | null = null;
+  private leaving: DiscoScene | null = null;
+  private change = 1;
+  private sceneSince = 0;
+  private readonly stageLights = new StageLights();
+  private readonly tunnel = new Tunnel();
+  private readonly danceFloor = new DanceFloor();
+  private readonly paper: Confetti;
   private lastStep = -Infinity;
   /** The wash's three colours as they fade toward the palette's. */
   private washHues: number[] | null = null;
@@ -108,6 +142,7 @@ export class DiscoRenderer {
 
   constructor(rand: () => number = Math.random) {
     this.rand = rand;
+    this.paper = new Confetti(rand);
     this.dots = Array.from({ length: 70 }, () => ({ x: rand(), y: rand() * 0.85, r: 1.2 + rand() * 2.4, v: 0.4 + rand() * 0.8, seed: rand() * 100 }));
     this.spots.forEach((s) => {
       s.tx = 0.15 + rand() * 0.7;
@@ -120,6 +155,27 @@ export class DiscoRenderer {
     return this.flashes;
   }
   private flashes = 0;
+  /** The scene showing now (Auto picks it). */
+  get scene(): DiscoScene | null {
+    return this.showing;
+  }
+  get confettiCount(): number {
+    return this.paper.bursts;
+  }
+
+  /** Which scene to show: the listener's, or Auto's next once this one has had its time and a beat lands. */
+  private choose(o: LightOptions, beat: boolean): void {
+    const order = o.calm ? AUTO_CALM : AUTO_SCENES;
+    let next = this.showing;
+    if (o.style !== 'auto') next = o.style;
+    else if (!next || !order.includes(next)) next = order[0];
+    else if (beat && this.now - this.sceneSince >= (o.calm ? SCENE_CALM_MS : SCENE_MS)) next = order[(order.indexOf(next) + 1) % order.length];
+    if (next === this.showing) return;
+    this.leaving = this.showing;
+    this.change = this.leaving ? 0 : 1;
+    this.showing = next;
+    this.sceneSince = this.now;
+  }
 
   /** Advance by `dt` ms and draw one frame on a `w` x `h` (CSS pixel) context. */
   frame(ctx: CanvasRenderingContext2D, w: number, h: number, dt: number, input: LightInput, o: LightOptions): void {
@@ -130,25 +186,38 @@ export class DiscoRenderer {
     this.t += d * motion * (0.75 + 0.6 * this.glow);
     this.pulse *= Math.exp(-d / PULSE_TAU);
     this.flashA *= Math.exp(-d / FLASH_TAU);
+    this.strobeA *= Math.exp(-d / FLASH_TAU);
+    this.choose(o, input.beat);
+    this.change = Math.min(1, this.change + d / (o.calm ? SCENE_FADE_MS * 2 : SCENE_FADE_MS));
+    const scene = this.showing ?? 'party';
 
     if (input.beat) {
-      this.pulse = o.calm ? 0.55 : 1;
-      const washGate = o.style !== 'wash' || this.now - this.lastStep >= WASH_STEP_MS;
+      if (this.now - this.lastPulse >= FLASH_GAP_MS) {
+        this.pulse = o.calm ? 0.55 : 1;
+        this.lastPulse = this.now;
+      }
+      const washGate = scene !== 'wash' || this.now - this.lastStep >= WASH_STEP_MS;
       if (washGate) {
         this.step += 1;
         this.lastStep = this.now;
       }
-      if (o.style === 'spotlights') {
+      if (scene === 'spotlights') {
         for (const s of this.spots) {
           s.tx = 0.12 + this.rand() * 0.76;
           s.ty = 0.12 + this.rand() * 0.76;
         }
       }
-      if (o.flash && !o.calm && input.strength >= 1.25 && this.now - this.lastFlash >= FLASH_GAP_MS) {
-        this.flashA = 1;
+      const hard = input.strength >= 1.25;
+      if (!o.calm && this.now - this.lastFlash >= FLASH_GAP_MS && ((o.flash && hard) || o.strobe)) {
+        if (o.flash && hard) this.flashA = 1;
+        if (o.strobe) {
+          this.strobeA = 1;
+          this.strobeAt += 1;
+        }
         this.lastFlash = this.now;
         this.flashes += 1;
       }
+      if (o.confetti && !o.calm && hard) this.paper.throwIt(this.now, w, h, (i) => o.hues[i % o.hues.length] ?? FALLBACK_HUES[i % 4]);
     }
 
     const hues = o.hues.length ? o.hues : FALLBACK_HUES;
@@ -159,14 +228,29 @@ export class DiscoRenderer {
     // The room: near-black, with a trail so moving light lingers a moment.
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    ctx.fillStyle = `rgba(4, 2, 10, ${o.style === 'wash' || o.calm ? 1 : 0.3})`;
+    ctx.fillStyle = `rgba(4, 2, 10, ${scene === 'wash' || o.calm ? 1 : TRAIL[scene] ?? 0.3})`;
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
 
-    if (o.style === 'party') this.party(ctx, w, h, b, hue, input.sparkle);
-    else if (o.style === 'spotlights') this.spotlights(ctx, w, h, b, hue, d);
-    else if (o.style === 'lasers') this.lasers(ctx, w, h, b, hue, input.sparkle);
-    else this.wash(ctx, w, h, b, [hue(0), hue(1), hue(2)], d);
+    // The wash paints the whole screen, so it always goes down first.
+    const drawing: Array<[DiscoScene, number]> = [[scene, this.change]];
+    if (this.leaving && this.change < 1) drawing.push([this.leaving, 1 - this.change]);
+    else this.leaving = null;
+    drawing.sort((x, y) => Number(y[0] === 'wash') - Number(x[0] === 'wash'));
+    for (const [name, share] of drawing) {
+      this.scenes(name, { ctx, w, h, d, t: this.t, b: b * share, pulse: this.pulse, glow: this.glow, sparkle: input.sparkle, step: this.step, hue });
+      ctx.globalCompositeOperation = 'lighter';
+    }
+    if (o.confetti && !o.calm) this.paper.draw(ctx, h, d, b);
+
+    if (this.strobeA > 0.02) {
+      // Two corners at a time, in turn: bright lamps, never the whole screen.
+      const r = Math.min(w, h) * 0.42;
+      const top = this.strobeAt % 2 === 0;
+      for (const x of [w * 0.06, w * 0.94]) {
+        glowAt(ctx, x, (x < w / 2) === top ? h * 0.05 : h * 0.95, r, 210, this.strobeA * 0.95 * Math.min(1, b), 96);
+      }
+    }
 
     if (this.flashA > 0.02) {
       ctx.globalCompositeOperation = 'source-over';
@@ -174,6 +258,20 @@ export class DiscoRenderer {
       ctx.fillRect(0, 0, w, h);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private scenes(name: DiscoScene, s: Stage): void {
+    const { ctx, w, h, b, d, hue, sparkle } = s;
+    switch (name) {
+      case 'party': return this.party(ctx, w, h, b, hue, sparkle);
+      case 'spotlights': return this.spotlights(ctx, w, h, b, hue, d);
+      case 'lasers': return this.lasers(ctx, w, h, b, hue, sparkle);
+      case 'wash': return this.wash(ctx, w, h, b, [hue(0), hue(1), hue(2)], d);
+      case 'mirrorball': return mirrorBall(s);
+      case 'stage': return this.stageLights.draw(s);
+      case 'tunnel': return this.tunnel.draw(s);
+      case 'floor': return this.danceFloor.draw(s);
+    }
   }
 
   private party(ctx: CanvasRenderingContext2D, w: number, h: number, b: number, hue: (i: number) => number, sparkle: number): void {

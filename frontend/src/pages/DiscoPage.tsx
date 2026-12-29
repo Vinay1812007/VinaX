@@ -7,7 +7,7 @@ import { audioEngine } from '@/services/audio/engine';
 import { useCastStore } from '@/services/cast';
 import { bestImage } from '@/utils/images';
 import { extractVibrantColor } from '@/utils/color';
-import { acquireWakeLock, releaseWakeLock } from '@/utils/wakeLock';
+import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { reducedMotion } from '@/utils/motion';
 import { iosWeb } from '@/utils/platform';
 import { ChevronDownIcon, FlashlightIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, SettingsIcon } from '@/components/Icons';
@@ -20,7 +20,8 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { cn } from '@/utils/cn';
 import { BeatDetector, tapTempo, type BeatFrame } from '@/features/disco/beat';
 import { DiscoRenderer, MAX_BRIGHTNESS, paletteHues, type LightInput } from '@/features/disco/lights';
-import { DISCO_PALETTES, DISCO_STYLES, useDiscoStore } from '@/features/disco/discoStore';
+import { DISCO_PALETTES, DISCO_STYLES, useDiscoStore, type DiscoScene } from '@/features/disco/discoStore';
+import { DrawScale } from '@/features/disco/quality';
 import { openTorch, setMaxBrightness, setSystemBarsHidden, TorchPulser, type Torch } from '@/features/disco/phone';
 import '@/styles/pages/player.css';
 
@@ -37,8 +38,10 @@ const DEFAULT_BPM = 120;
  * chain's analyser, run flat when Sound effects are off); where the music
  * cannot be read (iPhone Safari, casting, a source that does not share its
  * sound) the lights keep a steady rhythm the listener can tap to match.
- * Tap the lights to hide or show the controls; Adjust changes the style,
- * colours, brightness, beat sensitivity, motion and the optional flash.
+ * Tap the lights to hide or show the controls; the scene button moves to the
+ * next look; Adjust changes the style, colours, brightness, beat sensitivity,
+ * motion, confetti and the optional flash and strobe lamps. The screen stays
+ * on until the lights close.
  */
 export default function DiscoPage() {
   usePageTitle('Disco Lights');
@@ -95,19 +98,27 @@ export default function DiscoPage() {
   const [source, setSource] = useState<BeatSource>('starting');
   const [bpm, setBpm] = useState<number | null>(null);
   const [art, setArt] = useState<string | null>(null);
+  /** The scene on screen, for the scene button (Mix changes it by itself). */
+  const [scene, setScene] = useState<DiscoScene | null>(null);
 
   // The music can only be read where the sound chain can run on this device.
   const canHear = !iosWeb() && !casting;
 
-  // Ask the engine for the analyser while the lights are open; keep the screen on.
-  // In the Android app the screen also goes to full brightness until the lights close.
+  useKeepScreenOn(!!song, true);
+  // Ask the engine for the analyser while the lights are open.
+  // In the Android app the screen also goes to full brightness until the lights
+  // close; the app gives the brightness back whenever it leaves the screen, so
+  // coming back asks for it again.
   useEffect(() => {
+    const bright = () => {
+      if (document.visibilityState === 'visible') setMaxBrightness(true);
+    };
     audioEngine.setAnalysisEnabled(true);
-    void acquireWakeLock();
-    setMaxBrightness(true);
+    bright();
+    document.addEventListener('visibilitychange', bright);
     return () => {
+      document.removeEventListener('visibilitychange', bright);
       audioEngine.setAnalysisEnabled(false);
-      releaseWakeLock();
       setMaxBrightness(false);
     };
   }, []);
@@ -189,8 +200,9 @@ export default function DiscoPage() {
     const renderer = new DiscoRenderer();
     let w = 0;
     let h = 0;
+    const sharp = new DrawScale(window.devicePixelRatio);
     const resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = sharp.value;
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
@@ -208,6 +220,7 @@ export default function DiscoPage() {
     let shownBpm: number | null = null;
     let nextSynth = 0;
     let synthPhase = 0;
+    let shownScene: DiscoScene | null = null;
 
     const report = (m: BeatSource, b: number | null) => {
       if (m !== mode) {
@@ -278,13 +291,29 @@ export default function DiscoPage() {
         brightness: s.brightness * (L.isPlaying ? 1 : 0.45),
         speed: s.speed,
         flash: s.flash,
+        strobe: s.strobe,
+        confetti: s.confetti && L.isPlaying,
         calm: L.calm,
       });
+      if (renderer.scene !== shownScene) {
+        shownScene = renderer.scene;
+        setScene(shownScene);
+      }
+      if (sharp.push(dt)) resize();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+    // Nothing is drawn while the page is out of sight, and the clock starts afresh on the way back.
+    const onView = () => {
+      cancelAnimationFrame(raf);
+      if (document.visibilityState === 'hidden') return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    document.addEventListener('visibilitychange', onView);
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onView);
       window.removeEventListener('resize', resize);
     };
   }, []);
@@ -296,6 +325,10 @@ export default function DiscoPage() {
     const b = tapTempo(L.taps);
     if (b) L.tapBpm = b;
   };
+
+  const nameOf = (id: string | null) => DISCO_STYLES.find((st) => st.id === id)?.label ?? '';
+  const styleName = settings.style === 'auto' && scene ? `Mix · ${nameOf(scene)}` : nameOf(settings.style);
+  const nextStyle = () => settings.set({ style: DISCO_STYLES[(DISCO_STYLES.findIndex((st) => st.id === settings.style) + 1) % DISCO_STYLES.length].id });
 
   if (!song) {
     return <EmptyState title="Nothing playing" message="Start a song, then turn on the disco lights." action={<Link to="/" className="vx-tap px-5 py-2.5 rounded-full btn-primary">Browse</Link>} />;
@@ -356,11 +389,16 @@ export default function DiscoPage() {
             <NextIcon />
           </button>
         </div>
-        {source === 'rhythm' && (
-          <button type="button" onClick={tap} className="vx-disco-tap">
-            Tap the beat
+        <div className="vx-disco-extras">
+          <button type="button" onClick={nextStyle} aria-label={`Scene: ${styleName}. Change it`} className="vx-disco-tap">
+            {styleName}
           </button>
-        )}
+          {source === 'rhythm' && (
+            <button type="button" onClick={tap} className="vx-disco-tap">
+              Tap the beat
+            </button>
+          )}
+        </div>
       </div>
 
       <DiscoAdjustSheet open={adjustOpen} onClose={() => setAdjustOpen(false)} calm={calm} torchOn={torchOn} onTorch={() => void toggleTorch()} />
@@ -412,6 +450,24 @@ function DiscoAdjustSheet({ open, onClose, calm, torchOn, onTorch }: { open: boo
               ? 'Off while your device asks for reduced motion.'
               : 'Bright white flashes, never more than three a second. Leave this off if flashing light affects you.'
           }
+        />
+        <Switch
+          checked={s.strobe && !calm}
+          disabled={calm}
+          onChange={(strobe) => s.set({ strobe })}
+          label="Strobe lamps"
+          description={
+            calm
+              ? 'Off while your device asks for reduced motion.'
+              : 'Warning: blinking lamps in the corners. They never blink more than three times a second, but flashing light can cause seizures in some people. Leave this off if anyone watching may be affected.'
+          }
+        />
+        <Switch
+          checked={s.confetti && !calm}
+          disabled={calm}
+          onChange={(confetti) => s.set({ confetti })}
+          label="Confetti"
+          description={calm ? 'Off while your device asks for reduced motion.' : 'Coloured paper from both sides on a big beat.'}
         />
         <Switch
           checked={torchOn}

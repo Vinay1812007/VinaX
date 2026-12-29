@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
 import { loadKaraokeHistory, recordKaraokeSession } from '@/features/karaoke/history';
 import { PlayIcon, PauseIcon, NextIcon, PrevIcon } from '@/components/Icons';
@@ -45,6 +46,8 @@ export default function KaraokePage() {
   // mounted), Escape closes, focus returns to whatever opened karaoke.
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, !!song, () => navigate(-1));
+  // The words are read from across the room: the screen stays on, paused or playing, until karaoke closes.
+  useKeepScreenOn(!!song, true);
   // D10 — remember every karaoke session locally so "Sing again" works.
   const [recent] = useState(loadKaraokeHistory);
   useEffect(() => {
