@@ -17,7 +17,7 @@
 
   function who(u) { return u.name || u.email || 'User'; }
   function kindName(k, kinds) { return (obj(kinds[k]).label) || fmt.label(k); }
-  function openUser(r, ctx) { if (r && /^\d{1,40}$/.test(String(r.id || ''))) ctx.go('user', null, { id: r.id }); }
+  function openUser(r, ctx) { if (r && VX.isAccount(r.id)) ctx.go('user', null, { id: r.id }); }
   function rate(opened, sent) { return sent ? Math.round((num(opened) / num(sent)) * 100) + '%' : '—'; }
 
   /** Why nothing went out, from the job's per-kind summary, in plain words. */

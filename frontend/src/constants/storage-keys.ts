@@ -43,6 +43,8 @@ export const KEYS = {
   greetingSeen: `${STORAGE_PREFIX}.greeting-seen.v1`,
   /** 15.0 — which week's Weekly Mix the smart downloads hold, and its ids. */
   smartDownloads: `${STORAGE_PREFIX}.smart-downloads.v1`,
+  /** The owner's feature switches as last read, already worked out for this device (features/flags). */
+  featureFlags: `${STORAGE_PREFIX}.feature-flags.v1`,
   /** 1.38 — Daily Puzzle: the day's tries, streaks and wins, per language (features/daily). */
   dailyPuzzle: `${STORAGE_PREFIX}.daily-puzzle.v1`,
   /** 15.0 — the own public profile and following list (features/social/store.ts). */

@@ -213,7 +213,7 @@ describe('Users (listeners)', () => {
     const { res, body } = await run(listeners.onRequestGet as Handler, '/api/admin/listeners' + q);
     expect(res.status).toBe(200);
     expect(body?.total).toBe(1);
-    expect(body?.rows).toEqual([{ id: ACCT, name: 'Asha', email: 'a@x.in', picture: null, platform: 'android', appVersion: '1.8.3', country: 'IN', region: 'Telangana', city: 'Hyderabad', nowPlaying: null, isPlaying: false, joined: 'j', lastSeen: 'l', devices: 2, plays: 40, language: 'telugu', blocked: false, os: null, browser: null, device: null, listen30d: 0, listenToday: 0, tags: [] }]);
+    expect(body?.rows).toEqual([{ id: ACCT, name: 'Asha', email: 'a@x.in', picture: null, platform: 'android', appVersion: '1.8.3', country: 'IN', region: 'Telangana', area: null, city: 'Hyderabad', nowPlaying: null, isPlaying: false, joined: 'j', lastSeen: 'l', devices: 2, plays: 40, language: 'telugu', blocked: false, os: null, browser: null, device: null, listen30d: 0, listenToday: 0, tags: [] }]);
     expect(JSON.stringify(body)).not.toMatch(/d_[a-f0-9]{8}/);
   });
 

@@ -75,6 +75,7 @@ import { useDragControls, type PanInfo } from 'motion/react';
 import { PRESS_SCALE, SPRING, TWEEN } from '@/motion/presets';
 import { IconMorph } from '@/motion/IconMorph';
 import { useT } from '@/i18n';
+import { usePageOn } from '@/features/flags';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 import '@/styles/pages/player.css';
 
@@ -181,6 +182,7 @@ export default function NowPlayingPage() {
   // 13.9 — the full-screen canvas's own heart (and the double-tap burst) read this.
   const isFav = useLibraryStore((s) => (song ? isFavoriteIn(s.favorites, song.id) : false));
   const navigate = useNavigate();
+  const pageOn = usePageOn();
   const sheetRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
   // Drag down to close starts from the top bar and the grab handle (the rest of the sheet scrolls).
@@ -510,9 +512,9 @@ export default function NowPlayingPage() {
   // The ⋯ menu carries the player's secondary destinations above the song actions.
   const menuItems: TrackMenuItem[] = [
     { label: 'Drive mode', action: () => navigate('/drive') },
-    { label: 'Disco lights', action: () => navigate('/disco') },
-    ...(lyrics.data?.synced ? [{ label: 'Karaoke', action: () => navigate('/karaoke') }] : []),
-    { label: 'Listen together', action: () => navigate('/together') },
+    ...(pageOn('/disco') ? [{ label: 'Disco lights', action: () => navigate('/disco') }] : []),
+    ...(lyrics.data?.synced && pageOn('/karaoke') ? [{ label: 'Karaoke', action: () => navigate('/karaoke') }] : []),
+    ...(pageOn('/together') ? [{ label: 'Listen together', action: () => navigate('/together') }] : []),
     {
       label: 'Share now-playing card',
       action: () =>

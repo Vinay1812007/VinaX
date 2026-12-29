@@ -1,8 +1,10 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { songLine } from '@/utils/songLine';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePlayerStore, useCurrentSong, type QueueRun } from '@/store/playerStore';
+import { useLibraryStore } from '@/store/libraryStore';
+import { songCount } from '@/features/library/collectionEdit';
 import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { EmptyState } from '@/components/States';
@@ -12,7 +14,7 @@ import { Toggle } from '@/features/settings/SettingsControls';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/utils/cn';
-import { XIcon, QueueIcon, GripIcon, ShuffleIcon, RepeatIcon, ChevronUpIcon } from '@/components/Icons';
+import { XIcon, QueueIcon, GripIcon, ShuffleIcon, RepeatIcon, ChevronUpIcon, PlusIcon } from '@/components/Icons';
 import type { Song } from '@/types';
 import * as m from 'motion/react-m';
 import { SPRING } from '@/motion/presets';
@@ -217,6 +219,7 @@ function RecentlyPlayed() {
 
 export default function QueuePage() {
   usePageTitle('Queue');
+  const navigate = useNavigate();
   const queue = usePlayerStore((s) => s.queue);
   const runs = usePlayerStore((s) => s.runs);
   const index = usePlayerStore((s) => s.index);
@@ -445,6 +448,16 @@ export default function QueuePage() {
     );
   }
 
+  /** The playing song and everything after it, as a playlist of the listener's own. */
+  const saveAsPlaylist = (): void => {
+    const songs = song ? [song, ...upNext] : upNext;
+    const lib = useLibraryStore.getState();
+    const id = lib.createCollection(`Queue · ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`);
+    if (!id) return; // signed out: the sign-in sheet is up
+    const added = lib.addManyToCollection(id, songs);
+    toast(`Saved ${songCount(added)} as a playlist`, { action: { label: 'Open', onClick: () => navigate(`/collection/${id}`) } });
+  };
+
   const cycleRepeat = (): void => {
     const st = usePlayerStore.getState();
     st.cycleRepeat();
@@ -509,6 +522,9 @@ export default function QueuePage() {
               {/* Shuffle and repeat with the queue. A Listen Together guest's queue is the room's. */}
               {!following && (
                 <span className="vx-queue-modes">
+                  <button type="button" onClick={saveAsPlaylist} aria-label="Save queue as playlist" title="Save queue as playlist" className="vx-queue-mode">
+                    <PlusIcon className="w-5 h-5" />
+                  </button>
                   <button type="button" onClick={() => usePlayerStore.getState().toggleShuffle()} aria-pressed={shuffle} aria-label="Shuffle" title="Shuffle" className={cn('vx-queue-mode', shuffle && 'is-on')}>
                     <ShuffleIcon className="w-5 h-5" />
                   </button>

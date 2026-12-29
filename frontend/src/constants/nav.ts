@@ -115,3 +115,18 @@ export function ownsPath(to: string, pathname: string): boolean {
 export function isDestination(pathname: string): boolean {
   return pathname === '/library' || [...SIDEBAR_NAV, ...DOCK_NAV].some(({ to }) => to === pathname);
 }
+
+/**
+ * Pages the owner can switch off (App Settings › Features), by the switch
+ * that owns them. Their links leave the menus and the page itself says so
+ * (features/flags/FeatureGate).
+ */
+export const PAGE_FLAGS: Record<string, string> = {
+  '/flow': 'flow',
+  // Its cards play in Flow.
+  '/videos': 'flow',
+  '/daily': 'puzzle',
+  '/karaoke': 'karaoke',
+  '/disco': 'disco',
+  '/together': 'listenTogether',
+};

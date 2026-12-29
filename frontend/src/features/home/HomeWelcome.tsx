@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckIcon, DownloadIcon, GlobeIcon, MicIcon, PlayIcon, UsersIcon } from '@/components/Icons';
 import { RadioGlyph } from '@/features/radio/RadioGlyph';
 import { HUB_LANGUAGES } from '@/constants/languages';
+import { usePageOn } from '@/features/flags';
 import { greetingName } from '@/utils/greetingName';
 
 /** The welcome's backdrop: language names in their own scripts (decorative). */
@@ -72,13 +73,14 @@ const FEATURES: Feature[] = [
 
 /** 10.0.0 — what comes with VinaX, every part of it free: one tile per real destination. */
 export function HomeFeatures() {
+  const pageOn = usePageOn();
   return (
     <section className="vxh-features" aria-labelledby="vxh-features-title">
       <div className="vxh-head">
         <h2 id="vxh-features-title">Everything included, all free</h2>
       </div>
       <ul className="vxh-feature-grid">
-        {FEATURES.map((f) => (
+        {FEATURES.filter((f) => pageOn(f.to)).map((f) => (
           <li key={f.to}>
             <Link to={f.to} className={`vxh-feature is-${f.tone}`}>
               <span className="vxh-feature-icon" aria-hidden>{f.icon}</span>

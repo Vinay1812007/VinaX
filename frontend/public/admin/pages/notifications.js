@@ -116,7 +116,7 @@
     if (p.title && !st.title) st.title = String(p.title).slice(0, TITLE_MAX);
     if (p.message && !st.body) st.body = String(p.message).slice(0, BODY_MAX);
     ['song', 'album', 'playlist'].forEach(function (k) { if (p[k]) { st.tap = k; st.target = { id: String(p[k]), title: p.name || 'Chosen ' + k, sub: p.artist || null, image: /^https:\/\//.test(p.image || '') ? p.image : null }; } });
-    if (p.users) st.users = String(p.users).split(',').filter(function (x) { return /^\d{1,40}$/.test(x); }).slice(0, 500).map(function (id) { return { id: id, name: null, email: null, picture: null }; });
+    if (p.users) st.users = String(p.users).split(',').filter(VX.isAccount).slice(0, 500).map(function (id) { return { id: id, name: null, email: null, picture: null }; });
     var dedupe = VX.rid();
     var dirty = false;
     ctx.onLeave(function () { return dirty && (st.title || st.body) ? 'Your notification is not sent or saved yet. Leave without saving?' : null; });

@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeSong } from '@/__fixtures__/songs';
 import { DestinationGrid } from '@/components/DestinationGrid';
 import { LanguageGrid } from '@/components/LanguageGrid';
@@ -16,7 +17,7 @@ import { BrowseTile, TileGlyph } from './BrowseTile';
 import { HubMoodTiles } from './HubMoodTiles';
 
 afterEach(cleanup);
-const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
+const inRouter = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('DestinationGrid (discover)', () => {
   it('is one "Browse music" navigation that reaches every destination', () => {

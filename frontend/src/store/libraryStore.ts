@@ -46,6 +46,18 @@ function rebuildIndexes(state: { favorites: Song[]; saved: SavedEntity[]; hidden
   _hiddenIds = new Set(state.hiddenSongIds);
 }
 
+/** Songs put back where they were taken from, first place first so later places stay right. */
+function putBack(list: Song[], entries: RemovedEntry[]): Song[] {
+  const songs = [...list];
+  const present = new Set(songs.map((s) => s.id));
+  for (const e of [...entries].sort((a, b) => a.index - b.index)) {
+    if (present.has(e.song.id)) continue;
+    present.add(e.song.id);
+    songs.splice(Math.min(e.index, songs.length), 0, e.song);
+  }
+  return songs;
+}
+
 export interface LocalCollection {
   id: string;
   name: string;
@@ -144,6 +156,10 @@ export interface LibraryState {
   clearFavorites(): void;
   /** v7.0.0 — put favourites back (Undo): merged ahead of nothing, behind whatever was liked since, index rebuilt. */
   restoreFavorites(songs: Song[]): void;
+  /** Take many likes back at once; what went, with its place, so it can be undone. */
+  removeFavorites(ids: string[]): RemovedEntry[];
+  /** Put them back where they were (undo). */
+  reinsertFavorites(entries: RemovedEntry[]): void;
   toggleSaved(entity: Omit<SavedEntity, 'savedAt'>): void;
   isSaved(id: string): boolean;
   /** Hide or un-hide one song. With the song itself (8.5.0), hiding also teaches the taste profile a dislike. */
@@ -234,6 +250,24 @@ export const useLibraryStore = create<LibraryState>()(
         const merged = [...favorites, ...songs].filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
         rebuildIndexes({ favorites: merged, saved, hiddenSongIds });
         set({ favorites: merged });
+      },
+      removeFavorites: (ids) => {
+        const going = new Set(ids);
+        const { favorites, saved, hiddenSongIds } = get();
+        const removed = favorites.flatMap((song, index) => (going.has(song.id) ? [{ song, index }] : []));
+        if (!removed.length) return [];
+        const kept = favorites.filter((s) => !going.has(s.id));
+        for (const r of removed) recordFavorite(r.song, false);
+        rebuildIndexes({ favorites: kept, saved, hiddenSongIds });
+        set({ favorites: kept });
+        return removed;
+      },
+      reinsertFavorites: (entries) => {
+        const { saved, hiddenSongIds } = get();
+        const favorites = putBack(get().favorites, entries);
+        for (const e of entries) recordFavorite(e.song, true);
+        rebuildIndexes({ favorites, saved, hiddenSongIds });
+        set({ favorites });
       },
       toggleSaved: (entity) => {
         if (!requireAccount('save', () => get().toggleSaved(entity))) return;
@@ -394,18 +428,7 @@ export const useLibraryStore = create<LibraryState>()(
       },
       restoreToCollection: (collectionId, entries) =>
         set({
-          collections: get().collections.map((c) => {
-            if (c.id !== collectionId) return c;
-            const songs = [...c.songs];
-            const present = new Set(songs.map((s) => s.id));
-            // Re-insert in ascending original position so later indexes stay valid.
-            for (const e of [...entries].sort((a, b) => a.index - b.index)) {
-              if (present.has(e.song.id)) continue;
-              present.add(e.song.id);
-              songs.splice(Math.min(e.index, songs.length), 0, e.song);
-            }
-            return { ...c, songs };
-          }),
+          collections: get().collections.map((c) => (c.id === collectionId ? { ...c, songs: putBack(c.songs, entries) } : c)),
         }),
       removeFromCollection: (collectionId, songId) =>
         set({

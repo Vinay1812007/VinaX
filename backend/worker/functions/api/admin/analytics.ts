@@ -20,12 +20,32 @@
  *   problems       → { playbackErrors, failedPlays, songsFailing, lyricMisses, songsNoLyrics,
  *                      playback [{ id, title, artist, image, errors, failed, people, lastSeen, blocked }],
  *                      lyrics [{ id, title, artist, image, misses, people, lastSeen, blocked }] }
+ *                      wrong [{ id, title, artist, reports, people, reasons, lastSeen }]  (listeners' "Wrong lyrics" reports)
  *                      Songs With Problems (schema 24: stats_song_problems; every device counts)
  */
 import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost } from '../../_lib/adminRoute';
-import { db } from '../../_lib/db';
+import { db, q, since } from '../../_lib/db';
 import { daysParam } from '../../_lib/edge';
+
+interface LyricReport { message: string | null; listener_id: string | null; at: string }
+export interface WrongLyrics { id: string; title: string; artist: string; reports: number; people: number; reasons: Record<string, number>; lastSeen: string }
+
+/** The app's lyric reports (services/feedback.ts reportLyrics), counted per song: most reported first. Rows arrive newest first. */
+export function groupLyricReports(rows: LyricReport[]): WrongLyrics[] {
+  const bySong = new Map<string, WrongLyrics & { who: Set<string> }>();
+  for (const r of rows) {
+    const m = /^Lyrics: ([^·]{1,40}) · (.*) — (.*) \[([\w-]{1,64})\]$/s.exec(r.message ?? '');
+    if (!m) continue;
+    const [, reason, title, artist, id] = m;
+    const had = bySong.get(id) ?? { id, title, artist, reports: 0, people: 0, reasons: {}, lastSeen: r.at, who: new Set<string>() };
+    had.reports += 1;
+    had.reasons[reason] = (had.reasons[reason] ?? 0) + 1;
+    if (r.listener_id) had.who.add(r.listener_id);
+    bySong.set(id, had);
+  }
+  return [...bySong.values()].map(({ who, ...x }) => ({ ...x, people: Math.max(1, who.size) })).sort((a, b) => b.reports - a.reports || (a.lastSeen < b.lastSeen ? 1 : -1)).slice(0, 100);
+}
 
 const VIEWS = ['music', 'rising', 'geo', 'engagement', 'listening', 'retention', 'funnel', 'skips', 'errors', 'devices', 'problems'] as const;
 type View = (typeof VIEWS)[number];
@@ -63,8 +83,13 @@ export const onRequestGet = adminGet(async ({ env, url }) => {
     problems: ['stats_song_problems', { p_days: days, p_limit: 100 }],
   };
   const [fn, args] = call[view];
-  const r = await db.rpc<unknown>(env, fn, args);
+  const [r, reports] = await Promise.all([
+    db.rpc<unknown>(env, fn, args),
+    view === 'problems' ? db.select<LyricReport>(env, 'feedback', q().ilike('message', 'Lyrics: *').gte('at', since(days * 86_400_000)).select('message,listener_id,at').order('at', 'desc').limit(1000)) : null,
+  ]);
   if (!r.ok) return dbFailure(r);
+  if (reports && !reports.ok) return dbFailure(reports);
+  if (reports?.ok) return adminJson({ configured: true, days, view, data: { ...((r.value as Record<string, unknown> | null) ?? {}), wrong: groupLyricReports(reports.rows) } });
   return adminJson({ configured: true, days, view, data: r.value ?? (view === 'music' || view === 'rising' || view === 'geo' || view === 'errors' || view === 'listening' || view === 'devices' || view === 'problems' ? {} : []) });
 });
 

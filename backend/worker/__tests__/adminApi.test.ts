@@ -140,7 +140,8 @@ describe('analytics', () => {
       expect(res.status, view).toBe(200);
       expect(body?.view).toBe(view);
       expect(body?.days).toBe(30);
-      expect(calls.map(path)).toEqual([`rpc/${fn}`]);
+      // Songs With Problems also counts the lyric reports.
+      expect(calls.map(path)).toEqual([`rpc/${fn}`, ...(view === 'problems' ? ['feedback'] : [])]);
     }
     calls = [];
     const eng = await run(analytics.onRequestGet as Handler, '/api/admin/analytics?view=engagement');

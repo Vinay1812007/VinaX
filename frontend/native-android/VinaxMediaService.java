@@ -86,6 +86,9 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     /** Play or pause from the service's own view of the state — the widget
      *  uses it so a cold process cannot send the wrong half of the pair. */
     public static final String ACTION_TOGGLE = "vinax.TOGGLE";
+    /** Is the playing song liked? From the app; also the widget's heart, which asks the app to change it. */
+    public static final String ACTION_LIKED = "vinax.LIKED";
+    public static final String ACTION_LIKE  = "vinax.LIKE";
     private static final String ACTION_STOP  = "vinax.STOP";
     private static final String ROOT_ID      = "vinax_root";
 
@@ -103,6 +106,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
     private String sleepLabel = "";
     private Bitmap artwork;
     private boolean playing    = false;
+    private boolean liked      = false;
     private long    duration   = 0;
     private long    position   = 0;
     private float   speed      = 1f;
@@ -307,7 +311,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         playing = true;
         updateSession();
         promote();
-        VinaxPlayerWidget.push(VinaxMediaService.this, title, artist, artwork, true);
+        pushWidget();
         if (resumeTriesLeft > 0) main.postDelayed(resumeTry, RESUME_RETRY_MS[done]);
     }
 
@@ -385,7 +389,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                 cancelResume();
                 updateSession();
                 promote();
-                VinaxPlayerWidget.push(VinaxMediaService.this, title, artist, artwork, false);
+                pushWidget();
             }
         };
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
@@ -455,6 +459,15 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                     cancelResume(); // the listener pressed pause in the app
                 }
                 break;
+            case ACTION_LIKED:
+                // Only the widget shows it.
+                liked = intent.getBooleanExtra("liked", false);
+                pushWidget();
+                return;
+            case ACTION_LIKE:
+                // The app answers with ACTION_LIKED once the library has changed.
+                relay("like");
+                return;
             case ACTION_SLEEP:
                 // 13.0.2 — only the notification changes; the fall-through to
                 // updateSession()/promote() below rebuilds it with the line.
@@ -472,6 +485,7 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
                 // reads its progress from the session. Metadata carries the
                 // duration, so it is re-sent only when that changed.
                 if (duration != previousDuration) updateMetadata();
+                VinaxPlayerWidget.progress(this, position, duration);
                 updatePlaybackState();
                 if (!foreground) promote();
                 return;
@@ -498,7 +512,11 @@ public class VinaxMediaService extends MediaBrowserServiceCompat {
         updateSession();
         promote();
         // v5.9.0 — mirror every change onto the home-screen widget.
-        VinaxPlayerWidget.push(this, title, artist, artwork, playing);
+        pushWidget();
+    }
+
+    private void pushWidget() {
+        VinaxPlayerWidget.push(this, title, artist, artwork, playing, liked, position, duration);
     }
 
     private void updateSession() {

@@ -231,9 +231,20 @@ describe('VinaxPlayerWidget', () => {
   const widget = read('VinaxPlayerWidget.java');
 
   it('keeps the push / clear contract the service relies on', () => {
-    expect(widget).toContain('public static void push(Context context, String t, String a, Bitmap art, boolean isPlaying)');
+    expect(widget).toContain('public static void push(Context context, String t, String a, Bitmap art, boolean isPlaying, boolean isLiked, long position, long duration)');
     expect(widget).toContain('public static void clear(Context context)');
-    expect(methodBody(widget, 'public static void clear(Context context)')).toContain('push(context, "", "", null, false);');
+    expect(methodBody(widget, 'public static void clear(Context context)')).toContain('push(context, "", "", null, false, false, 0, 0);');
+  });
+
+  it('moves its bar without redrawing the widget, and only when that would show', () => {
+    const body = methodBody(widget, 'public static void progress(Context context, long position, long duration)');
+    expect(body).toContain('if (Math.abs(next - bar) < BAR_STEP) return;');
+    expect(body).toContain('partiallyUpdateAppWidget');
+    expect(body).not.toContain('updateAppWidget(id, build(');
+  });
+
+  it('asks the app to like the song: the library lives there', () => {
+    expect(methodBody(widget, 'public void onReceive(Context context, Intent intent)')).toContain('VinaxMediaService.ACTION_LIKE;');
   });
 
   it('falls back to the quick-play deep link when the app process is gone', () => {
@@ -294,7 +305,7 @@ describe('widget resources', () => {
   it('both Now Playing layouts expose the same ids the widget writes to', () => {
     for (const name of ['vinax_widget_player.xml', 'vinax_widget_player_tall.xml']) {
       const xml = layout(name);
-      for (const id of ['vinax_wp_root', 'vinax_wp_art', 'vinax_wp_text', 'vinax_wp_title', 'vinax_wp_artist', 'vinax_wp_prev', 'vinax_wp_toggle', 'vinax_wp_next']) {
+      for (const id of ['vinax_wp_root', 'vinax_wp_art', 'vinax_wp_text', 'vinax_wp_title', 'vinax_wp_artist', 'vinax_wp_prev', 'vinax_wp_toggle', 'vinax_wp_next', 'vinax_wp_like', 'vinax_wp_bar']) {
         expect(xml, `${name} lacks ${id}`).toContain(`android:id="@+id/${id}"`);
       }
       // RemoteViews cannot resolve theme attributes inside the launcher.
@@ -305,7 +316,7 @@ describe('widget resources', () => {
   });
 
   it('ships its own vector glyphs and strings', () => {
-    for (const name of ['vinax_ic_play', 'vinax_ic_pause', 'vinax_ic_prev', 'vinax_ic_next', 'vinax_ic_note', 'vinax_widget_play_bg']) {
+    for (const name of ['vinax_ic_play', 'vinax_ic_pause', 'vinax_ic_prev', 'vinax_ic_next', 'vinax_ic_note', 'vinax_ic_heart', 'vinax_ic_heart_on', 'vinax_widget_bar', 'vinax_widget_play_bg']) {
       expect(read(`res/drawable/${name}.xml`)).toContain('xmlns:android');
     }
     const strings = read('res/values/vinax_widgets.xml');

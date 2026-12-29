@@ -606,6 +606,9 @@
     return run();
   };
 
+  /** An account's id: Google's number, or `em…` for someone who signed up with an email and a password. */
+  VX.isAccount = function (id) { return /^(?:\d{1,40}|em[a-f0-9]{24})$/.test(String(id || '')); };
+
   /* -- form controls -- */
   ui.input = function (attrs) { return h('input.input', Object.assign({ type: 'text' }, attrs)); };
   ui.textarea = function (attrs) { return h('textarea.input', Object.assign({ rows: 4 }, attrs)); };

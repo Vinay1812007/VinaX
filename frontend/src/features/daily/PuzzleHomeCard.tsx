@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MusicIcon } from '@/components/Icons';
+import { useFeature } from '@/features/flags';
 import { languageLabel } from '@/constants/languages';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isPuzzleLanguage, outcomeOf, puzzleDay, TRIES } from './puzzle';
@@ -11,6 +12,7 @@ export function PuzzleHomeCard() {
   const records = usePuzzleStore((s) => s.records);
   const pinned = useSettingsStore((s) => s.pinnedLanguages);
   const language = saved ?? pinned.find(isPuzzleLanguage) ?? 'hindi';
+  const on = useFeature('puzzle');
   const day = puzzleDay();
   const r = records[language] ?? NEW_RECORD;
   const guesses = r.day === day ? r.guesses : [];
@@ -21,6 +23,7 @@ export function PuzzleHomeCard() {
     : outcome === 'lost' ? 'Not today. A new song comes at midnight.'
     : guesses.length ? `${TRIES - guesses.length} ${TRIES - guesses.length === 1 ? 'try' : 'tries'} left`
     : `Guess the ${languageLabel(language)} song from its first seconds`;
+  if (!on) return null;
   return (
     <div className="vxh-daily">
       <Link to="/daily" className="vxh-card">

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTogether } from '@/services/together/session';
+import { useFeature } from '@/features/flags';
 import { toast } from '@/store/toastStore';
 import { PhotoIcon } from '@/components/Icons';
 import { photoUrl } from '@/services/together';
@@ -38,7 +39,8 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
   const [draft, setDraft] = useState('');
   const code = useTogether((s) => s.code);
   const host = useTogether((s) => s.mode === 'host');
-  const photos = useTogether((s) => s.photos);
+  const photosHere = useFeature('roomPhotos');
+  const photos = useTogether((s) => s.photos) && photosHere;
   const picker = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
   const [open, setOpen] = useState<ChatRow | null>(null);

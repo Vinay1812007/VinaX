@@ -5,6 +5,7 @@ import { SiteGate } from '@/components/SiteGate';
 import { AuthGate } from '@/components/AuthGate';
 import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
+import { FeatureGate } from '@/features/flags/FeatureGate';
 import { RouteError } from '@/components/ErrorBoundary';
 import { HUB_LANGUAGES } from '@/constants/languages';
 import { MOOD_HUBS } from '@/constants/hubs';
@@ -171,7 +172,7 @@ export const router = createBrowserRouter([
       { path: 'trending', element: <ChartLandingPage variant="trending" /> },
       { path: 'most-searched', element: <ChartLandingPage variant="most-searched" /> },
       { path: 'new-releases', element: <NewReleasesPage /> },
-      { path: 'daily', element: <DailyPuzzlePage /> },
+      { path: 'daily', element: <FeatureGate flag="puzzle"><DailyPuzzlePage /></FeatureGate> },
       { path: 'top-artists', element: <TopArtistsPage /> },
       { path: 'top-playlists', element: <TopPlaylistsPage /> },
       { path: 'made-for-you', element: <MadeForYouPage /> },
@@ -197,7 +198,7 @@ export const router = createBrowserRouter([
       { path: 'history', element: <HistoryPage /> },
       { path: 'queue', element: <QueuePage /> },
       { path: 'radio', element: <RadioPage /> },
-      { path: 'flow', element: <FlowPage /> },
+      { path: 'flow', element: <FeatureGate flag="flow"><FlowPage /></FeatureGate> },
       // 2026-12-15 — Now Playing is an overlay (layouts/AppLayout.tsx), over the page it was opened from;
       // the route keeps its address, Back and deep links, and renders nothing itself.
       { path: 'now-playing', element: null },
@@ -223,7 +224,7 @@ export const router = createBrowserRouter([
       { path: 'podcast/:id', element: <PodcastPage /> },
       { path: 'regions', element: <Navigate to="/languages" replace /> },
       { path: 'taste-profile', element: <TasteProfilePage /> },
-      { path: 'videos', element: <VideosPage /> },
+      { path: 'videos', element: <FeatureGate flag="flow"><VideosPage /></FeatureGate> },
       { path: 'video/:id', element: <VideoToFlow /> },
       { path: 'settings', element: <SettingsPage /> },
       // Move to a new device is gone: signing in with the same account brings
@@ -244,15 +245,15 @@ export const router = createBrowserRouter([
       { path: 'u/:handle', element: <ProfilePage /> },
       { path: 'p/:id', element: <SharedPlaylistPage /> },
       { path: 'offline', element: <OfflinePage /> },
-      { path: 'together', element: <ListenTogetherPage /> },
+      { path: 'together', element: <FeatureGate flag="listenTogether"><ListenTogetherPage /></FeatureGate> },
       { path: 'share', element: <SharePage /> },
       { path: 'collection/:id', element: <CollectionPage /> },
       { path: 'smart/:id', element: <SmartCollectionPage /> },
-      { path: 'karaoke', element: <KaraokePage /> },
+      { path: 'karaoke', element: <FeatureGate flag="karaoke"><KaraokePage /></FeatureGate> },
       { path: 'quiz', element: <Navigate to="/discover" replace /> },
       { path: 'download', element: <DownloadPage /> },
       { path: 'drive', element: <DriveModePage /> },
-      { path: 'disco', element: <DiscoPage /> },
+      { path: 'disco', element: <FeatureGate flag="disco"><DiscoPage /></FeatureGate> },
       { path: 'design', element: <DesignPage /> },
       // `notFound` lets AuthGate show this page signed out instead of the sign-in wall (QA 2026-12-21).
       { path: '*', element: <OtherPage />, handle: { notFound: true } },

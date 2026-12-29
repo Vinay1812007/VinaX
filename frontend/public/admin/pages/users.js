@@ -11,7 +11,7 @@
   'use strict';
   var VX = window.VX, h = VX.h, ui = VX.ui, fmt = VX.fmt, arr = VX.arr, obj = VX.obj, num = VX.num;
   var API = '/api/admin/listeners';
-  var KEYS = ['q', 'platform', 'active', 'joined', 'joinedFrom', 'joinedTo', 'country', 'region', 'city', 'version', 'language', 'tag', 'sort', 'limit', 'offset'];
+  var KEYS = ['q', 'platform', 'active', 'away', 'joined', 'joinedFrom', 'joinedTo', 'country', 'region', 'city', 'version', 'language', 'tag', 'sort', 'limit', 'offset'];
   var SORTS = [{ value: 'last_active', label: 'Last active' }, { value: 'joined', label: 'Joined (newest)' }, { value: 'plays', label: 'Most plays' }, { value: 'listening', label: 'Most listening' }, { value: 'name', label: 'Name A–Z' }];
   var COL_SORT = { lastSeen: 'last_active', joined: 'joined', plays: 'plays', listen30d: 'listening', user: 'name' };
   var LISTEN_INFO = 'Worked out from the app’s “still playing” signal (every 25 seconds while music plays) and each song played; a gap over 6 minutes counts as stopped. An estimate: a phone in the background can send fewer signals.';
@@ -138,6 +138,7 @@
     var filters = { places: [], versions: [], languages: [], tags: [] };
     var newest = null;
     var filtersOpen = false;
+    var saved = [];
 
     function sync() {
       KEYS.forEach(function (k) { ctx.setParam(k, k === 'limit' ? (state.limit !== 25 ? state.limit : '') : k === 'offset' ? (state.offset || '') : state[k] || ''); });
@@ -159,6 +160,7 @@
       var within = { '1': 'today', '7': 'in the last 7 days', '30': 'in the last 30 days' };
       if (state.platform) add(state.platform === 'web' ? 'Any web browser' : state.platform === 'android' ? 'Android' : VX.deviceName(state.platform), { platform: '', version: '' });
       if (state.active) add('Active ' + (within[state.active] || ''), { active: '' });
+      if (state.away) add('Away ' + fmt.plural(Number(state.away), 'day') + ' or more', { away: '' });
       if (state.joined) add('Joined ' + (within[state.joined] || ''), { joined: '' });
       if (state.joinedFrom) add('Joined ' + fmt.day(state.joinedFrom) + ' – ' + fmt.day(state.joinedTo || VX.time.today()), { joinedFrom: '', joinedTo: '' });
       if (state.country) add(fmt.country(state.country), { country: '', region: '', city: '' });
@@ -168,6 +170,60 @@
       if (state.language) add(VX.langName(state.language), { language: '' });
       if (state.tag) add('Tag: ' + state.tag, { tag: '' });
       return out;
+    }
+    /* Saved filters: one list every admin sees (the `user-filters` setting). A name brings its filters back. */
+    var SAVED = 'user-filters', SAVED_MAX = 20;
+    function readSaved() {
+      return VX.api.get('/api/admin/settings', { key: SAVED }, { fresh: true }).then(function (res) {
+        return res.ok ? arr(obj(res.data).value).filter(function (f) { return f && f.id && f.name && f.filter; }) : null;
+      });
+    }
+    /** Read the list again, change it, write it: another admin's new filter is never lost. */
+    function changeSaved(change, said) {
+      return readSaved().then(function (list) {
+        if (!list) { VX.toast('Something went wrong — the saved filters could not be read', 'bad'); return false; }
+        var next = change(list);
+        return VX.api.post('/api/admin/settings', { key: SAVED, value: next.length ? next : null }).then(function (res) {
+          VX.toast(res.ok ? said : 'Something went wrong — ' + res.message, res.ok ? 'ok' : 'bad');
+          if (res.ok) { saved = next; drawFilters(); }
+          return res.ok;
+        });
+      });
+    }
+    function saveFilters() {
+      var filter = {};
+      KEYS.forEach(function (k) { if (state[k] && k !== 'limit' && k !== 'offset') filter[k] = state[k]; });
+      var name = ui.input({ maxlength: 60, value: active().map(function (f) { return f.label; }).join(', ').slice(0, 60) });
+      VX.modal({ title: 'Save these filters', body: [ui.field('Name', name, 'It appears above the list for every admin.')], actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Save', kind: 'primary', onClick: function (close) {
+        var n = name.value.trim();
+        if (!n) { name.classList.add('invalid'); name.focus(); return; }
+        if (saved.length >= SAVED_MAX) { VX.toast('There are ' + SAVED_MAX + ' saved filters already. Delete one first.', 'bad'); return; }
+        return changeSaved(function (list) { return list.concat([{ id: VX.rid(), name: n, filter: filter }]); }, 'Filters saved ✓').then(function (ok) { if (ok) close(); });
+      } }] });
+    }
+    function applySaved(f) {
+      KEYS.forEach(function (k) { if (k !== 'limit') delete state[k]; });
+      var next = {};
+      KEYS.forEach(function (k) { if (f.filter[k] && k !== 'limit' && k !== 'offset') next[k] = String(f.filter[k]); });
+      set(next);
+    }
+    function savedRow() {
+      if (!saved.length) return null;
+      return h('div.toolbar.filter-row', h('span.muted.small', 'Saved filters'),
+        saved.map(function (f) { return ui.button(f.name, { kind: 'ghost', small: true, icon: 'filter', onClick: function () { applySaved(f); } }); }),
+        VX.can('edit') ? ui.button('Manage', { kind: 'ghost', small: true, icon: 'edit', onClick: manageSaved }) : null);
+    }
+    function manageSaved() {
+      var host = h('div');
+      function draw() {
+        VX.mount(host, saved.length ? h('ul.history', saved.map(function (f) {
+          return h('li', h('div.history-main', h('strong', f.name)), ui.button('Delete', { kind: 'ghost', small: true, icon: 'trash', ariaLabel: 'Delete ' + f.name, onClick: function () {
+            return changeSaved(function (list) { return list.filter(function (x) { return x.id !== f.id; }); }, 'Deleted ✓').then(draw);
+          } }));
+        })) : h('p.muted', 'No saved filters.'));
+      }
+      draw();
+      VX.modal({ title: 'Saved filters', body: [host], actions: [{ label: 'Done', kind: 'primary' }] });
     }
     function clearAll() { KEYS.forEach(function (k) { if (k !== 'limit') delete state[k]; }); set({}); }
     function drawFilters() {
@@ -188,7 +244,7 @@
           ui.dropdown('Sort by', SORTS, state.sort || 'last_active', function (v) { set({ sort: v === 'last_active' ? '' : v }); }, { inline: true })),
         h('div.filter-grid', { id: 'userFilters', hidden: !filtersOpen },
           ui.dropdown('Device', opts(VX.DEVICES.map(function (k) { return { value: k, label: VX.deviceName(k) }; }).concat([{ value: 'web', label: 'Any web browser' }, { value: 'android', label: 'Android (app or web)' }]), 'All devices'), state.platform || '', function (v) { set({ platform: v, version: '' }); }),
-          ui.dropdown('Last active', opts([{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }], 'Any time'), state.active || '', function (v) { set({ active: v }); }),
+          ui.dropdown('Last active', opts([{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '-7', label: 'Away 7 days or more' }, { value: '-14', label: 'Away 14 days or more' }, { value: '-30', label: 'Away 30 days or more' }], 'Any time'), state.away ? '-' + state.away : state.active || '', function (v) { set(v[0] === '-' ? { active: '', away: v.slice(1) } : { active: v, away: '' }); }),
           ui.dropdown('Joined', opts([{ value: '1', label: 'Today' }, { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: 'custom', label: customLabel }], 'Any time'), joined, function (v) {
             if (v !== 'custom') { set({ joined: v, joinedFrom: '', joinedTo: '' }); return; }
             var r = { start: state.joinedFrom || '', end: state.joinedTo || '' };
@@ -209,7 +265,8 @@
           ui.dropdown('Language', opts(arr(filters.languages).map(function (l) { return { value: l.language, label: VX.langName(l.language) }; }), 'All languages'), state.language || '', function (v) { set({ language: v }); }),
           // Schema 15: the owner's private tags (only once someone has one).
           arr(filters.tags).length || state.tag ? ui.dropdown('Tag', opts(arr(filters.tags).map(function (t) { return { value: t.tag, label: t.tag + ' · ' + fmt.num(t.users) }; }), 'Any tag'), state.tag || '', function (v) { set({ tag: v }); }) : null),
-        on.length ? h('div.filter-on', ui.chips(on, function (id) { set(on[Number(id)].clear); }), ui.button('Clear filters', { kind: 'ghost', small: true, onClick: clearAll })) : null);
+        on.length ? h('div.filter-on', ui.chips(on, function (id) { set(on[Number(id)].clear); }), VX.can('edit') ? ui.button('Save these filters', { kind: 'ghost', small: true, icon: 'plus', onClick: saveFilters }) : null, ui.button('Clear filters', { kind: 'ghost', small: true, onClick: clearAll })) : null,
+        savedRow());
     }
 
     /* -- list -- */
@@ -267,7 +324,7 @@
           ui.stats([
             { label: 'Total users', value: fmt.num(c.users), info: 'Everyone who has signed in to VinaX with Google.', onClick: function () { KEYS.forEach(function (k) { if (k !== 'limit') delete state[k]; }); set({}); } },
             { label: 'New this week', value: fmt.num(c.new7d), info: 'People who signed in for the first time in the last 7 days.', onClick: function () { set({ joined: '7', joinedFrom: '', joinedTo: '', sort: 'joined' }); } },
-            { label: 'Active today', value: fmt.num(c.activeToday), info: 'People who used the app today (India time).', onClick: function () { set({ active: '1' }); } },
+            { label: 'Active today', value: fmt.num(c.activeToday), info: 'People who used the app today (India time).', onClick: function () { set({ active: '1', away: '' }); } },
             c.listenToday == null ? null : { label: 'Listening today', value: VX.listenText(c.listenToday), sub: listeners ? fmt.plural(listeners, 'person', 'people') + ' · about ' + VX.listenText(num(c.listenToday) / listeners) + ' each' : 'Nobody has listened yet today',
               info: 'Time everyone spent listening today (India time), all devices together. ' + LISTEN_INFO, onClick: function () { set({ sort: 'listening' }); } }
           ]),
@@ -305,6 +362,7 @@
     // Finding someone is the job here: the search comes first, the numbers after it.
     VX.mount(host, filterHost, cardsHost, tableHost);
     drawFilters();
+    readSaved().then(function (list) { if (list) { saved = list; drawFilters(); } });
     VX.api.get(API, { filters: 1 }).then(function (res) { if (res.ok) { filters = obj(res.data); drawFilters(); } });
     // The newest app version decides the "Update available" chips: wait for it briefly.
     var wait = new Promise(function (resolve) { setTimeout(resolve, 1500); });
@@ -318,14 +376,14 @@
   /* ---------------------------------------------------------- profile */
 
   function openProfile(row, ctx) {
-    if (!row || !/^\d{1,40}$/.test(String(row.id || ''))) return;
+    if (!row || !VX.isAccount(row.id)) return;
     ctx.go('user', null, { id: row.id });
   }
 
   function renderProfile(host, ctx) {
     var id = String(ctx.params.id || '');
     var back = h('div.toolbar.profile-back', ui.button('Back to All Users', { kind: 'ghost', small: true, icon: 'users', onClick: function () { ctx.go('users'); } }));
-    if (!/^\d{1,40}$/.test(id)) {
+    if (!VX.isAccount(id)) {
       VX.mount(host, ui.card({ body: ui.emptyState('Choose a person first', 'Open All Users and click a person to see their profile here.', { label: 'Go to All Users', icon: 'users', onClick: function () { ctx.go('users'); } }) }));
       return;
     }

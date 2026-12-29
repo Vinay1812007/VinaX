@@ -3,7 +3,7 @@
  *
  *   GET /api/appconfig?key=client    → the boot bundle (greeting, FAQ, layout, …)
  *   GET /api/appconfig?key=banners   → { banners: [...] }   inside their dates, at most 10
- *   GET /api/appconfig?key=flags     → { flags: { name: boolean } }
+ *   GET /api/appconfig?key=flags     → { flags: { name: boolean }, rollout?: { name: percent } }
  *
  * Values come from the `settings` table (memoised a minute in the Worker) and
  * pass through the sanitisers in _lib/clientConfig.ts, so a bad value can
@@ -11,7 +11,7 @@
  * app's built-in defaults.
  */
 import type { DbEnv } from '../_lib/db';
-import { activeBanners, publicClientConfig, publicFlags } from '../_lib/clientConfig';
+import { activeBanners, publicClientConfig, publicFlags, publicRollout } from '../_lib/clientConfig';
 import { settingsMap } from '../_lib/settings';
 
 const json = (o: unknown, sMaxAge = 300): Response =>
@@ -31,7 +31,8 @@ export const onRequestGet = async (context: { request: Request; env?: DbEnv }): 
   const { values } = await settingsMap(context.env ?? {});
   if (key === 'client') return json(publicClientConfig(values), 60);
   if (key === 'banners') return json({ banners: activeBanners(values.banners) });
-  return json({ flags: publicFlags(values.flags) }, 60);
+  const rollout = publicRollout(values.flags);
+  return json({ flags: publicFlags(values.flags), ...(Object.keys(rollout).length ? { rollout } : {}) }, 60);
 };
 
 /** The sanitisers, re-exported for callers that reach them through this route. */

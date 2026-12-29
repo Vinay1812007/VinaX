@@ -31,6 +31,15 @@ export async function sendFeedback(type: string, message: string): Promise<boole
   }
 }
 
+/** What can be wrong with a song's lyrics, in the words the console shows. */
+export const LYRIC_PROBLEMS = ['Wrong song', 'Out of time', 'Wrong words'] as const;
+export type LyricProblem = (typeof LYRIC_PROBLEMS)[number];
+
+/** Report a song's lyrics. The song's id ends the message, so the console can count reports per song (api/admin/analytics.ts). */
+export function reportLyrics(song: { id: string; title: string; subtitle: string }, problem: LyricProblem): Promise<boolean> {
+  return sendFeedback('content', `Lyrics: ${problem} · ${song.title.slice(0, 120)} — ${song.subtitle.slice(0, 120)} [${song.id}]`);
+}
+
 /** 1.35.7 — one message this device sent, as "My reports" shows it. */
 export interface MyReport {
   id: number;

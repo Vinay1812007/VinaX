@@ -3,6 +3,7 @@ import { DOCK_NAV, ownsPath } from '@/constants/nav';
 import { haptic } from '@/services/native';
 import { useT } from '@/i18n';
 import { cn } from '@/utils/cn';
+import { usePageOn } from '@/features/flags';
 import { useGuestNavClick } from './guestNav';
 
 /**
@@ -14,10 +15,11 @@ export function BottomNav() {
   const t = useT();
   const { pathname } = useLocation();
   const guestClick = useGuestNavClick();
+  const pageOn = usePageOn();
   return (
     <nav aria-label="Main navigation" className="vx-dock">
       <ul className="vx-dock-list">
-        {DOCK_NAV.map(({ to, label, icon: Icon }) => {
+        {DOCK_NAV.filter((i) => pageOn(i.to)).map(({ to, label, icon: Icon }) => {
           const on = ownsPath(to, pathname);
           return (
             <li key={to} className="vx-dock-cell">

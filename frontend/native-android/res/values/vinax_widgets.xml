@@ -16,7 +16,7 @@
     <color name="vinax_widget_button_surface">#1AFFFFFF</color>
 
     <string name="vinax_widget_player_label">Now Playing</string>
-    <string name="vinax_widget_player_desc">Artwork, song title and play, pause, previous and next for what is playing.</string>
+    <string name="vinax_widget_player_desc">Artwork, song title, play, pause, previous, next and like, and how far the song is.</string>
     <string name="vinax_widget_quickplay_label">Play my mix</string>
     <string name="vinax_widget_quickplay_desc">One tap starts a shuffled mix picked for you.</string>
     <string name="vinax_widget_idle_title">VinaX</string>
@@ -28,6 +28,8 @@
     <string name="vinax_cd_play">Play</string>
     <string name="vinax_cd_pause">Pause</string>
     <string name="vinax_cd_next">Next</string>
+    <string name="vinax_cd_like">Like this song</string>
+    <string name="vinax_cd_unlike">Remove from Liked songs</string>
     <string name="vinax_cd_shuffle">Shuffle</string>
     <string name="vinax_playback_channel">Playback</string>
 </resources>

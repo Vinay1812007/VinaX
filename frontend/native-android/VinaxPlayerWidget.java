@@ -15,11 +15,12 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.RemoteViews;
 
 /**
- * The Now Playing home-screen widget: rounded artwork, bold title, artist and
- * previous / play-pause / next. VinaxMediaService pushes every metadata and
+ * The Now Playing home-screen widget: rounded artwork, bold title, artist,
+ * previous / play-pause / next, a heart and how far the song is. VinaxMediaService pushes every metadata and
  * state change here (it already owns the notification + MediaSession), so
  * the widget costs nothing while nothing plays and never polls.
  *
@@ -44,6 +45,11 @@ public class VinaxPlayerWidget extends AppWidgetProvider {
     static final String ACT_PREV   = "vinax.widget.PREV";
     static final String ACT_TOGGLE = "vinax.widget.TOGGLE";
     static final String ACT_NEXT   = "vinax.widget.NEXT";
+    static final String ACT_LIKE   = "vinax.widget.LIKE";
+
+    /** The bar's own scale, and the least it moves by: a launcher is not redrawn every second. */
+    private static final int BAR_MAX = 1000;
+    private static final int BAR_STEP = 10;
 
     /** Launchers report a widget's height in dp; two rows are ~110 dp on the
      *  standard grid, so anything from here up gets the tall card. */
@@ -57,21 +63,50 @@ public class VinaxPlayerWidget extends AppWidgetProvider {
     private static String  artist  = "";
     private static Bitmap  artwork = null;
     private static boolean playing = false;
+    private static boolean liked   = false;
+    private static int     bar     = 0;
 
     /* The rounded copy of `artwork`, rebuilt only when the bitmap changes. */
     private static Bitmap roundedSource = null;
     private static Bitmap roundedCache  = null;
 
-    public static void push(Context context, String t, String a, Bitmap art, boolean isPlaying) {
+    public static void push(Context context, String t, String a, Bitmap art, boolean isPlaying, boolean isLiked, long position, long duration) {
         title   = t == null ? "" : t;
         artist  = a == null ? "" : a;
         artwork = art;
         playing = isPlaying;
+        liked   = isLiked;
+        bar     = barAt(position, duration);
         refresh(context);
     }
 
     public static void clear(Context context) {
-        push(context, "", "", null, false);
+        push(context, "", "", null, false, false, 0, 0);
+    }
+
+    private static int barAt(long position, long duration) {
+        if (duration <= 0) return 0;
+        return (int) Math.max(0, Math.min(BAR_MAX, position * BAR_MAX / duration));
+    }
+
+    /** The song moved on: only the bar is sent, and only when it would move visibly. */
+    public static void progress(Context context, long position, long duration) {
+        int next = barAt(position, duration);
+        if (Math.abs(next - bar) < BAR_STEP) return;
+        bar = next;
+        try {
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, VinaxPlayerWidget.class));
+            if (ids.length == 0) return;
+            for (int id : ids) {
+                RemoteViews v = new RemoteViews(context.getPackageName(),
+                        isTall(manager, id) ? R.layout.vinax_widget_player_tall : R.layout.vinax_widget_player);
+                v.setProgressBar(R.id.vinax_wp_bar, BAR_MAX, bar, false);
+                manager.partiallyUpdateAppWidget(id, v);
+            }
+        } catch (Exception ignored) {
+            /* no widget placed, or the launcher is busy */
+        }
     }
 
     static void refresh(Context context) {
@@ -109,6 +144,15 @@ public class VinaxPlayerWidget extends AppWidgetProvider {
                 playing ? R.drawable.vinax_ic_pause : R.drawable.vinax_ic_play);
         v.setContentDescription(R.id.vinax_wp_toggle,
                 context.getString(playing ? R.string.vinax_cd_pause : R.string.vinax_cd_play));
+        // Nothing playing: no heart and no bar.
+        v.setViewVisibility(R.id.vinax_wp_like, has ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.vinax_wp_bar, has ? View.VISIBLE : View.INVISIBLE);
+        v.setProgressBar(R.id.vinax_wp_bar, BAR_MAX, bar, false);
+        v.setImageViewResource(R.id.vinax_wp_like,
+                liked ? R.drawable.vinax_ic_heart_on : R.drawable.vinax_ic_heart);
+        v.setContentDescription(R.id.vinax_wp_like,
+                context.getString(liked ? R.string.vinax_cd_unlike : R.string.vinax_cd_like));
+        v.setOnClickPendingIntent(R.id.vinax_wp_like,   action(context, ACT_LIKE, 4));
         v.setOnClickPendingIntent(R.id.vinax_wp_prev,   action(context, ACT_PREV, 1));
         v.setOnClickPendingIntent(R.id.vinax_wp_toggle, action(context, ACT_TOGGLE, 2));
         v.setOnClickPendingIntent(R.id.vinax_wp_next,   action(context, ACT_NEXT, 3));
@@ -196,12 +240,13 @@ public class VinaxPlayerWidget extends AppWidgetProvider {
             case ACT_PREV:   svc = VinaxMediaService.ACTION_PREV;   break;
             case ACT_NEXT:   svc = VinaxMediaService.ACTION_NEXT;   break;
             case ACT_TOGGLE: svc = VinaxMediaService.ACTION_TOGGLE; break;
+            case ACT_LIKE:   svc = VinaxMediaService.ACTION_LIKE;   break;
             default: return;
         }
         if (VinaxMediaService.plugin == null) {
             // No live WebView to play anything. Play: open the app and let it
-            // start the listener's mix (?widget=play). Previous / next: open
-            // the app on the player.
+            // start the listener's mix (?widget=play). Previous, next and the
+            // heart: open the app on the player.
             PendingIntent target = ACT_TOGGLE.equals(act)
                     ? VinaxQuickPlayWidget.playIntent(context) : open(context);
             try { target.send(); } catch (Exception ignored) { }

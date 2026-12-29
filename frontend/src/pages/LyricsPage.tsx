@@ -3,6 +3,7 @@ import { extractSongId, songPath } from '@/utils/slug';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useSongDetails } from '@/features/player/useSongDetails';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
+import { WrongLyrics } from '@/features/lyrics/WrongLyrics';
 import { SyncedLyrics } from '@/components/SyncedLyrics';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLyricsOffsetStore } from '@/store/lyricsOffsetStore';
@@ -14,6 +15,7 @@ import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { MicIcon, PlayIcon } from '@/components/Icons';
 import { cn } from '@/utils/cn';
+import { useFeature } from '@/features/flags';
 import '@/styles/pages/player.css';
 
 export default function LyricsPage() {
@@ -25,6 +27,7 @@ export default function LyricsPage() {
   const current = useCurrentSong();
   const playSong = usePlayerStore((s) => s.playSong);
   const navigate = useNavigate();
+  const karaokeOn = useFeature('karaoke');
   // If you opened the lyrics of the song that was playing, follow it: when the
   // track advances, switch this page to the new song's lyrics.
   const [followLive] = useState(() => !!current && current.id === id);
@@ -107,7 +110,7 @@ export default function LyricsPage() {
           </div>
           {shareLines.length > 0 && (
             <div className="vx-lyrics-toolbar-group">
-              {isLive && (
+              {isLive && karaokeOn && (
                 <Link to="/karaoke" className="vx-np-pill">
                   Karaoke
                 </Link>
@@ -149,6 +152,8 @@ export default function LyricsPage() {
           </p>
         </>
       ) : null}
+
+      {lyrics.data && song && <WrongLyrics key={song.id} song={song} />}
 
       {shareOpen && song && (
         <LyricShareSheet lines={shareLines} song={song} onClose={() => setShareOpen(false)} />

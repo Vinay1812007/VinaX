@@ -17,7 +17,7 @@ import type { EntityMenuItem } from '@/components/EntityHeader';
 import { ChevronRightIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, SparkleIcon, UsersIcon, WaveIcon, XIcon } from '@/components/Icons';
 import { recapYearFor } from '@/features/recap/season';
 import { ImportPlaylistSheet } from '@/components/ImportPlaylistSheet';
-import { flagOn, useFeatureFlags } from '@/features/home/useAppConfig';
+import { useFeature } from '@/features/flags';
 import { CollageCover } from '@/features/library/CollageCover';
 import { LibraryCard, LibraryRow, type LibraryItem } from '@/features/library/LibraryItems';
 import { LibraryShortcuts } from '@/features/library/LibraryShortcuts';
@@ -78,7 +78,7 @@ export default function LibraryPage() {
   const history = useHistoryStore((s) => s.entries);
   const smart = useSmartCollectionStore((s) => s.rules);
   const { createCollection, deleteCollection, restoreCollection, purgeTrash, togglePinCollection, toggleSaved } = useLibraryStore.getState();
-  const flags = useFeatureFlags();
+  const togetherOn = useFeature('listenTogether');
   const recapYear = recapYearFor();
   // Phones keep Import and Create in the top bar's actions slot (two icon
   // buttons); wider screens show them as labelled pills beside the title.
@@ -448,7 +448,7 @@ export default function LibraryPage() {
             </span>
             <ChevronRightIcon className="vx-lp-link-go" />
           </Link>
-          {flagOn(flags, 'listenTogether') && (
+          {togetherOn && (
             <Link to="/together" className="vx-lp-link">
               <span className="vx-lp-link-glyph" aria-hidden><UsersIcon className="w-5 h-5" /></span>
               <span className="vx-lp-link-text">

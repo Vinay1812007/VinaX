@@ -8,6 +8,7 @@ import { usePlayerStore } from '@/store/playerStore';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { bestImage, FALLBACK_ART } from '@/utils/images';
 import { NAV_GROUPS } from '@/constants/nav';
+import { usePageOn } from '@/features/flags';
 import { cn } from '@/utils/cn';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { NextIcon, PlayIcon, PrevIcon, RepeatIcon, SearchIcon, ShuffleIcon, VolumeIcon } from './Icons';
@@ -96,6 +97,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     return () => controller.abort();
   }, [dq]);
 
+  const pageOn = usePageOn();
   const staticEntries = useMemo<Entry[]>(() => {
     const p = () => usePlayerStore.getState();
     const actions: Entry[] = [
@@ -107,7 +109,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'a-mute', icon: VolumeIcon, label: 'Mute / Unmute', hint: 'Player', kind: 'action', run: () => p().toggleMute() },
     ];
     const nav: Entry[] = NAV_GROUPS.flatMap((g) =>
-      g.items.map((it) => ({
+      g.items.filter((it) => pageOn(it.to)).map((it) => ({
         id: `n-${it.to}`,
         label: it.label,
         hint: `Go to · ${g.label}`,
@@ -117,7 +119,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       })),
     );
     return [...actions, ...nav];
-  }, [navigate]);
+  }, [navigate, pageOn]);
 
   const list = useMemo<Entry[]>(() => {
     const q = query.trim();

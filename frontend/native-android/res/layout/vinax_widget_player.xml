@@ -51,7 +51,30 @@
             android:textSize="12sp"
             android:maxLines="1"
             android:ellipsize="end" />
+
+        <ProgressBar
+            android:id="@+id/vinax_wp_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_marginTop="6dp"
+            android:max="1000"
+            android:progress="0"
+            android:progressDrawable="@drawable/vinax_widget_bar"
+            android:visibility="invisible" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/vinax_wp_like"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginEnd="4dp"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/vinax_ic_heart"
+        android:background="@drawable/vinax_widget_button_bg"
+        android:contentDescription="@string/vinax_cd_like"
+        android:visibility="gone" />
 
     <ImageButton
         android:id="@+id/vinax_wp_prev"

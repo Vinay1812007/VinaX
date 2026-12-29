@@ -69,6 +69,18 @@
           rowMenu: function (r) { return VX.music.songMenu(r, ctx); },
           empty: { title: 'No playback problems ' + rangeText(ctx), hint: 'A song shows here when the app could not play it. Apps from before this update report problems without the song.' }
         }) }),
+        ui.card({ title: 'Lyrics people say are wrong', sub: 'From “Wrong lyrics?” under a song’s lyrics ' + rangeText(ctx) + ', most reported first. Each report is on the Feedback page too.', pad: false, body: ui.dataTable({
+          columns: [
+            { key: 'title', label: 'Song', always: true, render: songCell },
+            { key: 'reasons', label: 'What they said', sort: false, render: function (r) { var o = obj(r.reasons); return Object.keys(o).map(function (k) { return k + (o[k] > 1 ? ' ×' + o[k] : ''); }).join(', '); }, csv: function (r) { return Object.keys(obj(r.reasons)).join(', '); } },
+            { key: 'reports', label: 'Reports', align: 'right', render: function (r) { return fmt.num(r.reports); } },
+            { key: 'people', label: 'People', align: 'right', render: function (r) { return fmt.num(r.people); } },
+            { key: 'lastSeen', label: 'Last', render: function (r) { return ui.ago(r.lastSeen); } }
+          ],
+          rows: arr(data.wrong), rowId: function (r) { return String(r.id); }, sortKey: 'reports', exportName: 'vinax-wrong-lyrics', search: false,
+          rowMenu: function (r) { return VX.music.songMenu(r, ctx); },
+          empty: { title: 'No lyrics reported ' + rangeText(ctx), hint: 'A song shows here when someone taps “Wrong lyrics?” under its lyrics.' }
+        }) }),
         ui.card({ title: 'Songs with no lyrics', sub: 'Songs people opened the lyrics for ' + rangeText(ctx) + ' where no source had any, most often first.', pad: false, body: ui.dataTable({
           columns: [
             { key: 'title', label: 'Song', always: true, render: songCell },
@@ -88,7 +100,7 @@
 
   VX.page({
     id: 'song-problems', title: 'Songs With Problems', group: 'Music', icon: 'wrench', order: 7, range: true,
-    desc: 'Songs that often fail to play or have no lyrics, with a one-click Block.',
+    desc: 'Songs that often fail to play, or whose lyrics are missing or wrong, with a one-click Block.',
     keywords: 'problems broken errors fails not playing lyrics missing no lyrics block',
     render: render
   });

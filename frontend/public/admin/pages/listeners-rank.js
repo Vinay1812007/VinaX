@@ -11,7 +11,7 @@
 
   function who(u) { return u.name || u.email || 'User'; }
   function place(r) { return [r.area, r.city, r.region, fmt.country(r.country)].filter(function (x) { return x && x !== '—'; }).join(', ') || null; }
-  function open(r, ctx) { if (r && /^\d{1,40}$/.test(String(r.id || ''))) ctx.go('user', null, { id: r.id }); }
+  function open(r, ctx) { if (r && VX.isAccount(r.id)) ctx.go('user', null, { id: r.id }); }
   function userCell(r) { return ui.media(r.picture, who(r), r.name ? r.email : null, true); }
   function placeCell(r) { var p = place(r); return p ? h('span.nowrap', { title: p }, r.area || r.city || r.region || fmt.country(r.country)) : h('span.muted', '—'); }
   function menu(r, ctx) {

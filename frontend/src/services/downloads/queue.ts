@@ -163,6 +163,15 @@ export function queueSong(song: Song): Promise<SongResult> {
   return result;
 }
 
+/** Download several songs, each by itself (not as a list that is kept). How many were not on the device yet. */
+export function queueSongs(songs: readonly Song[]): number {
+  startDownloadQueue();
+  const missing = songs.filter((s) => !store.getState().items[s.id]);
+  if (store.getState().hold === 'storage') store.setState({ hold: null });
+  enqueue(missing, true);
+  return missing.length;
+}
+
 /** Take one song off the device, or out of the queue. A downloaded list that holds it does not fetch it again. */
 export async function dropSong(id: string): Promise<void> {
   leaveQueue(id);

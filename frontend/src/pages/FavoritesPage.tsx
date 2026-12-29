@@ -13,6 +13,9 @@ import type { Song } from '@/types';
 import { DownloadButton } from '@/components/DownloadButton';
 import { useSessionState } from '@/hooks/useSessionState';
 import { filterSongs, songCount } from '@/features/library/collectionEdit';
+import { toast } from '@/store/toastStore';
+import { cn } from '@/utils/cn';
+import '@/styles/pages/library.css';
 
 type SortMode = 'recent' | 'title' | 'artist';
 const SORTS: Array<{ id: SortMode; label: string }> = [
@@ -47,7 +50,48 @@ export default function FavoritesPage() {
   const toKeep = useMemo(() => ({ key: 'liked', title: 'Liked songs', path: '/favorites', images: [], songs: favorites }), [favorites]);
   const filtering = query.trim() !== '';
   // Stable per `sorted`, so list chunks (and the memoised rows) skip re-rendering on unrelated page state.
-  const renderRow = useCallback((song: Song, i: number) => <SongRow song={song} songs={sorted} index={i} />, [sorted]);
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const selecting = picked !== null;
+  const toggle = useCallback((id: string) => setPicked((was) => {
+    const next = new Set(was);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  }), []);
+  const renderRow = useCallback((song: Song, i: number) => {
+    const row = <SongRow song={song} songs={sorted} index={i} />;
+    if (!picked) return row;
+    return (
+      <div className={cn('vx-row-with vx-crow', picked.has(song.id) && 'is-picked')}>
+        <span className="vx-crow-check">
+          <input type="checkbox" checked={picked.has(song.id)} onChange={() => toggle(song.id)} aria-label={`Select ${song.title}`} className="w-5 h-5 accent-[rgb(var(--ember-500))]" />
+        </span>
+        <div className="vx-row-main">{row}</div>
+      </div>
+    );
+  }, [sorted, picked, toggle]);
+  // In the order the page shows them; a song unliked elsewhere meanwhile is simply not here.
+  const chosen = picked ? sorted.filter((s) => picked.has(s.id)) : [];
+  const queueChosen = () => {
+    usePlayerStore.getState().enqueueAll(chosen);
+    setPicked(null);
+  };
+  const downloadChosen = () => {
+    const songs = chosen;
+    setPicked(null);
+    void import('@/services/downloads/queue').then((m) => {
+      const n = m.queueSongs(songs);
+      toast(n ? `Downloading ${songCount(n)}` : 'Already downloaded');
+    }).catch(() => toast('Couldn’t start the download. Try again.'));
+  };
+  const removeChosen = () => {
+    const removed = useLibraryStore.getState().removeFavorites(chosen.map((s) => s.id));
+    setPicked(null);
+    if (!removed.length) return;
+    toast(`Removed ${songCount(removed.length)} from Liked songs`, {
+      action: { label: 'Undo', onClick: () => useLibraryStore.getState().reinsertFavorites(removed) },
+      duration: 7000,
+    });
+  };
 
   const shufflePlay = () => {
     if (!sorted.length) return;
@@ -94,12 +138,25 @@ export default function FavoritesPage() {
             {SORTS.map((m) => (
               <Chip key={m.id} active={sort === m.id} onClick={() => setSort(m.id)}>{m.label}</Chip>
             ))}
+            <button type="button" onClick={() => setPicked(selecting ? null : new Set())} aria-pressed={selecting} className="vx-quiet-btn">
+              {selecting ? 'Done' : 'Select'}
+            </button>
           </span>
           {filtering && (
             <span className="vx-etools-note" role="status">
               {sorted.length ? `${songCount(sorted.length)} match` : 'No songs match'} “{query.trim()}”
             </span>
           )}
+        </div>
+      )}
+
+      {selecting && favorites.length > 0 && (
+        <div role="region" aria-label="Selected songs" className="vx-strip vx-select-bar">
+          <span className="vx-select-count" aria-live="polite">{chosen.length} selected</span>
+          <button type="button" onClick={() => setPicked(new Set(sorted.map((s) => s.id)))} className="vx-quiet-btn">Select all shown</button>
+          <button type="button" onClick={queueChosen} disabled={!chosen.length} className="vx-quiet-btn">Add to queue</button>
+          <button type="button" onClick={downloadChosen} disabled={!chosen.length} className="vx-quiet-btn">Download</button>
+          <button type="button" onClick={removeChosen} disabled={!chosen.length} className="vx-quiet-btn is-danger">Remove</button>
         </div>
       )}
 
@@ -119,7 +176,7 @@ export default function FavoritesPage() {
         />
       ) : (
         <div className="vx-tracklist">
-          <TrackListHead />
+          <TrackListHead lead={selecting ? 38 : 0} />
           <VirtualChunks items={sorted} keyOf={songKey} renderItem={renderRow} rowHeight={SONG_ROW_HEIGHT} />
         </div>
       )}

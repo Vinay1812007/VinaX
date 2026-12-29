@@ -32,6 +32,8 @@ interface VinaxMediaPlugin {
   setPosition(o: { duration: number; position: number; playbackRate: number }): Promise<void>;
   /** 13.0.2 — sleep-timer line on the playback notification ('' = off). */
   setSleepLabel(o: { label: string }): Promise<void>;
+  /** Is the playing song liked: the widget's heart. */
+  setLiked(o: { liked: boolean }): Promise<void>;
   provideChildren(o: { parentId: string; items: { id: string; title: string; subtitle: string; iconUrl?: string; playable: boolean }[] }): Promise<void>;
   stop(): Promise<void>;
   addListener(
@@ -74,46 +76,19 @@ let _pendingChildrenHandlerSetup: Promise<{ remove: () => void }> | null = null;
 
 const webSupported = (): boolean => typeof navigator !== 'undefined' && 'mediaSession' in navigator;
 
-async function handleAutomotiveBrowse(parentId: string): Promise<void> {
-  if (!native || !VinaxMedia) return;
-  const items: { id: string; title: string; subtitle: string; iconUrl?: string; playable: boolean }[] = [];
-  
-  try {
-    if (parentId === 'vinax_root') {
-      items.push(
-        { id: 'cat_nowplaying', title: 'Now Playing Queue', subtitle: 'Current session', playable: false },
-        { id: 'cat_favorites', title: 'Favorites', subtitle: 'Saved songs', playable: false }
-      );
-    } else if (parentId === 'cat_nowplaying') {
-      const { usePlayerStore } = await import('@/store/playerStore');
-      const queue = usePlayerStore.getState().queue;
-      for (const song of queue) {
-        items.push({
-          id: `song_${song.id}`,
-          title: song.title,
-          subtitle: song.subtitle,
-          iconUrl: bestImage(song.images, 300),
-          playable: true,
-        });
-      }
-    } else if (parentId === 'cat_favorites') {
-      const { useLibraryStore } = await import('@/store/libraryStore');
-      const favs = useLibraryStore.getState().favorites;
-      for (const song of favs) {
-        items.push({
-          id: `song_${song.id}`,
-          title: song.title,
-          subtitle: song.subtitle,
-          iconUrl: bestImage(song.images, 300),
-          playable: true,
-        });
-      }
-    }
-  } catch (e) {
+/** A car or watch opened a folder: what is in it (./browse, loaded when one does). */
+async function answerBrowse(parentId: string): Promise<void> {
+  if (!VinaxMedia) return;
+  const items = await import('./browse').then((b) => b.browse(parentId)).catch((e: unknown) => {
     record('autoBrowse', false, String(e));
-  }
-  
+    return [];
+  });
   void VinaxMedia.provideChildren({ parentId, items });
+}
+
+/** The widget's heart. An APK from before it has no such method. */
+function pushNativeLike(): void {
+  void import('./likes').then((l) => l.watchLikes((liked) => void VinaxMedia?.setLiked({ liked }).catch(() => undefined))).catch(() => undefined);
 }
 
 export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
@@ -146,6 +121,7 @@ export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
         case 'nexttrack': h.next(); break;
         case 'previoustrack': h.prev(); break;
         case 'stop': h.pause(); break;
+        case 'like': void import('./likes').then((l) => l.toggleLike()).catch(() => undefined); break;
         case 'seekto': if (d.seekTime != null) h.seekTo(d.seekTime); break;
         case 'seekbackward': h.seekBy(-10); break;
         case 'seekforward': h.seekBy(10); break;
@@ -163,22 +139,8 @@ export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
           resyncNative();
           break;
         case 'playFromId':
-          if (d.mediaId && d.mediaId.startsWith('song_')) {
-            const id = d.mediaId.replace('song_', '');
-            void import('@/services/api')
-              .then(({ getSong }) =>
-                getSong(id).then((song) => {
-                  void import('@/store/playerStore').then(({ usePlayerStore }) => {
-                    usePlayerStore.getState().playSong(song);
-                  });
-                }),
-              )
-              .catch((err) => {
-                // Auto browse "play from id" can miss (network drop, deleted song, dynamic
-                // import failure) — log instead of exploding as an unhandled rejection.
-                console.warn('[media-session] playFromId failed', err);
-              });
-          }
+          // Can miss (a dropped connection, a deleted song): never an unhandled rejection.
+          if (typeof d.mediaId === 'string') void import('./browse').then((b) => b.playPicked(d.mediaId)).catch((err) => console.warn('[media-session] playFromId failed', err));
           break;
       }
     });
@@ -191,7 +153,7 @@ export async function setMediaHandlers(h: MediaHandlers): Promise<void> {
     }
 
     _pendingChildrenHandlerSetup = VinaxMedia.addListener('requestChildren', (d: any) => {
-      if (d.parentId) void handleAutomotiveBrowse(d.parentId);
+      if (d.parentId) void answerBrowse(d.parentId);
     });
     try {
       const handle = await _pendingChildrenHandlerSetup;
@@ -289,6 +251,7 @@ function resyncNative(): void {
   pushNativeState();
   pushNativePosition();
   if (_sleepLabel) pushNativeSleep();
+  pushNativeLike();
 }
 
 function pushWebMetadata(): void {
@@ -327,6 +290,8 @@ export function updateMediaMetadata(song: Song | null): void {
     // A timer armed before anything played was a quiet no-op (no session to
     // annotate) — the session exists now, so the line goes up with it.
     if (changed && _sleepLabel) pushNativeSleep();
+    // The service starts with the first song: it hears of the like once it runs.
+    if (changed) setTimeout(pushNativeLike, 1500);
     const artUrl = bestImage(song.images, 500);
     void artworkDataUrl(artUrl)
       .catch(() => null)

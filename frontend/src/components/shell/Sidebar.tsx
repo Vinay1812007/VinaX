@@ -7,6 +7,7 @@ import { useT } from '@/i18n';
 import { cn } from '@/utils/cn';
 import { PanelIcon } from '../Icons';
 import '@/styles/shell/sidebar.css';
+import { usePageOn } from '@/features/flags';
 import { useGuestNavClick } from './guestNav';
 
 // Its own chunk: the destinations paint first, the library right after.
@@ -23,6 +24,7 @@ const LibraryPanel = lazy(() => import('./LibraryPanel').then((m) => ({ default:
 export function Sidebar() {
   const t = useT();
   const guestClick = useGuestNavClick();
+  const pageOn = usePageOn();
   const { pathname } = useLocation();
   const folded = useSettingsStore((s) => s.sidebarCollapsed);
   const toggle = useSettingsStore((s) => s.toggleSidebar);
@@ -45,7 +47,7 @@ export function Sidebar() {
           )}
         </div>
         <ul className="vx-nav-list">
-          {SIDEBAR_NAV.map(({ to, label, icon: Icon }) => {
+          {SIDEBAR_NAV.filter((i) => pageOn(i.to)).map(({ to, label, icon: Icon }) => {
             const on = ownsPath(to, pathname);
             return (
               <li key={to}>

@@ -29,7 +29,7 @@ export const SETTING_KEYS: readonly SettingSpec[] = [
   { key: 'home-layout', group: 'Home & promotion', title: 'Home layout', note: 'Home sections: { title, description, order: [section], hidden: [section] } (at most 12 hidden, so one always stays).', shape: 'object' },
   { key: 'announcement', group: 'Home & promotion', title: 'Announcement', note: 'Pop-up shown when the app opens: { title, body, button, link, show: once | always | daily, platforms, popup, start, end, enabled, ts }. The notification sender writes a plain one too.', shape: 'object' },
   { key: 'support-faq', group: 'App', title: 'Help center FAQ', note: 'Questions and answers shown in Help Center, with a category and an on/off switch each.', shape: 'array' },
-  { key: 'flags', group: 'App', title: 'Feature switches', note: 'Feature switches the app reads: { listenTogether }. Off hides the feature.', shape: 'boolean-map' },
+  { key: 'flags', group: 'App', title: 'Feature switches', note: 'Feature switches the app reads: { listenTogether, publicRooms, roomPhotos, flow, puzzle, karaoke, disco }. false hides the feature; a number from 1 to 99 gives it to that percent of devices first.', shape: 'boolean-map' },
   { key: 'min-version', group: 'App', title: 'Minimum app build', note: 'Oldest app allowed: { android | web | ios: { minVersion, mode: suggest | force }, message, build (older Android apps) }.', shape: 'object' },
   { key: 'site-mode', group: 'Operations', title: 'Site mode', note: 'How the app runs: normal, read-only (people can listen but changes are not saved) or maintenance (everyone sees a maintenance screen).', shape: 'object' },
   { key: 'maintenance-window', group: 'Operations', title: 'Maintenance window', note: 'A planned maintenance time: the app warns people beforehand and shows the maintenance screen while it lasts.', shape: 'object' },
@@ -46,6 +46,7 @@ export const SETTING_KEYS: readonly SettingSpec[] = [
   { key: 'email', group: 'Operations', title: 'Account emails', note: 'Emails sent through Resend: { enabled, welcome, newSignIn, comeback, adminInvite, weeklySummary, weeklyTo: [email] } — anything not false is on; an empty weeklyTo sends the Monday summary to every Owner; nothing is sent without RESEND_API_KEY.', shape: 'object' },
   { key: 'outreach', group: 'Operations', title: 'Automatic notifications', note: 'The pushes VinaX sends on its own: { recap, winback, release } — anything not false is on. Weekly recap on Sunday evening, win-back after 7 quiet days (one a week, three at most), new releases from a person\'s top artists (one a day). Caps and quiet hours still apply.', shape: 'object' },
   { key: 'push-audiences', group: 'Operations', title: 'Saved notification audiences', note: 'Audiences the owner saved on Send Notification: [{ id, name, filter, activity }]. Console only.', shape: 'array' },
+  { key: 'user-filters', group: 'Operations', title: 'Saved user filters', note: 'Filters an admin saved on All Users: [{ id, name, filter }]. Console only.', shape: 'array' },
 ] as const;
 
 export const SETTING_KEY_SET: ReadonlySet<string> = new Set(SETTING_KEYS.map((s) => s.key));

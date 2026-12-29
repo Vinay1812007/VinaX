@@ -311,6 +311,26 @@ export function activeBanners(value: unknown, now = new Date()): Banner[] {
   return out;
 }
 
+/**
+ * The switches the app reads. Each is on unless the owner turned it off
+ * (`false`) or gave it to a share of devices first (a whole number, 1 to 99).
+ */
+export const FEATURE_FLAGS: readonly string[] = ['listenTogether', 'publicRooms', 'roomPhotos', 'flow', 'puzzle', 'karaoke', 'disco'];
+
+/** Features on for a share of devices: { name: percent }. The app decides whether it is one of them (features/flags). */
+export function publicRollout(value: unknown): Record<string, number> {
+  const o = obj(value) ?? {};
+  const out: Record<string, number> = {};
+  for (const k of FEATURE_FLAGS) {
+    const v = o[k];
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 99) out[k] = v;
+  }
+  return out;
+}
+
+/** Switched off for everyone. A feature given to a share of devices is on as far as the server is concerned. */
+export const flagOff = (value: unknown, key: string): boolean => obj(value)?.[key] === false;
+
 /** Only boolean flags with sane names leave the server — anything else is dropped rather than shipped to every client. */
 export function publicFlags(value: unknown): Record<string, boolean> {
   const o = obj(value);

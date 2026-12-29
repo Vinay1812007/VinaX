@@ -2,7 +2,7 @@
  * Console rebuild — the console's Users page. Signed-in (Google) people only:
  * anonymous devices never leave this route.
  *
- * GET  /api/admin/listeners?q=&platform=&active=&joined=&joinedFrom=&joinedTo=
+ * GET  /api/admin/listeners?q=&platform=&active=&away=&joined=&joinedFrom=&joinedTo=
  *        &country=&region=&city=&version=&language=&sort=&limit=&offset=&ids=
  *        → { configured, total, limit, offset, rows, counts }
  *        rows: [{ id (Google account id), name, email, picture, platform, appVersion,
@@ -58,7 +58,7 @@ export const DEVICES = ['android-app', 'ios-app', 'android-web', 'ios-web', 'ipa
 
 interface UserRow {
   id: string; name: string | null; email: string | null; picture: string | null; platform: string; app_version: string | null;
-  country: string | null; region: string | null; city: string | null; now_playing: unknown; is_playing: boolean;
+  country: string | null; region: string | null; area?: string | null; city: string | null; now_playing: unknown; is_playing: boolean;
   joined: string; last_seen: string; devices: number; plays: number; language: string | null; blocked_at: string | null;
   os?: string | null; browser?: string | null; device?: string | null; listen30d?: number; listen_today?: number;
 }
@@ -67,7 +67,7 @@ interface UsersAnswer { total: number; rows: UserRow[]; counts: Record<string, u
 
 const shape = (r: UserRow, tags: Map<string, string[]>) => ({
   id: r.id, name: r.name, email: r.email, picture: r.picture, platform: r.platform, appVersion: r.app_version,
-  country: r.country, region: r.region, city: r.city, nowPlaying: r.now_playing ?? null, isPlaying: !!r.is_playing,
+  country: r.country, region: r.region, area: r.area ?? null, city: r.city, nowPlaying: r.now_playing ?? null, isPlaying: !!r.is_playing,
   joined: r.joined, lastSeen: r.last_seen, devices: Number(r.devices) || 0, plays: Number(r.plays) || 0,
   language: r.language, blocked: !!r.blocked_at,
   os: r.os ?? null, browser: r.browser ?? null, device: r.device ?? null,
@@ -104,11 +104,13 @@ export function userArgs(url: URL): Record<string, unknown> {
   const rawCountry = p.get('country');
   const country = rawCountry && /^[A-Za-z]{2}$/.test(rawCountry) ? rawCountry.toUpperCase() : null;
   const to = dayIso(p.get('joinedTo'));
+  const away = intIn(p.get('away'), 1, 365);
   const ids = (p.get('ids') ?? '').split(',').map((s) => s.trim()).filter((s) => SUB_RE.test(s)).slice(0, 200);
   return {
     p_q: clip(p.get('q'), 80) ?? null,
     p_platform: platform && ((PLATFORMS as readonly string[]).includes(platform) || (DEVICES as readonly string[]).includes(platform)) ? platform : null,
-    p_active_days: intIn(p.get('active'), 1, 365) ?? null,
+    // Below zero: away for at least that many days (schema 37).
+    p_active_days: intIn(p.get('active'), 1, 365) ?? (away ? -away : null),
     p_joined_days: intIn(p.get('joined'), 1, 365) ?? null,
     p_joined_from: dayIso(p.get('joinedFrom')),
     // "to" is inclusive in the console: the day after, at midnight India time.

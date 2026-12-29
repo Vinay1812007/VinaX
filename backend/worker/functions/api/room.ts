@@ -85,6 +85,8 @@ import { rateLimit } from '../_lib/ratelimit';
 import { readJsonCapped } from '../_lib/body';
 import { cleanJpeg, newPhotoId, PHOTO_MAX_BYTES, photoBytes, ROOM_PHOTOS_MAX, type RoomPhotos } from '../_lib/roomPhotos';
 import { safeEqual } from '../_lib/safe-compare';
+import { flagOff } from '../_lib/clientConfig';
+import { setting } from '../_lib/settings';
 
 type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string; ROOM_PHOTOS?: RoomPhotos };
 
@@ -308,6 +310,9 @@ async function readRoom(env: Env, code: string): Promise<{ ok: true; room: RoomR
   return r.ok ? { ok: true, room: r.value } : { ok: false };
 }
 
+/** The owner's switches for rooms (App Settings › Features): is this one off for everyone? */
+const switchedOff = async (env: Env, key: 'publicRooms' | 'roomPhotos'): Promise<boolean> => flagOff(await setting(env, 'flags').catch(() => null), key);
+
 /** Host authorisation: the stored token must match in constant time. */
 async function requireHost(env: Env, code: string, provided: string | null): Promise<{ room: RoomRow } | { fail: Response }> {
   const r = await readRoom(env, code);
@@ -336,6 +341,7 @@ const LISTED_MAX = 30;
 
 /** The public rooms, fullest first: what a card shows, nothing about who is inside. */
 async function publicRooms(env: Env): Promise<Response> {
+  if (await switchedOff(env, 'publicRooms')) return json({ rooms: [] });
   const now = Date.now();
   const r = await db.select<Pick<RoomRow, 'code' | 'host_name' | 'current' | 'jam' | 'playing'>>(
     env, 'rooms', q().eq('jam->>isPublic', 'true').gte('updated_at', new Date(now - LISTED_MS).toISOString()).select('code,host_name,current,jam,playing').order('updated_at', 'desc').limit(LISTED_MAX * 2),
@@ -403,7 +409,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   }
   // A mistyped code and an ended room both read `room: null` — the app shows "session ended".
   const body: Record<string, unknown> = {
-    room: room.room ? publicRoom(room.room, !!env.ROOM_PHOTOS) : null,
+    room: room.room ? publicRoom(room.room, !!env.ROOM_PHOTOS && !(await switchedOff(env, 'roomPhotos'))) : null,
     // The server's clock when it answered: followers project the host's position from it.
     now,
     // How long this answer took to prepare after `now` was read (the database).
@@ -645,7 +651,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     if (!r.ok) return json({ error: 'unavailable' }, 503);
     if (!r.room) return json({ error: 'not_found' }, 404);
     if (removedOf(r.room).has(memberId)) return json({ error: 'removed' }, 403);
-    if (!env.ROOM_PHOTOS || !photosOn(jamOf(r.room))) return json({ error: 'photos_off' }, 403);
+    if (!env.ROOM_PHOTOS || !photosOn(jamOf(r.room)) || (await switchedOff(env, 'roomPhotos'))) return json({ error: 'photos_off' }, 403);
     const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
     const had = kept.find((m) => m.id === id);
     if (had) return json({ ok: true, photo: had.photo });

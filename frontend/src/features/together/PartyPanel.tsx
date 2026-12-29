@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useFeature } from '@/features/flags';
 import { useTogether } from '@/services/together/session';
 import { party, setRoom } from './engine';
 import { PARTY, PARTY_REST_MS, VIBES } from './party';
@@ -9,6 +10,7 @@ import { PARTY, PARTY_REST_MS, VIBES } from './party';
  * screen) and the room's lights, which the host picks for everyone.
  */
 export function PartyPanel(): ReactNode {
+  const disco = useFeature('disco');
   const mode = useTogether((s) => s.mode);
   const vibe = useTogether((s) => s.vibe);
   const [resting, setResting] = useState(false);
@@ -50,7 +52,7 @@ export function PartyPanel(): ReactNode {
           <p className="vx-lt-trim-hint">{current.id === 'off' ? 'Off. The host can turn them on for everyone.' : `${current.label}, picked by the host for everyone.`}</p>
         )}
       </div>
-      <Link to="/disco" className="vx-sec-pill vx-lt-discolink">Open the disco screen</Link>
+      {disco && <Link to="/disco" className="vx-sec-pill vx-lt-discolink">Open the disco screen</Link>}
     </section>
   );
 }

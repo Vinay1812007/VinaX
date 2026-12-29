@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { MoodIcon } from './MoodIcon';
 import type { Song } from '@/types';
 import { NAV_GROUPS } from '@/constants/nav';
+import { usePageOn } from '@/features/flags';
 import { MOODS } from '@/constants/seeds';
 import { BrowseTile, CoverFan, DestTile, GlyphFan, TileGlyph } from '@/features/discover/BrowseTile';
 import { SCRIPT_SAMPLES } from '@/features/discover/scripts';
@@ -46,6 +47,7 @@ const LIBRARY_ROUTES = ['/favorites', '/later', '/offline', '/history', '/stats'
  * quieter rows. The library variant is the Library page's shortcut strip.
  */
 export function DestinationGrid({ area, chartSongs }: { area: 'discover' | 'library'; chartSongs?: readonly Song[] }) {
+  const pageOn = usePageOn();
   if (area === 'library') {
     const items = NAV_GROUPS.flatMap((g) => g.items);
     return (
@@ -87,7 +89,7 @@ export function DestinationGrid({ area, chartSongs }: { area: 'discover' | 'libr
           meta="For how you feel"
           visual={<GlyphFan icons={[MOODS[0], MOODS[2], MOODS[3]].map((mo) => ({ key: mo.id, node: <MoodIcon mood={mo.id} className="w-5 h-5" /> }))} />}
         />
-        {DESTINATIONS.map(({ to, title, meta, tone, icon: Icon }) => (
+        {DESTINATIONS.filter((d) => pageOn(d.to)).map(({ to, title, meta, tone, icon: Icon }) => (
           <DestTile key={to} to={to} title={title} meta={meta} tone={`vx-tone-${tone}`} icon={<Icon />} />
         ))}
       </div>

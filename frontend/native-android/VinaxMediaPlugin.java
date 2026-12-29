@@ -191,6 +191,18 @@ public class VinaxMediaPlugin extends Plugin {
         finish(call, dispatch(i));
     }
 
+    /** Is the playing song liked: the widget's heart. No session, nothing to show. */
+    @PluginMethod
+    public void setLiked(PluginCall call) {
+        VinaxMediaService live = VinaxMediaService.instance;
+        if (live != null && live.isStarted()) {
+            Intent i = new Intent(VinaxMediaService.ACTION_LIKED);
+            i.putExtra("liked", Boolean.TRUE.equals(call.getBoolean("liked", false)));
+            dispatch(i);
+        }
+        call.resolve();
+    }
+
     /**
      * 13.0.2 — sleep-timer line on the notification. Only annotates a LIVE
      * session: when the service is not running there is no notification to

@@ -2348,7 +2348,10 @@ language sql stable set search_path = public, pg_temp as $$
       and (p_platform is null or coalesce(nullif(d.platform, ''), 'web') = p_platform or _device_key(d.platform, d.os) = p_platform
            -- "Android (app or web)": the app, or Android in a browser
            or (p_platform = 'android' and _device_key(d.platform, d.os) = 'android-web'))
-      and (p_active_days is null or d.last_seen > now() - make_interval(days => p_active_days))
+      -- below zero: people away for at least that many days (version 37)
+      and (p_active_days is null
+           or (p_active_days >= 0 and d.last_seen > now() - make_interval(days => p_active_days))
+           or (p_active_days < 0 and d.last_seen <= now() + make_interval(days => p_active_days)))
       and (p_joined_days is null or a.created_at > now() - make_interval(days => p_joined_days))
       and (p_joined_from is null or a.created_at >= p_joined_from)
       and (p_joined_to is null or a.created_at < p_joined_to)

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FlowIcon } from '@/components/Icons';
+import { useFeature } from '@/features/flags';
 import { cn } from '@/utils/cn';
 
 /**
@@ -8,6 +9,7 @@ import { cn } from '@/utils/cn';
  * styles ship with the Flow page).
  */
 export function FlowEntryCard({ className }: { className?: string }) {
+  if (!useFeature('flow')) return null;
   return (
     <Link
       to="/flow"

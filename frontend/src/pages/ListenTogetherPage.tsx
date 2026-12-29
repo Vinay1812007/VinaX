@@ -6,6 +6,7 @@ import { ArtistAvatar } from '@/features/stats/artwork';
 import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
 import { appVersion, REACTION_EMOJI, SYNC_PROTOCOL } from '@/services/together';
 import { useTogether } from '@/services/together/session';
+import { useFeature } from '@/features/flags';
 import {
   addSong,
   canTakeOut,
@@ -310,6 +311,8 @@ function JamSettings(): ReactNode {
   const hostName = useTogether((s) => s.hostName);
   const isPublic = useTogether((s) => s.isPublic);
   const photos = useTogether((s) => s.photos);
+  const publicOn = useFeature('publicRooms');
+  const photosOn = useFeature('roomPhotos');
   if (mode === 'host') {
     return (
       <>
@@ -320,20 +323,24 @@ function JamSettings(): ReactNode {
           label="Guests can control playback"
           description="Let everyone play, pause and skip. Anyone can always add songs."
         />
-        <Switch
-          className="vx-lt-switch"
-          checked={isPublic}
-          onChange={(on) => setRoom({ isPublic: on })}
-          label="Public room"
-          description={isPublic ? 'Anyone on VinaX Music can find this room and join.' : 'Private: only people with the code or link can join.'}
-        />
-        <Switch
-          className="vx-lt-switch"
-          checked={photos}
-          onChange={(on) => setRoom({ photos: on })}
-          label="Photos in the chat"
-          description="Everyone here can send photos. They are deleted when the room ends."
-        />
+        {publicOn && (
+          <Switch
+            className="vx-lt-switch"
+            checked={isPublic}
+            onChange={(on) => setRoom({ isPublic: on })}
+            label="Public room"
+            description={isPublic ? 'Anyone on VinaX Music can find this room and join.' : 'Private: only people with the code or link can join.'}
+          />
+        )}
+        {photosOn && (
+          <Switch
+            className="vx-lt-switch"
+            checked={photos}
+            onChange={(on) => setRoom({ photos: on })}
+            label="Photos in the chat"
+            description="Everyone here can send photos. They are deleted when the room ends."
+          />
+        )}
       </>
     );
   }
@@ -470,6 +477,7 @@ function Idle(): ReactNode {
   const current = useCurrentSong();
   const [linkCode] = useState(() => (params.get('code') ?? '').toUpperCase());
   const [busy, setBusy] = useState<'host' | 'join' | null>(null);
+  const publicOn = useFeature('publicRooms');
   const [isPublic, setIsPublic] = useState(false);
   const toured = useTutorialStore((s) => s.done.includes('listen-together'));
   const [introClosed, setIntroClosed] = useState(() => getLocal<boolean>(KEYS.togetherIntro, false));
@@ -527,23 +535,25 @@ function Idle(): ReactNode {
             <li>Everyone adds songs; everyone hears the same second</li>
           </ol>
           {/* Who can come in. Private until the host says otherwise. */}
-          <fieldset className="vx-lt-kind">
-            <legend className="sr-only">Who can join</legend>
-            {([[false, 'Private', 'Only people with your code or link'], [true, 'Public', 'Listed for everyone on VinaX Music, with your name and the song']] as const).map(([value, label, hint]) => (
-              <label key={label} data-on={isPublic === value ? 'true' : undefined}>
-                <input type="radio" name="vx-lt-kind" checked={isPublic === value} onChange={() => setIsPublic(value)} />
-                <b>{label}</b>
-                <small>{hint}</small>
-              </label>
-            ))}
-          </fieldset>
+          {publicOn && (
+            <fieldset className="vx-lt-kind">
+              <legend className="sr-only">Who can join</legend>
+              {([[false, 'Private', 'Only people with your code or link'], [true, 'Public', 'Listed for everyone on VinaX Music, with your name and the song']] as const).map(([value, label, hint]) => (
+                <label key={label} data-on={isPublic === value ? 'true' : undefined}>
+                  <input type="radio" name="vx-lt-kind" checked={isPublic === value} onChange={() => setIsPublic(value)} />
+                  <b>{label}</b>
+                  <small>{hint}</small>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <button
             type="button"
             disabled={busy !== null}
             className="vx-lt-cta"
             onClick={() => {
               setBusy('host');
-              void startHosting(current ?? null, isPublic).then((r) => {
+              void startHosting(current ?? null, publicOn && isPublic).then((r) => {
                 setBusy(null);
                 if (!r.ok) toast(r.message);
               });
@@ -562,7 +572,7 @@ function Idle(): ReactNode {
           <p className="vx-lt-foot">Your player follows the room. Songs you add go straight into the shared queue.</p>
         </section>
       </div>
-      <PublicRooms disabled={busy !== null} />
+      {publicOn && <PublicRooms disabled={busy !== null} />}
       {/* 1.13 — on an Android phone's browser: carry on in the app. */}
       <OpenInApp code={linkCode || undefined} />
     </div>

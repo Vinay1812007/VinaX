@@ -17,9 +17,8 @@
  * This module costs nothing until the first surface imports it.
  */
 import { useEffect, useState } from 'react';
-import { KEYS } from '@/constants/storage-keys';
-import { getLocal, setLocal } from '@/services/storage/local';
 import { isNativePlatform, platformName } from '@/services/native';
+import { deviceId, fnv1a } from '@/utils/deviceId';
 
 interface Variant {
   name: string;
@@ -40,15 +39,6 @@ interface Experiment {
 const ENDPOINT = isNativePlatform() ? 'https://www.vinaxmusic.online/api/experiments' : '/api/experiments';
 
 // --- deterministic assignment (mirror of functions/_lib/experiments.ts) ----
-function fnv1a(s: string): number {
-  let h = 0x811c9dc5 >>> 0;
-  for (let i = 0; i < s.length; i += 1) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
 export function pickVariant(deviceId: string, key: string, variants: Variant[]): string | null {
   if (!deviceId || !variants.length) return null;
   const b = fnv1a(`${deviceId}:${key}`) % 100;
@@ -120,18 +110,6 @@ function loadConfig(): Promise<Map<string, Experiment>> {
       .catch(() => new Map<string, Experiment>());
   }
   return configPromise;
-}
-
-function deviceId(): string {
-  let id = getLocal<string>(KEYS.deviceId, '');
-  if (!id) {
-    id =
-      globalThis.crypto && 'randomUUID' in globalThis.crypto
-        ? globalThis.crypto.randomUUID()
-        : `g_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    setLocal(KEYS.deviceId, id);
-  }
-  return id;
 }
 
 /** The device's variant for `key`, or 'control' until config resolves / when
