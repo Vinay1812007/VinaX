@@ -429,7 +429,7 @@ By hand: Scheduled Jobs, or `POST /api/cron/run { "job": "status-tick" }` with `
 
 `archive.db` and the `kv-*.json` stores exist only on the VM, so the `server-backup` job (`server/backup.ts`) copies them every day into the private Storage bucket `server-backups` on Supabase, packed, in 16 MB parts, each database as it stood at one moment (`VACUUM INTO`). The newest 3 copies stay, fewer above 800 MB. A failed job shows on Scheduled Jobs and Smart Alerts. Room photos are never copied.
 
-To bring one back, on the VM: `node --env-file=/opt/vinax-api/.env backup-restore.mjs` lists the copies; `… backup-restore.mjs <copy> <new folder>` writes one there and checks every checksum. Then stop the server, move the files into its data folder, and start it.
+To bring one back, on the VM: `sudo -u vinax node --env-file=/etc/vinax-api/env backup-restore.mjs` lists the copies; `… backup-restore.mjs <copy> <new folder>` writes one there and checks every checksum. Then stop the server, move the files into its data folder, and start it.
 
 ### Monitoring
 

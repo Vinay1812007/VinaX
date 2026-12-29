@@ -6,7 +6,7 @@
  *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node backup-restore.mjs <copy> <folder>
  *
  * On the server the two values are in the env file: run it with
- * `node --env-file=/opt/vinax-api/.env backup-restore.mjs`.
+ * `sudo -u vinax node --env-file=/etc/vinax-api/env backup-restore.mjs`.
  *
  * Writes the copy's files into <folder> (made if missing; a file already there
  * is never replaced) and checks each against the checksum taken when it was
