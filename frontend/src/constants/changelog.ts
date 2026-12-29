@@ -25,6 +25,18 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.42.0': {
+    title: 'Listen Together parties, brighter disco lights and a screen that stays on',
+    changes: [
+      { type: 'improved', text: 'Listen Together rooms can be private or public. Public rooms are listed for everyone; a private one needs the code or link.' },
+      { type: 'improved', text: 'Send photos in a room\'s chat. They are deleted when the room ends. Fireworks, confetti, a countdown and room lights show on every screen.' },
+      { type: 'new', text: 'Disco lights have four new scenes and a mix that changes with the beat. Karaoke, Disco lights and Drive Mode keep the screen on.' },
+      { type: 'improved', text: 'Location is now shown by area, such as Uppal, Rangareddy, worked out from your connection. It is approximate. The Privacy page explains it.' },
+      { type: 'improved', text: 'The console has the app\'s look, in dark and light.', audience: 'admin' },
+      { type: 'improved', text: 'Users, Live and sign-ins show the area of each person, not only the city.', audience: 'admin' },
+      { type: 'improved', text: 'People away for a month get one email with songs by their favourite artist. Switch, numbers and a test are in Rules & Setup.', audience: 'admin' },
+    ],
+  },
   '1.41.0': {
     title: 'Find songs by year, film, composer and actor',
     changes: [
