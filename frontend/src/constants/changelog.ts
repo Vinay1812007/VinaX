@@ -25,6 +25,19 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.43.0': {
+    title: 'Plan a party, sign in with a passkey, and playlists with covers and folders',
+    changes: [
+      { type: 'improved', text: 'Plan a Listen Together party and share its link. Everyone who says yes is told when it opens. Messages, photos and people in a room can be reported.' },
+      { type: 'improved', text: 'Sign in with a passkey in your browser. Settings shows where your account is signed in, signs out everywhere else, and has switches for notifications about friends.' },
+      { type: 'improved', text: 'Give playlists a cover and put them in folders. Save the queue as a playlist, and select several Liked songs at once.' },
+      { type: 'fixed', text: 'Daily Puzzle: play earlier days and compare scores with friends. The lyrics page has a Wrong lyrics button. Android Auto and the widget do more.' },
+      { type: 'improved', text: 'Room Reports shows what people reported, with remove and ban.', audience: 'admin' },
+      { type: 'improved', text: 'Feature switches can turn a part of the app off, or on for a share of devices first. Feature Use shows what people open.', audience: 'admin' },
+      { type: 'improved', text: 'Email Results shows delivered, bounced and spam. Users can save filters.', audience: 'admin' },
+      { type: 'improved', text: 'The server\'s own files are copied every day, with an alert when that fails.', audience: 'admin' },
+    ],
+  },
   '1.42.0': {
     title: 'Listen Together parties, brighter disco lights and a screen that stays on',
     changes: [
