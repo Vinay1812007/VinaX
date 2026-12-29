@@ -1,7 +1,7 @@
-/* VinaX owner console — colours. 1.23 Aurora, the dense flavour: the app's
-   cool OLED inks and the logo's orange as the one accent (was the pro admin
-   look's blue, 2026-11-16). No glass and no aurora here: a console is for
-   reading numbers.
+/* VinaX owner console — colours, the listener app's own ("Stage",
+   src/styles/templates/stage.css): a near-black window, charcoal panels a
+   step above it and cards a step above those; by day, white panels on a soft
+   grey window. VinaX green is the one accent. Depth is tone, not glass.
 
    The ONLY console stylesheet allowed to hold colour literals
    (src/__tests__/adminStyle.test.ts guards it). Dark is the default; `html.light`
@@ -9,118 +9,129 @@
    phone-preview inks at the end, which stay dark in both themes because they
    draw the listener app as it looks on a phone.
 
-   Text tokens meet WCAG AA (4.5:1) on --surface and --surface-2 in both themes.
-   Chart colours --c1…--c6 are the dataviz reference palette's first six slots
-   (blue, orange, aqua, yellow, magenta, green), each stepped for its theme and
-   checked with the dataviz validator against --surface. */
+   The app's inks: --bg = --vx-window, --panel = ink-900, --surface = ink-850,
+   --surface-2 = ink-800, --surface-3 = ink-700 (adminTheme.test.ts keeps them
+   equal and checks AA for every text token on every tier).
+   Chart colours --c1…--c6 start with the accent's green, then blue, amber,
+   violet, rose and teal, stepped per theme and checked with the dataviz
+   validator against --surface (blue and violet are never used as a pair). */
 
 :root {
   color-scheme: dark;
 
-  /* Ground and panels */
-  --bg: #050507;
-  --sidebar: #08080b;
-  --surface: #0b0b0f;
-  --surface-solid: #0b0b0f;
-  --surface-2: #141419;
-  --surface-3: #1c1c23;
-  --pop: #111116;
-  --border: #1f1f27;
-  --border-strong: #2e2e38;
+  /* Window, panels, cards */
+  --bg: #090909;
+  --canvas: #090909; /* a phone has no panels: the page lies on this */
+  --panel: #121212;
+  --surface: #181818;
+  --surface-solid: #181818;
+  --surface-2: #242424;
+  --surface-3: #333333;
+  --field: #242424;
+  --pop: #242424;
+  --border: #2a2a2a;
+  --border-strong: #454545;
 
   /* Ink */
-  --text: #f5f5f7;
-  --text-2: #a1a1aa;
-  --text-3: #8e8e9a;
+  --text: #ffffff;
+  --text-2: #b3b3b3;
+  --text-3: #a7a7a7;
+  /* On a chosen chip or segment, which is filled with --text. */
+  --on-text: #090909;
 
-  /* The one accent, the logo's orange: --accent for text, icons and lines;
-     --accent-fill behind black text (primary buttons, switches, selected
-     steps; 10:1). */
-  --accent: #ffb85c;
-  --accent-hover: #ffcb85;
-  --accent-fill: #ffa42e;
-  --accent-fill-hover: #ffb85c;
-  --accent-soft: rgb(255 164 46 / 0.14);
-  --accent-line: rgb(255 164 46 / 0.45);
+  /* VinaX green: --accent for text, icons and lines; --accent-fill behind
+     --on-accent (primary buttons, switches, selected steps). */
+  --accent: #05d495;
+  --accent-hover: #00e3a4;
+  --accent-fill: #05d495;
+  --accent-fill-hover: #00e3a4;
+  --accent-soft: rgb(5 212 149 / 0.14);
+  --accent-line: rgb(5 212 149 / 0.45);
   --on-accent: #000000;
 
   /* Status (never used as a chart series) */
-  --ok: #4ade80;   --ok-soft: rgb(74 222 128 / 0.13);
+  --ok: #05d495;   --ok-soft: rgb(5 212 149 / 0.13);
   --warn: #fbbf24; --warn-soft: rgb(251 191 36 / 0.13);
-  --bad: #f87171;  --bad-soft: rgb(248 113 113 / 0.14);
-  --info: #38bdf8; --info-soft: rgb(56 189 248 / 0.13);
+  --bad: #f78d97;  --bad-soft: rgb(243 114 127 / 0.14);
+  --info: #5cc4f7; --info-soft: rgb(56 189 248 / 0.13);
   --on-status: #0a0a0b;
 
   /* Charts */
-  --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500; --c5: #d55181; --c6: #0ca30c;
+  --c1: #0a9d70; --c2: #3987e5; --c3: #c98500; --c4: #9085e9; --c5: #d55181; --c6: #1a9bb3;
 
-  /* Depth: flat panels; only floating layers get a shadow. */
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-float: 0 16px 48px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* Depth: tone; only floating layers get a shadow. */
+  --shadow: 0 0 0 transparent;
+  --shadow-float: 0 16px 32px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
   --shadow-edge: -8px 0 8px -8px rgb(0 0 0 / 0.6);
-  --scrim: rgb(0 0 0 / 0.62);
-  --hover: rgb(255 255 255 / 0.04);
-  --theme-color: #050507;
+  --scrim: rgb(0 0 0 / 0.65);
+  --hover: rgb(255 255 255 / 0.05);
+  /* A quiet button or chip, and the page you are on in the menu. */
+  --tonal: rgb(255 255 255 / 0.09);
+  --tonal-hover: rgb(255 255 255 / 0.15);
+  --theme-color: #090909;
 }
 
 html.light {
   color-scheme: light;
 
-  --bg: #f6f6f9;
-  --sidebar: #f0f0f4;
-  --surface: #ffffff;
-  --surface-solid: #ffffff;
-  --surface-2: #f4f4f7;
-  --surface-3: #e8e8ee;
+  --bg: #ebebeb;
+  --canvas: #ffffff;
+  --panel: #ffffff;
+  --surface: #f6f6f6;
+  --surface-solid: #f6f6f6;
+  --surface-2: #eeeeee;
+  --surface-3: #dcdcdc;
+  --field: #ffffff;
   --pop: #ffffff;
-  --border: #e4e4ea;
-  --border-strong: #cfcfd8;
+  --border: #e2e2e2;
+  --border-strong: #bdbdbd;
 
-  --text: #101016;
-  --text-2: #4e4e5a;
-  --text-3: #62626e;
+  --text: #121212;
+  --text-2: #424242;
+  --text-3: #525252;
+  --on-text: #ffffff;
 
-  /* Accent text a deep burnt orange (4.7:1 and up on every light tier);
-     fills the logo's orange with black text (8:1). */
-  --accent: #a84a08;
-  --accent-hover: #8f3e06;
-  --accent-fill: #f08a24;
-  --accent-fill-hover: #e8780f;
-  --accent-soft: rgb(240 138 36 / 0.12);
-  --accent-line: rgb(168 74 8 / 0.4);
-  --on-accent: #000000;
+  /* A deep green that reads on white; white on its fill. */
+  --accent: #006a4b;
+  --accent-hover: #005a40;
+  --accent-fill: #00805b;
+  --accent-fill-hover: #006e4e;
+  --accent-soft: rgb(0 128 91 / 0.1);
+  --accent-line: rgb(0 128 91 / 0.4);
+  --on-accent: #ffffff;
 
-  --ok: #13773a;   --ok-soft: rgb(21 128 61 / 0.09);
-  --warn: #8f5400; --warn-soft: rgb(202 138 4 / 0.12);
-  --bad: #c42121;  --bad-soft: rgb(220 38 38 / 0.08);
-  --info: #0369a1; --info-soft: rgb(3 105 161 / 0.08);
+  --ok: #0f6b34;   --ok-soft: rgb(21 128 61 / 0.1);
+  --warn: #7d4900; --warn-soft: rgb(202 138 4 / 0.13);
+  --bad: #be123c;  --bad-soft: rgb(190 18 60 / 0.08);
+  --info: #075f8f; --info-soft: rgb(3 105 161 / 0.09);
   --on-status: #ffffff;
 
-  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100; --c5: #e87ba4; --c6: #008300;
+  --c1: #008a62; --c2: #2a78d6; --c3: #bf7c00; --c4: #6a5bd0; --c5: #d64377; --c6: #0e8fa8;
 
-  --shadow: 0 1px 2px rgb(9 9 11 / 0.06);
-  --shadow-float: 0 12px 32px rgb(9 9 11 / 0.12), 0 0 0 1px rgb(9 9 11 / 0.04);
-  --shadow-edge: -8px 0 8px -8px rgb(9 9 11 / 0.18);
-  --scrim: rgb(9 9 11 / 0.32);
-  --hover: rgb(9 9 11 / 0.03);
-  --theme-color: #f6f6f9;
+  --shadow: 0 0 0 transparent;
+  --shadow-float: 0 16px 32px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --shadow-edge: -8px 0 8px -8px rgb(0 0 0 / 0.18);
+  --scrim: rgb(0 0 0 / 0.45);
+  --hover: rgb(18 18 18 / 0.04);
+  --tonal: rgb(18 18 18 / 0.08);
+  --tonal-hover: rgb(18 18 18 / 0.14);
+  --theme-color: #ebebeb;
 }
 
-/* Phone previews: the listener app as it looks on a phone (always dark;
-   1.23 Aurora: OLED black and the logo's orange). */
+/* Phone previews: the listener app as it looks on a phone (always dark). */
 :root {
   --ph-frame: #000000;
-  --ph-notch: #16161b;
-  --ph-screen: #0a0a0d;
-  --ph-tile: #16161b;
-  --ph-tile-2: #20202a;
-  --ph-pop: #1c1c23;
-  --ph-text: #f7f7fa;
-  --ph-note: #d0d0d8;
-  --ph-sub: #b8b8c2;
-  --ph-muted: #8e8e9a;
-  --ph-line: #20202a;
-  --ph-brand: #ffa42e;
+  --ph-notch: #242424;
+  --ph-screen: #090909;
+  --ph-tile: #181818;
+  --ph-tile-2: #242424;
+  --ph-pop: #242424;
+  --ph-text: #ffffff;
+  --ph-note: #dedede;
+  --ph-sub: #b3b3b3;
+  --ph-muted: #a7a7a7;
+  --ph-line: #242424;
+  --ph-brand: #05d495;
   --ph-on-brand: #000000;
   --ph-info: #3b82f6;
   --ph-glass: rgb(255 255 255 / 0.12);

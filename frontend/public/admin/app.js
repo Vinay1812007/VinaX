@@ -80,7 +80,7 @@
     var light = pref === 'light' || (pref === 'system' && !!(mql && mql.matches));
     document.documentElement.classList.toggle('light', light);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', light ? '#fafafa' : '#0a0a0b');
+    if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim());
   }
   if (mql && mql.addEventListener) mql.addEventListener('change', function () { if (themePref() === 'system') { applyTheme(); rerender(); } });
   var themeSel = $('themeSel');

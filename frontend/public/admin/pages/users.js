@@ -418,7 +418,7 @@
     if (!t || !t.length) return [];
     var by = {};
     t.forEach(function (x) { by[x.day] = num(x.seconds); });
-    return [{ name: 'In the app', values: byDay.map(function (x) { return Math.round((by[x.day] || 0) / 60); }), color: 'var(--c4)' }];
+    return [{ name: 'In the app', values: byDay.map(function (x) { return Math.round((by[x.day] || 0) / 60); }), color: 'var(--c3)' }];
   }
 
   function history(p) {
