@@ -74,7 +74,7 @@ const handleOf = (id: string): string => {
   return x.toString(16).padStart(12, '0').slice(-12);
 };
 
-interface Room { host_name: string; song: unknown; position: number; playing: boolean; updated_at: string; queue: unknown[]; requests: Array<{ song: { id: string }; by: string }>; messages: Array<{ by: string; text: string; at: string; id?: string }> }
+interface Room { host_name: string; song: unknown; position: number; playing: boolean; updated_at: string; queue: unknown[]; requests: Array<{ song: { id: string }; by: string }>; messages: Array<{ by: string; text: string; at: string; id?: string; photo?: { id: string; w: number; h: number } }> }
 /** Where the stand-in live line is (what /api/room's `live` names). */
 const LINE = { url: 'wss://e2e.supabase.co/realtime/v1', key: 'sb_publishable_e2e' };
 function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean } = {}) {
@@ -84,11 +84,17 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
   const names = new Map<string, string>();
   /** 1.14 — the sync protocol each member's heartbeat said (none: an app older than 1.14). */
   const syncs = new Map<string, number>();
+  /** 2026-12-29 — the room's settings, its photos, and the last reaction of each member. */
+  const settings = { isPublic: false, photos: true, vibe: 'off' };
+  const photos = new Map<string, Buffer>();
+  const reactions = new Map<string, { e: string; at: string }>();
   const jam = { guestControl: true, host: null as string | null, controls: [] as Array<Record<string, unknown>>, removed: new Set<string>() };
   /** 1.13 — the phones on the room's live line: what one says, the others hear. */
   const sockets = new Set<{ send(data: string): void }>();
   return {
     rooms,
+    settings,
+    photos,
     /** 1.14 — someone on an app older than 1.14 (it sends no sync protocol) is in the room. */
     addOldMember(code: string, id: string, name: string): void {
       if (!members.has(code)) members.set(code, new Map());
@@ -103,16 +109,19 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
     sockets,
     handle(method: string, url: URL, body: Record<string, unknown> | null): unknown {
       if (method === 'GET') {
+        if (url.searchParams.has('public')) {
+          return { rooms: settings.isPublic ? [...rooms].map(([code, r]) => ({ code, host: r.host_name, song: r.song, playing: r.playing, listeners: Math.max(1, members.get(code)?.size ?? 0), vibe: settings.vibe })) : [] };
+        }
         const code = url.searchParams.get('code') ?? '';
         const r = rooms.get(code) ?? null;
         const here = [...(members.get(code)?.entries() ?? [])].filter(([id, t]) => Date.now() - t < 12_000 && !jam.removed.has(id)).map(([id]) => id);
         const live = here.length;
-        const base = { room: r, memberCount: live, reactions: [], now: Date.now(), took: 0, ...(opts.line ? { live: LINE } : {}) };
+        const base = { room: r, memberCount: live, reactions: [...reactions.values()], now: Date.now(), took: 0, ...(opts.line ? { live: LINE } : {}) };
         if (!opts.jam || !r) return base;
         const member = url.searchParams.get('member') ?? '';
         return {
           ...base,
-          room: { ...r, guestControl: jam.guestControl, hostH: jam.host },
+          room: { ...r, guestControl: jam.guestControl, hostH: jam.host, ...settings },
           people: here.map((id) => ({ h: handleOf(id), name: names.get(id) ?? 'Listener', ...(syncs.has(id) ? { sync: syncs.get(id) } : {}) })),
           me: handleOf(member),
           ...(jam.removed.has(member) ? { removed: true } : {}),
@@ -123,6 +132,8 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
       switch (body?.action) {
         case 'create': {
           rooms.set('ABC123', { host_name: String(body.hostName ?? ''), song: roomSong(body.song), position: 0, playing: false, updated_at: new Date().toISOString(), queue: [], requests: [], messages: [] });
+          settings.isPublic = body.isPublic === true;
+          settings.photos = !settings.isPublic;
           return { code: 'ABC123', hostToken: 'tok' };
         }
         case 'update': {
@@ -134,6 +145,7 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
           Object.assign(r, { song: roomSong(body.song), position: body.position, playing: body.playing, queue: roomQueue(body.queue), updated_at: new Date(Math.round(at)).toISOString() });
           if (opts.jam && typeof body.guestControl === 'boolean') jam.guestControl = body.guestControl;
           if (opts.jam && typeof body.deviceId === 'string') jam.host = handleOf(body.deviceId);
+          for (const k of ['isPublic', 'photos', 'vibe'] as const) if (body[k] !== undefined) Object.assign(settings, { [k]: body[k] });
           r.requests = r.requests.filter((t) => !consumed.includes(t.song.id));
           return { ok: true, took: 0, stamps: true };
         }
@@ -173,8 +185,27 @@ function roomServer(opts: { line?: boolean; pushDelayMs?: number; jam?: boolean 
           if (!id || !r.messages.some((m) => m.id === id)) r.messages.push({ by: String(body.name ?? ''), text: String(body.text ?? ''), at: new Date().toISOString(), ...(id ? { id } : {}) });
           return { ok: true };
         }
+        case 'react':
+          reactions.set(String(body.deviceId), { e: String(body.emoji), at: new Date().toISOString() });
+          return { ok: true };
+        case 'photo': {
+          const r = rooms.get(code);
+          if (!r) return { __status: 404 };
+          if (!settings.photos) return { __status: 403, error: 'photos_off' };
+          const bytes = Buffer.from(String(body.data), 'base64');
+          const photo = { id: photos.size.toString(16).padStart(24, 'a'), w: 640, h: 427 };
+          photos.set(photo.id, bytes);
+          r.messages.push({ by: String(body.name ?? ''), text: '📷 Photo', at: new Date().toISOString(), id: String(body.id), photo });
+          return { ok: true, photo };
+        }
+        case 'unsay': {
+          const r = rooms.get(code);
+          if (r) r.messages = r.messages.filter((m) => m.id !== body.id);
+          return { ok: true };
+        }
         case 'end':
           rooms.delete(code);
+          photos.clear();
           return { ok: true };
         default:
           return { ok: true };
@@ -225,6 +256,8 @@ async function open(browser: Browser, base: string, server: ReturnType<typeof ro
     }
     if (url.pathname === '/api/room') {
       const body = req.method() === 'POST' ? (JSON.parse(req.postData() ?? 'null') as Record<string, unknown>) : null;
+      const pic = url.searchParams.get('photo');
+      if (pic) return server.photos.has(pic) ? route.fulfill({ body: server.photos.get(pic)!, contentType: 'image/jpeg' }) : route.fulfill({ status: 404, json: {} });
       // A host push that is slow to arrive: the server knows nothing of it meanwhile.
       if (body?.action === 'update' && server.pushDelayMs) await new Promise((r) => setTimeout(r, server.pushDelayMs));
       const out = server.handle(req.method(), url, body) as { __status?: number };
@@ -877,3 +910,60 @@ for (const size of [{ name: 'a computer', width: 1280, height: 860 }, { name: 'a
     await guest.context().close();
   });
 }
+
+/**
+ * 2026-12-29 — a public room is found and joined from the list; a photo sent
+ * by one phone is on the other's screen, as a small JPEG, and can be taken
+ * back; the host's lights and anyone's party moments are on every screen.
+ */
+test('a public room, a photo in its chat, the lights and a party moment', async ({ browser, baseURL }) => {
+  const base = baseURL!;
+  const server = roomServer({ line: true, jam: true });
+  const host = await open(browser, base, server, 'Asha', [appSong(base, 'a', 'Song A')]);
+  const guest = await open(browser, base, server, 'Ravi', []);
+
+  await guest.goto('/together');
+  await expect(guest.getByText('No public room is open right now')).toBeVisible();
+
+  await host.goto('/together');
+  await expect(host.getByRole('radio', { name: /Private/ })).toBeChecked();
+  await host.getByText('Public', { exact: true }).click();
+  await host.getByRole('button', { name: 'Start a session' }).click();
+  await expect(host.getByTestId('lt-kind')).toHaveText('Public');
+
+  await guest.goto('/together');
+  await guest.getByRole('button', { name: 'Join Asha’s room' }).click();
+  await expect(guest.locator('.vx-lt-code')).toHaveText('ABC123');
+
+  // Photos start off in a public room; the host turns them on for everyone.
+  await expect(guest.getByRole('button', { name: 'Add a photo' })).toHaveCount(0);
+  await host.getByRole('switch', { name: 'Photos in the chat' }).click();
+  await expect(guest.getByRole('button', { name: 'Add a photo' })).toBeVisible();
+  await guest.locator('input[type=file]').setInputFiles('public/icons/icon-512.png');
+  await expect(host.getByRole('button', { name: 'Open the photo from Ravi' })).toBeVisible();
+  const sent = [...server.photos.values()][0];
+  expect(sent.subarray(0, 3).toString('hex')).toBe('ffd8ff');
+  await expect.poll(() => host.locator('.vx-lt-photo img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(512);
+
+  // The host opens it and takes it out for everyone.
+  await host.getByRole('button', { name: 'Open the photo from Ravi' }).click();
+  await host.getByRole('button', { name: 'Remove for everyone' }).click();
+  await expect(host.locator('.vx-lt-photo')).toHaveCount(0);
+  await expect(guest.locator('.vx-lt-photo')).toHaveCount(0);
+
+  await host.getByRole('button', { name: 'Neon' }).click();
+  await expect(guest.locator('.vx-lt-glow[data-vibe=neon]')).toBeAttached();
+  await guest.getByRole('button', { name: 'Confetti' }).click();
+  await expect(host.locator('.vx-lt-said')).toHaveText('Ravi threw confetti');
+  await expect(host.locator('.vx-lt-pieces')).toBeAttached();
+  await expect(host.locator('.vx-lt-said')).toHaveCount(0, { timeout: 10_000 });
+
+  // Private again: out of the list, still a room for those who have the code.
+  await host.getByRole('switch', { name: 'Public room' }).click();
+  await expect(guest.getByTestId('lt-kind')).toHaveText('Private');
+  expect((server.handle('GET', new URL(`${base}/api/room?public=1`), null) as { rooms: unknown[] }).rooms).toEqual([]);
+
+  await host.getByRole('button', { name: 'End for everyone' }).click();
+  await expect(guest.getByRole('button', { name: 'Start a session' })).toBeVisible({ timeout: 10_000 });
+  expect(server.photos.size).toBe(0);
+});

@@ -56,7 +56,7 @@ describe('/api/room', () => {
       ],
     });
     const guest = (await (await get('code=abc234')).json()) as Record<string, unknown>;
-    expect(guest.room).toEqual({ host_name: 'Vinay', song: { id: 's1', title: 'Orbit' }, queue: [], requests: [{ song: { id: 's2' }, by: 'Guest' }], position: 12.5, playing: true, updated_at: now, messages: [], skipVotes: 0, guestControl: true, hostH: null });
+    expect(guest.room).toEqual({ host_name: 'Vinay', song: { id: 's1', title: 'Orbit' }, queue: [], requests: [{ song: { id: 's2' }, by: 'Guest' }], position: 12.5, playing: true, updated_at: now, messages: [], skipVotes: 0, guestControl: true, hostH: null, isPublic: false, photos: false, vibe: 'off' });
     expect(guest.memberCount).toBe(1);
     expect(guest.reactions).toEqual([{ e: '🔥', at: now }]);
     expect(typeof guest.now).toBe('number');

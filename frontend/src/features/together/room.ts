@@ -8,7 +8,8 @@
  * they are unit-tested (room.test.ts).
  */
 import { create } from 'zustand';
-import type { RoomMessage } from '@/services/together';
+import type { RoomMessage, RoomPhoto } from '@/services/together';
+import { partyOf, PARTY_REST_MS, type PartyMoment } from './party';
 
 /** A chat line this phone has shown before the server listed it. */
 export interface LiveLineMessage {
@@ -20,6 +21,9 @@ export interface LiveLineMessage {
   mine: boolean;
   /** `failed`: neither the live line nor the server took it. */
   state: 'sending' | 'sent' | 'failed';
+  /** A photo: where the room keeps it, once it does; and the copy this phone sent, kept to show it and to try again. */
+  photo?: RoomPhoto;
+  local?: { data: string; src: string; w: number; h: number };
 }
 
 /**
@@ -78,6 +82,8 @@ export interface ChatRow {
   at: number | null;
   mine: boolean;
   state: 'sending' | 'sent' | 'failed';
+  photo?: RoomPhoto;
+  local?: LiveLineMessage['local'];
   /** The same sender as the row above, moments later: the name is not repeated. */
   joined: boolean;
 }
@@ -103,11 +109,12 @@ export function chatRows(server: RoomMessage[], extra: LiveLineMessage[], sentId
       at: Number.isFinite(at) ? at : null,
       mine: !!m.id && sentIds.has(m.id),
       state: 'sent',
+      ...(m.photo ? { photo: m.photo } : {}),
     });
   });
   for (const x of extra) {
     if (listed.has(x.id)) continue;
-    rows.push({ key: x.id, by: x.by, text: x.text, at: x.at, mine: x.mine, state: x.state });
+    rows.push({ key: x.id, by: x.by, text: x.text, at: x.at, mine: x.mine, state: x.state, ...(x.photo ? { photo: x.photo } : {}), ...(x.local ? { local: x.local } : {}) });
   }
   return rows.map((r, i) => {
     const prev = rows[i - 1];
@@ -161,24 +168,32 @@ interface RoomExtras {
   burst: number;
   /** True for a few seconds after the room goes off. */
   bursting: boolean;
+  /** The party moment on screen, and who set it off (null: this phone). */
+  party: (PartyMoment & { id: number; by: string | null }) | null;
   patch(p: Partial<Pick<RoomExtras, 'online' | 'extra'>>): void;
   /** A line seen on the live line, or sent from here. */
   line(m: LiveLineMessage): void;
   /** Drop the lines the server now lists. */
   listed(ids: ReadonlySet<string>): void;
-  mark(id: string, state: LiveLineMessage['state']): void;
+  mark(id: string, state: LiveLineMessage['state'], photo?: RoomPhoto): void;
+  /** Take a line off this screen. */
+  drop(id: string): void;
+  /** A party moment: true when it is shown (false: one is only just on, or the emoji is not one). */
+  moment(e: string, by?: string | null): boolean;
   setTyping(name: string, on: boolean): void;
   /** One reaction: rises across the whole screen and feeds the room's energy. */
   float(emojis: string[], by?: string | null): void;
   reset(): void;
 }
 
-const EMPTY = { online: false, extra: [] as LiveLineMessage[], typing: [] as string[], floats: [] as Float[], energy: 0, burst: 0, bursting: false };
+const EMPTY = { online: false, extra: [] as LiveLineMessage[], typing: [] as string[], floats: [] as Float[], energy: 0, burst: 0, bursting: false, party: null };
 
 let seq = 0;
 let fade = 0;
 let lastBurst = 0;
 let burstOff = 0;
+let partyOff = 0;
+let partyAt = -Infinity;
 const typers = new Map<string, number>();
 /** How long a "typing" stays without another keystroke (ms). */
 export const TYPING_MS = 4000;
@@ -237,7 +252,19 @@ export const useRoom = create<RoomExtras>((set, get) => {
       set((s) => (s.extra.some((x) => x.id === m.id) ? s : { extra: [...s.extra, m].slice(-40) })),
     listed: (ids) =>
       set((s) => (s.extra.some((x) => ids.has(x.id)) ? { extra: s.extra.filter((x) => !ids.has(x.id)) } : s)),
-    mark: (id, state) => set((s) => ({ extra: s.extra.map((x) => (x.id === id ? { ...x, state } : x)) })),
+    mark: (id, state, photo) => set((s) => ({ extra: s.extra.map((x) => (x.id === id ? { ...x, state, ...(photo ? { photo } : {}) } : x)) })),
+    drop: (id) => set((s) => (s.extra.some((x) => x.id === id) ? { extra: s.extra.filter((x) => x.id !== id) } : s)),
+    moment: (e, by = null) => {
+      const m = partyOf(e);
+      const now = performance.now();
+      if (!m || now - partyAt < PARTY_REST_MS - 300) return false;
+      partyAt = now;
+      seq += 1;
+      set({ party: { ...m, id: seq, by } });
+      window.clearTimeout(partyOff);
+      partyOff = window.setTimeout(() => set({ party: null }), m.ms);
+      return true;
+    },
     setTyping: (name, on) => {
       window.clearTimeout(typers.get(name));
       typers.delete(name);
@@ -258,6 +285,8 @@ export const useRoom = create<RoomExtras>((set, get) => {
       window.clearInterval(fade);
       fade = 0;
       window.clearTimeout(burstOff);
+      window.clearTimeout(partyOff);
+      partyAt = -Infinity;
       typers.forEach((t) => window.clearTimeout(t));
       typers.clear();
       lastBurst = 0;

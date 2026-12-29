@@ -433,7 +433,7 @@ html.reduce-motion .vx-lt-typing-dots i { animation: none; }
 .vx-lt-send:disabled { opacity: 0.45; pointer-events: none; }
 
 /* 1.13 — "Instant": the live line is up. */
-.vx-lt-instant { padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.vx-lt-instant, .vx-lt-roomkind { padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.16); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* 1.13 — the room's energy: reactions fill it, a full bar sets the room off. */
 .vx-lt-energy { margin-top: 18px; }
@@ -664,3 +664,150 @@ html.reduce-motion .vx-lt-burst { animation-name: vx-lt-fade; }
   text-underline-offset: 3px;
 }
 .vx-ltp-how:hover { color: rgb(var(--ink-100)); }
+
+/* ================================================= private and public rooms */
+.vx-lt-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.vx-lt-kind label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgb(var(--ink-100) / 0.06);
+  cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
+}
+.vx-lt-kind label[data-on] { background: rgb(var(--ink-100) / 0.1); box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
+.vx-lt-kind label:focus-within:has(:focus-visible) { outline: 2px solid rgb(var(--ink-100)); outline-offset: 2px; }
+.vx-lt-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.vx-lt-kind b { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; }
+.vx-lt-kind small { color: rgb(var(--ink-300)); font-size: 12.5px; line-height: 1.4; }
+.vx-lt-public { margin: 32px 0 0; }
+.vx-lt-public-empty { padding: 20px; border-radius: var(--vx-radius-panel); background: var(--lt-card); color: rgb(var(--ink-300)); font-size: 14px; text-align: center; }
+.vx-lt-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.vx-lt-roomcard { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px 10px 10px; border-radius: var(--vx-radius-panel); background: var(--lt-card); }
+.vx-lt-roomcard-art { flex: none; width: 60px; height: 60px; border-radius: var(--radius-sm); object-fit: cover; }
+.vx-lt-roomcard-art.is-empty { display: grid; place-items: center; background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-300)); }
+.vx-lt-roomcard-main { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; color: rgb(var(--ink-300)); font-size: 13px; line-height: 1.4; }
+.vx-lt-roomcard-main b { color: rgb(var(--ink-100)); font-size: 15px; font-weight: 700; }
+.vx-lt-roomcard-main small { color: rgb(var(--ink-400)); font-size: 12px; }
+.vx-lt-roomcard .vx-sec-pill { flex: none; }
+
+/* ============================================================ chat photos */
+.vx-lt-photo { display: block; max-width: 240px; overflow: hidden; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.08); }
+.vx-lt-photo img { display: block; width: auto; max-width: 100%; height: auto; max-height: 240px; object-fit: cover; }
+.vx-lt-msg[data-state='sending'] .vx-lt-photo { opacity: 0.6; }
+.vx-lt-msg[data-state='failed'] .vx-lt-photo { opacity: 0.5; }
+.vx-lt-photo-btn { display: grid; flex: none; place-items: center; width: 52px; min-height: 52px; border-radius: var(--radius-md); background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-100)); }
+.vx-lt-photo-btn:hover { background: rgb(var(--ink-100) / 0.14); }
+.vx-lt-photo-btn:disabled { opacity: 0.5; }
+.vx-lt-photo-note { margin-top: 8px; padding-left: 8px; color: rgb(var(--ink-400)); font-size: 12px; }
+.vx-lt-photo-full { display: block; width: auto; max-width: 100%; height: auto; max-height: 62vh; margin: 0 auto; border-radius: var(--radius-md); }
+.vx-lt-chat-form .vx-lt-code-input { min-width: 0; }
+
+/* ================================================================== party */
+.vx-lt-moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.vx-lt-moment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  background: var(--lt-card);
+  color: rgb(var(--ink-100));
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard), opacity var(--dur-quick) var(--ease-standard);
+}
+.vx-lt-moment span { font-size: 26px; line-height: 1; }
+.vx-lt-moment:hover { background: rgb(var(--ink-100) / 0.12); }
+.vx-lt-moment:active { transform: scale(0.96); }
+.vx-lt-moment:disabled { opacity: 0.5; }
+.vx-lt-lightrow { margin-top: 18px; }
+.vx-lt-lightpick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.vx-lt-light { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: var(--radius-pill); background: rgb(var(--ink-100) / 0.08); color: rgb(var(--ink-100)); font-size: 14px; font-weight: 650; }
+.vx-lt-light[aria-pressed='true'] { box-shadow: inset 0 0 0 2px rgb(var(--ember-500)); }
+.vx-lt-light i { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--l1, rgb(var(--ink-500))), var(--l2, rgb(var(--ink-600)))); }
+.vx-lt-discolink { margin-top: 14px; }
+[data-vibe='disco'] { --l1: rgb(255 64 160); --l2: rgb(64 208 255); }
+[data-vibe='neon'] { --l1: rgb(30 215 96); --l2: rgb(190 80 255); }
+[data-vibe='festival'] { --l1: rgb(255 150 30); --l2: rgb(255 60 70); }
+[data-vibe='romantic'] { --l1: rgb(255 90 130); --l2: rgb(150 70 200); }
+[data-vibe='chill'] { --l1: rgb(60 130 255); --l2: rgb(40 200 190); }
+
+/* The lights: a glow in each corner, drifting slowly. Text in the middle of the screen keeps its contrast. */
+.vx-lt-glow { position: absolute; inset: 0; opacity: 0.5; }
+.vx-lt-glow i { position: absolute; width: 58vmin; height: 58vmin; border-radius: 50%; background: radial-gradient(closest-side, var(--l1), transparent); }
+.vx-lt-glow i:nth-child(1) { top: -34vmin; left: -30vmin; }
+.vx-lt-glow i:nth-child(2) { top: -34vmin; right: -30vmin; background: radial-gradient(closest-side, var(--l2), transparent); }
+.vx-lt-glow i:nth-child(3) { bottom: -36vmin; left: -30vmin; background: radial-gradient(closest-side, var(--l2), transparent); }
+.vx-lt-glow i:nth-child(4) { right: -30vmin; bottom: -36vmin; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .vx-lt-glow i { animation: vx-lt-glow 7s ease-in-out infinite alternate; }
+  html:not(.reduce-motion) .vx-lt-glow i:nth-child(even) { animation-duration: 9s; animation-delay: -4s; }
+}
+@keyframes vx-lt-glow { from { transform: scale(0.8); } to { transform: scale(1.3); } }
+
+/* The moments. */
+.vx-lt-pieces { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vx-lt-said {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 76px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.72);
+  color: rgb(255 255 255);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  translate: -50% 0;
+  animation: vx-lt-fade 3s both;
+}
+.vx-lt-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255);
+  font-family: var(--vx-font-display);
+  font-size: min(46vmin, 340px);
+  font-weight: 800;
+  text-shadow: 0 8px 60px rgb(0 0 0 / 0.55);
+  animation: vx-lt-fade 0.8s both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .vx-lt-count { animation: vx-lt-count 0.8s var(--ease-standard) both; }
+}
+@keyframes vx-lt-count { 0% { opacity: 0; transform: scale(1.7); } 25%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.75); } }
+.vx-lt-beams { position: absolute; inset: 0; opacity: 0; animation: vx-lt-beams-in 6s ease-in-out both; }
+.vx-lt-beams i {
+  position: absolute;
+  bottom: -8vh;
+  left: calc(10% + var(--n, 0) * 20%);
+  width: 26vmin;
+  height: 130vh;
+  background: linear-gradient(to top, var(--b), transparent 88%);
+  clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+  transform-origin: 50% 100%;
+  translate: -50% 0;
+  opacity: 0.6;
+  animation: vx-lt-beam 3s ease-in-out infinite alternate;
+}
+.vx-lt-beams i:nth-child(1) { --n: 0; --b: rgb(255 64 160); }
+.vx-lt-beams i:nth-child(2) { --n: 1; --b: rgb(64 208 255); animation-delay: -1.2s; }
+.vx-lt-beams i:nth-child(3) { --n: 2; --b: rgb(30 215 96); animation-delay: -2.1s; }
+.vx-lt-beams i:nth-child(4) { --n: 3; --b: rgb(255 200 60); animation-delay: -0.6s; }
+.vx-lt-beams i:nth-child(5) { --n: 4; --b: rgb(174 112 255); animation-delay: -1.7s; }
+@keyframes vx-lt-beam { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
+@keyframes vx-lt-beams-in { 0%, 100% { opacity: 0; } 12%, 82% { opacity: 1; } }
+.vx-lt-wave { position: absolute; right: 0; bottom: 18vh; left: 0; display: flex; justify-content: space-around; font-size: clamp(26px, 7vw, 56px); line-height: 1; }
+.vx-lt-wave span { opacity: 0; animation: vx-lt-wave 1.1s ease-in-out 1 both; }
+@keyframes vx-lt-wave { 0%, 100% { opacity: 0; transform: translateY(40px); } 45% { opacity: 1; transform: translateY(-60px) rotate(14deg); } }

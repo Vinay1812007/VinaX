@@ -68,15 +68,21 @@ import {
   sayInRoom,
   sendControl,
   sendReaction,
+  sendRoomPhoto,
+  unsayInRoom,
   updateRoom,
   voteSkip,
   type ControlResult,
   type JamCmd,
   type RoomControl,
+  type RoomPhoto,
   type RoomPoll,
+  type RoomSettings,
+  type RoomState,
   type RoomTrack,
 } from '@/services/together';
 import { useTogether } from '@/services/together/session';
+import { partyOf } from './party';
 import { asRoom, setRoomAsk, setRoomControl, usePlayerStore, type RoomCmd } from '@/store/playerStore';
 import { toast } from '@/store/toastStore';
 import { bestImage } from '@/utils/images';
@@ -161,6 +167,13 @@ function dropLine(): void {
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const LINE_ID = /^[A-Za-z0-9_-]{6,24}$/;
 
+/** A photo's place in the room, as another phone names it. */
+function cleanPhoto(raw: unknown): RoomPhoto | null {
+  const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const side = (v: unknown): v is number => typeof v === 'number' && v >= 1 && v <= 4000;
+  return typeof p.id === 'string' && /^[0-9a-f]{24}$/.test(p.id) && side(p.w) && side(p.h) ? { id: p.id, w: p.w, h: p.h } : null;
+}
+
 /** Everything arriving on the line is from another phone: checked like any stranger's input. */
 function onLive(event: string, raw: unknown): void {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -177,12 +190,23 @@ function onLive(event: string, raw: unknown): void {
     room.setTyping(by, false);
     unread(noteChat([{ key: id, mine: false }], false));
     if (useTogether.getState().messages.some((m) => m.id === id)) return;
-    room.line({ id, by, text: words, at: Date.now(), mine: false, state: 'sent' });
+    const photo = cleanPhoto(p.photo);
+    room.line({ id, by, text: words, at: Date.now(), mine: false, state: 'sent', ...(photo ? { photo } : {}) });
+  } else if (event === 'unsay') {
+    // Only a line the server has not listed yet can go this way; the server's own list is what counts.
+    const id = text(p.id, 24);
+    if (LINE_ID.test(id)) room.drop(id);
+    livePoke?.();
   } else if (event === 'typing') {
     const by = text(p.by, 40);
     if (by) room.setTyping(by, p.on !== false);
   } else if (event === 'react') {
     const e = text(p.e, 8);
+    if (partyOf(e)) {
+      feed.sent(e);
+      room.moment(e, text(p.by, 40) || 'Someone');
+      return;
+    }
     if (!(REACTION_EMOJI as readonly string[]).includes(e)) return;
     // The same reaction comes back in the next poll: it is already on screen.
     feed.sent(e);
@@ -242,6 +266,55 @@ export async function say(words: string, retryId?: string): Promise<boolean> {
   return stored || heard;
 }
 
+const PHOTO_TEXT = '📷 Photo';
+/** Put a photo in the chat: on this screen at once, on the others when the server has it. Resolves with what went wrong, or null. */
+export async function sayPhoto(pic: { data: string; local: string; w: number; h: number }): Promise<string | null> {
+  const { code } = useTogether.getState();
+  if (!code) return null;
+  const id = newLineId();
+  rememberSent(id);
+  noteChat([{ key: id, mine: true }], false);
+  useRoom.getState().line({ id, by: myName(), text: PHOTO_TEXT, at: Date.now(), mine: true, state: 'sending', local: { data: pic.data, src: pic.local, w: pic.w, h: pic.h } });
+  return putPhoto(code, id, pic.data);
+}
+/** Try a photo that did not go again. */
+export function retryPhoto(id: string): Promise<string | null> {
+  const { code } = useTogether.getState();
+  const row = useRoom.getState().extra.find((x) => x.id === id);
+  if (!code || !row?.local) return Promise.resolve(null);
+  useRoom.getState().mark(id, 'sending');
+  return putPhoto(code, id, row.local.data);
+}
+async function putPhoto(code: string, id: string, data: string): Promise<string | null> {
+  const r = await sendRoomPhoto(code, id, data);
+  // The room was left while the photo was on its way.
+  if (useTogether.getState().code !== code) return null;
+  if (r.ok) {
+    useRoom.getState().mark(id, 'sent', r.photo);
+    line?.send('chat', { id, by: myName(), text: PHOTO_TEXT, photo: r.photo });
+    return null;
+  }
+  if (r.reason === 'photos_off') {
+    useRoom.getState().drop(id);
+    return 'The host has turned photos off in this room';
+  }
+  useRoom.getState().mark(id, 'failed');
+  return r.reason === 'busy' ? 'Too many photos at once — wait a moment, then tap it to try again' : 'Could not send that photo — tap it to try again';
+}
+
+/** Take a chat line or photo out of the room: your own, or any as the host. */
+export async function unsay(id: string): Promise<void> {
+  const st = useTogether.getState();
+  if (!st.code) return;
+  if (!(await unsayInRoom(st.code, id))) {
+    toast('Couldn’t remove that — try again');
+    return;
+  }
+  useRoom.getState().drop(id);
+  useTogether.getState().patch({ messages: useTogether.getState().messages.filter((m) => m.id !== id) });
+  line?.send('unsay', { id });
+}
+
 /** How often "typing" is repeated while the listener keeps typing (ms). */
 const TYPING_EVERY_MS = 2500;
 let typingSaid = 0;
@@ -283,7 +356,18 @@ export async function voteToSkip(): Promise<void> {
 
 function floatReactions(list: Array<{ e: string; at: string }> | undefined): void {
   const fresh = feed.ingest(list);
-  if (fresh.length) useRoom.getState().float(fresh);
+  const room = useRoom.getState();
+  for (const e of fresh) if (partyOf(e)) room.moment(e, 'Someone');
+  room.float(fresh.filter((e) => !partyOf(e)));
+}
+
+/** Set off a party moment, here and on every other screen in the room. */
+export function party(emoji: string): void {
+  const { code } = useTogether.getState();
+  if (!code || !useRoom.getState().moment(emoji)) return;
+  feed.sent(emoji);
+  line?.send('react', { e: emoji, by: myName() });
+  void sendReaction(code, emoji);
 }
 
 /** Tap a reaction: it rises here at once and, on the live line, on every
@@ -334,8 +418,12 @@ const ADD_FRESH_MS = 90_000;
 /** Who added a song to the queue, and their handle (they may take it out again). */
 const addedBy = new Map<string, { by: string; h: string | null }>();
 
+/** Host: the room settings changed here that the server does not have yet. */
+let wanted: Partial<RoomSettings> = {};
+
 function runHost(code: string): () => void {
   let alive = true;
+  wanted = {};
   // The server's clock, from the host's own polls: every push says at which
   // server moment its position was read.
   const server = new ServerClock();
@@ -374,9 +462,12 @@ function runHost(code: string): () => void {
     inFlight = true;
     const up = upNext();
     useTogether.getState().patch({ queue: up });
-    const r = await updateRoom(code, s.queue[s.index] ?? null, position, s.isPlaying, up, [...consumed], at, { guestControl: useTogether.getState().guestControl });
+    const asking = { ...wanted };
+    const r = await updateRoom(code, s.queue[s.index] ?? null, position, s.isPlaying, up, [...consumed], at, { guestControl: useTogether.getState().guestControl, ...asking });
     inFlight = false;
     if (!alive) return;
+    // The room has the settings now, unless the host has changed one again meanwhile.
+    if (r === 'ok') for (const k of Object.keys(asking) as Array<keyof RoomSettings>) if (wanted[k] === asking[k]) delete wanted[k];
     if (r === 'gone') {
       toast('This session has ended');
       useTogether.getState().reset();
@@ -540,6 +631,8 @@ function runHost(code: string): () => void {
       people: d.people ?? [],
       me: d.me ?? null,
       hostH: d.me ?? null,
+      ...settingsOf(d.room),
+      ...wanted,
     });
     // 1.14 — the guests' commands, in the order they came.
     for (const c of d.controls ?? []) await carryOut(c, d.now);
@@ -873,6 +966,7 @@ function runGuest(code: string): () => void {
       skipVotes: r.skipVotes ?? 0,
       status: hostIsAway({ updated_at: r.updated_at, now: d.now }) ? 'host-away' : 'live',
       ...jamOf(d),
+      ...settingsOf(r),
     });
     chatListed(r.messages);
     floatReactions(d.reactions);
@@ -1080,8 +1174,8 @@ export function runSession(mode: 'host' | 'guest', code: string): () => void {
 
 export type HostStart = { ok: true } | { ok: false; message: string };
 
-export async function startHosting(current: Song | null): Promise<HostStart> {
-  const r = await createRoom(current);
+export async function startHosting(current: Song | null, isPublic = false): Promise<HostStart> {
+  const r = await createRoom(current, isPublic);
   if (!r.code) {
     return {
       ok: false,
@@ -1094,6 +1188,7 @@ export async function startHosting(current: Song | null): Promise<HostStart> {
     };
   }
   useTogether.getState().begin('host', r.code);
+  useTogether.getState().patch({ isPublic });
   return { ok: true };
 }
 
@@ -1197,6 +1292,21 @@ export function playNow(id: string): void {
 function jamOf(d: RoomPoll): { people: NonNullable<RoomPoll['people']>; me: string | null; hostH: string | null; guestControl: boolean } {
   const hostH = d.room?.hostH ?? null;
   return { people: d.people ?? [], me: d.me ?? null, hostH, guestControl: !!hostH && d.room?.guestControl !== false };
+}
+
+/** The room's settings, as a poll says them. A server from before them says none: private, no photos, no lights. */
+const settingsOf = (r: RoomState): RoomSettings => ({ isPublic: r.isPublic === true, photos: r.photos === true, vibe: r.vibe ?? 'off' });
+
+/** Host: change the room's settings, for everyone in it. */
+export function setRoom(change: Partial<RoomSettings>): void {
+  const st = useTogether.getState();
+  if (st.mode !== 'host') return;
+  Object.assign(wanted, change);
+  st.patch(change);
+  hostPush?.();
+  // Guests look now, not in two seconds (once the server has it).
+  window.setTimeout(() => line?.send('poke', {}), 400);
+  if (change.isPublic !== undefined) toast(change.isPublic ? 'This room is public: anyone on VinaX Music can find it and join' : 'This room is private: only people with the code can join', { key: 'lt-ctl' });
 }
 
 /** Guest: what a refused command means for the listener. */

@@ -5,6 +5,7 @@ import { KEYS } from '@/constants/storage-keys';
 import { getLocal, setLocal } from '@/services/storage/local';
 import { useTogether } from '@/services/together/session';
 import { runSession, tapToListen } from './engine';
+import { PartySky } from './PartySky';
 import { useRoom } from './room';
 import '@/styles/pages/together.css';
 
@@ -112,9 +113,14 @@ function useMovable(): {
 function Sky(): ReactNode {
   const floats = useRoom((s) => s.floats);
   const bursting = useRoom((s) => s.bursting);
-  if (!floats.length && !bursting) return null;
+  const party = useRoom((s) => s.party !== null);
+  const vibe = useTogether((s) => s.vibe);
+  if (!floats.length && !bursting && !party && vibe === 'off') return null;
   return createPortal(
     <div className="vx-lt-sky" aria-hidden>
+      {/* The room's lights: the host's pick, a slow glow at the edges of every screen in it. */}
+      {vibe !== 'off' && <div className="vx-lt-glow" data-vibe={vibe}><i /><i /><i /><i /></div>}
+      <PartySky />
       {floats.map((f) => (
         <span
           key={f.id}

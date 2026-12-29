@@ -25,6 +25,20 @@
  *   Together sync protocol); `people` carry them, so a room can say whose app
  *   is too old to keep in step. An app older than 1.14 sends neither.
  *
+ *   2026-12-29 — private and public rooms, photos, and the party:
+ *   GET  ?public=1                                         → { rooms: [{ code, host, song, listeners, vibe }] }
+ *        the public rooms whose host is here now. A room is private unless its
+ *        host makes it public (`create` / `update` `isPublic`), and a private
+ *        room is in no list: only its code opens it.
+ *   POST { action: 'photo', code, deviceId, name, id, data, text? }  a photo in the chat (base64 JPEG, _lib/roomPhotos.ts)
+ *   GET  ?code=…&photo=id                                  → the picture (no-store)
+ *   POST { action: 'unsay', code, deviceId, id, hostToken? } take a chat line or photo back: its sender, or the host
+ *        Photos are files on the server for as long as the room lives: `end`
+ *        and the hourly sweep delete them. `update` `photos` switches them on
+ *        or off; a public room starts with them off.
+ *   `update` `vibe`: the room's lights (VIBES), the same on every screen.
+ *   `react` also takes the party moments (PARTY_EMOJI).
+ *
  * A member is shown to the room by a HANDLE, never by device id: the first 12
  * hex of SHA-256(code:deviceId). The device id is what heartbeats and votes
  * are counted by, so handing it to others would let them speak as that member.
@@ -68,9 +82,11 @@
 import { db, dbConfigured, q, type DbEnv } from '../_lib/db';
 import { asObject, clip, jsonResponse } from '../_lib/edge';
 import { rateLimit } from '../_lib/ratelimit';
+import { readJsonCapped } from '../_lib/body';
+import { cleanJpeg, newPhotoId, PHOTO_MAX_BYTES, photoBytes, ROOM_PHOTOS_MAX, type RoomPhotos } from '../_lib/roomPhotos';
 import { safeEqual } from '../_lib/safe-compare';
 
-type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string };
+type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string; ROOM_PHOTOS?: RoomPhotos };
 
 /** Where the room's live line is, when the Worker has been told. */
 export function liveLine(env: { REALTIME_URL?: string; REALTIME_KEY?: string }): { url: string; key: string } | null {
@@ -127,13 +143,22 @@ const ROOM_RL: Record<string, { capacity: number; refillPerMinute: number }> = {
   skip: { capacity: 20, refillPerMinute: 20 },
   control: { capacity: 60, refillPerMinute: 60 },
   kick: { capacity: 20, refillPerMinute: 20 },
+  photo: { capacity: 12, refillPerMinute: 12 },
+  unsay: { capacity: 30, refillPerMinute: 30 },
   GET: { capacity: 200, refillPerMinute: 200 },
+  // A room's photos load together, for everyone behind one address.
+  PHOTO: { capacity: 300, refillPerMinute: 300 },
 };
 export const CHAT_MAX = 40;
 export const CHAT_TEXT_MAX = 200;
 
 /** The only emojis a reaction may carry. */
 export const REACTION_EMOJI: readonly string[] = ['❤️', '🔥', '😂', '👏', '🎉', '😍'];
+/** The party moments: one tap, the same effect on every screen (confetti, fireworks, a light show, a wave, a countdown). */
+export const PARTY_EMOJI: readonly string[] = ['🎊', '🎆', '💡', '👋', '🥁'];
+const isReaction = (e: string): boolean => REACTION_EMOJI.includes(e) || PARTY_EMOJI.includes(e);
+/** The lights a host can give the room. */
+export const VIBES: readonly string[] = ['off', 'disco', 'neon', 'festival', 'romantic', 'chill'];
 /** How long a reaction stays in polls. */
 const REACTION_WINDOW_MS = 8_000;
 /** A member counts as present for this long after their last heartbeat. */
@@ -152,17 +177,29 @@ export async function memberHandle(code: string, memberId: string): Promise<stri
   return Array.from(d.slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 const HANDLE = /^[0-9a-f]{12}$/;
+/** The name a phone gives a chat line. */
+const LINE_ID = /^[A-Za-z0-9_-]{6,24}$/;
 
 interface Jam {
   /** Guests may play, pause and skip. On unless the host turned it off. */
   guestControl?: boolean;
   /** The host's handle. */
   host?: string;
+  /** In the public list. Private unless the host says so. */
+  isPublic?: boolean;
+  /** Photos in the chat; when never set: on in a private room, off in a public one. */
+  photos?: boolean;
+  vibe?: string;
   /** Member ids the host removed: they are not counted, shown or heard. */
   removed?: string[];
 }
 const jamOf = (r: RoomRow): Jam => (r.jam && typeof r.jam === 'object' && !Array.isArray(r.jam) ? (r.jam as Jam) : {});
+const photosOn = (j: Jam): boolean => j.photos ?? j.isPublic !== true;
+const vibeOf = (j: Jam): string => (typeof j.vibe === 'string' && VIBES.includes(j.vibe) ? j.vibe : 'off');
 const removedOf = (r: RoomRow): Set<string> => new Set(Array.isArray(jamOf(r).removed) ? jamOf(r).removed : []);
+
+/** `h`: the sender's handle, who may take the line back. */
+interface ChatLine { by: string; text: string; at: string; id?: string; h?: string; photo?: { id: string; w: number; h: number } }
 
 interface RoomRow {
   code: string;
@@ -174,7 +211,7 @@ interface RoomRow {
   position: number;
   playing: boolean;
   updated_at: string;
-  messages?: Array<{ by: string; text: string; at: string; id?: string }>;
+  messages?: ChatLine[];
   skip_votes?: string[];
   jam?: unknown;
   controls?: unknown;
@@ -244,7 +281,7 @@ const tracks = (raw: unknown): Track[] => (Array.isArray(raw) ? (raw as Track[])
 const songId = (t: Track): string => String((asObject(t.song)?.id as unknown) ?? '');
 
 /** The room as the app sees it (host_token never leaves). */
-function publicRoom(r: RoomRow) {
+function publicRoom(r: RoomRow, photosHere: boolean) {
   const jam = jamOf(r);
   return {
     host_name: r.host_name,
@@ -260,6 +297,9 @@ function publicRoom(r: RoomRow) {
     // 1.14 — the jam: may guests play, pause and skip, and which person is the host.
     guestControl: jam.guestControl !== false,
     hostH: typeof jam.host === 'string' && HANDLE.test(jam.host) ? jam.host : null,
+    isPublic: jam.isPublic === true,
+    photos: photosHere && photosOn(jam),
+    vibe: vibeOf(jam),
   };
 }
 
@@ -284,17 +324,58 @@ async function jamUpdate(code: string, room: RoomRow, body: Record<string, unkno
   if (typeof body.guestControl === 'boolean') next.guestControl = body.guestControl;
   const device = memberOf(body.deviceId);
   if (device) next.host = await memberHandle(code, device);
-  return next.guestControl === jam.guestControl && next.host === jam.host ? {} : { jam: next };
+  if (typeof body.isPublic === 'boolean') next.isPublic = body.isPublic;
+  if (typeof body.photos === 'boolean') next.photos = body.photos;
+  if (typeof body.vibe === 'string' && VIBES.includes(body.vibe)) next.vibe = body.vibe;
+  return (['guestControl', 'host', 'isPublic', 'photos', 'vibe'] as const).every((k) => next[k] === jam[k]) ? {} : { jam: next };
+}
+
+/** A public room is listed while its host's app has spoken in the last three minutes (as a friend's room is, api/profile.ts). */
+const LISTED_MS = 180_000;
+const LISTED_MAX = 30;
+
+/** The public rooms, fullest first: what a card shows, nothing about who is inside. */
+async function publicRooms(env: Env): Promise<Response> {
+  const now = Date.now();
+  const r = await db.select<Pick<RoomRow, 'code' | 'host_name' | 'current' | 'jam' | 'playing'>>(
+    env, 'rooms', q().eq('jam->>isPublic', 'true').gte('updated_at', new Date(now - LISTED_MS).toISOString()).select('code,host_name,current,jam,playing').order('updated_at', 'desc').limit(LISTED_MAX * 2),
+  );
+  if (!r.ok) return json({ error: 'unavailable' }, 503);
+  const count = new Map<string, number>();
+  if (r.rows.length) {
+    const m = await db.select<{ room_code: string }>(env, 'room_members', q().in('room_code', r.rows.map((x) => x.code)).gte('last_seen', new Date(now - PRESENCE_MS).toISOString()).select('room_code').limit(2000));
+    if (m.ok) for (const x of m.rows) count.set(x.room_code, (count.get(x.room_code) ?? 0) + 1);
+  }
+  const rooms = r.rows
+    .map((x) => {
+      const song = asObject(x.current);
+      return { code: x.code, host: x.host_name ?? 'Someone', song: song ? { id: song.id, title: song.title ?? '', subtitle: song.subtitle ?? '', images: Array.isArray(song.images) ? song.images : [] } : null, playing: x.playing === true, listeners: Math.max(1, count.get(x.code) ?? 0), vibe: vibeOf((asObject(x.jam) ?? {}) as Jam) };
+    })
+    .sort((a, b) => b.listeners - a.listeners)
+    .slice(0, LISTED_MAX);
+  return json({ rooms });
+}
+
+/** One picture. Its id is 24 random hex the room's chat names, so it is asked for with the code and the id. */
+async function photo(env: Env, code: string, id: string): Promise<Response> {
+  const bytes = await env.ROOM_PHOTOS?.get(code, id);
+  if (!bytes) return json({ error: 'not_found' }, 404);
+  return new Response(bytes as unknown as BodyInit, {
+    headers: { ...CORS, 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', 'cross-origin-resource-policy': 'cross-origin' },
+  });
 }
 
 export const onRequestGet = async (context: { request: Request; env: Env }): Promise<Response> => {
   const { request, env } = context;
-  const limited = rateLimit(request, 'room-get', ROOM_RL.GET, env);
+  const url = new URL(request.url);
+  const photoId = url.searchParams.get('photo');
+  const limited = photoId ? rateLimit(request, 'room-photo-get', ROOM_RL.PHOTO, env) : rateLimit(request, 'room-get', ROOM_RL.GET, env);
   if (limited) return limited;
   if (!dbConfigured(env)) return json({ error: 'not_configured' }, 503);
-  const url = new URL(request.url);
+  if (url.searchParams.get('public')) return publicRooms(env);
   const code = codeOf(url.searchParams.get('code'));
   if (!code) return json({ error: 'bad_request' }, 400);
+  if (photoId) return photo(env, code, photoId);
   const hostToken = clip(url.searchParams.get('hostToken'), 64);
   const asker = memberOf(url.searchParams.get('member'));
 
@@ -312,7 +393,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   const reactSince = now - REACTION_WINDOW_MS;
   const reactions = (members.ok ? members.rows : [])
     .filter((m) => !removed.has(m.member_id))
-    .filter((m) => m.reaction && m.reacted_at && REACTION_EMOJI.includes(m.reaction) && Date.parse(m.reacted_at) >= reactSince)
+    .filter((m) => m.reaction && m.reacted_at && isReaction(m.reaction) && Date.parse(m.reacted_at) >= reactSince)
     .map((m) => ({ e: m.reaction as string, at: m.reacted_at as string }));
   const hostAuthorized = !!(room.room && hostToken && safeEqual(hostToken, room.room.host_token));
   // 15.0 — a skip vote counts only while its member is here.
@@ -322,7 +403,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   }
   // A mistyped code and an ended room both read `room: null` — the app shows "session ended".
   const body: Record<string, unknown> = {
-    room: room.room ? publicRoom(room.room) : null,
+    room: room.room ? publicRoom(room.room, !!env.ROOM_PHOTOS) : null,
     // The server's clock when it answered: followers project the host's position from it.
     now,
     // How long this answer took to prepare after `now` was read (the database).
@@ -346,7 +427,8 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   })));
   if (asker && room.room) {
     body.me = await memberHandle(code, asker);
-    if (removed.has(asker)) body.removed = true;
+    // Someone the host removed sees no more of the chat or its photos.
+    if (removed.has(asker)) { body.removed = true; (body.room as { messages: unknown[] }).messages = []; }
   }
   // The guests' commands are for the host's app only.
   if (hostAuthorized && room.room) body.controls = Array.isArray(room.room.controls) ? room.room.controls : [];
@@ -355,10 +437,31 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   return json(body);
 };
 
+/** The largest request: a photo in base64, and a little around it. */
+const BODY_MAX = Math.ceil(PHOTO_MAX_BYTES * 1.4) + 4096;
+
+/** The settings a room starts with. */
+async function firstJam(code: string, body: Record<string, unknown>): Promise<Jam> {
+  return (await jamUpdate(code, { jam: {} } as RoomRow, { isPublic: body.isPublic, vibe: body.vibe, deviceId: body.deviceId })).jam ?? {};
+}
+
+/** The chat with one more line: 40 lines and ROOM_PHOTOS_MAX photos, the oldest first to go (with their files). */
+function withLine(env: Env, code: string, kept: ChatLine[], line: ChatLine): ChatLine[] {
+  const all = [...kept, line];
+  const next = all.slice(-CHAT_MAX);
+  const pictures = next.filter((m) => m.photo);
+  const tooMany = new Set(pictures.slice(0, Math.max(0, pictures.length - ROOM_PHOTOS_MAX)));
+  const out = next.filter((m) => !tooMany.has(m));
+  for (const m of all) if (m.photo && !out.includes(m)) void env.ROOM_PHOTOS?.remove(code, m.photo.id);
+  return out;
+}
+
 export const onRequestPost = async (context: { request: Request; env: Env }): Promise<Response> => {
   const { request, env } = context;
   if (!dbConfigured(env)) return json({ error: 'not_configured' }, 503);
-  const body = asObject(await request.json().catch(() => null)) ?? {};
+  const read = await readJsonCapped<unknown>(request, BODY_MAX);
+  if (!read.ok && read.reason === 'too_large') return json({ error: 'too_large' }, 413);
+  const body = asObject(read.ok ? read.value : null) ?? {};
   const action = clip(body.action, 12) ?? '';
   const budget = ROOM_RL[action];
   if (!budget) return json({ error: 'unknown_action' }, 400);
@@ -382,6 +485,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
         requests: [],
         position: 0,
         playing: false,
+        jam: await firstJam(code, body),
         created_at: now,
         updated_at: now,
       }, { returning: true, onConflict: 'code', ignoreDuplicates: true });
@@ -483,7 +587,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
 
   if (action === 'react') {
     const emoji = clip(body.emoji, 8);
-    if (!memberId || !emoji || !REACTION_EMOJI.includes(emoji)) return json({ error: 'bad_request' }, 400);
+    if (!memberId || !emoji || !isReaction(emoji)) return json({ error: 'bad_request' }, 400);
     // Each member writes only their OWN row, so reactions never race each
     // other and one live reaction per member limits spam. Doubles as a heartbeat.
     const r = await db.upsert(env, 'room_members', { room_code: code, member_id: memberId, name: clip(body.name, 60), last_seen: now, reaction: emoji, reacted_at: now }, 'room_code,member_id');
@@ -517,17 +621,61 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     // 1.13: the sender names each line (`id`), so a phone that already showed
     // it from the live line knows this stored copy is the same one.
     const id = clip(body.id, 24);
-    const line = { by: clip(body.name, 40) ?? 'Someone', text, at: now, ...(id && /^[A-Za-z0-9_-]{6,24}$/.test(id) ? { id } : {}) };
+    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text, at: now, h: await memberHandle(code, memberId), ...(id && LINE_ID.test(id) ? { id } : {}) };
     const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
     // A retry of a line the room already has changes nothing.
-    if ('id' in line && kept.some((m) => m.id === line.id)) return json({ ok: true });
-    const messages = [...kept, line].slice(-CHAT_MAX);
+    if (line.id && kept.some((m) => m.id === line.id)) return json({ ok: true });
+    const messages = withLine(env, code, kept, line);
     // `updated_at` stays as the host's last push left it: followers measure the
     // host's playhead from it, and a chat line that moved it made every guest
     // jump back a few seconds.
     const w = await db.update(env, 'rooms', q().eq('code', code), { messages });
     // Saying something is being here.
     void db.upsert(env, 'room_members', { room_code: code, member_id: memberId, name: clip(body.name, 60), last_seen: now }, 'room_code,member_id');
+    return json({ ok: w.ok });
+  }
+
+  if (action === 'photo') {
+    const id = clip(body.id, 24) ?? '';
+    if (!memberId || !LINE_ID.test(id)) return json({ error: 'bad_request' }, 400);
+    const raw = photoBytes(body.data);
+    const picture = raw && cleanJpeg(raw);
+    if (!picture) return json({ error: 'bad_photo' }, 400);
+    const r = await readRoom(env, code);
+    if (!r.ok) return json({ error: 'unavailable' }, 503);
+    if (!r.room) return json({ error: 'not_found' }, 404);
+    if (removedOf(r.room).has(memberId)) return json({ error: 'removed' }, 403);
+    if (!env.ROOM_PHOTOS || !photosOn(jamOf(r.room))) return json({ error: 'photos_off' }, 403);
+    const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
+    const had = kept.find((m) => m.id === id);
+    if (had) return json({ ok: true, photo: had.photo });
+    const photoId = newPhotoId();
+    if (!(await env.ROOM_PHOTOS.put(code, photoId, picture.bytes))) return json({ error: 'full' }, 507);
+    // The words double as what an app older than this shows in place of the picture.
+    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text: clip(body.text, CHAT_TEXT_MAX) ?? '📷 Photo', at: now, id, h: await memberHandle(code, memberId), photo: { id: photoId, w: picture.w, h: picture.h } };
+    // Only into a room that is still there: one that ended meanwhile keeps nothing.
+    const w = await db.update<{ code: string }>(env, 'rooms', q().eq('code', code), { messages: withLine(env, code, kept, line) }, { returning: true });
+    if (!w.ok || !w.rows.length) {
+      await env.ROOM_PHOTOS.remove(code, photoId);
+      return json({ error: w.ok ? 'not_found' : 'unavailable' }, w.ok ? 404 : 503);
+    }
+    return json({ ok: true, photo: line.photo });
+  }
+
+  if (action === 'unsay') {
+    const id = clip(body.id, 24) ?? '';
+    if (!memberId || !LINE_ID.test(id)) return json({ error: 'bad_request' }, 400);
+    const r = await readRoom(env, code);
+    if (!r.ok) return json({ error: 'unavailable' }, 503);
+    if (!r.room) return json({ error: 'not_found' }, 404);
+    const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
+    const line = kept.find((m) => m.id === id);
+    if (!line) return json({ ok: true });
+    const token = clip(body.hostToken, 64);
+    const host = !!token && safeEqual(token, r.room.host_token);
+    if (!host && line.h !== (await memberHandle(code, memberId))) return json({ error: 'forbidden' }, 403);
+    const w = await db.update(env, 'rooms', q().eq('code', code), { messages: kept.filter((m) => m !== line) });
+    if (w.ok && line.photo) await env.ROOM_PHOTOS?.remove(code, line.photo.id);
     return json({ ok: w.ok });
   }
 
@@ -561,6 +709,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     const host = await requireHost(env, code, clip(body.hostToken, 64));
     if ('fail' in host) return host.fail;
     const r = await db.remove(env, 'rooms', q().eq('code', code)); // members cascade
+    // The room's photos go with it, now.
+    await env.ROOM_PHOTOS?.end(code).catch((e: unknown) => console.warn('[room] photos not removed', e));
     return json({ ok: r.ok });
   }
 

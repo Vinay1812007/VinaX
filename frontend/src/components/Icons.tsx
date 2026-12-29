@@ -36,6 +36,7 @@ import {
   ListMusic,
   Maximize2,
   Megaphone,
+  ImageUp,
   Mic,
   MonitorSmartphone,
   Moon,
@@ -112,6 +113,7 @@ export const FlowIcon = /* @__PURE__ */ icon(SquarePlay);
 // Everything else.
 /** Lyrics. */
 export const MicIcon = /* @__PURE__ */ icon(Mic);
+export const PhotoIcon = /* @__PURE__ */ icon(ImageUp);
 export const BellIcon = /* @__PURE__ */ icon(Bell);
 /** Open the full-screen player. */
 export const ExpandIcon = /* @__PURE__ */ icon(Maximize2);

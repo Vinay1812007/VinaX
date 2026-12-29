@@ -49,7 +49,9 @@ function matches(row: Row, query: string): boolean {
     const m = /^(eq|neq|ilike|gte|lte|gt|lt|is)\.(.*)$/s.exec(v);
     if (!m) continue;
     const [, op, raw] = m;
-    const cell = row[k];
+    // `col->>key` reads inside a json column, as PostgREST does.
+    const [col, key] = k.split('->>');
+    const cell = key ? (row[col] as Row | null | undefined)?.[key] : row[k];
     if (op === 'eq' && String(cell) !== raw) return false;
     if (op === 'neq' && String(cell) === raw) return false;
     if (op === 'is' && !((raw === 'null' && cell == null) || String(cell) === raw)) return false;

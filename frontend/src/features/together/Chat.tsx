@@ -1,8 +1,24 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTogether } from '@/services/together/session';
 import { toast } from '@/store/toastStore';
-import { openChat, say, sentLines, typing } from './engine';
-import { chatRows, typingText, useRoom } from './room';
+import { PhotoIcon } from '@/components/Icons';
+import { photoUrl } from '@/services/together';
+import { Dialog } from '@/components/ui/Dialog';
+import { openChat, retryPhoto, say, sayPhoto, sentLines, typing, unsay } from './engine';
+import { readyPhoto } from './photo';
+import { chatRows, typingText, useRoom, type ChatRow } from './room';
+
+/** A photo in the chat: its box has the picture's shape before it loads, so the chat never jumps. Tap to see it whole. */
+function Photo({ row, src, onOpen }: { row: ChatRow; src: string; onOpen: () => void }): ReactNode {
+  const [gone, setGone] = useState(false);
+  const size = row.photo ?? row.local;
+  if (gone || !size) return <span className="vx-lt-bubble">This photo is gone</span>;
+  return (
+    <button type="button" className="vx-lt-photo" onClick={onOpen} aria-label={row.mine ? 'Open your photo' : `Open the photo from ${row.by}`}>
+      <img src={src} alt="" width={size.w} height={size.h} style={{ aspectRatio: `${size.w} / ${size.h}` }} onError={() => setGone(true)} />
+    </button>
+  );
+}
 
 const clock = (at: number | null): string => (at === null ? '' : new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
 
@@ -20,6 +36,28 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
   const extra = useRoom((s) => s.extra);
   const typers = useRoom((s) => s.typing);
   const [draft, setDraft] = useState('');
+  const code = useTogether((s) => s.code);
+  const host = useTogether((s) => s.mode === 'host');
+  const photos = useTogether((s) => s.photos);
+  const picker = useRef<HTMLInputElement>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [open, setOpen] = useState<ChatRow | null>(null);
+  const srcOf = (r: ChatRow): string => r.local?.src ?? (r.photo ? photoUrl(code, r.photo.id) : '');
+  const tell = (problem: string | null): void => {
+    if (problem) toast(problem);
+  };
+  const sendPhoto = async (file: File | undefined): Promise<void> => {
+    if (!file) return;
+    setPreparing(true);
+    const pic = await readyPhoto(file);
+    setPreparing(false);
+    if (!pic) {
+      toast('That file is not a picture this device can open');
+      return;
+    }
+    atEnd.current = true;
+    tell(await sayPhoto(pic));
+  };
   const list = useRef<HTMLUListElement>(null);
   /** True while the listener is reading the end of the chat (not scrolled up into it). */
   const atEnd = useRef(true);
@@ -63,9 +101,9 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
             return (
               <li key={r.key} className="vx-lt-msg" data-mine={r.mine ? 'true' : undefined} data-joined={r.joined ? 'true' : undefined} data-state={r.state}>
                 {!r.mine && !r.joined && <span className="vx-lt-msg-by">{r.by}</span>}
-                <span className="vx-lt-bubble">{r.text}</span>
+                {r.photo || r.local ? <Photo row={r} src={srcOf(r)} onOpen={() => setOpen(r)} /> : <span className="vx-lt-bubble">{r.text}</span>}
                 {r.state === 'failed' ? (
-                  <button type="button" className="vx-lt-msg-retry" onClick={() => void say(r.text, r.key)}>
+                  <button type="button" className="vx-lt-msg-retry" onClick={() => (r.local ? void retryPhoto(r.key).then(tell) : void say(r.text, r.key))}>
                     Not sent · Tap to try again
                   </button>
                 ) : (
@@ -91,6 +129,26 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
             send();
           }}
         >
+          {photos && (
+            <>
+              <input
+                ref={picker}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Choose a photo"
+                onChange={(e) => {
+                  const file = e.currentTarget.files?.[0];
+                  // The same photo can be chosen again.
+                  e.currentTarget.value = '';
+                  void sendPhoto(file);
+                }}
+              />
+              <button type="button" className="vx-lt-photo-btn" onClick={() => picker.current?.click()} disabled={preparing} aria-label="Add a photo" title="Add a photo">
+                <PhotoIcon className="w-5 h-5" />
+              </button>
+            </>
+          )}
           <input
             value={draft}
             onChange={(e) => {
@@ -107,7 +165,29 @@ export function Chat({ compact = false }: { compact?: boolean } = {}): ReactNode
           />
           <button type="submit" className="vx-lt-send" disabled={!draft.trim()}>Send</button>
         </form>
+        {photos && <p className="vx-lt-photo-note">Photos are deleted when the room ends.</p>}
       </div>
+      <Dialog
+        open={open !== null}
+        onClose={() => setOpen(null)}
+        size="md"
+        title={open?.mine ? 'Your photo' : `Photo from ${open?.by ?? ''}`}
+        subtitle="Deleted when the room ends"
+        actions={open && open.state === 'sent' && (open.mine || host) ? (
+          <button
+            type="button"
+            className="vx-sec-pill is-danger"
+            onClick={() => {
+              void unsay(open.key);
+              setOpen(null);
+            }}
+          >
+            Remove for everyone
+          </button>
+        ) : undefined}
+      >
+        {open && <img src={srcOf(open)} alt={open.mine ? 'Your photo' : `Photo from ${open.by}`} className="vx-lt-photo-full" />}
+      </Dialog>
     </section>
   );
 }

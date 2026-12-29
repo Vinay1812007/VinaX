@@ -55,6 +55,10 @@ interface TogetherState {
   onThisPhone: boolean;
   /** Guest: whether the host's music is playing (this phone may be quiet as the remote). */
   hostPlaying: boolean;
+  /** Set by the host for the room: listed for everyone, photos in the chat, the lights. */
+  isPublic: boolean;
+  photos: boolean;
+  vibe: string;
   /** 1.14 — chat lines from others that arrived while no chat was on screen (the pill and the Together tab show it). */
   unread: number;
   begin(mode: Exclude<TogetherMode, 'idle'>, code: string): void;
@@ -107,6 +111,9 @@ const EMPTY = {
   hostH: null as string | null,
   onThisPhone: true,
   hostPlaying: false,
+  isPublic: false,
+  photos: false,
+  vibe: 'off',
   unread: 0,
 };
 

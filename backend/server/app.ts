@@ -9,6 +9,7 @@ import { RATE_LIMIT_TIERS } from '../worker/functions/_lib/ratelimit';
 import { fileKv, fixedWindowLimiter } from './bindings';
 import { corsAdditions, preflight } from './cors';
 import { sendWebResponse, toWebRequest } from './http';
+import { fileRoomPhotos } from './roomPhotos';
 
 export interface ExecCtx {
   waitUntil(promise: Promise<unknown>): void;
@@ -26,6 +27,7 @@ const ADMIN_AUTH_FAILS = { limit: 15, period: 60 };
 export function buildEnv(values: Record<string, string>, dataDir: string): Record<string, unknown> {
   const env: Record<string, unknown> = { ...values };
   env.HANDOFF = fileKv(join(dataDir, 'kv-handoff.json'));
+  env.ROOM_PHOTOS = fileRoomPhotos(join(dataDir, 'rooms'));
   for (const tier of RATE_LIMIT_TIERS) env[tier.binding] = fixedWindowLimiter(tier.limit, 60);
   env.ADMIN_AUTH_FAILS = fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period);
   return env;

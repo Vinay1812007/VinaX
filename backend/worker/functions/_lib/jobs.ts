@@ -38,6 +38,7 @@ import { runIndexNow, type IndexNowEnv } from './indexnow';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
 import { purgeArchive, runEventArchive } from './eventArchive';
+import type { RoomPhotos } from './roomPhotos';
 import { isDue, jobSettings, JOBS, type JobContext, type JobId, type RecentRun, type RecentRuns } from './jobSpecs';
 
 export { isDue, isJobId, isOverdue, jobSettings, JOBS, lateAfter } from './jobSpecs';
@@ -74,6 +75,21 @@ export function retentionOf(raw: unknown): { eventsDays: number; errorsDays: num
   return { eventsDays: days(r.eventsDays) ?? 180, errorsDays: days(r.errorsDays), feedbackDays: days(r.feedbackDays), notificationsDays: days(r.notificationsDays) };
 }
 
+/** Listen Together photos whose room is gone (swept idle, or an `end` that never arrived) are deleted. */
+export async function sweepRoomPhotos(env: DbEnv): Promise<number | string> {
+  const store = (env as { ROOM_PHOTOS?: RoomPhotos }).ROOM_PHOTOS;
+  if (!store) return 0;
+  try {
+    const codes = await store.codes();
+    if (!codes.length) return 0;
+    const r = await db.select<{ code: string }>(env, 'rooms', q().in('code', codes).select('code').limit(5000));
+    // Unreadable is not "gone": try again next hour.
+    return r.ok ? await store.sweep(new Set(r.rows.map((x) => x.code))) : `failed: ${r.error}`;
+  } catch (e) {
+    return `failed: ${e instanceof Error ? e.message : 'files'}`;
+  }
+}
+
 async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string, unknown>> {
   const keep = retentionOf(await setting(env, 'retention'));
   // With a separate period for error reports, usage and errors are purged
@@ -87,6 +103,7 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
     db.rpc<number>(env, 'retire_push_devices', { p_days: 180 }),
   ]);
   const out: Record<string, unknown> = { eventsKeptDays: keep.eventsDays };
+  out.roomPhotosSwept = await sweepRoomPhotos(env);
   out.roomsSwept = rooms.ok ? rooms.value : `failed: ${rooms.error}`;
   out.eventsPurged = purged.ok ? purged.value : `failed: ${purged.error}`;
   out.pushRetired = retired.ok ? retired.value : `failed: ${retired.error}`;

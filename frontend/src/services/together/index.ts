@@ -115,7 +115,53 @@ export interface RoomControl {
   songId?: string;
 }
 
-export interface RoomMessage { by: string; text: string; at: string; id?: string }
+/** A photo in the chat: kept by the server until the room ends. */
+export interface RoomPhoto { id: string; w: number; h: number }
+/** `h`: the sender's handle. */
+export interface RoomMessage { by: string; text: string; at: string; id?: string; h?: string; photo?: RoomPhoto }
+
+/** What the host sets for the room. */
+export interface RoomSettings { isPublic: boolean; photos: boolean; vibe: string }
+
+/** A public room, as its card shows it. */
+export interface PublicRoom { code: string; host: string; song: { id: string; title: string; subtitle: string; images: Song['images'] } | null; listeners: number }
+
+/** The public rooms open now; null when they could not be read. */
+export async function listPublicRooms(): Promise<PublicRoom[] | null> {
+  try {
+    const res = await fetch(`${BASE}?public=1`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const { rooms } = (await res.json()) as { rooms?: PublicRoom[] };
+    return Array.isArray(rooms) ? rooms : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where a chat photo is, while its room lives. */
+export const photoUrl = (code: string, id: string): string => `${BASE}?code=${encodeURIComponent(code)}&photo=${encodeURIComponent(id)}`;
+
+export type PhotoResult = { ok: true; photo: RoomPhoto } | { ok: false; reason: 'photos_off' | 'bad_photo' | 'busy' | 'gone' | 'failed' };
+
+/** Put a photo in the room's chat. `id` names the line, so a retry is the same line. */
+export async function sendRoomPhoto(code: string, id: string, data: string): Promise<PhotoResult> {
+  try {
+    const m = me();
+    const res = await fetch(BASE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'photo', code, deviceId: m.deviceId, name: m.name, id, data }) });
+    const r = (await res.json().catch(() => null)) as { photo?: RoomPhoto; error?: string } | null;
+    if (res.ok && r?.photo) return { ok: true, photo: r.photo };
+    if (r?.error === 'photos_off' || r?.error === 'bad_photo') return { ok: false, reason: r.error };
+    return { ok: false, reason: res.status === 429 ? 'busy' : res.status === 404 || res.status === 403 ? 'gone' : 'failed' };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/** Take a line or photo out of the chat: your own, or any of them as the host. */
+export async function unsayInRoom(code: string, id: string): Promise<boolean> {
+  const hostToken = getHostToken(code);
+  return (await post({ action: 'unsay', code, deviceId: me().deviceId, id, ...(hostToken ? { hostToken } : {}) }))?.ok === true;
+}
 
 /** The name this device gives a room. */
 export function myName(): string {
@@ -136,6 +182,10 @@ export interface RoomState {
   /** 1.14 — guests may play, pause and skip; and the host's handle (null: a host app older than 1.14). */
   guestControl?: boolean;
   hostH?: string | null;
+  /** In the public list; photos allowed in the chat; the room's lights. Absent: a server from before them. */
+  isPublic?: boolean;
+  photos?: boolean;
+  vibe?: string;
 }
 
 export type CreateRoomResult =
@@ -145,12 +195,12 @@ export type CreateRoomResult =
 /** Create with a DISTINGUISHABLE failure reason — "Could not start a session"
  *  hid a server schema gap (missing host_token column) for weeks because
  *  every failure collapsed to null. */
-export async function createRoom(song: Song | null): Promise<CreateRoomResult> {
+export async function createRoom(song: Song | null, isPublic = false): Promise<CreateRoomResult> {
   try {
     const res = await fetch(BASE, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'create', hostName: me().name, song }),
+      body: JSON.stringify({ action: 'create', hostName: me().name, song, ...(isPublic ? { isPublic } : {}) }),
     });
     const r = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     const code = (r?.code as string | undefined) ?? null;
@@ -189,14 +239,14 @@ export async function updateRoom(
   queue: RoomTrack[] = [],
   consumedIds: string[] = [],
   at?: number,
-  jam?: { guestControl: boolean },
+  jam?: { guestControl: boolean } & Partial<RoomSettings>,
 ): Promise<UpdateResult> {
   try {
     const stamped = typeof at === 'number' && Number.isFinite(at);
     const res = await fetch(BASE, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'update', code, hostToken: getHostToken(code), song, position, playing, queue, consumedIds, ...(stamped ? { at } : {}), ...(jam ? { guestControl: jam.guestControl, deviceId: me().deviceId } : {}) }),
+      body: JSON.stringify({ action: 'update', code, hostToken: getHostToken(code), song, position, playing, queue, consumedIds, ...(stamped ? { at } : {}), ...(jam ? { ...jam, deviceId: me().deviceId } : {}) }),
     });
     if (res.ok) return 'ok';
     if (res.status === 404) return 'gone';
@@ -259,6 +309,7 @@ export async function removePerson(code: string, who: string): Promise<boolean> 
 /** D11 — the emojis a room reaction may carry (must match the server list). */
 export const REACTION_EMOJI = ['❤️', '🔥', '😂', '👏', '🎉', '😍'] as const;
 
+/** The party moments travel as reactions too (features/together/party.ts). */
 export interface RoomReaction {
   e: string;
   at: string;
