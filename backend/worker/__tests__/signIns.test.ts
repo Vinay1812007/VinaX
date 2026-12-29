@@ -77,7 +77,7 @@ describe('sign-in history', () => {
     const token = (await issueAdminSession(ENV, 'boss@example.com'))!;
     const res = await listeners.onRequestGet({ request: new Request(`https://admin.vinaxmusic.online/api/admin/listeners?account=${SUB}`, { headers: { 'x-admin-token': token } }), env: ENV });
     const body = (await res.json()) as { profile: { signIns: unknown[] } };
-    expect(body.profile.signIns).toEqual([{ at: '2026-11-06T10:00:00Z', ip: '203.0.113.7', browser: 'Chrome on Windows', platform: 'web', appVersion: '1.10.8', country: 'IN', region: 'Telangana', city: 'Hyderabad', newDevice: true, signup: false }]);
+    expect(body.profile.signIns).toEqual([{ at: '2026-11-06T10:00:00Z', ip: '203.0.113.7', browser: 'Chrome on Windows', platform: 'web', appVersion: '1.10.8', country: 'IN', region: 'Telangana', area: null, city: 'Hyderabad', newDevice: true, signup: false }]);
     const read = fake.calls.find((c: DbCall) => c.table === 'sign_ins')!;
     expect(read.query).toContain(`account_id=eq.${SUB}`);
     expect(read.query).toContain('order=at.desc');

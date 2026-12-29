@@ -14,6 +14,7 @@
  *   scheduled-notifications  every run      send notifications whose scheduled time has come
  *   indexnow                 every 6 hours  tell Bing and the other IndexNow engines about new pages
  *                                           in the sitemaps (_lib/indexnow.ts)
+ *   comeback-email           hourly         one email to people away for a month (_lib/comeback.ts)
  *   weekly-summary           hourly         Monday from 9 AM India time: last week's numbers emailed to
  *                                           the owner, once a week (_lib/weeklySummary.ts)
  *   event-archive            hourly         one day of usage events older than the recent days moves to the
@@ -35,6 +36,7 @@ import { COMPONENTS, probeAll } from '../api/status';
 import { runScheduledNotifications } from './scheduledPush';
 import { runAlerts } from './alerts';
 import { runIndexNow, type IndexNowEnv } from './indexnow';
+import { runComeback } from './comeback';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
 import { purgeArchive, runEventArchive } from './eventArchive';
@@ -178,6 +180,7 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
             : job === 'indexnow' ? await runIndexNow(env as IndexNowEnv)
             : job === 'weekly-summary' ? await runWeeklySummary(env as never, now)
             : job === 'outreach' ? await runOutreach(env as never, now)
+            : job === 'comeback-email' ? await runComeback(env as never, now)
             : job === 'event-archive' ? await eventArchive(env)
             : await housekeeping(env, now);
   } catch (e) {

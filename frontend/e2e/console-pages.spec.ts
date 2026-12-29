@@ -231,6 +231,7 @@ test.describe('console pages', () => {
     await expect(card.getByText('Weekly summary to you')).toBeVisible();
     await expect(card.getByText(/Last sent .* to owner@example\.com\./)).toBeVisible();
     await expect(card.getByText(/Goes to owner@example\.com \(every Owner\)/)).toBeVisible();
+    await expect(card.getByText('12 people waiting for it now. Last 90 days: 30 sent, 7 came back. 1 asked for none.')).toBeVisible();
     const to = card.getByLabel('Who gets the weekly summary');
     await to.fill('Me@Example.com, not-an-email, me@example.com, two@example.in');
     await to.blur();

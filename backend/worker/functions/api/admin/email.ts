@@ -7,6 +7,8 @@
  *        the Monday summary goes to now ({ to, owners: true when the list
  *        is empty and it goes to every Owner }) and the last one sent
  *        ({ week, at, to } or null).
+ *        `comeback`: the email after a month away: { waiting, sent, cameBack, stopped } or null.
+ * POST /api/admin/email { action: 'comeback-test' } (owner) → that email, marked [Test], to the signed-in admin.
  * POST /api/admin/email { action: 'test' } (owner) → { ok, id } | 4xx/502 { error }
  *        Sends a test email to the signed-in admin (to the owners for a
  *        recovery-password session), whatever the setting says.
@@ -38,6 +40,7 @@ import { db, q } from '../../_lib/db';
 import { clip } from '../../_lib/edge';
 import { DEFAULT_FROM, DEFAULT_REPLY_TO, emailConfigured, emailSettingsOf, messageEmail, sendEmail, sendToEach, SITE, testEmail, type EmailEnv } from '../../_lib/email';
 import { setting } from '../../_lib/settings';
+import { comebackSummary, sendComebackTest } from '../../_lib/comeback';
 import { lastWeeklySent, sendWeeklyTest, weeklyRecipients } from '../../_lib/weeklySummary';
 import { isInternalLink } from './push';
 
@@ -108,24 +111,30 @@ export const onRequestGet = adminGet(async ({ env }) => {
   const e = env as EmailEnv;
   const raw = await setting(env, 'email');
   const settings = emailSettingsOf(raw);
-  const [to, last] = await Promise.all([weeklyRecipients(e, raw), lastWeeklySent(env)]);
+  const [to, last, comeback] = await Promise.all([weeklyRecipients(e, raw), lastWeeklySent(env), comebackSummary(env)]);
   return adminJson({
     configured: emailConfigured(e),
     from: e.EMAIL_FROM?.trim() || DEFAULT_FROM,
     replyTo: e.EMAIL_REPLY_TO?.trim() || DEFAULT_REPLY_TO,
     settings,
     weekly: { to, owners: !settings.weeklyTo.length, last },
+    comeback,
   });
 });
 
 export const onRequestPost = adminPost(async (ctx) => {
   const { env, body, me, audit } = ctx;
   if (body.action === 'send') return sendMessage(ctx);
-  if (body.action !== 'test' && body.action !== 'weekly-test') return badRequest('unknown_action');
+  if (body.action !== 'test' && body.action !== 'weekly-test' && body.action !== 'comeback-test') return badRequest('unknown_action');
   const e = env as EmailEnv;
   if (!emailConfigured(e)) return adminJson({ error: 'not_configured' }, 503);
   const to = me.via === 'password' ? await ownerEmails(env as never) : [me.email];
   if (!to.length) return adminJson({ error: 'no_recipient' }, 409);
+  if (body.action === 'comeback-test') {
+    const r = await sendComebackTest(env as never, to);
+    await audit({ action: 'email-test', summary: r.ok ? `test "away for a month" email sent to ${to.join(', ')}` : `test "away for a month" email failed (${r.error})`, target: to.join(', ') });
+    return r.ok ? adminJson({ ok: true, id: r.id, to }) : adminJson({ error: r.error, status: r.status }, 502);
+  }
   if (body.action === 'weekly-test') {
     const r = await sendWeeklyTest(e, to);
     await audit({ action: 'email-test', summary: r.ok ? `test weekly summary sent to ${to.join(', ')}` : `test weekly summary failed (${r.error})`, target: to.join(', ') });

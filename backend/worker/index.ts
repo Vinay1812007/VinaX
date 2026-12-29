@@ -57,6 +57,7 @@ import * as m_api_apk from './functions/api/apk';
 import * as m_api_appconfig from './functions/api/appconfig';
 import * as m_api_charts_vinax from './functions/api/charts/vinax';
 import * as m_api_blocklist from './functions/api/blocklist';
+import * as m_api_email_off from './functions/api/email/off';
 import * as m_api_events from './functions/api/events';
 import * as m_api_experiments from './functions/api/experiments';
 import * as m_api_feedback from './functions/api/feedback';
@@ -160,6 +161,7 @@ const EXACT: Record<string, Mod> = {
   '/api/appconfig': m_api_appconfig,
   '/api/charts/vinax': m_api_charts_vinax,
   '/api/blocklist': m_api_blocklist,
+  '/api/email/off': m_api_email_off,
   '/api/events': m_api_events,
   '/api/experiments': m_api_experiments,
   '/api/feedback': m_api_feedback,

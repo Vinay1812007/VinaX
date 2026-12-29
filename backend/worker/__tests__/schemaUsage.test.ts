@@ -70,7 +70,7 @@ function columnsOfQuery(node: ts.Node | undefined, out = new Set<string>()): Set
   if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
     const m = node.expression.name.text;
     const [a0] = node.arguments;
-    if (QUERY_COL.has(m)) { const c = str(a0); if (c) out.add(c); }
+    if (QUERY_COL.has(m)) { const c = str(a0)?.split('->')[0]; if (c) out.add(c); } // `jam->>isPublic` reads `jam`
     else if (m === 'select') { const c = str(a0); if (c) addSelect(c, out); }
     else if (m === 'or') for (const a of node.arguments) { const t = ts.isTemplateExpression(a) ? a.head.text : str(a); const col = t?.split('.')[0]; if (col) out.add(col); }
     else if (m === 'raw') { const t = str(a0) ?? (a0 && ts.isTemplateExpression(a0) ? a0.head.text : null); if (t) columnsOfString(t, out); }

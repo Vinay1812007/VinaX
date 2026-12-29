@@ -173,7 +173,7 @@ describe('/api/room — 15.0 chat, names and vote-to-skip', () => {
     const body = (await g.json()) as { names: string[]; room: { messages: Array<{ by: string; text: string }> } };
     expect(body.names).toContain('Ravi');
     expect(body.names).toContain('Bo');
-    expect(body.room.messages).toEqual([{ by: 'Bo', text: 'hello', at: expect.any(String) }]);
+    expect(body.room.messages).toEqual([{ by: 'Bo', text: 'hello', at: expect.any(String), h: expect.any(String) }]);
     expect(fake.rows('rooms')[0].messages).toHaveLength(1);
   });
 

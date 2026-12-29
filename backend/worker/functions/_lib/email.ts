@@ -1,10 +1,12 @@
 /**
  * Account emails, sent through Resend (https://resend.com).
  *
- * Four emails, each switchable in the console's `email` setting:
+ * Five emails, each switchable in the console's `email` setting:
  *   welcome        the first time a Google account signs in to VinaX
  *   newSignIn      every later sign-in to the app (says when it is a device
  *                  the account has not used before)
+ *   comeback       once, when someone has not opened VinaX for a month
+ *                  (_lib/comeback.ts); the only one with a stop link
  *   adminInvite    an owner adds an email to the console's admins
  *   weeklySummary  every Monday at 9 AM India time, last week's numbers to the
  *                  owner (`weeklyTo`, or every Owner when empty); built and
@@ -47,8 +49,8 @@ export const DEFAULT_REPLY_TO = 'support@vinaxmusic.online';
 export const SITE = 'https://www.vinaxmusic.online';
 export const CONSOLE = 'https://admin.vinaxmusic.online/admin/';
 
-export type EmailKind = 'welcome' | 'newSignIn' | 'adminInvite' | 'weeklySummary' | 'message' | 'test' | 'code';
-export const EMAIL_KINDS: readonly Exclude<EmailKind, 'message' | 'test' | 'code'>[] = ['welcome', 'newSignIn', 'adminInvite', 'weeklySummary'];
+export type EmailKind = 'welcome' | 'newSignIn' | 'comeback' | 'adminInvite' | 'weeklySummary' | 'message' | 'test' | 'code';
+export const EMAIL_KINDS: readonly Exclude<EmailKind, 'message' | 'test' | 'code'>[] = ['welcome', 'newSignIn', 'comeback', 'adminInvite', 'weeklySummary'];
 /** The VinaX mark the emails carry (hosted, so every mail app shows the same logo). */
 export const LOGO_URL = `${SITE}/icons/icon-192.png`;
 
@@ -56,6 +58,7 @@ export interface EmailSettings {
   enabled: boolean;
   welcome: boolean;
   newSignIn: boolean;
+  comeback: boolean;
   adminInvite: boolean;
   weeklySummary: boolean;
   /** Who gets the weekly summary; empty = every Owner. */
@@ -80,7 +83,7 @@ export function emailSettingsOf(raw: unknown): EmailSettings {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const on = (k: string): boolean => o[k] !== false;
   return {
-    enabled: on('enabled'), welcome: on('welcome'), newSignIn: on('newSignIn'), adminInvite: on('adminInvite'),
+    enabled: on('enabled'), welcome: on('welcome'), newSignIn: on('newSignIn'), comeback: on('comeback'), adminInvite: on('adminInvite'),
     weeklySummary: on('weeklySummary'), weeklyTo: emailList(o.weeklyTo),
   };
 }
@@ -103,6 +106,8 @@ export interface Email {
   kind: EmailKind;
   /** Same key within 24 hours = Resend sends it once. */
   idempotencyKey?: string;
+  /** Extra mail headers (List-Unsubscribe). */
+  headers?: Record<string, string>;
 }
 
 export type SendResult = { ok: true; id: string | null } | { ok: false; error: string; status: number | null };
@@ -118,6 +123,7 @@ const payloadOf = (env: EmailEnv, email: Email, to: string[]) => ({
   html: email.html,
   text: email.text,
   tags: [{ name: 'kind', value: email.kind }],
+  ...(email.headers ? { headers: email.headers } : {}),
 });
 
 /** POST to Resend; a refusal or a network error is an answer, never a throw. */
@@ -156,6 +162,15 @@ export async function sendToEach(env: EmailEnv, to: string[], email: Omit<Email,
   return r.ok ? { ok: true, sent: to.length } : r;
 }
 
+/** Different emails, one person each, in one request (at most 100). Never throws. */
+export async function sendBatch(env: EmailEnv, emails: Email[], idempotencyKey: string): Promise<{ ok: true; sent: number } | { ok: false; error: string; status: number | null }> {
+  if (!emailConfigured(env)) return { ok: false, error: 'not_configured', status: null };
+  const [first] = emails;
+  if (!first || emails.length > 100) return { ok: false, error: 'no_recipient', status: null };
+  const r = await postResend(env, RESEND_BATCH_URL, first.kind, emails.map((e) => payloadOf(env, e, [e.to].flat().slice(0, 1))), idempotencyKey);
+  return r.ok ? { ok: true, sent: emails.length } : r;
+}
+
 /**
  * Build and send when allowed; the caller's waitUntil keeps it alive past the
  * response. The email is built only once it may go out, and nothing here can
@@ -180,6 +195,8 @@ export const escapeHtml = (s: string): string =>
 /** Where and on what a sign-in happened, as the edge saw it. */
 export interface SignInFacts {
   platform: string | null;
+  /** Finer than the city, when known (_lib/area.ts). */
+  area?: string | null;
   city: string | null;
   region: string | null;
   country: string | null;
@@ -217,11 +234,11 @@ export function requestFacts(request: Request): Pick<SignInFacts, 'ip' | 'browse
   };
 }
 
-export function placeOf(f: Pick<SignInFacts, 'city' | 'region' | 'country'>): string | null {
+export function placeOf(f: Pick<SignInFacts, 'area' | 'city' | 'region' | 'country'>): string | null {
   const country = f.country ? (() => {
     try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(f.country) ?? f.country; } catch { return f.country; }
   })() : null;
-  const parts = [f.city, f.region && f.region !== f.city ? f.region : null, country].filter((x): x is string => !!x);
+  const parts = [f.area, f.city, f.region && f.region !== f.city ? f.region : null, country].filter((x): x is string => !!x);
   return parts.length ? parts.join(', ') : null;
 }
 
@@ -343,6 +360,34 @@ function factLines(f: SignInFacts): { html: string[]; text: string[] } {
   return {
     html: [`<span style="display:block;${BOX_STYLE};padding:12px 16px;line-height:1.8">${rows.map(([k, v]) => `<strong style="color:${C.title}">${k}:</strong> ${escapeHtml(v)}`).join('<br>')}</span>`],
     text: rows.map(([k, v]) => `${k}: ${v}`),
+  };
+}
+
+/** After a month away (_lib/comeback.ts). */
+export function comebackEmail(to: string, name: string | null, about: { artist: string | null; songs: Array<{ title: string; href: string }>; stopUrl: string }): Email {
+  const hi = firstName(name);
+  const { artist, songs, stopUrl } = about;
+  const title = hi ? `${hi}, your music is waiting` : 'Your music is waiting';
+  const away = 'It has been over a month since you last opened VinaX Music. Your favourites and playlists are right where you left them.';
+  const why = 'You get this once, because you have a VinaX account and have been away for a month.';
+  return {
+    kind: 'comeback',
+    to,
+    subject: title,
+    headers: { 'List-Unsubscribe': `<${stopUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    html: layout({
+      title,
+      lines: [
+        away,
+        ...(songs.length
+          ? [`From ${escapeHtml(artist ?? 'your artists')}, who you played most:`,
+            `<span style="display:block;${BOX_STYLE};padding:12px 16px;line-height:2">${songs.map((s) => `<a href="${escapeHtml(s.href)}" style="color:${C.accent};text-decoration:none;font-weight:700">${escapeHtml(s.title)}</a>`).join('<br>')}</span>`]
+          : artist ? [`There is more from ${escapeHtml(artist)}, who you played most.`] : []),
+      ],
+      button: { label: 'Open VinaX Music', href: SITE },
+      footer: `${why} <a href="${escapeHtml(stopUrl)}" style="color:${C.text}">Stop these emails</a>. Questions? Reply to this email or write to ${SUPPORT}.`,
+    }),
+    text: `${title}\n\n${away}\n\n${songs.length ? `From ${artist ?? 'your artists'}, who you played most:\n${songs.map((s) => `${s.title}: ${s.href}`).join('\n')}\n\n` : ''}Open VinaX Music: ${SITE}\n\n${why}\nStop these emails: ${stopUrl}`,
   };
 }
 

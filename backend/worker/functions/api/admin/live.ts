@@ -8,7 +8,7 @@
  * never leave this route.
  *
  *   listening: one row per person active in the last 5 minutes (their newest device)
- *     [{ key, user: { id, name, email, picture }, platform, appVersion, country, city, song, isPlaying, lastSeen }]
+ *     [{ key, user: { id, name, email, picture }, platform, appVersion, country, region, area, city, song, isPlaying, lastSeen }]
  *   feed: the newest signed-in activity [{ id, at, kind, user, song, message, errorKind, platform, city }]
  *   rooms: open Listen Together rooms [{ code, hostName, members, song, playing, updatedAt, createdAt }]
  *   counts: { activeNow, playingNow, roomsOpen }
@@ -19,7 +19,7 @@ import { db, q, since, firstFailure, type DbEnv } from '../../_lib/db';
 import { clip } from '../../_lib/edge';
 
 interface ListenerRow {
-  id: string; account_id: string | null; platform: string; app_version: string | null; country: string | null; city: string | null;
+  id: string; account_id: string | null; platform: string; app_version: string | null; country: string | null; region: string | null; area?: string | null; city: string | null;
   now_playing: { title?: string; artist?: string; image?: string } | null; is_playing: boolean; last_seen: string;
 }
 interface AccountRow { id: string; name: string | null; email: string | null; picture: string | null; listener_id: string | null }
@@ -64,7 +64,7 @@ const user = (a: AccountRow) => ({ id: a.id, name: a.name, email: a.email, pictu
 export const onRequestGet = adminGet(async ({ env }) => {
   const now = Date.now();
   const [recent, feed, rooms, members] = await Promise.all([
-    db.select<ListenerRow>(env, 'listeners', q().gt('last_seen', since(5 * 60_000, now)).select('id,account_id,platform,app_version,country,city,now_playing,is_playing,last_seen').order('last_seen', 'desc').limit(300)),
+    db.select<ListenerRow>(env, 'listeners', q().gt('last_seen', since(5 * 60_000, now)).select('id,account_id,platform,app_version,country,region,area,city,now_playing,is_playing,last_seen').order('last_seen', 'desc').limit(300)),
     db.select<EventRow>(env, 'events', q().not('listener_id', 'is', 'null').select('id,at,listener_id,kind,song_title,song_artist,song_image,message,error_kind,platform,city').order('at', 'desc').limit(250)),
     db.select<RoomRow>(env, 'rooms', q().gt('updated_at', since(6 * 3_600_000, now)).select('code,host_name,current,playing,updated_at,created_at').order('updated_at', 'desc').limit(50)),
     db.select<MemberRow>(env, 'room_members', q().gt('last_seen', since(60_000, now)).select('room_code').limit(2000)),
@@ -85,7 +85,7 @@ export const onRequestGet = adminGet(async ({ env }) => {
     if (!a || seen.has(a.id)) continue;
     seen.add(a.id);
     listening.push({
-      key: a.id, user: user(a), platform: l.platform || 'web', appVersion: l.app_version, country: l.country, city: l.city,
+      key: a.id, user: user(a), platform: l.platform || 'web', appVersion: l.app_version, country: l.country, region: l.region, area: l.area ?? null, city: l.city,
       song: song(l.now_playing), isPlaying: !!l.is_playing, lastSeen: l.last_seen,
     });
   }

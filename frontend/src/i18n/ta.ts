@@ -194,7 +194,7 @@ const TA: Record<string, string> = {
   'Send a new code in {n} s': '{n} வி.இல் புதிய குறியீடு அனுப்பலாம்',
   'Send code': 'குறியீட்டை அனுப்பு',
   'Sending…': 'அனுப்புகிறது…',
-  'Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ஆப்பை மேம்படுத்த, பெயரில்லாப் பயன்பாட்டுத் தகவலை VinaX உடன் பகிருங்கள் (எந்தப் பாடல் இயங்குகிறது, நகர அளவிலான இடம், கணக்கு இல்லை). இது இயல்பாக இயக்கத்தில் உள்ளது — வேண்டாமெனில் டிக்கை நீக்குங்கள், அல்லது எப்போது வேண்டுமானாலும் அமைப்புகள் → பகுதி & தனியுரிமையில் மாற்றுங்கள்.',
+  'Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ஆப்பை மேம்படுத்த, பெயரில்லாப் பயன்பாட்டுத் தகவலை VinaX உடன் பகிருங்கள் (எந்தப் பாடல் இயங்குகிறது, பகுதி அளவிலான இடம், கணக்கு இல்லை). இது இயல்பாக இயக்கத்தில் உள்ளது — வேண்டாமெனில் டிக்கை நீக்குங்கள், அல்லது எப்போது வேண்டுமானாலும் அமைப்புகள் → பகுதி & தனியுரிமையில் மாற்றுங்கள்.',
   'Share link': 'இணைப்பைப் பகிர்',
   'Share this moment': 'இந்தத் தருணத்தைப் பகிர்',
   Show: 'காட்டு',

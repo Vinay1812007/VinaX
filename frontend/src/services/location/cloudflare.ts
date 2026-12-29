@@ -21,6 +21,7 @@ interface GeoBody {
   country?: unknown;
   region?: unknown;
   city?: unknown;
+  area?: unknown;
   timezone?: unknown;
   unknown?: unknown;
 }
@@ -38,6 +39,7 @@ export function readGeoBody(body: unknown, now = Date.now()): RegionInfo | null 
     country,
     regionLabel: text(b.region, 60),
     city: text(b.city, 80),
+    ...(text(b.area, 80) ? { area: text(b.area, 80) } : {}),
     timezone: text(b.timezone, 64),
     source: 'edge',
     resolvedAt: now,

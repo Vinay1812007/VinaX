@@ -149,7 +149,7 @@
     }
   };
 
-  /* Account emails — stored key: email { enabled, welcome, newSignIn, adminInvite,
+  /* Account emails — stored key: email { enabled, welcome, newSignIn, comeback, adminInvite,
      weeklySummary, weeklyTo: [email] }. Anything not false is on; an empty weeklyTo
      sends the weekly summary to every Owner. Sent through Resend; GET/POST
      /api/admin/email says whether the key is set, who gets the weekly summary and
@@ -157,6 +157,7 @@
   var EMAILS = [
     { key: 'welcome', title: 'Welcome email', desc: 'Sent once, the first time someone signs in to VinaX with Google.' },
     { key: 'newSignIn', title: 'Sign-in alert', desc: 'Sent each time someone signs in to VinaX again, with the time, browser, IP address and rough location; it says so when the phone or browser is new to their account.' },
+    { key: 'comeback', title: 'Away for a month', desc: 'Sent once to someone who has not opened VinaX for 30 days: their most played artist and a few of that artist’s songs, with a link to stop these emails. From 10 AM to 8 PM India time, at most 40 a day.' },
     { key: 'adminInvite', title: 'Admin invite', desc: 'Sent when an Owner adds someone on Admins & Roles, with the console address.' },
     { key: 'weeklySummary', title: 'Weekly summary to you', desc: 'Every Monday from 9 AM India time: last week’s listening hours, active and new people, top songs and artists, At risk, errors and feedback, next to the week before.' }
   ];
@@ -208,6 +209,15 @@
               else VX.toast(r.error === 'validation_error' ? 'Resend refused it: check that the sender’s domain is verified in Resend.' : r.error === 'no_recipient' ? 'No Owner email to send to. Add your Google email as an Owner on Admins & Roles, or sign in with Google.' : 'Not sent: ' + r.message, 'bad');
             });
           } })));
+        var c = d.comeback;
+        comebackStatus.appendChild(h('div.form-row',
+          h('p.muted', c ? VX.fmt.plural(c.waiting, 'person', 'people') + ' waiting for it now. Last 90 days: ' + c.sent + ' sent, ' + c.cameBack + ' came back. ' + c.stopped + ' asked for none.' : 'The numbers could not be read.'),
+          api.readOnly ? null : ui.button('Send me this email', { small: true, icon: 'send', onClick: function () {
+            return VX.api.post('/api/admin/email', { action: 'comeback-test' }).then(function (r) {
+              if (r.ok) VX.toast('Test email sent to ' + ((r.data && r.data.to) || []).join(', ') + ' ✓', 'ok');
+              else VX.toast('Not sent: ' + r.message, 'bad');
+            });
+          } })));
         var w = d.weekly || {};
         var last = w.last ? 'Last sent ' + VX.fmt.ago(w.last.at) + (w.last.to && w.last.to.length ? ' to ' + w.last.to.join(', ') : '') + '.' : 'Not sent yet: the first one goes out on Monday from 9 AM India time.';
         weeklyStatus.appendChild(h('div.form-row',
@@ -219,7 +229,7 @@
             });
           } })));
       });
-      var weeklyStatus = h('div');
+      var weeklyStatus = h('div'), comebackStatus = h('div.b-weekly');
       var toInput = ui.input({ placeholder: 'Every Owner', 'aria-label': 'Who gets the weekly summary', value: (m.weeklyTo || []).join(', '), maxlength: 600 });
       toInput.addEventListener('change', function () {
         m.weeklyTo = cleanEmails(toInput.value);
@@ -236,7 +246,7 @@
           if (x.key === 'weeklySummary') weeklyExtra.hidden = !on;
           touch();
         });
-        return x.key === 'weeklySummary' ? h('div', row, weeklyExtra) : row;
+        return x.key === 'weeklySummary' ? h('div', row, weeklyExtra) : x.key === 'comeback' ? h('div', row, comebackStatus) : row;
       }));
       list.hidden = !m.enabled;
       return [

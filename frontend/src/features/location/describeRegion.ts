@@ -34,7 +34,7 @@ export const countryLabel = (code: string | null): string => (code ? (COUNTRY_NA
 
 const SOURCE_WORDS: Record<RegionInfo['source'], string> = {
   manual: 'you set this yourself',
-  edge: 'a coarse network hint, accurate to a region at best',
+  edge: 'a coarse network hint, accurate to an area at best',
   browser: 'your device’s language and time zone',
   unknown: 'nothing could be worked out',
 };
@@ -57,7 +57,8 @@ export function describeRegion(region: RegionInfo | null): string {
   if (region.country) bits.push(countryLabel(region.country));
   if (region.regionLabel) bits.push(region.regionLabel);
   // Never "Hyderabad" — always "near Hyderabad".
-  if (region.city) bits.push(`near ${region.city}`);
+  const near = [region.area, region.city].filter(Boolean).join(', ');
+  if (near) bits.push(`near ${near}`);
   const where = bits.length ? bits.join(' · ') : 'Country not known';
   const zone = region.timezone ? ` · ${region.timezone}` : '';
   return `${where}${zone}`;

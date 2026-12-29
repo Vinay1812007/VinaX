@@ -42,7 +42,7 @@ export const HELP_UI_KEYS = [
   'Service status',
   'Opens in a new tab',
   'Report a bug or share an idea',
-  'Goes straight to the VinaX team, with a city-level location to help reproduce issues.',
+  'Goes straight to the VinaX team, with an area-level location to help reproduce issues.',
   'What kind of message',
   'Bug',
   'Idea',

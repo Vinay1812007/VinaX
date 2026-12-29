@@ -551,7 +551,33 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 35, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 36, 'meta.schema.version';
+  -- v36: the area within the city, and the email after a month away.
+  insert into accounts (id, email, name, last_seen, area) values
+    ('check_cb1', 'cb1@example.com', 'Cb One', now() - interval '40 days', 'Uppal, Rangareddy'),
+    ('check_cb2', 'cb2@example.com', 'Cb Two', now() - interval '40 days', null),
+    ('check_cb3', 'cb3@example.com', 'Cb Three', now() - interval '20 days', null),
+    ('check_cb4', 'cb4@example.com', 'Cb Four', now() - interval '90 days', null),
+    ('check_cb5', null, 'No address', now() - interval '90 days', null);
+  insert into listeners (id, account_id, last_seen, area) values
+    ('check_lcb1', 'check_cb1', now() - interval '35 days', 'Boduppal'),
+    ('check_lcb2', 'check_cb2', now() - interval '1 day', null);   -- one device still in use
+  insert into activity_days (day, listener_id, plays, artists) values
+    ((now() - interval '50 days')::date, 'check_lcb1', 9, '{"Check Artist 5": 2, "Check Artist 6": 7}'),
+    ((now() - interval '51 days')::date, 'check_lcb1', 9, '{"Check Artist 5": 3}');
+  update accounts set email_off_at = now() where id = 'check_cb4';
+  v := comeback_people(30, 40);
+  assert (select jsonb_agg(r ->> 'id') from jsonb_array_elements(v -> 'rows') r where r ->> 'id' like 'check\_cb%') = '["check_cb1"]'::jsonb, 'comeback_people: only who is quiet on every device, has an address and has not said stop';
+  assert (select r ->> 'topArtist' from jsonb_array_elements(v -> 'rows') r where r ->> 'id' = 'check_cb1') = 'Check Artist 6', 'comeback_people: the artist they played most';
+  update accounts set comeback_at = now() - interval '2 days' where id = 'check_cb1';
+  assert not exists (select 1 from jsonb_array_elements(comeback_people(30, 40) -> 'rows') r where r ->> 'id' = 'check_cb1'), 'comeback_people: once per time away';
+  assert (comeback_summary(30) ->> 'sent')::int = 1 and (comeback_summary(30) ->> 'cameBack')::int = 0 and (comeback_summary(30) ->> 'stopped')::int = 1, 'comeback_summary: sent, stopped';
+  update listeners set last_seen = now() where id = 'check_lcb1';
+  assert (comeback_summary(30) ->> 'cameBack')::int = 1, 'comeback_summary: came back';
+  assert (user_profile('check_cb1') -> 'account' ->> 'area') = 'Uppal, Rangareddy' and (user_profile('check_cb1') -> 'devices' -> 0 ->> 'area') = 'Boduppal', 'user_profile: area';
+  assert (admin_users(p_ids => array['check_cb1']) -> 'rows' -> 0 ->> 'area') = 'Boduppal', 'admin_users: area';
+  assert not has_function_privilege('anon', 'public.comeback_people(integer, integer)', 'execute') and not has_function_privilege('anon', 'public._comeback_last()', 'execute'), 'anon cannot call comeback_people';
+  delete from accounts where id like 'check\_cb%';
   -- v34: VinaX AI is gone. A new database has none of its tables or functions
   -- (an older one is cleaned by remove-vinaxai.sql).
   assert not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'ai\_%'), 'no ai_ table';

@@ -78,7 +78,7 @@
   }
   function person(u) { u = obj(u); return ui.media(u.picture, u.name || u.email || 'Someone', u.name ? u.email : null, true); }
   function songCell(s) { s = obj(s); return s.title ? ui.media(s.image, s.title, s.artist) : h('span.muted', 'Nothing playing'); }
-  function place(r) { return [r.city, fmt.country(r.country)].filter(function (x) { return x && x !== '—'; }).join(', ') || null; }
+  function place(r) { return [r.area, r.city, r.region, fmt.country(r.country)].filter(function (x) { return x && x !== '—'; }).join(', ') || null; }
 
   function now(d, ctx) {
     var rows = arr(d.listening);

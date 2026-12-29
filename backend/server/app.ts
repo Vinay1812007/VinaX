@@ -27,6 +27,7 @@ const ADMIN_AUTH_FAILS = { limit: 15, period: 60 };
 export function buildEnv(values: Record<string, string>, dataDir: string): Record<string, unknown> {
   const env: Record<string, unknown> = { ...values };
   env.HANDOFF = fileKv(join(dataDir, 'kv-handoff.json'));
+  env.AREAS = fileKv(join(dataDir, 'kv-areas.json'));
   env.ROOM_PHOTOS = fileRoomPhotos(join(dataDir, 'rooms'));
   for (const tier of RATE_LIMIT_TIERS) env[tier.binding] = fixedWindowLimiter(tier.limit, 60);
   env.ADMIN_AUTH_FAILS = fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period);

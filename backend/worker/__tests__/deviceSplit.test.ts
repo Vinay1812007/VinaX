@@ -92,10 +92,10 @@ describe('/api/events keeps the device system and browser', () => {
     });
     await report(UA.windowsEdge, 'web');
     const writes = fake.calls.filter((c) => c.table === 'listeners');
-    expect(refused).toBe(1);
-    expect(writes).toHaveLength(2);
-    expect(writes[1].body).toMatchObject({ platform: 'web' });
-    expect(writes[1].body).not.toHaveProperty('os');
-    expect(writes[1].body).not.toHaveProperty('browser');
+    expect(refused).toBe(2); // `area` (36) goes first
+    expect(writes).toHaveLength(3);
+    expect(writes[2].body).toMatchObject({ platform: 'web' });
+    expect(writes[2].body).not.toHaveProperty('os');
+    expect(writes[2].body).not.toHaveProperty('browser');
   });
 });

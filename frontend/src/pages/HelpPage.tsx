@@ -299,7 +299,7 @@ export default function HelpPage() {
 
       <section className="vx-sec-block" aria-labelledby="vx-help-feedback">
         <h2 id="vx-help-feedback" className="vx-sec-title">{t('Report a bug or share an idea')}</h2>
-        <p className="vx-sec-lede !mt-0">{t('Goes straight to the VinaX team, with a city-level location to help reproduce issues.')}</p>
+        <p className="vx-sec-lede !mt-0">{t('Goes straight to the VinaX team, with an area-level location to help reproduce issues.')}</p>
         <div className="vx-panel">
           <div className="flex gap-2 mb-4" role="group" aria-label={t('What kind of message')}>
             {(['bug', 'idea', 'other'] as const).map((k) => (

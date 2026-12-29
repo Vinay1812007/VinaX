@@ -14,10 +14,10 @@ export function PartyPanel(): ReactNode {
   const [resting, setResting] = useState(false);
   const current = VIBES.find((v) => v.id === vibe) ?? VIBES[0];
   return (
-    <section className="vx-lt-block" aria-labelledby="vx-lt-party" data-tour="lt-party">
+    <section className="vx-lt-block" aria-labelledby="vx-lt-party">
       <h2 id="vx-lt-party" className="vx-lt-h2">Party</h2>
       <p className="vx-lt-note">Tap one and it happens on every screen in the room, at the same moment.</p>
-      <div className="vx-lt-moments" role="group" aria-label="Party moments">
+      <div className="vx-lt-moments" role="group" aria-label="Party moments" data-tour="lt-party">
         {PARTY.map((p) => (
           <button
             key={p.kind}

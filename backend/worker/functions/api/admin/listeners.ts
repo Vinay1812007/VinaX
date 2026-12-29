@@ -125,7 +125,7 @@ export function userArgs(url: URL): Record<string, unknown> {
   };
 }
 
-interface SignInRow { at: string; ip: string | null; browser: string | null; platform: string | null; app_version: string | null; country: string | null; region: string | null; city: string | null; new_device: boolean; signup: boolean }
+interface SignInRow { at: string; ip: string | null; browser: string | null; platform: string | null; app_version: string | null; country: string | null; region: string | null; area?: string | null; city: string | null; new_device: boolean; signup: boolean }
 
 export const onRequestGet = adminGet(async ({ env, url }) => {
   const view = url.searchParams.get('view');
@@ -160,14 +160,14 @@ export const onRequestGet = adminGet(async ({ env, url }) => {
     const [r, s, x] = await Promise.all([
       db.rpc<Record<string, unknown> | null>(env, 'user_profile', { p_account: account }),
       // Schema 12: the last 100 sign-ins. Before the update the table is missing: an empty list.
-      db.select<SignInRow>(env, 'sign_ins', q().eq('account_id', account).select('at,ip,browser,platform,app_version,country,region,city,new_device,signup').order('at', 'desc').limit(100)),
+      db.select<SignInRow>(env, 'sign_ins', q().eq('account_id', account).select('at,ip,browser,platform,app_version,country,region,area,city,new_device,signup').order('at', 'desc').limit(100)),
       // Schema 15: hours, skips, replays, searches, the owner's notes. Before the update: null.
       db.rpc<Record<string, unknown> | null>(env, 'profile_extras', { p_account: account }),
     ]);
     if (!r.ok) return dbFailure(r);
     if (!r.value || typeof r.value !== 'object') return adminJson({ configured: true, error: 'not_found' }, 404);
     const extra = await withAppTime(env, account, r.value);
-    const signIns = s.ok ? s.rows.map((x) => ({ at: x.at, ip: x.ip, browser: x.browser, platform: x.platform, appVersion: x.app_version, country: x.country, region: x.region, city: x.city, newDevice: x.new_device, signup: x.signup })) : [];
+    const signIns = s.ok ? s.rows.map((x) => ({ at: x.at, ip: x.ip, browser: x.browser, platform: x.platform, appVersion: x.app_version, country: x.country, region: x.region, area: x.area ?? null, city: x.city, newDevice: x.new_device, signup: x.signup })) : [];
     const extras = x.ok && x.value && typeof x.value === 'object' && !Array.isArray(x.value) ? x.value : null;
     return adminJson({ configured: true, profile: { ...r.value, ...extra, signIns, extras } });
   }

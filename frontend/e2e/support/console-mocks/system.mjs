@@ -143,6 +143,7 @@ export default {
       ? { ok: true, result: { on: true, checked: ['errorsSpike', 'siteDown', 'noPlays'], firing: ['errorsSpike'], sent: [], held: [{ rule: 'errorsSpike', reason: 'cooldown' }], recipients: 2, devices: 1 } }
       : { __status: 400, error: 'unknown_action' }),
   'GET /api/admin/email': () => ({
+    comeback: { waiting: 12, sent: 30, cameBack: 7, stopped: 1 },
     configured: true, from: 'VinaX <notifications@vinaxmusic.online>', replyTo: 'support@vinaxmusic.online',
     settings: { enabled: true, welcome: true, newSignIn: true, consoleSignIn: true, adminInvite: true, weeklySummary: true, weeklyTo: [] },
     weekly: { to: ['owner@example.com'], owners: true, last: { week: '2026-11-02', at: new Date(Date.now() - 4 * 86400000).toISOString(), to: ['owner@example.com'] } },

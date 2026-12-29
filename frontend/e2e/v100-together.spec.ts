@@ -844,9 +844,9 @@ for (const size of [{ name: 'a computer', width: 1280, height: 860 }, { name: 'a
     const steps = await walkTour(page);
     expect(titles(steps)).toEqual([
       'Meet Listen Together', 'Host a session', 'Bring your friends', 'Join with a code', 'Or scan the QR',
-      'A link joins by itself', 'Tap to start listening', 'From the player too', 'The Live pill', 'Inside the room',
+      'Or join a public room', 'A link joins by itself', 'Tap to start listening', 'From the player too', 'The Live pill', 'Inside the room',
     ]);
-    expect(steps.slice(1, 5).map((s) => s.anchor)).toEqual(['found', 'found', 'found', 'found']);
+    expect(steps.slice(1, 6).map((s) => s.anchor)).toEqual(['found', 'found', 'found', 'found', 'found']);
     // Nothing was started by the tour, and it is not offered again.
     await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible();
     await expect(intro).toHaveCount(0);
@@ -890,7 +890,7 @@ for (const size of [{ name: 'a computer', width: 1280, height: 860 }, { name: 'a
     await host.getByRole('button', { name: 'Show me around' }).click();
     const asHost = await walkTour(host);
     // A host has Share invite and no fine-tune.
-    expect(titles(asHost)).toEqual(['You are live', 'Room code and QR', 'Share the invite', 'Play, pause and skip', 'React', 'Chat', 'Add a song', 'Who is here', 'End or leave']);
+    expect(titles(asHost)).toEqual(['You are live', 'Room code and QR', 'Share the invite', 'Play, pause and skip', 'React', 'Chat', 'Party', 'Add a song', 'Who is here', 'End or leave']);
     expect(asHost.every((s) => s.anchor === 'found')).toBe(true);
     // The tour ended nothing, and is now a quiet replay button.
     await expect(host.locator('.vx-lt-code')).toHaveText('ABC123');
@@ -902,7 +902,7 @@ for (const size of [{ name: 'a computer', width: 1280, height: 860 }, { name: 'a
     await guest.getByRole('button', { name: 'Show me around' }).click();
     const asGuest = await walkTour(guest);
     // A guest has the fine-tune and no Share invite.
-    expect(titles(asGuest)).toEqual(['You are live', 'Room code and QR', 'Play, pause and skip', 'Fine-tune this phone', 'React', 'Chat', 'Add a song', 'Who is here', 'End or leave']);
+    expect(titles(asGuest)).toEqual(['You are live', 'Room code and QR', 'Play, pause and skip', 'Fine-tune this phone', 'React', 'Chat', 'Party', 'Add a song', 'Who is here', 'End or leave']);
     expect(asGuest.every((s) => s.anchor === 'found')).toBe(true);
     await expect(guest.getByRole('button', { name: 'Leave session' })).toBeVisible();
 

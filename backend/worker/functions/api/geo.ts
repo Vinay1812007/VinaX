@@ -10,6 +10,8 @@
  *   city        the edge's APPROXIMATE city. Often the ISP's exchange rather
  *               than where the listener is, so it is labelled approximate
  *               everywhere it is shown and is never treated as a fact.
+ *   area        finer than the city, India only ("Uppal, Rangareddy"), and as
+ *               approximate as it (_lib/area.ts); null when not known
  *   timezone    IANA zone the edge associates with the address
  *
  * The IP address itself is NEVER returned, NEVER logged by this function and
@@ -28,6 +30,8 @@
  *     origin, a VPN exit the edge cannot place). The client then falls back to
  *     browser locale / time zone — see src/services/location/inference.ts.
  */
+import { areaOf, type AreaEnv } from '../_lib/area';
+
 interface CfRequestExtras {
   cf?: { country?: string; region?: string; city?: string; timezone?: string };
 }
@@ -68,6 +72,7 @@ export interface GeoAnswer {
   country: string | null;
   region: string | null;
   city: string | null;
+  area?: string | null;
   timezone: string | null;
   source: 'edge';
   /** True when the edge placed nothing: the client should use browser signals. */
@@ -95,8 +100,11 @@ export function geoAnswer(request: Request): GeoAnswer {
 
 export const onRequestOptions = async (): Promise<Response> => new Response(null, { status: 204, headers: CORS });
 
-export const onRequestGet = async (context: { request: Request }): Promise<Response> =>
-  new Response(JSON.stringify(geoAnswer(context.request)), {
+export const onRequestGet = async (context: { request: Request; env?: AreaEnv; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response> => {
+  const { request, env } = context;
+  const answer = geoAnswer(request);
+  const area = answer.country && env ? await areaOf(env, request, context.waitUntil ? (p) => context.waitUntil!(p) : undefined).catch(() => null) : null;
+  return new Response(JSON.stringify({ ...answer, area: area ?? null }), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       // Per-visitor by definition: never share it between them.
@@ -104,3 +112,4 @@ export const onRequestGet = async (context: { request: Request }): Promise<Respo
       ...CORS,
     },
   });
+};

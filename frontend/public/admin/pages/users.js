@@ -33,7 +33,7 @@
   /* ---------------------------------------------------------- helpers */
 
   function who(u) { return u.name || u.email || 'User'; }
-  function place(r) { return [r.city, r.region, fmt.country(r.country)].filter(function (x) { return x && x !== '—'; }).join(', ') || null; }
+  function place(r) { return [r.area, r.city, r.region, fmt.country(r.country)].filter(function (x) { return x && x !== '—'; }).join(', ') || null; }
   function cmpVersion(a, b) {
     var x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number);
     for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
@@ -229,7 +229,7 @@
         { key: 'platform', label: 'Device & version', sort: false, render: function (r) {
           return h('span.plat', VX.deviceText(r), r.appVersion ? h('span.muted.small', ' ' + r.appVersion) : null, old(r, newest) ? [' ', ui.pill('Update available', 'warn')] : null, num(r.devices) > 1 ? h('div.cell-sub', fmt.plural(r.devices, 'device')) : null);
         }, csv: function (r) { return VX.deviceText(r) + (r.appVersion ? ' ' + r.appVersion : ''); } },
-        { key: 'place', label: 'Location', sort: false, render: function (r) { var top = r.city || r.region || (r.country ? fmt.country(r.country) : null); if (!top) return null; var rest = [r.city ? r.region : null, r.country && top !== fmt.country(r.country) ? fmt.country(r.country) : null].filter(Boolean).join(', '); return h('div', { title: place(r) }, h('div.cell-main.nowrap', top), rest ? h('div.cell-sub.nowrap', rest) : null); }, csv: place },
+        { key: 'place', label: 'Location', sort: false, render: function (r) { var top = r.area || r.city || r.region || (r.country ? fmt.country(r.country) : null); if (!top) return null; var rest = [r.area ? r.city : null, r.area || r.city ? r.region : null, r.country && top !== fmt.country(r.country) ? fmt.country(r.country) : null].filter(Boolean).join(', '); return h('div', { title: place(r) }, h('div.cell-main.nowrap', top), rest ? h('div.cell-sub.nowrap', rest) : null); }, csv: place },
         { key: 'nowPlaying', label: 'Now playing', sort: false, render: function (r) {
           var s = obj(r.nowPlaying);
           if (!s.title) return null;
@@ -395,7 +395,7 @@
         ['Joined', a.createdAt ? h('span', fmt.date(a.createdAt), h('span.muted.small', ' · ' + fmt.ago(a.createdAt))) : '—'],
         ['Last active', ui.ago(a.lastSeen)],
         ['Favourite language', langs[0] ? VX.langName(langs[0].language) : '—'],
-        ['Lives in', place(a) || '—'],
+        ['Location (approximate)', place(a) || '—'],
         ['Uses', newest ? [VX.deviceText(newest), newest.appVersion].filter(Boolean).join(' ') : [VX.platformName(a.platform), a.appVersion].filter(Boolean).join(' ') || '—'],
         hasListen ? ['Listening', num(st.listenAll) ? h('span', VX.listenText(st.listenAll) + ' in all', num(st.avgPerActiveDay30d) ? h('span.muted.small', ' · about ' + VX.listenText(st.avgPerActiveDay30d) + ' a day on the ' + fmt.plural(st.listenDays30d, 'day') + ' they listened this month') : null) : 'Nothing yet'] : null,
         ['Library backup', bk.updatedAt ? 'Synced ' + fmt.ago(bk.updatedAt) + ' · ' + fmt.bytes(bk.bytes) : 'Not synced yet']

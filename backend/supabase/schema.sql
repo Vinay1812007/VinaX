@@ -1,5 +1,5 @@
 -- =============================================================================
--- VinaX database · schema version 35
+-- VinaX database · schema version 36
 --
 -- The whole database in one file. Open the Supabase dashboard, SQL Editor,
 -- paste this file, Run. Every statement is idempotent, so re-running it is
@@ -55,6 +55,11 @@
 --  version 24 adds, in section 11, stats_song_problems (songs that fail to
 --  play or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 36 adds `area` to listeners, accounts and sign_ins (finer than the
+--  city: "Uppal, Rangareddy", from the postal code Cloudflare gives a
+--  connection; never coordinates, never the postal code itself), and the
+--  email to people away for a month: accounts.comeback_at / email_off_at with
+--  comeback_people and comeback_summary;
 --  version 35 gives weekly_summary a time limit of its own (60 s): two weeks
 --  of plays took longer than the 8 s a request gets, so the Monday email
 --  had stopped. Nothing new is stored;
@@ -209,6 +214,17 @@ create table if not exists sign_ins (
 create index if not exists sign_ins_account_idx on sign_ins (account_id, at desc);
 create index if not exists sign_ins_at_idx on sign_ins (at);
 comment on table sign_ins is 'Google sign-ins to the app with IP address, browser and edge geo. Kept 90 days (housekeeping); cascades with the account.';
+-- Version 36 — the area within the city ("Boduppal", "Uppal, Rangareddy"),
+-- read by the server from the connection's postal code (_lib/area.ts). As
+-- approximate as the city: often the provider's exchange.
+alter table listeners add column if not exists area text;
+alter table accounts add column if not exists area text;
+alter table sign_ins add column if not exists area text;
+-- Version 36 — the email after a month away (_lib/comeback.ts): when it last
+-- went to this person, and since when they want none.
+alter table accounts add column if not exists comeback_at timestamptz;
+alter table accounts add column if not exists email_off_at timestamptz;
+
 -- …and the twins already listed: a device nobody linked that carries an
 -- account's name, in the same place, and first reported within 15 minutes of
 -- that account's first sign-in is that account's browser (the sign-in came
@@ -846,14 +862,14 @@ create or replace view directory as
          null::text as email, null::text as picture, d.platform as platform, d.app_version as app_version,
          d.country as country, d.region as region, d.city as city, d.now_playing as now_playing, d.is_playing as is_playing,
          d.first_seen as first_seen, d.last_seen as last_seen, 1::bigint as devices,
-         d.os as os, d.browser as browser
+         d.os as os, d.browser as browser, d.area as area
   from dev d
   where d.acct is null
   union all
   select m.id, a.id, coalesce(a.name, m.display_name), m.handle, a.email, a.picture,
          m.platform, m.app_version, m.country, m.region, m.city, m.now_playing, m.is_playing,
          least(m.first_any, a.created_at), greatest(m.last_any, a.last_seen), m.n,
-         m.os, m.browser
+         m.os, m.browser, m.area
   from mine m
   join accounts a on a.id = m.acct
   where m.rn = 1
@@ -862,7 +878,7 @@ create or replace view directory as
          coalesce(a.platform, 'web'), a.app_version,
          a.country, a.region, a.city,
          null, false, a.created_at, a.last_seen, 0::bigint,
-         null::text, null::text
+         null::text, null::text, a.area
   from accounts a
   where not exists (select 1 from dev d where d.acct = a.id);
 
@@ -2164,7 +2180,7 @@ language sql stable set search_path = public, pg_temp as $$
         'id', a.id, 'name', a.name, 'email', a.email, 'picture', a.picture,
         'seconds', r.seconds, 'days', r.days, 'plays', coalesce(p.plays, 0), 'topArtist', art.song_artist,
         'platform', coalesce(nullif(d.platform, ''), 'web'), 'os', d.os, 'browser', d.browser, 'device', _device_key(d.platform, d.os),
-        'appVersion', d.app_version, 'country', d.country, 'region', d.region, 'city', d.city, 'lastSeen', d.last_seen
+        'appVersion', d.app_version, 'country', d.country, 'region', d.region, 'area', d.area, 'city', d.city, 'lastSeen', d.last_seen
       ) order by r.rn)
       from ranked r
       join accounts a on a.id = r.account_id
@@ -2222,7 +2238,7 @@ language sql stable set search_path = public, pg_temp as $$
         'id', a.id, 'name', a.name, 'email', a.email, 'picture', a.picture,
         'lastActive', r.last_at, 'seconds', r.seconds, 'days', r.days, 'plays', r.plays, 'topArtist', art.song_artist,
         'platform', coalesce(nullif(d.platform, ''), 'web'), 'os', d.os, 'browser', d.browser, 'device', _device_key(d.platform, d.os),
-        'appVersion', d.app_version, 'country', d.country, 'region', d.region, 'city', d.city
+        'appVersion', d.app_version, 'country', d.country, 'region', d.region, 'area', d.area, 'city', d.city
       ) order by r.rn)
       from risk r
       join accounts a on a.id = r.account_id
@@ -2315,7 +2331,7 @@ language sql stable set search_path = public, pg_temp as $$
   ),
   f as (
     select d.account_id as id, a.name, a.email, a.picture,
-           coalesce(nullif(d.platform, ''), 'web') as platform, d.app_version, d.country, d.region, d.city,
+           coalesce(nullif(d.platform, ''), 'web') as platform, d.app_version, d.country, d.region, d.area, d.city,
            d.now_playing, d.is_playing, a.created_at as joined, d.last_seen, d.devices,
            coalesce(p.plays, 0) as plays, lg.language, a.blocked_at,
            d.os, d.browser, _device_key(d.platform, d.os) as device,
@@ -2410,11 +2426,11 @@ language sql stable set search_path = public, pg_temp as $$
          from listen_time(coalesce((select array_agg(id) from d), array[]::text[]), null) t group by 1)
   select case when not exists (select 1 from a) then null else jsonb_build_object(
     'account', (select jsonb_build_object('id', id, 'email', email, 'name', name, 'picture', picture,
-                  'platform', platform, 'appVersion', app_version, 'country', country, 'region', region, 'city', city,
+                  'platform', platform, 'appVersion', app_version, 'country', country, 'region', region, 'area', area, 'city', city,
                   'createdAt', created_at, 'lastSeen', last_seen, 'blockedAt', blocked_at) from a),
     'devices', coalesce((select jsonb_agg(jsonb_build_object(
                   'id', d.id, 'platform', coalesce(nullif(d.platform, ''), 'web'), 'appVersion', d.app_version,
-                  'country', d.country, 'region', d.region, 'city', d.city,
+                  'country', d.country, 'region', d.region, 'area', d.area, 'city', d.city,
                   'firstSeen', d.first_seen, 'lastSeen', d.last_seen, 'signedOutAt', d.signed_out_at,
                   'os', d.os, 'browser', d.browser, 'device', _device_key(d.platform, d.os),
                   'nowPlaying', d.now_playing, 'isPlaying', d.is_playing) order by d.last_seen desc) from d), '[]'::jsonb),
@@ -3182,6 +3198,54 @@ language sql stable set search_path = public, pg_temp as $$
   )
 $$;
 
+-- Version 36 — the email after a month away (_lib/comeback.ts). A person's
+-- last activity is the newest of their account's and their devices' last
+-- seen. One email per time away: someone emailed since they were last here is
+-- not listed again until they come back and go quiet once more.
+create or replace function _comeback_last() returns table (id text, last_at timestamptz)
+language sql stable set search_path = public, pg_temp as $$
+  select a.id, greatest(a.last_seen, max(l.last_seen))
+  from accounts a left join listeners l on l.account_id = a.id or l.id = a.listener_id
+  group by a.id, a.last_seen
+$$;
+
+create or replace function comeback_people(p_quiet_days int default 30, p_limit int default 40) returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  with due as (
+    select a.id, a.name, a.email, t.last_at
+    from accounts a join _comeback_last() t on t.id = a.id
+    where a.blocked_at is null and a.email_off_at is null and coalesce(a.email, '') <> ''
+      and t.last_at < now() - make_interval(days => greatest(coalesce(p_quiet_days, 30), 7))
+      and (a.comeback_at is null or a.comeback_at < t.last_at)
+  ),
+  pick as (select * from due order by last_at desc, id limit least(greatest(coalesce(p_limit, 40), 1), 100)),
+  dev as materialized (select l.id as listener_id, p.id from pick p join listeners l on l.account_id = p.id),
+  art as (
+    select distinct on (id) id, artist from (
+      select dev.id, j.key as artist, sum(j.value::int) as n
+      from activity_days ad join dev on dev.listener_id = ad.listener_id, jsonb_each_text(ad.artists) j
+      where ad.listener_id = any (array(select listener_id from dev)) and j.key <> ''
+      group by 1, 2) x
+    order by id, n desc, artist
+  )
+  select jsonb_build_object(
+    'waiting', (select count(*) from due),
+    'sentToday', (select count(*) from accounts where comeback_at >= (_ist_today()::timestamp at time zone 'Asia/Kolkata')),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'email', p.email, 'lastActive', p.last_at, 'topArtist', art.artist)
+                             order by p.last_at desc, p.id) from pick p left join art on art.id = p.id), '[]'::jsonb))
+$$;
+
+-- For the console: who is waiting for it, and of the ones sent in the last 90
+-- days, how many opened VinaX again.
+create or replace function comeback_summary(p_quiet_days int default 30) returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+    'waiting', (comeback_people(p_quiet_days, 1) ->> 'waiting')::int,
+    'sent', (select count(*) from accounts where comeback_at > now() - interval '90 days'),
+    'cameBack', (select count(*) from accounts a join _comeback_last() t on t.id = a.id where a.comeback_at > now() - interval '90 days' and t.last_at > a.comeback_at),
+    'stopped', (select count(*) from accounts where email_off_at is not null))
+$$;
+
 -- --------------------------------------------------------- 12. security --
 
 do $$
@@ -3218,6 +3282,7 @@ begin
                         'listener_profile', 'delete_listener', 'room_request', 'room_control', 'room_sweep',
                         'purge_events', 'retire_push_devices', 'uptime_tick', 'uptime_report', 'table_stats', 'table_counts', 'db_size',
                         'profile_extras', 'owner_tags',
+                        '_comeback_last', 'comeback_people', 'comeback_summary',
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
                         'activity_rollup', 'activity_by_day', 'activity_raw_from', 'weekly_summary',
@@ -3244,7 +3309,7 @@ reset statement_timeout;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 35, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 35, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 36, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 36, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 35 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 36 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

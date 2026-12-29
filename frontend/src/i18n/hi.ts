@@ -194,7 +194,7 @@ const HI: Record<string, string> = {
   'Send a new code in {n} s': '{n} सेकंड में नया कोड भेजें',
   'Send code': 'कोड भेजें',
   'Sending…': 'भेज रहे हैं…',
-  'Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ऐप बेहतर बनाने के लिए VinaX के साथ बिना नाम का इस्तेमाल डेटा साझा करें (कौन सा गाना चल रहा है, शहर स्तर की जगह, कोई खाता नहीं)। यह पहले से चालू है — बंद रखने के लिए टिक हटाएँ, या कभी भी सेटिंग्स → क्षेत्र और प्राइवेसी में बदलें।',
+  'Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ऐप बेहतर बनाने के लिए VinaX के साथ बिना नाम का इस्तेमाल डेटा साझा करें (कौन सा गाना चल रहा है, इलाक़े के स्तर की जगह, कोई खाता नहीं)। यह पहले से चालू है — बंद रखने के लिए टिक हटाएँ, या कभी भी सेटिंग्स → क्षेत्र और प्राइवेसी में बदलें।',
   'Share link': 'लिंक शेयर करें',
   'Share this moment': 'यह पल शेयर करें',
   Show: 'दिखाएँ',

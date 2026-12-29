@@ -103,12 +103,12 @@ describe('/api/events keeps device detail and how VinaX runs', () => {
       return new Response(null, { status: 201 });
     });
     await report(UA.samsungApp, 'android');
-    expect(seen).toHaveLength(2);
-    expect(seen[1]).toMatchObject({ os: 'android' });
-    for (const c of ['os_version', 'device_model', 'device_brand', 'display_mode']) expect(seen[1]).not.toHaveProperty(c);
+    expect(seen).toHaveLength(3); // `area` (36) goes first, then the 16 set
+    expect(seen[2]).toMatchObject({ os: 'android' });
+    for (const c of ['os_version', 'device_model', 'device_brand', 'display_mode']) expect(seen[2]).not.toHaveProperty(c);
   });
 
-  it('a database on 12 refuses both sets: three tries, presence stored with neither', async () => {
+  it('a database on 12 refuses every set: four tries, presence stored with neither', async () => {
     const fake = fakeDb();
     const seen: Array<Record<string, unknown>> = [];
     fake.answer('listeners', (c) => {
@@ -120,8 +120,8 @@ describe('/api/events keeps device detail and how VinaX runs', () => {
       return new Response(null, { status: 201 });
     });
     await report(UA.samsungApp, 'android');
-    expect(seen).toHaveLength(3);
-    expect(seen[2]).toMatchObject({ platform: 'android' });
-    expect(seen[2]).not.toHaveProperty('os');
+    expect(seen).toHaveLength(4);
+    expect(seen[3]).toMatchObject({ platform: 'android' });
+    expect(seen[3]).not.toHaveProperty('os');
   });
 });

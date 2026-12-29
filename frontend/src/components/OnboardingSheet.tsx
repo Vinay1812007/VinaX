@@ -478,7 +478,7 @@ export function OnboardingSheet() {
               </div>
               <label className="vx-welcome-consent">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                <span>{t('Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.')}</span>
+                <span>{t('Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.')}</span>
               </label>
             </>
           ) : stage === 'songs' ? (

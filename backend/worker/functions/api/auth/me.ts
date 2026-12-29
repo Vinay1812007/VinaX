@@ -22,7 +22,7 @@ import { readJsonCapped } from '../../_lib/body';
 import { rateLimitAsync } from '../../_lib/ratelimit';
 import { db, dbConfigured, q, type DbEnv } from '../../_lib/db';
 import { DEVICE_HEADER, verifiedIdentity, type IdentityEnv } from '../../_lib/identity';
-import { accountFacts, accountOf, CORS, handleOf, json, linkDevice, publicUser, type AccountRow } from '../../_lib/authShared';
+import { accountFacts, accountOf, CORS, handleOf, json, linkDevice, noteArea, publicUser, type AccountRow } from '../../_lib/authShared';
 import { hasPassword } from '../../_lib/signIn';
 import { adminRowOf, normEmail, type AdminSessionEnv } from '../../_lib/adminAuth';
 
@@ -44,6 +44,7 @@ export async function touchAccount(request: Request, env: Env, row: AccountRow):
   // account last linked (several devices fold into one console row).
   if (proved && patch.listener_id) await linkDevice(env, proved, row.id);
   if (!Object.keys(patch).length) return false;
+  if (patch.last_seen) await noteArea(env, row.id, request);
   const r = await db.update(env, 'accounts', q().eq('id', row.id), patch);
   return r.ok;
 }

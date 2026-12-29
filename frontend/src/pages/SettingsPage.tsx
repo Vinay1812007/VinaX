@@ -853,7 +853,7 @@ export default function SettingsPage() {
             </Row>
             <Row
               label="Share anonymous usage"
-              note="Which song is playing, city-level location and the app version, with no account attached, so VinaX can be improved. On by default; switching it off stops it at once."
+              note="Which song is playing, area-level location and the app version, with no account attached, so VinaX can be improved. On by default; switching it off stops it at once."
               keywords="analytics telemetry consent"
             >
               <Toggle

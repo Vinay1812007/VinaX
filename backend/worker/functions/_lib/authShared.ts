@@ -4,6 +4,7 @@
  * and what the app is told about the signed-in listener.
  */
 import { db, q, type DbEnv, type Value } from './db';
+import { areaOf, type AreaEnv } from './area';
 import { appVersionOf, edgeGeo, platformOf } from './edge';
 
 export const CORS: Record<string, string> = {
@@ -66,6 +67,19 @@ export async function handleOf(env: DbEnv, listenerId: string | null): Promise<s
 export function accountFacts(request: Request, body: Record<string, unknown> = {}): Pick<AccountRow, 'platform' | 'app_version' | 'country' | 'region' | 'city'> {
   const geo = edgeGeo(request);
   return { platform: platformOf(body.platform, request), app_version: appVersionOf(body.appVersion, request), country: geo.country, region: geo.region, city: geo.city };
+}
+
+/**
+ * Schema 36 — the account's area (_lib/area.ts), stored on its own: a database
+ * without the column yet must not cost the sign-in. Never throws.
+ */
+export async function noteArea(env: DbEnv & AreaEnv, account: string, request: Request, waitUntil?: (p: Promise<unknown>) => void): Promise<string | null> {
+  const area = await areaOf(env, request, waitUntil).catch(() => undefined);
+  if (area === undefined) return null;
+  const write = db.update(env, 'accounts', q().eq('id', account), { area });
+  if (waitUntil) waitUntil(write);
+  else await write;
+  return area;
 }
 
 /** What the app is told about the signed-in listener. */

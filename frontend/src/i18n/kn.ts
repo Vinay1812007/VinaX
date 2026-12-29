@@ -198,7 +198,7 @@ const KN: Record<string, string> = {
   'Send a new code in {n} s': '{n} ಸೆ.ನಲ್ಲಿ ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಬಹುದು',
   'Send code': 'ಕೋಡ್ ಕಳುಹಿಸಿ',
   'Sending…': 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',
-  'Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ಆ್ಯಪ್ ಉತ್ತಮಗೊಳ್ಳಲು ಹೆಸರಿಲ್ಲದ ಬಳಕೆಯ ವಿವರಗಳನ್ನು VinaX ಜೊತೆ ಹಂಚಿಕೊಳ್ಳಿ (ಯಾವ ಹಾಡು ಪ್ಲೇ ಆಗುತ್ತಿದೆ, ನಗರ ಮಟ್ಟದ ಸ್ಥಳ, ಖಾತೆ ವಿವರ ಇಲ್ಲ). ಇದು ಮೊದಲೇ ಆನ್ ಆಗಿದೆ — ಬೇಡವಾದರೆ ಟಿಕ್ ತೆಗೆಯಿರಿ, ಅಥವಾ ಯಾವಾಗ ಬೇಕಾದರೂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ಪ್ರದೇಶ, ಗೌಪ್ಯತೆಯಲ್ಲಿ ಬದಲಿಸಿ.',
+  'Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ಆ್ಯಪ್ ಉತ್ತಮಗೊಳ್ಳಲು ಹೆಸರಿಲ್ಲದ ಬಳಕೆಯ ವಿವರಗಳನ್ನು VinaX ಜೊತೆ ಹಂಚಿಕೊಳ್ಳಿ (ಯಾವ ಹಾಡು ಪ್ಲೇ ಆಗುತ್ತಿದೆ, ಪ್ರದೇಶ ಮಟ್ಟದ ಸ್ಥಳ, ಖಾತೆ ವಿವರ ಇಲ್ಲ). ಇದು ಮೊದಲೇ ಆನ್ ಆಗಿದೆ — ಬೇಡವಾದರೆ ಟಿಕ್ ತೆಗೆಯಿರಿ, ಅಥವಾ ಯಾವಾಗ ಬೇಕಾದರೂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು → ಪ್ರದೇಶ, ಗೌಪ್ಯತೆಯಲ್ಲಿ ಬದಲಿಸಿ.',
   'Share link': 'ಲಿಂಕ್ ಹಂಚಿ',
   'Share this moment': 'ಈ ಕ್ಷಣವನ್ನು ಹಂಚಿ',
   Show: 'ತೋರಿಸಿ',

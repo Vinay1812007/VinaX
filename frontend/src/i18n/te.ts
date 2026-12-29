@@ -198,7 +198,7 @@ const TE: Record<string, string> = {
   'Send a new code in {n} s': '{n} సె.లో కొత్త కోడ్ పంపవచ్చు',
   'Send code': 'కోడ్ పంపు',
   'Sending…': 'పంపుతోంది…',
-  'Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'యాప్ మెరుగుపడేందుకు పేరు లేని వినియోగ వివరాలు VinaXతో పంచుకోండి (ఏ పాట ప్లే అవుతోంది, నగర స్థాయి ప్రాంతం, ఖాతా వివరాలు లేవు). ఇది ముందుగానే ఆన్ — వద్దంటే టిక్ తీసేయండి, లేదా ఎప్పుడైనా సెట్టింగ్‌లు → ప్రాంతం, గోప్యతలో మార్చండి.',
+  'Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'యాప్ మెరుగుపడేందుకు పేరు లేని వినియోగ వివరాలు VinaXతో పంచుకోండి (ఏ పాట ప్లే అవుతోంది, ఏరియా స్థాయి ప్రాంతం, ఖాతా వివరాలు లేవు). ఇది ముందుగానే ఆన్ — వద్దంటే టిక్ తీసేయండి, లేదా ఎప్పుడైనా సెట్టింగ్‌లు → ప్రాంతం, గోప్యతలో మార్చండి.',
   'Share link': 'లింక్ షేర్ చేయి',
   'Share this moment': 'ఈ క్షణాన్ని షేర్ చేయి',
   Show: 'చూపు',

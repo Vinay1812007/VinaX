@@ -29,12 +29,19 @@ export default function PrivacyPage() {
           or after 15 minutes, and is then deleted. Deleting your account deletes its password hash.
         </p>
         <p>
-          To run the service, your account also records where and on what you last signed in: the city, region and
-          country our network sees for the connection (worked out by our hosting provider), whether you use the web app
+          To run the service, your account also records where and on what you last signed in: the approximate area
+          (for example &ldquo;Uppal, Rangareddy&rdquo;), city, region and country of the connection, whether you use the web app
           or the Android app, the app version, and when you were last active.
           VinaX&rsquo;s owner can see your account details — name, email, profile photo and these sign-in facts — in the
           admin console, to support listeners and keep the service safe. What you play and search is not part of this:
           that is the anonymous usage sharing described below, which you can switch off.
+        </p>
+        <p>
+          <strong>How the area is worked out.</strong> Our network provider reads it from the IP address of your
+          connection, never from GPS, and VinaX never asks for your device&rsquo;s location. In India it includes a PIN code; VinaX looks
+          up the area&rsquo;s name for that PIN code in India Post&rsquo;s public list, sending the six digits and nothing
+          about you. Only the names are kept with your account or usage, not the PIN code and not coordinates. It is
+          often where your internet provider is, not where you are.
         </p>
         <p>
           <strong>Sign-in history.</strong> Each time you sign in, VinaX keeps a record of it for 90 days: the time, the
@@ -49,15 +56,21 @@ export default function PrivacyPage() {
           alert each time your account signs in after that, and the 6-digit codes you ask for. The welcome and the alerts show the same details as the sign-in history.
           VinaX&rsquo;s owner may also write to you personally, for example to answer feedback you sent. These
           emails are sent through our email provider, Resend, which receives your email address, your first name and
-          what the email says. VinaX never sends marketing emails.
+          what the email says.
+        </p>
+        <p>
+          <strong>If you are away for a month.</strong> When you have not opened VinaX for 30 days, it may write to you
+          once, with the artist you played most and a few of their songs. You get no more until you have come back and been away
+          for another month. Every such email has a &ldquo;Stop these emails&rdquo; link that works without signing in.
+          VinaX sends no other promotional emails.
         </p>
         <H>What we receive — anonymous usage, on unless you switch it off</H>
         <p>
           Anonymous usage sharing is on by default: the welcome screen shows it as a ticked box you can untick, and
           Settings &rarr; Region &amp; privacy has the switch. While it is on, the app sends events like &ldquo;a song
           was played&rdquo; or &ldquo;a search found nothing&rdquo; with a random device ID, your app version, platform
-          and city-level location, to VinaX&rsquo;s own database and nowhere else. <strong>No IP address is stored
-          with usage</strong> (only with your sign-in history, above). No names, no emails, no precise location and no advertising identifiers. Switching it off
+          and area-level location, to VinaX&rsquo;s own database and nowhere else. <strong>No IP address is stored
+          with usage</strong> (only with your sign-in history, above). No names, no emails, no exact location and no advertising identifiers. Switching it off
           stops this entirely, at once.
         </p>
         <p>
@@ -104,6 +117,16 @@ export default function PrivacyPage() {
           Rooms are ephemeral: a room code, first names, and the shared queue exist while the session lives and are
           cleaned up afterwards. To count who is in a room, your device sends a random device ID that VinaX stores on
           this device; it is not linked to your name or account.
+        </p>
+        <p>
+          <strong>Private and public rooms.</strong> A room is private unless its host makes it public. A public room is
+          listed for anyone using VinaX, with its name, its host&rsquo;s first name, the song playing and how many people are in it.
+        </p>
+        <p>
+          <strong>Photos.</strong> A photo you send in a room&rsquo;s chat is made smaller on your device, and the details
+          hidden inside it (such as where it was taken) are removed. It is kept on VinaX&rsquo;s server only for the
+          people in the room and is deleted as soon as the room ends, and within about a day at the latest. You, or the host, can delete it sooner.
+          Someone in the room can still save what they see.
         </p>
         <p>
           If you switch on &ldquo;Let people I follow join my room&rdquo; (Settings &rarr; Profile; off by default), the

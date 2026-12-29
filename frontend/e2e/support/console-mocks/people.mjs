@@ -27,7 +27,7 @@ const BROWSER = { macos: 'Chrome', windows: 'Edge', ios: 'Safari', linux: 'Firef
 const deviceKey = (platform, os) => (platform === 'android' ? 'android-app' : platform === 'ios' ? 'ios-app' : os ? `${os}-web` : 'other-web');
 const users = NAMES.map((n, i) => ({
   id: '1100000000000000000' + String(i + 10),
-  name: n[0], email: n[1], picture: null, platform: n[2], appVersion: n[3], country: n[4], region: n[5], city: n[6], language: n[7],
+  name: n[0], email: n[1], picture: null, platform: n[2], appVersion: n[3], country: n[4], region: n[5], city: n[6], area: n[6] === 'Hyderabad' ? 'Uppal, Rangareddy' : null, language: n[7],
   nowPlaying: i < 5 ? { title: SONGS[i][0], artist: SONGS[i][1] } : null, isPlaying: i < 3,
   joined: ago(60 * 24 * (i * 3 + 1)), lastSeen: ago(i < 5 ? i : i * 90), devices: i % 4 === 0 ? 2 : 1, plays: 400 - i * 23, blocked: i === 13,
   os: n[2] === 'android' ? 'android' : n[2] === 'ios' ? 'ios' : OS[i], browser: n[2] === 'web' ? BROWSER[OS[i]] : null,
@@ -54,15 +54,15 @@ function extras(u) {
 
 function profile(u) {
   return {
-    account: { id: u.id, email: u.email, name: u.name, picture: null, platform: u.platform, appVersion: u.appVersion, country: u.country, region: u.region, city: u.city, createdAt: u.joined, lastSeen: u.lastSeen, blockedAt: u.blocked ? ago(600) : null },
+    account: { id: u.id, email: u.email, name: u.name, picture: null, platform: u.platform, appVersion: u.appVersion, country: u.country, region: u.region, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, createdAt: u.joined, lastSeen: u.lastSeen, blockedAt: u.blocked ? ago(600) : null },
     devices: [
-      { id: 'd_' + 'ab'.repeat(16), platform: u.platform, os: u.os, browser: u.browser, device: u.device, appVersion: u.appVersion, country: u.country, region: u.region, city: u.city, firstSeen: u.joined, lastSeen: u.lastSeen, signedOutAt: null, nowPlaying: u.nowPlaying, isPlaying: u.isPlaying,
+      { id: 'd_' + 'ab'.repeat(16), platform: u.platform, os: u.os, browser: u.browser, device: u.device, appVersion: u.appVersion, country: u.country, region: u.region, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, firstSeen: u.joined, lastSeen: u.lastSeen, signedOutAt: null, nowPlaying: u.nowPlaying, isPlaying: u.isPlaying,
         ...(u.platform === 'android' ? { osVersion: '14', model: 'SM-S918B', brand: 'Samsung', display: 'app' } : u.os === 'ios' ? { osVersion: '18.1', model: null, brand: 'Apple', display: 'installed' } : { osVersion: null, model: null, brand: null, display: 'tab' }) },
-      ...(u.devices > 1 ? [{ id: 'd_' + 'cd'.repeat(16), platform: 'web', os: 'windows', browser: 'Chrome', device: 'windows-web', appVersion: '1.8.3', country: u.country, region: u.region, city: u.city, firstSeen: u.joined, lastSeen: ago(3000), signedOutAt: null, nowPlaying: null, isPlaying: false }] : []),
+      ...(u.devices > 1 ? [{ id: 'd_' + 'cd'.repeat(16), platform: 'web', os: 'windows', browser: 'Chrome', device: 'windows-web', appVersion: '1.8.3', country: u.country, region: u.region, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, firstSeen: u.joined, lastSeen: ago(3000), signedOutAt: null, nowPlaying: null, isPlaying: false }] : []),
     ],
     signIns: [
-      { at: ago(1200), ip: '203.0.113.7', browser: 'Chrome on Windows', platform: 'web', appVersion: '1.10.8', country: u.country, region: u.region, city: u.city, newDevice: true, signup: false },
-      { at: u.joined, ip: '2001:db8::1', browser: 'the VinaX Android app (Android 14)', platform: 'android', appVersion: '1.10.7', country: u.country, region: u.region, city: u.city, newDevice: false, signup: true },
+      { at: ago(1200), ip: '203.0.113.7', browser: 'Chrome on Windows', platform: 'web', appVersion: '1.10.8', country: u.country, region: u.region, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, newDevice: true, signup: false },
+      { at: u.joined, ip: '2001:db8::1', browser: 'the VinaX Android app (Android 14)', platform: 'android', appVersion: '1.10.7', country: u.country, region: u.region, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, newDevice: false, signup: true },
     ],
     backup: { version: 12, bytes: 48213, updatedAt: ago(200) },
     stats: { plays: u.plays, plays30d: Math.round(u.plays / 3), activeDays30d: 18, favorites: 34, searches: 61, errors: 2, firstEvent: u.joined, lastEvent: u.lastSeen,
@@ -76,7 +76,7 @@ function profile(u) {
     history: Array.from({ length: 30 }, (_, i) => ({ at: ago(i * 37 + 3), songId: 's' + i, title: SONGS[i % 5][0], artist: SONGS[i % 5][1], image: null, language: u.language, platform: u.platform })),
     feedback: [{ id: 7, at: ago(3000), kind: 'bug', message: 'Lyrics did not load for one song.', status: 'resolved', platform: u.platform, appVersion: u.appVersion }],
     extras: extras(u),
-    activity: ['play', 'favorite', 'search', 'skip', 'open', 'error', 'complete', 'share'].map((k, i) => ({ at: ago(i * 50 + 2), kind: k, title: k === 'search' || k === 'open' ? null : SONGS[i % 5][0], artist: SONGS[i % 5][1], errorKind: k === 'error' ? 'download' : null, message: k === 'error' ? 'Song download timed out' : null, platform: u.platform, appVersion: u.appVersion, city: u.city })),
+    activity: ['play', 'favorite', 'search', 'skip', 'open', 'error', 'complete', 'share'].map((k, i) => ({ at: ago(i * 50 + 2), kind: k, title: k === 'search' || k === 'open' ? null : SONGS[i % 5][0], artist: SONGS[i % 5][1], errorKind: k === 'error' ? 'download' : null, message: k === 'error' ? 'Song download timed out' : null, platform: u.platform, appVersion: u.appVersion, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null })),
   };
 }
 
@@ -105,11 +105,11 @@ export default {
     };
   },
   'GET /api/admin/live': () => {
-    const listening = users.slice(0, 5).map((u, i) => ({ key: u.id, user: { id: u.id, name: u.name, email: u.email, picture: null }, platform: u.platform, appVersion: u.appVersion, country: u.country, city: u.city, song: u.nowPlaying ? { ...u.nowPlaying, image: null } : null, isPlaying: u.isPlaying, lastSeen: ago(i * 0.5) }));
+    const listening = users.slice(0, 5).map((u, i) => ({ key: u.id, user: { id: u.id, name: u.name, email: u.email, picture: null }, platform: u.platform, appVersion: u.appVersion, country: u.country, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, song: u.nowPlaying ? { ...u.nowPlaying, image: null } : null, isPlaying: u.isPlaying, lastSeen: ago(i * 0.5) }));
     return {
       configured: true, now: new Date().toISOString(), counts: { activeNow: 5, playingNow: 3, roomsOpen: 1 }, listening,
       feed: Array.from({ length: 14 }, (_, i) => { const u = users[i % 6]; const kinds = ['play', 'favorite', 'search', 'skip', 'complete', 'error', 'open']; const k = kinds[i % kinds.length];
-        return { id: 100 - i, at: ago(i * 2 + 0.2), kind: k, user: { id: u.id, name: u.name, email: u.email, picture: null }, song: ['search', 'open', 'error'].includes(k) ? null : { title: SONGS[i % 5][0], artist: SONGS[i % 5][1], image: null }, message: k === 'error' ? 'Song download timed out' : null, errorKind: k === 'error' ? 'download' : null, platform: u.platform, city: u.city }; }),
+        return { id: 100 - i, at: ago(i * 2 + 0.2), kind: k, user: { id: u.id, name: u.name, email: u.email, picture: null }, song: ['search', 'open', 'error'].includes(k) ? null : { title: SONGS[i % 5][0], artist: SONGS[i % 5][1], image: null }, message: k === 'error' ? 'Song download timed out' : null, errorKind: k === 'error' ? 'download' : null, platform: u.platform, city: u.city, area: u.city === 'Hyderabad' ? 'Uppal, Rangareddy' : null }; }),
       rooms: [{ code: 'K7M2QX', hostName: 'Asha', members: 3, song: { title: 'Naatu Naatu', artist: 'Rahul Sipligunj', image: null }, playing: true, updatedAt: ago(1), createdAt: ago(42) }],
     };
   },
@@ -133,7 +133,7 @@ export default {
       const places = {};
       users.forEach((u) => { const k = [u.country, u.region, u.city].join('|'); places[k] = (places[k] || 0) + 1; });
       return { configured: true,
-        places: Object.entries(places).map(([k, n]) => { const [country, region, city] = k.split('|'); return { country, region, city, users: n }; }),
+        places: Object.entries(places).map(([k, n]) => { const [country, region, city] = k.split('|'); return { country, region, city, area: city === 'Hyderabad' ? 'Uppal, Rangareddy' : null, users: n }; }),
         versions: [['android', '1.8.3', 6], ['android', '1.8.2', 1], ['android', '1.8.1', 1], ['android', '1.8.0', 1], ['android', '1.7.9', 1], ['web', '1.8.3', 5], ['ios', '1.8.2', 1]].map(([platform, version, n]) => ({ platform, version, users: n })),
         languages: [['telugu', 4], ['hindi', 3], ['kannada', 2], ['malayalam', 2], ['tamil', 1], ['bengali', 1], ['urdu', 1], ['english', 1]].map(([language, n]) => ({ language, users: n })),
         tags: [['tester', 2], ['friend', 1], ['vip', 1]].map(([tag, n]) => ({ tag, users: n })) };

@@ -17,11 +17,12 @@
  * after the answer (waitUntil), so a slow database never delays the app.
  */
 import { db, dbConfigured, type DbEnv } from '../_lib/db';
+import { areaOf, type AreaEnv } from '../_lib/area';
 import { appVersionOf, asObject, clip, deviceOf, edgeGeo, phoneOf, platformOf, songFacts } from '../_lib/edge';
 import { resolveIdentity, type IdentityEnv } from '../_lib/identity';
 import { rateLimitAsync } from '../_lib/ratelimit';
 
-type Env = DbEnv & IdentityEnv;
+type Env = DbEnv & IdentityEnv & AreaEnv;
 
 interface Ctx {
   request: Request;
@@ -78,6 +79,7 @@ const DISPLAY_MODES: ReadonlySet<string> = new Set(['installed', 'tab']);
  * answers PGRST204 (unknown column) the presence is stored without them.
  */
 const LATE_COLUMNS: ReadonlyArray<readonly string[]> = [
+  ['area'],                                                       // schema 36
   ['os_version', 'device_model', 'device_brand', 'display_mode'], // schema 16
   ['os', 'browser'],                                              // schema 13
 ];
@@ -173,6 +175,9 @@ export const onRequestPost = async (context: Ctx): Promise<Response> => {
     city: geo.city,
     last_seen: now,
   };
+  // Schema 36: finer than the city. Not known yet: what is stored stays.
+  const area = await areaOf(env, request, context.waitUntil ? (p) => context.waitUntil!(p) : undefined);
+  if (area !== undefined) listenerRow.area = area;
   // Schema 13: the system and browser from the user agent, so the console can
   // tell the Android app from Android in a browser, an iPhone, a Mac… The
   // apps are WebViews, not browsers: they keep their system and no browser.

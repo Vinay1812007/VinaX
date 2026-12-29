@@ -145,6 +145,8 @@ export interface RegionInfo {
   timezone?: string | null;
   /** The edge's approximate city. Never shown without saying it is approximate. */
   city?: string | null;
+  /** Finer than the city, India only ("Uppal, Rangareddy"); as approximate as it. */
+  area?: string | null;
   /** When this value was resolved (epoch ms), for "refresh" and staleness. */
   resolvedAt?: number;
 }

@@ -198,7 +198,7 @@ const ML: Record<string, string> = {
   'Send a new code in {n} s': '{n} സെ.-ൽ പുതിയ കോഡ് അയയ്ക്കാം',
   'Send code': 'കോഡ് അയയ്ക്കുക',
   'Sending…': 'അയയ്ക്കുന്നു…',
-  'Share anonymous usage with VinaX (which song is playing, city-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ആപ്പ് മെച്ചപ്പെടുത്താൻ പേരില്ലാത്ത ഉപയോഗ വിവരങ്ങൾ VinaX-മായി പങ്കിടൂ (ഏത് പാട്ട് പ്ലേ ചെയ്യുന്നു, നഗരതല സ്ഥലം, അക്കൗണ്ട് വിവരമില്ല). ഇത് തുടക്കത്തിൽ ഓണാണ് — വേണ്ടെങ്കിൽ ടിക്ക് മാറ്റൂ, അല്ലെങ്കിൽ എപ്പോൾ വേണമെങ്കിലും ക്രമീകരണങ്ങൾ → പ്രദേശം, സ്വകാര്യത എന്നതിൽ മാറ്റൂ.',
+  'Share anonymous usage with VinaX (which song is playing, area-level location, no account) so the app can be improved. On by default — untick to keep it off, or change it anytime in Settings → Region & privacy.': 'ആപ്പ് മെച്ചപ്പെടുത്താൻ പേരില്ലാത്ത ഉപയോഗ വിവരങ്ങൾ VinaX-മായി പങ്കിടൂ (ഏത് പാട്ട് പ്ലേ ചെയ്യുന്നു, പ്രദേശതല സ്ഥലം, അക്കൗണ്ട് വിവരമില്ല). ഇത് തുടക്കത്തിൽ ഓണാണ് — വേണ്ടെങ്കിൽ ടിക്ക് മാറ്റൂ, അല്ലെങ്കിൽ എപ്പോൾ വേണമെങ്കിലും ക്രമീകരണങ്ങൾ → പ്രദേശം, സ്വകാര്യത എന്നതിൽ മാറ്റൂ.',
   'Share link': 'ലിങ്ക് പങ്കിടുക',
   'Share this moment': 'ഈ നിമിഷം പങ്കിടുക',
   Show: 'കാണിക്കുക',

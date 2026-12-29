@@ -10,7 +10,7 @@
 import { issueSession, type AuthEnv } from './googleAuth';
 import { db, dbConfigured, q, type DbEnv } from './db';
 import { resolveIdentity, verifiedIdentity, DEVICE_HEADER, type IdentityEnv } from './identity';
-import { accountFacts, accountOf, handleOf, json, linkDevice, publicUser } from './authShared';
+import { accountFacts, accountOf, handleOf, json, linkDevice, noteArea, publicUser } from './authShared';
 import { newSignInEmail, requestFacts, sendLater, welcomeEmail, type EmailEnv } from './email';
 
 export type SignInEnv = AuthEnv & DbEnv & IdentityEnv & EmailEnv;
@@ -125,12 +125,17 @@ export async function finishSignIn(
     }
     username = await handleOf(env, listenerId);
     if (!password && prior) password = await hasPassword(env, person.id);
-    const where = { ...facts, ...requestFacts(request) };
+    const area = written.ok ? await noteArea(env, person.id, request, ctx.waitUntil) : null;
+    const where = { ...facts, area, ...requestFacts(request) };
     if (written.ok) {
-      const record = db.insert(env, 'sign_ins', {
+      const row = {
         account_id: person.id, at: now, ip: where.ip, browser: where.browser, platform: facts.platform, app_version: facts.app_version,
         country: facts.country, region: facts.region, city: facts.city, new_device: newDevice, signup: existing.ok && !prior,
-      }).then((r) => { if (!r.ok) console.warn(`[auth] sign-in not recorded (${r.error}${r.status ? ` ${r.status}` : ''})`); });
+      };
+      const record = db.insert(env, 'sign_ins', area ? { ...row, area } : row)
+        // A database older than schema 36 has no `area` yet: the record matters more.
+        .then((r) => (!r.ok && r.code === 'PGRST204' && area ? db.insert(env, 'sign_ins', row) : r))
+        .then((r) => { if (!r.ok) console.warn(`[auth] sign-in not recorded (${r.error}${r.status ? ` ${r.status}` : ''})`); });
       if (ctx.waitUntil) ctx.waitUntil(record);
       else await record;
     }
