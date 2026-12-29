@@ -1,7 +1,7 @@
 /**
  * What every way of signing in to the app shares, once it knows WHO this is
- * (a verified Google token, a right email + password, or a right email
- * code): the blocked check, VinaX's own session, the `accounts` row, linking
+ * (a verified Google token, a right email + password, a right email code or
+ * a passkey): the blocked check, VinaX's own session, the `accounts` row, linking
  * this device, the `sign_ins` row and the welcome / sign-in alert emails.
  *
  * Moved here from api/auth/google.ts when email and password sign-in came
@@ -14,7 +14,7 @@ import { accountFacts, accountOf, handleOf, json, linkDevice, noteArea, publicUs
 import { newSignInEmail, requestFacts, sendLater, welcomeEmail, type EmailEnv } from './email';
 
 export type SignInEnv = AuthEnv & DbEnv & IdentityEnv & EmailEnv;
-export type SignInMethod = 'google' | 'password' | 'email';
+export type SignInMethod = 'google' | 'password' | 'email' | 'passkey';
 
 /** Who is signing in, already proved by the caller. */
 export interface SignInPerson {

@@ -12,6 +12,10 @@
  *                                           feedback, a job failing or late, the daily request allowance
  *                                           running low → one push to the admins' phones (_lib/alerts.ts)
  *   scheduled-notifications  every run      send notifications whose scheduled time has come
+ *   friend-alerts            every run      notifications about friends that are due, and hosts whose party
+ *                                           starts soon (_lib/friendAlerts.ts)
+ *   server-backup            daily          the server's own files to private storage (server/backup.ts, the
+ *                                           BACKUP binding; nothing where there is none)
  *   indexnow                 every 6 hours  tell Bing and the other IndexNow engines about new pages
  *                                           in the sitemaps (_lib/indexnow.ts)
  *   comeback-email           hourly         one email to people away for a month (_lib/comeback.ts)
@@ -39,6 +43,7 @@ import { runIndexNow, type IndexNowEnv } from './indexnow';
 import { runComeback } from './comeback';
 import { runWeeklySummary } from './weeklySummary';
 import { runOutreach } from './outreach';
+import { remindHosts, sendFriendAlerts } from './friendAlerts';
 import { purgeArchive, runEventArchive } from './eventArchive';
 import type { RoomPhotos } from './roomPhotos';
 import { isDue, jobSettings, JOBS, type JobContext, type JobId, type RecentRun, type RecentRuns } from './jobSpecs';
@@ -139,6 +144,8 @@ async function housekeeping(env: DbEnv, now = Date.now()): Promise<Record<string
   // Email codes (schema 20) live fifteen minutes; drop the ones nobody used. Not fatal before the update.
   const codes = await db.remove(env, 'email_codes', q().lt('expires_at', new Date(now).toISOString()));
   out.emailCodesPruned = codes.ok ? 'done' : `failed: ${codes.error}`;
+  // Rooms, parties and friends (schema 37). Not fatal before the update.
+  Object.assign(out, await tidyRooms(env, now));
   // The job log keeps 30 days (the two 5-minute jobs, scheduled notifications and Smart Alerts, add 288 rows a day each).
   const pruned = await db.remove(env, 'job_runs', q().lt('started_at', since(30 * DAY_MS)));
   out.jobRunsPruned = pruned.ok ? 'done' : `failed: ${pruned.error}`;
@@ -156,6 +163,32 @@ async function eventArchive(env: DbEnv): Promise<Record<string, unknown>> {
   const r = await runEventArchive(env);
   if (r.state === 'failed') throw new Error(r.error);
   return r.state === 'off' ? { off: true } : { days: r.days, events: r.events, rawDays: r.rawDays };
+}
+
+/** The server's own files, copied elsewhere (server/backup.ts). */
+async function serverBackup(env: DbEnv): Promise<Record<string, unknown>> {
+  const run = (env as { BACKUP?: () => Promise<Record<string, unknown>> }).BACKUP;
+  return run ? run() : { off: true };
+}
+
+/** Copies of reported photos go once their report is closed (roomSafety.ts); schema 37's own clean-up. */
+async function tidyRooms(env: DbEnv, now: number): Promise<Record<string, unknown>> {
+  const [reports, bans, parties, told] = await Promise.all([
+    db.remove(env, 'room_reports', q().lt('at', since(90 * DAY_MS, now))),
+    db.remove(env, 'room_bans', q().lt('until', new Date(now).toISOString())),
+    db.remove(env, 'parties', q().lt('starts_at', since(7 * DAY_MS, now))),
+    db.remove(env, 'friend_alerts', q().lt('due_at', since(30 * DAY_MS, now))),
+  ]);
+  const out: Record<string, unknown> = {};
+  for (const [k, r] of Object.entries({ roomReportsPruned: reports, roomBansEnded: bans, partiesPruned: parties, friendAlertsPruned: told })) out[k] = r.ok ? 'done' : `failed: ${r.error}`;
+  const copies = (env as { REPORT_PHOTOS?: RoomPhotos }).REPORT_PHOTOS;
+  const codes = copies ? await copies.codes().catch(() => []) : [];
+  if (copies && codes.length) {
+    const open = await db.select<{ room_code: string }>(env, 'room_reports', q().eq('status', 'open').in('room_code', codes).select('room_code').limit(5000));
+    // Unreadable is not "closed": try again next hour.
+    out.reportedPhotosSwept = open.ok ? await copies.sweep(new Set(open.rows.map((x) => x.room_code))) : `failed: ${open.error}`;
+  }
+  return out;
 }
 
 /** Smart Alerts; a run that could not judge (history or admins unreadable) is a failed run. */
@@ -177,6 +210,8 @@ export async function runJob(env: DbEnv, job: JobId, now = Date.now(), jobs?: Jo
       job === 'status-tick' ? await statusTick(env, now)
           : job === 'scheduled-notifications' ? { ...(await runScheduledNotifications(env as never, now)) }
             : job === 'alerts' ? await alertsJob(env, now, jobs)
+            : job === 'friend-alerts' ? { hostsReminded: await remindHosts(env as never, now), ...(await sendFriendAlerts(env as never)) }
+            : job === 'server-backup' ? await serverBackup(env)
             : job === 'indexnow' ? await runIndexNow(env as IndexNowEnv)
             : job === 'weekly-summary' ? await runWeeklySummary(env as never, now)
             : job === 'outreach' ? await runOutreach(env as never, now)

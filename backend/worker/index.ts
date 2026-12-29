@@ -30,6 +30,8 @@ import * as m_api_admin_releases from './functions/api/admin/releases';
 // 14.0 — the database-backed console routes and the scheduled jobs.
 import * as m_api_admin_overview from './functions/api/admin/overview';
 import * as m_api_admin_live from './functions/api/admin/live';
+import * as m_api_admin_room_reports from './functions/api/admin/room-reports';
+import * as m_api_admin_email_results from './functions/api/admin/email-results';
 import * as m_api_admin_listeners from './functions/api/admin/listeners';
 import * as m_api_admin_analytics from './functions/api/admin/analytics';
 import * as m_api_admin_feedback from './functions/api/admin/feedback';
@@ -67,6 +69,8 @@ import * as m_api_handoff from './functions/api/handoff';
 import * as m_api_recommendations from './functions/api/recommendations';
 import * as m_api_auth_google from './functions/api/auth/google';
 import * as m_api_auth_me from './functions/api/auth/me';
+import * as m_api_auth_devices from './functions/api/auth/devices';
+import * as m_api_auth_passkey from './functions/api/auth/passkey';
 import * as m_api_auth_password from './functions/api/auth/password';
 import * as m_api_auth_email_code from './functions/api/auth/email/code';
 import * as m_api_auth_email_verify from './functions/api/auth/email/verify';
@@ -77,6 +81,9 @@ import * as m_api_profile from './functions/api/profile';
 import * as m_api_reactions from './functions/api/reactions';
 import * as m_api_profile_handle from './functions/api/profile/[handle]';
 import * as m_api_follow from './functions/api/follow';
+import * as m_api_friend_alerts from './functions/api/friend-alerts';
+import * as m_api_party from './functions/api/party';
+import * as m_api_puzzle_scores from './functions/api/puzzle-scores';
 import * as m_api_shared_playlist from './functions/api/shared-playlist';
 import * as m_api_shared_playlist_id from './functions/api/shared-playlist/[id]';
 import * as m_api_push_fcm_register from './functions/api/push/fcm-register';
@@ -139,6 +146,8 @@ const EXACT: Record<string, Mod> = {
   '/api/admin/releases': m_api_admin_releases,
   '/api/admin/overview': m_api_admin_overview,
   '/api/admin/live': m_api_admin_live,
+  '/api/admin/room-reports': m_api_admin_room_reports,
+  '/api/admin/email-results': m_api_admin_email_results,
   '/api/admin/listeners': m_api_admin_listeners,
   '/api/admin/analytics': m_api_admin_analytics,
   '/api/admin/feedback': m_api_admin_feedback,
@@ -171,6 +180,8 @@ const EXACT: Record<string, Mod> = {
   '/api/recommendations': m_api_recommendations,
   '/api/auth/google': m_api_auth_google,
   '/api/auth/me': m_api_auth_me,
+  '/api/auth/devices': m_api_auth_devices,
+  '/api/auth/passkey': m_api_auth_passkey,
   '/api/auth/password': m_api_auth_password,
   '/api/auth/email/code': m_api_auth_email_code,
   '/api/auth/email/verify': m_api_auth_email_verify,
@@ -179,6 +190,9 @@ const EXACT: Record<string, Mod> = {
   '/api/profile': m_api_profile,
   '/api/reactions': m_api_reactions,
   '/api/follow': m_api_follow,
+  '/api/friend-alerts': m_api_friend_alerts,
+  '/api/party': m_api_party,
+  '/api/puzzle-scores': m_api_puzzle_scores,
   '/api/shared-playlist': m_api_shared_playlist,
   '/api/push/fcm-register': m_api_push_fcm_register,
   '/api/push/fcm-report': m_api_push_fcm_report,

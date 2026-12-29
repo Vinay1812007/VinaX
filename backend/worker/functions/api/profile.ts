@@ -2,7 +2,7 @@
  * 15.0 — /api/profile — the signed-in listener's own public profile.
  *
  *   GET  /api/profile                → 200 { profile }   (204 when none yet)
- *   PUT  /api/profile { handle?, public?, bio?, summary?, nowPlaying?, shareNow?, shareJam?, jam? }
+ *   PUT  /api/profile { handle?, public?, bio?, summary?, nowPlaying?, shareNow?, shareJam?, sharePuzzle?, jam? }
  *                                    → 200 { profile }
  *                                    → 400 bad_request | 409 taken (handle held by another account)
  *                                    → 403 forbidden (jam: not this listener's room) | 409 ended (jam: the room is not live)
@@ -29,6 +29,8 @@ import { readJsonCapped } from '../_lib/body';
 import { rateLimitAsync } from '../_lib/ratelimit';
 import { db, q } from '../_lib/db';
 import { asObject, clip } from '../_lib/edge';
+import { alertFriends, friendsOf } from '../_lib/friendAlerts';
+import type { PushEnv } from '../_lib/pushSend';
 import { safeEqual } from '../_lib/safe-compare';
 import { JAM_LIVE_MS, MAX_SUMMARY_BYTES, ROOM_CODE_RE, cleanSong, cleanSummary, normalizeHandle, profileByHandle, profileOf, publicProfile, requireAccount, type ProfileRow, type SocialEnv } from '../_lib/social';
 
@@ -44,7 +46,7 @@ export const onRequestGet = async (ctx: { request: Request; env: SocialEnv }): P
   return json({ profile: publicProfile(r.value, { followers: followers.ok ? followers.value : 0, own: true }) });
 };
 
-export const onRequestPut = async (ctx: { request: Request; env: SocialEnv }): Promise<Response> => {
+export const onRequestPut = async (ctx: { request: Request; env: SocialEnv & PushEnv; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response> => {
   const { request, env } = ctx;
   const limited = await rateLimitAsync(request, 'profile-write', { capacity: 20, refillPerMinute: 10 }, env);
   if (limited) return limited;
@@ -100,6 +102,8 @@ export const onRequestPut = async (ctx: { request: Request; env: SocialEnv }): P
     // Sent only when they change, so a write that never touches the jam works on a database before v23.
     ...(typeof body.shareJam === 'boolean' ? { share_jam: body.shareJam } : {}),
     ...(jamCode !== undefined ? { jam_code: jamCode } : {}),
+    // v37: puzzle scores for people who follow each other.
+    ...(typeof body.sharePuzzle === 'boolean' ? { share_puzzle: body.sharePuzzle } : {}),
   };
   if (JSON.stringify(patch.summary).length > MAX_SUMMARY_BYTES) return json({ error: 'too_large' }, 413);
   const wrote = await db.upsert<ProfileRow>(env, 'profiles', patch, 'account_id', { returning: true });
@@ -112,6 +116,14 @@ export const onRequestPut = async (ctx: { request: Request; env: SocialEnv }): P
     return json({ error: 'unavailable' }, 503);
   }
   const acc = await accountOf(env, who.sub);
+  // v37: friends hear that this room opened, once per half hour however often it is reopened.
+  if (typeof jamCode === 'string' && jamCode !== existing.value?.jam_code) {
+    const code = jamCode;
+    const by = (acc.ok ? acc.value?.name : null) ?? handle;
+    const tell = friendsOf(env, who.sub).then((ids) => alertFriends(env, ids.map((id) => ({ account: id, kind: 'rooms' as const, key: `room:${who.sub}:${id}:${Math.floor(Date.now() / 1_800_000)}`, data: { by, code } }))));
+    if (ctx.waitUntil) ctx.waitUntil(tell);
+    else await tell;
+  }
   const row = wrote.rows[0] ?? ({ ...patch } as ProfileRow);
   return json({ profile: publicProfile(row, { name: acc.ok ? acc.value?.name ?? null : null, picture: acc.ok ? acc.value?.picture ?? null : null, own: true }) });
 };

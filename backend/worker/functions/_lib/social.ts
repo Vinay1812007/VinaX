@@ -114,6 +114,8 @@ export interface ProfileRow {
   share_jam?: boolean;
   /** v23 — the code of the room this listener hosts, while they share it (rooms.code; set null when the room goes). */
   jam_code?: string | null;
+  /** v37 — people who follow each other compare Daily Puzzle scores (absent on a database before v37). */
+  share_puzzle?: boolean;
   updated_at: string;
 }
 
@@ -139,7 +141,7 @@ export function publicProfile(p: ProfileRow, extra: { following?: boolean; follo
     // v23 — the room to join: only what jamFor allowed (a mutual follower, a live room).
     ...(extra.jamCode ? { jamCode: extra.jamCode } : {}),
     // The owner also sees their own sharing switches; nobody else does.
-    ...(extra.own ? { shareNow: p.share_now, shareJam: p.share_jam === true } : {}),
+    ...(extra.own ? { shareNow: p.share_now, shareJam: p.share_jam === true, sharePuzzle: p.share_puzzle === true } : {}),
   };
 }
 

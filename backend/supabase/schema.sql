@@ -55,6 +55,13 @@
 --  version 24 adds, in section 11, stats_song_problems (songs that fail to
 --  play or have no lyrics) and stats_experiment (A/B test results per version
 --  from the recommendation events' exposure maps)
+--  version 37 adds (section 6c): room_reports and room_bans (Listen Together
+--  reports and the people kept out of rooms), parties and party_guests
+--  (planned parties), friend_alerts with accounts.alerts_off (notifications
+--  about friends, and who switched which off), accounts.sessions_from ("Sign
+--  out everywhere"), passkeys, puzzle_scores with profiles.share_puzzle, and
+--  feature_days with stats_features (how many people use each feature). The
+--  Users page can list people away for a number of days;
 --  version 36 adds `area` to listeners, accounts and sign_ins (finer than the
 --  city: "Uppal, Rangareddy", from the postal code Cloudflare gives a
 --  connection; never coordinates, never the postal code itself), and the
@@ -653,6 +660,148 @@ create unique index if not exists outreach_dedupe_key on outreach (dedupe_key) w
 create index if not exists outreach_account_idx on outreach (account_id, kind, sent_at desc);
 create index if not exists outreach_kind_at_idx on outreach (kind, sent_at desc);
 comment on table outreach is 'Automatic pushes per person (weekly recap, win-back, new releases). Kept 180 days; cascades with the account.';
+
+-- ---------------------------------------------- 6c. rooms, friends (v37) --
+
+-- "Sign out everywhere": a session issued before this moment is over.
+alter table accounts add column if not exists sessions_from timestamptz;
+-- The kinds of friend notification this person switched off (rooms | playlists | followers | parties).
+alter table accounts add column if not exists alerts_off text[] not null default '{}';
+
+-- Something or someone reported in a Listen Together room. `about_member` and
+-- `by_member` are the ids the app gives a room (room_members); the accounts
+-- are filled in when those devices are signed in. A reported photo is copied
+-- to the server's files until the report is closed (at most 7 days).
+create table if not exists room_reports (
+  id             bigint generated always as identity primary key,
+  at             timestamptz not null default now(),
+  room_code      text not null,
+  room_public    boolean not null default false,
+  host_name      text,
+  reason         text not null,                          -- photo | abuse | spam | other
+  about_member   text not null,
+  about_name     text,
+  about_account  text references accounts (id) on delete set null,
+  line           jsonb,                                  -- { id, text, at, photo?: { id, w, h } }
+  by_member      text not null,
+  by_account     text references accounts (id) on delete set null,
+  status         text not null default 'open',
+  outcome        text,                                   -- dismissed | removed | banned
+  closed_at      timestamptz,
+  closed_by      text,
+  constraint room_reports_reason_shape check (reason in ('photo', 'abuse', 'spam', 'other')),
+  constraint room_reports_status_shape check (status in ('open', 'closed')),
+  constraint room_reports_line_shape check (line is null or jsonb_typeof(line) = 'object')
+);
+create index if not exists room_reports_at_idx on room_reports (status, at desc);
+-- One person reports the same thing once.
+create unique index if not exists room_reports_once_key on room_reports (room_code, by_member, about_member, (coalesce(line ->> 'id', '')));
+comment on table room_reports is 'Reports from Listen Together rooms. Kept 90 days.';
+
+-- People kept out of every room, by the id their device gives a room.
+create table if not exists room_bans (
+  member_id   text primary key,
+  name        text,
+  account_id  text references accounts (id) on delete set null,
+  reason      text,
+  at          timestamptz not null default now(),
+  until       timestamptz,                               -- null: until an admin lifts it
+  by_admin    text
+);
+
+-- A party planned for later. Whoever has its link can open it; the room is
+-- there once the host starts it.
+create table if not exists parties (
+  id            text primary key,
+  account_id    text not null references accounts (id) on delete cascade,
+  title         text not null,
+  starts_at     timestamptz not null,
+  room_code     text references rooms (code) on delete set null,
+  opened_at     timestamptz,
+  reminded_at   timestamptz,                             -- the host's "starts soon"
+  cancelled_at  timestamptz,
+  created_at    timestamptz not null default now(),
+  constraint parties_id_shape check (id ~ '^[a-z0-9]{12}$'),
+  constraint parties_title_shape check (char_length(title) between 1 and 60)
+);
+create index if not exists parties_account_idx on parties (account_id, starts_at desc);
+create index if not exists parties_due_idx on parties (starts_at) where opened_at is null and cancelled_at is null;
+create table if not exists party_guests (
+  party_id    text not null references parties (id) on delete cascade,
+  account_id  text not null references accounts (id) on delete cascade,
+  at          timestamptz not null default now(),
+  primary key (party_id, account_id)
+);
+create index if not exists party_guests_account_idx on party_guests (account_id);
+
+-- Notifications about friends: one row each, claimed by its key so nothing is
+-- sent twice. A row due later gathers what happens until then ("added 3 songs").
+create table if not exists friend_alerts (
+  id          bigint generated always as identity primary key,
+  account_id  text not null references accounts (id) on delete cascade,
+  kind        text not null,
+  key         text not null,
+  data        jsonb not null default '{}'::jsonb,
+  due_at      timestamptz not null default now(),
+  sent_at     timestamptz,
+  constraint friend_alerts_kind_shape check (kind in ('rooms', 'playlists', 'followers', 'parties'))
+);
+create unique index if not exists friend_alerts_key on friend_alerts (key);
+create index if not exists friend_alerts_due_idx on friend_alerts (due_at) where sent_at is null;
+create index if not exists friend_alerts_account_idx on friend_alerts (account_id);
+
+-- One more song by the same person in the same playlist: the waiting
+-- notification counts it. True when a new one was made or the waiting one grew.
+create or replace function friend_alert_add(p_account text, p_kind text, p_key text, p_data jsonb, p_wait_minutes int default 0) returns boolean
+language plpgsql set search_path = public, pg_temp as $$
+declare n bigint;
+begin
+  insert into friend_alerts (account_id, kind, key, data, due_at)
+    values (p_account, p_kind, p_key, coalesce(p_data, '{}'::jsonb) || jsonb_build_object('count', 1), now() + make_interval(mins => greatest(0, coalesce(p_wait_minutes, 0))))
+    on conflict (key) do update set data = friend_alerts.data || jsonb_build_object('count', coalesce((friend_alerts.data ->> 'count')::int, 1) + 1)
+      where friend_alerts.sent_at is null;
+  get diagnostics n = row_count;
+  return n > 0;
+exception when foreign_key_violation then
+  return false;
+end;
+$$;
+
+-- Passkeys: the public half of a key the person's phone or computer keeps.
+create table if not exists passkeys (
+  id              text primary key,                      -- the credential id, base64url
+  account_id      text not null references accounts (id) on delete cascade,
+  public_key      jsonb not null,                        -- JWK
+  counter         bigint not null default 0,
+  name            text,
+  created_at      timestamptz not null default now(),
+  last_used_at    timestamptz,
+  last_challenge  text                                   -- a challenge signs in once
+);
+create index if not exists passkeys_account_idx on passkeys (account_id);
+
+-- Daily Puzzle results, for people who compare with friends (off by default).
+alter table profiles add column if not exists share_puzzle boolean not null default false;
+create table if not exists puzzle_scores (
+  account_id  text not null references accounts (id) on delete cascade,
+  language    text not null,
+  day         integer not null,
+  tries       smallint,                                  -- null: not solved
+  at          timestamptz not null default now(),
+  primary key (account_id, language, day),
+  constraint puzzle_scores_tries_shape check (tries is null or tries between 1 and 6),
+  constraint puzzle_scores_day_shape check (day between 1 and 100000)
+);
+create index if not exists puzzle_scores_day_idx on puzzle_scores (language, day);
+
+-- Which features a device used on an India day (usage sharing only, _lib/clientConfig.ts names them).
+create table if not exists feature_days (
+  day          date not null,
+  feature      text not null,
+  listener_id  text not null,
+  primary key (day, feature, listener_id)
+);
+create index if not exists feature_days_listener_idx on feature_days (listener_id);
 
 -- Version 25 — song reactions are gone (they left the app in 2.0; version 19
 -- added them). Drop the two functions and the table, with their rows. Old
@@ -1936,6 +2085,7 @@ begin
       select n_events + coalesce(sum(gone.w), 0) into n_events from gone;
     delete from event_devices where listener_id = v_listener;
     delete from activity_days where listener_id = v_listener; -- v28
+    delete from feature_days where listener_id = v_listener; -- v37
     delete from room_members where member_id = v_listener; get diagnostics n_members = row_count;
     update feedback set listener_id = null where listener_id = v_listener; get diagnostics n_feedback = row_count;
   end if;
@@ -2650,6 +2800,7 @@ begin
   with gone as (delete from events_old where at < now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650)) returning events_old.n as w) -- v31
     select n + coalesce(sum(gone.w), 0) into n from gone;
   delete from activity_days where day < ((now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650))) at time zone 'Asia/Kolkata')::date; -- v28
+  delete from feature_days where day < ((now() - make_interval(days => least(greatest(coalesce(p_keep_days, 180), 1), 3650))) at time zone 'Asia/Kolkata')::date; -- v37
   return n;
 end;
 $$;
@@ -3249,6 +3400,35 @@ language sql stable set search_path = public, pg_temp as $$
     'stopped', (select count(*) from accounts where email_off_at is not null))
 $$;
 
+-- Version 37 — how many people use each feature: people in the window and in
+-- the one before it, days of use, and people per day. A person signed in on
+-- two devices is one person.
+create or replace function stats_features(p_days int default 30) returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  with w as (select least(greatest(coalesce(p_days, 30), 1), 365) as n),
+  f as (
+    select fd.day, fd.feature, coalesce(l.account_id, fd.listener_id) as person, fd.day > _ist_today() - (select n from w) as recent
+    from feature_days fd left join listeners l on l.id = fd.listener_id
+    where fd.day > _ist_today() - 2 * (select n from w)
+  ),
+  a as (
+    select count(distinct coalesce(l.account_id, ad.listener_id)) as people
+    from activity_days ad left join listeners l on l.id = ad.listener_id
+    where ad.day > _ist_today() - (select n from w)
+  )
+  select jsonb_build_object(
+    'days', (select n from w),
+    'since', (select min(day) from feature_days),
+    'active', (select people from a),
+    'features', coalesce((select jsonb_agg(to_jsonb(x) order by x.people desc, x.feature) from (
+      select feature, count(distinct person) filter (where recent) as people, count(distinct person) filter (where not recent) as before,
+             count(distinct (person, day)) filter (where recent) as uses
+      from f group by feature) x), '[]'::jsonb),
+    'timeline', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'counts', d.counts) order by d.day) from (
+      select day, jsonb_object_agg(feature, people) as counts
+      from (select day, feature, count(distinct person) as people from f where recent group by 1, 2) y group by day) d), '[]'::jsonb))
+$$;
+
 -- --------------------------------------------------------- 12. security --
 
 do $$
@@ -3261,7 +3441,8 @@ begin
     'settings', 'settings_history', 'experiments', 'audit_log', 'uptime_days', 'uptime_latest', 'job_runs',
     'admins', 'error_status',
     'owner_notes', 'outreach', 'account_passwords', 'email_codes', 'activity_days', 'activity_rolled',
-    'events_old', 'event_devices', 'event_songs', 'event_places']
+    'events_old', 'event_devices', 'event_songs', 'event_places',
+    'room_reports', 'room_bans', 'parties', 'party_guests', 'friend_alerts', 'passkeys', 'puzzle_scores', 'feature_days']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -3289,7 +3470,8 @@ begin
                         '_outreach_people', 'outreach_recap', 'outreach_winback', 'outreach_release_people', 'outreach_summary',
                         'account_set_password', 'account_check_password', 'account_has_password',
                         'activity_rollup', 'activity_by_day', 'activity_raw_from', 'weekly_summary',
-                        'events_next_day', 'events_archive_page', 'events_compact', 'events_clear_errors')
+                        'events_next_day', 'events_archive_page', 'events_compact', 'events_clear_errors',
+                        'friend_alert_add', 'stats_features')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
@@ -3312,7 +3494,7 @@ reset statement_timeout;
 
 -- ------------------------------------------------------------- version --
 insert into meta (key, value, updated_at)
-  values ('schema', jsonb_build_object('version', 36, 'appliedAt', now()), now())
-  on conflict (key) do update set value = jsonb_build_object('version', 36, 'appliedAt', now()), updated_at = now();
+  values ('schema', jsonb_build_object('version', 37, 'appliedAt', now()), now())
+  on conflict (key) do update set value = jsonb_build_object('version', 37, 'appliedAt', now()), updated_at = now();
 
-select 'VinaX schema version 36 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;
+select 'VinaX schema version 37 applied' as done, (select count(*) from pg_tables where schemaname = 'public') as tables;

@@ -70,7 +70,7 @@ describe('the alert-rules setting', () => {
   it('unset means on, owners only, the default thresholds', () => {
     expect(alertRulesOf(null)).toEqual({
       enabled: true, who: 'owners', quiet: { enabled: false, start: '23:00', end: '07:00' }, cooldownMinutes: 60,
-      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: true, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 }, databaseFull: { on: true, percent: 70 } },
+      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: true, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 }, databaseFull: { on: true, percent: 70 }, roomReports: { on: true } },
     });
   });
 
@@ -122,6 +122,8 @@ describe('which rules fire', () => {
 
   it('new feedback: at least the minimum; switched-off rules never fire', () => {
     expect(fired({ newFeedback: 1 })).toEqual(['newFeedback']);
+    expect(fired({ roomReports: 1 })).toEqual(['roomReports']);
+    expect(fired({ roomReports: 2 }, alertRulesOf({ rules: { roomReports: { on: false } } }))).toEqual([]);
     expect(fired({ newFeedback: 2 }, alertRulesOf({ rules: { newFeedback: { minCount: 3 } } }))).toEqual([]);
     expect(fired({ errorsLastHour: 50, newFeedback: 5, probes: { website: false } }, alertRulesOf({ rules: { errorsSpike: { on: false }, siteDown: { on: false }, newFeedback: { on: false } } }))).toEqual([]);
   });
@@ -296,7 +298,7 @@ describe('jobsFailing', () => {
   });
 
   it('the job reads job_runs itself on Check now, and reuses the scheduler\'s runs from the cron', async () => {
-    const quietRules = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, databaseFull: { on: false } } });
+    const quietRules = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false }, databaseFull: { on: false } } });
     const fake = seed({
       settings: [quietRules],
       job_runs: [
@@ -326,7 +328,7 @@ describe('jobsFailing from the cron', () => {
     vi.setSystemTime(NOW);
     const recent = JOBS.filter((j) => j.id !== 'alerts' && j.id !== 'housekeeping').map((j) => ({ job: j.id, started_at: ago(1), ok: true, summary: {} }));
     const fake = seed({
-      settings: [rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false } } })],
+      settings: [rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false } } })],
       job_runs: [...recent, { job: 'housekeeping', started_at: ago(20), ok: false, summary: { error: 'housekeeping: a step failed' } }, { job: 'housekeeping', started_at: ago(80), ok: false, summary: {} }],
     });
     const out = await runScheduled(ENV, NOW);
@@ -339,8 +341,8 @@ describe('jobsFailing from the cron', () => {
 
 describe('databaseFull', () => {
   const MB = 1024 * 1024;
-  const only = rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
-  const loud = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
+  const only = rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
+  const loud = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, quotaHigh: { on: false } } });
   const cleanUp = (mb: number) => ({ job: 'housekeeping', started_at: ago(20), ok: true, summary: { databases: [{ id: 'core', provider: 'Supabase', bytes: mb * MB, allowanceBytes: 500 * MB }, { id: 'neon', provider: 'Neon', bytes: null, allowanceBytes: 1024 * MB }] } });
 
   it('reads the sizes the last clean-up noted, and asks no database itself', async () => {
@@ -382,7 +384,7 @@ describe('quotaHigh', () => {
   const graphql = (requests: number) => (url: string) => (url === CF_GRAPHQL_URL
     ? new Response(JSON.stringify({ data: { viewer: { accounts: [{ workersInvocationsAdaptive: [{ sum: { requests, errors: 0, subrequests: 0 }, dimensions: { scriptName: 'vinax-api', status: 'success' } }] }] } }, errors: null }), { status: 200, headers: { 'content-type': 'application/json' } })
     : new Response('ok'));
-  const onlyQuota = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } });
+  const onlyQuota = rulesRow({ rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } });
   const base: AlertSignals = { errorsLastHour: 0, errorsHourBefore: 0, playsRecent: 10, playsYesterday: 10, newFeedback: 0, probes: {} };
 
   it('fires at the chosen share of the daily allowance', () => {
@@ -395,7 +397,7 @@ describe('quotaHigh', () => {
   });
 
   it('alerts once per UTC day, even in quiet hours, and is not judged without the keys', async () => {
-    const fake = seed({ settings: [rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } })] }, graphql(85_000));
+    const fake = seed({ settings: [rulesRow({ quiet: { enabled: true, start: '11:00', end: '12:00' }, rules: { errorsSpike: { on: false }, noPlays: { on: false }, newFeedback: { on: false }, roomReports: { on: false }, siteDown: { on: false }, jobsFailing: { on: false }, databaseFull: { on: false } } })] }, graphql(85_000));
     const out = await runAlerts({ ...ENV, ...METER }, NOW);
     expect(out.checked).toEqual(['quotaHigh']);
     expect(out.sent.map((x) => x.rule)).toEqual(['quotaHigh']); // quiet hours do not hold it

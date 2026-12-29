@@ -297,7 +297,7 @@ export const peopleIn = (devices: DeviceRow[]): number => new Set(devices.map((d
 
 /* ------------------------------------------------------ Notification Rules */
 
-export type PushKind = 'announcements' | 'releases' | 'recommendations' | 'reminders';
+export type PushKind = 'announcements' | 'releases' | 'recommendations' | 'reminders' | 'friends';
 
 export interface PushRules {
   /** No person gets two notifications closer than this (0 = no limit). */
@@ -328,7 +328,7 @@ export function rulesOf(raw: unknown): PushRules {
   return {
     minGapHours: Number.isFinite(gap) && gap > 0 ? Math.min(gap, 24 * 7) : 0,
     quiet,
-    types: { announcements: t.announcements !== false, releases: t.releases !== false, recommendations: t.recommendations !== false, reminders: t.reminders !== false },
+    types: { announcements: t.announcements !== false, releases: t.releases !== false, recommendations: t.recommendations !== false, reminders: t.reminders !== false, friends: t.friends !== false },
   };
 }
 

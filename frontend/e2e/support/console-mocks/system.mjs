@@ -119,7 +119,7 @@ export default {
     configured: true, saved: true, updatedAt: ago(60 * 24),
     rules: {
       enabled: true, who: 'editors', quiet: { enabled: true, start: '23:00', end: '07:00' }, cooldownMinutes: 60,
-      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: false, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 } },
+      rules: { errorsSpike: { on: true, minErrors: 10, factor: 2 }, siteDown: { on: true }, noPlays: { on: true, minutes: 60, onlyIfUsualPlays: true }, newFeedback: { on: false, minCount: 1 }, jobsFailing: { on: true }, quotaHigh: { on: true, percent: 80 }, roomReports: { on: true } },
     },
     recipients: [
       { email: 'owner@example.com', name: 'Asha Rao', role: 'owner', gets: true, phones: 1 },
@@ -147,6 +147,12 @@ export default {
     configured: true, from: 'VinaX <notifications@vinaxmusic.online>', replyTo: 'support@vinaxmusic.online',
     settings: { enabled: true, welcome: true, newSignIn: true, consoleSignIn: true, adminInvite: true, weeklySummary: true, weeklyTo: [] },
     weekly: { to: ['owner@example.com'], owners: true, last: { week: '2026-11-02', at: new Date(Date.now() - 4 * 86400000).toISOString(), to: ['owner@example.com'] } },
+  }),
+  'GET /api/admin/email-results': () => ({
+    configured: true, state: 'ok', from: ago(60 * 24 * 6), to: ago(3), more: false, totals: { sent: 212, delivered: 205, opened: 0, bounced: 4, spam: 1, waiting: 2, failed: 0 },
+    kinds: [{ kind: 'newSignIn', sent: 120, delivered: 118, opened: 0, bounced: 1, spam: 1, waiting: 1, failed: 0 }, { kind: 'code', sent: 60, delivered: 57, opened: 0, bounced: 2, spam: 0, waiting: 1, failed: 0 }, { kind: 'welcome', sent: 32, delivered: 30, opened: 0, bounced: 1, spam: 0, waiting: 0, failed: 0 }],
+    days: Array.from({ length: 7 }, (_, i) => ({ day: new Date(Date.now() - (6 - i) * 86400000).toISOString().slice(0, 10), sent: 30, delivered: 28 + (i % 3), opened: 0, bounced: i % 2, spam: 0, waiting: 0, failed: 0 })),
+    problems: [{ to: 'nobody@example.com', subject: 'Welcome to VinaX', at: ago(300), what: 'bounced' }, { to: 'someone@example.com', subject: 'New sign-in to your VinaX account', at: ago(900), what: 'spam' }],
   }),
   'POST /api/admin/email': (url, b) => (b.action === 'send'
     ? b.dryRun

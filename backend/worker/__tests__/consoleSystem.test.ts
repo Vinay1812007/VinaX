@@ -156,7 +156,7 @@ describe('scheduled jobs', () => {
     });
     const out = await runScheduled(ENV, Date.now());
     // Smart Alerts and the scheduled sends both run every 5 minutes; alerts first.
-    expect(out.map((r) => r.job)).toEqual(['alerts', 'scheduled-notifications']);
+    expect(out.map((r) => r.job)).toEqual(['alerts', 'scheduled-notifications', 'friend-alerts']);
     expect(out[0].summary).toMatchObject({ on: true, firing: [] });
     expect(out[1].summary).toEqual({ sent: 2 });
   });

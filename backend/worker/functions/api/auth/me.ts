@@ -8,6 +8,7 @@
  *   → 401 { error: 'signed_out', reason: 'blocked' }      the owner blocked this person
  *   → 401 { error: 'signed_out', reason: 'device_signed_out' } the owner signed THIS
  *        device out (listeners.signed_out_at is after the session was issued)
+ *   → 401 { error: 'signed_out', reason: 'signed_out_everywhere' } the person signed out everywhere (schema 37)
  *   → 503 { error: 'unavailable' } the database did not answer
  * POST /api/auth/me { delete: true } → 200 { ok: true } — removes the account
  *   row and, with it, the synced backup. Usage events are anonymous and stay.
@@ -17,7 +18,7 @@
  * so a listener who ticked "share usage" after signing in is still one row
  * in the console. Best effort, after the answer.
  */
-import { bearer, readSession, readSessionClaims, type AuthEnv } from '../../_lib/googleAuth';
+import { bearer, readSession, readSessionClaims, signedOutSince, type AuthEnv } from '../../_lib/googleAuth';
 import { readJsonCapped } from '../../_lib/body';
 import { rateLimitAsync } from '../../_lib/ratelimit';
 import { db, dbConfigured, q, type DbEnv } from '../../_lib/db';
@@ -74,6 +75,7 @@ export const onRequestGet = async (ctx: { request: Request; env: Env; waitUntil?
   if (!r.value) return json({ error: 'signed_out' }, 401);
   const row = r.value;
   if (row.blocked_at) return json({ error: 'signed_out', reason: 'blocked' }, 401);
+  if (signedOutSince(row.sessions_from, claims.iat)) return json({ error: 'signed_out', reason: 'signed_out_everywhere' }, 401);
   if (await deviceSignedOut(request, env, claims.iat)) return json({ error: 'signed_out', reason: 'device_signed_out' }, 401);
   const touch = touchAccount(request, env, row).catch(() => false);
   if (ctx.waitUntil) ctx.waitUntil(touch);

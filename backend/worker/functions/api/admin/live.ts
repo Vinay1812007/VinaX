@@ -17,6 +17,13 @@ import { adminJson, badRequest, dbFailure } from '../../_lib/admin';
 import { adminGet, adminPost } from '../../_lib/adminRoute';
 import { db, q, since, firstFailure, type DbEnv } from '../../_lib/db';
 import { clip } from '../../_lib/edge';
+import type { RoomPhotos } from '../../_lib/roomPhotos';
+
+/** The photos of rooms that were just ended go now, not with the hourly clean-up. */
+async function endPhotos(env: DbEnv, codes: string[]): Promise<void> {
+  const store = (env as { ROOM_PHOTOS?: RoomPhotos }).ROOM_PHOTOS;
+  for (const code of codes) await store?.end(code).catch((e: unknown) => console.warn('[live] photos not removed', e));
+}
 
 interface ListenerRow {
   id: string; account_id: string | null; platform: string; app_version: string | null; country: string | null; region: string | null; area?: string | null; city: string | null;
@@ -128,12 +135,14 @@ export const onRequestPost = adminPost(async ({ env, body, audit }) => {
     const r = await db.remove<{ code: string }>(env, 'rooms', q().eq('code', code), { returning: true });
     if (!r.ok) return dbFailure(r);
     if (!r.rows.length) return adminJson({ error: 'not_found' }, 404);
+    await endPhotos(env, [code]);
     await audit({ action: 'room-end', summary: `ended room ${code}`, target: code });
     return adminJson({ ok: true, ended: r.rows.length });
   }
   if (body.action === 'end_all_rooms') {
     const r = await db.remove<{ code: string }>(env, 'rooms', q().neq('code', ''), { returning: true });
     if (!r.ok) return dbFailure(r);
+    await endPhotos(env, r.rows.map((x) => x.code));
     await audit({ action: 'room-end-all', summary: `ended ${r.rows.length} room${r.rows.length === 1 ? '' : 's'}` });
     return adminJson({ ok: true, ended: r.rows.length });
   }

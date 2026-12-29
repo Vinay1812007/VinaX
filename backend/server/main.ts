@@ -8,6 +8,7 @@
 import { resolve } from 'node:path';
 import worker from '../worker/index';
 import { buildEnv, createApp, startCron, type WorkerLike } from './app';
+import { backUp } from './backup';
 import { readEnvFile, serverSettings } from './env';
 import { localSqlite } from './localSqlite';
 import { createLivePages } from './livePages';
@@ -30,6 +31,8 @@ const values: Record<string, string> = { ...__VINAX_VARS__, ...fileEnv };
 const env = buildEnv(values, resolve(settings.dataDir));
 const files = localSqlite(resolve(settings.dataDir));
 useLocalSqlite(files);
+// The server-backup job (worker/functions/_lib/jobs.ts) runs this; without a database there is nowhere to copy to.
+if (values.SUPABASE_URL && values.SUPABASE_SERVICE_ROLE_KEY) env.BACKUP = () => backUp({ dataDir: resolve(settings.dataDir), url: values.SUPABASE_URL, key: values.SUPABASE_SERVICE_ROLE_KEY, build: __VINAX_BUILD__ });
 // Always the server's own files, and 503 without a build: ASSETS_HOST names this very server.
 const pages = createLivePages({ dataDir: resolve(settings.dataDir) });
 env.SITE = createSite(settings.siteDir ? resolve(settings.siteDir) : resolve(settings.dataDir, 'no-website'), Date.now, {

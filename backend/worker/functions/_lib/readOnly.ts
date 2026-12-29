@@ -14,7 +14,7 @@ import type { DbEnv } from './db';
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
 /** Public routes whose writes are refused in read-only mode. */
-export const READ_ONLY_PATHS = ['/api/feedback', '/api/account/data', '/api/profile', '/api/follow', '/api/shared-playlist', '/api/username'] as const;
+export const READ_ONLY_PATHS = ['/api/feedback', '/api/account/data', '/api/profile', '/api/follow', '/api/shared-playlist', '/api/username', '/api/party', '/api/friend-alerts', '/api/puzzle-scores'] as const;
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Is the site in read-only mode? (settings are memoised a minute per isolate) */

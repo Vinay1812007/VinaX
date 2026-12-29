@@ -12,13 +12,13 @@
   window.VX.MENU = [
     { label: '', items: [
       { title: 'Dashboard', icon: 'grid', pages: ['dashboard'] },
-      { title: 'Live', icon: 'live', pages: ['listening-now', 'recent-activity', 'listen-together'] },
+      { title: 'Live', icon: 'live', pages: ['listening-now', 'recent-activity', 'listen-together', 'room-reports'] },
       { title: 'Smart Alerts', icon: 'bell', pages: ['alerts'] }
     ] },
     { label: 'People', items: [
       { title: 'Users', icon: 'users', pages: ['users', 'top-listeners', 'at-risk'] },
       { title: 'Feedback', icon: 'message', pages: ['feedback'] },
-      { title: 'Habits & Places', icon: 'growth', pages: ['where-users-are', 'listening-time', 'listening-hours', 'coming-back', 'signup-journey', 'phones-browsers'] }
+      { title: 'Habits & Places', icon: 'growth', pages: ['where-users-are', 'listening-time', 'listening-hours', 'coming-back', 'signup-journey', 'phones-browsers', 'feature-use'] }
     ] },
     { label: 'Music', items: [
       { title: 'Charts', icon: 'music', pages: ['top-songs', 'rising-songs', 'top-artists', 'languages', 'trending'] },
@@ -28,7 +28,7 @@
     ] },
     { label: 'Messages', items: [
       { title: 'Notifications', icon: 'send', pages: ['send-notification', 'sent-notifications', 'saved-audiences', 'automatic-notifications'] },
-      { title: 'Email', icon: 'mail', pages: ['send-email'] },
+      { title: 'Email', icon: 'mail', pages: ['send-email', 'email-results'] },
       { title: 'Rules & Setup', icon: 'check', pages: ['notification-rules', 'notification-setup'] }
     ] },
     { label: 'App', items: [

@@ -373,3 +373,7 @@ export function publicSiteMode(values: Record<string, unknown>, now = new Date()
   }
   return { mode: 'live', ...extra };
 }
+
+/** What the Feature Use page counts: once per device per day, from people who share usage (`feature` events). */
+export const COUNTED_FEATURES = ['flow', 'puzzle', 'karaoke', 'disco', 'listenTogether', 'party', 'drive', 'radio', 'lyrics', 'downloads', 'podcasts', 'recap', 'search', 'friends'] as const;
+export const isCountedFeature = (v: unknown): v is (typeof COUNTED_FEATURES)[number] => (COUNTED_FEATURES as readonly unknown[]).includes(v);

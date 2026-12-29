@@ -18,6 +18,8 @@ import { readJsonCapped } from '../../_lib/body';
 import { rateLimit, rateLimitAsync } from '../../_lib/ratelimit';
 import { db, dbConfigured, q } from '../../_lib/db';
 import { asObject, clip } from '../../_lib/edge';
+import { alertFriends } from '../../_lib/friendAlerts';
+import type { PushEnv } from '../../_lib/pushSend';
 import { safeEqual } from '../../_lib/safe-compare';
 import { MAX_PLAYLIST_BYTES, MAX_PLAYLIST_SONGS, cleanSong, type SocialEnv } from '../../_lib/social';
 import { publicPlaylist, type PlaylistRow } from '../shared-playlist';
@@ -50,7 +52,7 @@ export const onRequestGet = async (ctx: { request: Request; env: SocialEnv; para
   return json({ playlist: publicPlaylist(r.row, { owner: acc.ok ? acc.value?.name ?? null : null, mine }), canEdit: mine || tokenOk(r.row, token) }, 200);
 };
 
-export const onRequestPost = async (ctx: { request: Request; env: SocialEnv; params?: Record<string, unknown> }): Promise<Response> => {
+export const onRequestPost = async (ctx: { request: Request; env: SocialEnv & PushEnv; params?: Record<string, unknown>; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response> => {
   const limited = await rateLimitAsync(ctx.request, 'shared-playlist-collab', { capacity: 40, refillPerMinute: 20 }, ctx.env);
   if (limited) return limited;
   if (!dbConfigured(ctx.env)) return json({ error: 'unavailable' }, 503);
@@ -83,5 +85,12 @@ export const onRequestPost = async (ctx: { request: Request; env: SocialEnv; par
   const done = await db.update<PlaylistRow>(ctx.env, 'shared_playlists', q().eq('id', id).eq('version', r.row.version), { songs: next, version: r.row.version + 1, updated_at: new Date().toISOString() }, { returning: true });
   if (!done.ok) return json({ error: 'unavailable' }, 503);
   if (!done.rows.length) return json({ error: 'conflict' }, 409);
+  // v37 — the owner hears of it once the adding has had five minutes to finish.
+  if (add && viewer !== r.row.owner_id) {
+    const by = clip(body.by, 40) ?? 'Someone';
+    const tell = alertFriends(ctx.env, [{ account: r.row.owner_id, kind: 'playlists', key: `playlist:${id}:${by}:${Math.floor(Date.now() / 900_000)}`, data: { by, id, name: r.row.name }, waitMinutes: 5 }]);
+    if (ctx.waitUntil) ctx.waitUntil(tell);
+    else await tell;
+  }
   return json({ playlist: publicPlaylist(done.rows[0]) });
 };

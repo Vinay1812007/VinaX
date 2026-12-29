@@ -28,7 +28,7 @@ begin
            'account_set_password', 'account_check_password', 'account_has_password', 'song_reaction_counts',
            '_device_key', '_listen_spans', '_window_start', 'listen_time', 'app_time', 'account_app_time', 'profile_app_time',
            'device_breakdown', 'weekly_summary', 'profile_extras', 'owner_tags', 'ai_feedback_stats',
-           'ai_tasks_due', 'ai_chat_recall')
+           'ai_tasks_due', 'ai_chat_recall', 'friend_alert_add')
            or p.proname like 'outreach\_%' or p.proname like 'events\_%' or p.proname = '_outreach_people'
            or p.proname like 'personal\_%')
   loop
@@ -40,6 +40,7 @@ drop table if exists
   personal_colisten, personal_pages, personal_exposure, personal_taste, personal_events, personal_songs,
   ai_feedback, ai_memory_prefs, ai_memories, ai_shares, ai_daily_usage, ai_attachments, ai_messages, ai_conversations, ai_projects,
   ai_tasks, ai_settings, ai_skills, ai_connectors, activity_days, activity_rolled,
+  room_reports, room_bans, party_guests, parties, friend_alerts, passkeys, puzzle_scores, feature_days,
   owner_notes, outreach, song_reactions, admins, error_status,
   job_runs, uptime_latest, uptime_days, audit_log, experiments, settings_history, settings,
   notifications, push_devices, room_members, rooms, blocked_content, feedback, ai_calls, events, events_old, event_devices, event_songs, event_places,

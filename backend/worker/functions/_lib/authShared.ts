@@ -33,6 +33,8 @@ export interface AccountRow {
   last_seen: string;
   /** Console rebuild: set when the owner blocked this person in the console. */
   blocked_at?: string | null;
+  /** Schema 37 — sessions made before this are over ("Sign out everywhere"). */
+  sessions_from?: string | null;
 }
 
 /** The account row for a Google subject: null when none, a failure when the read broke. */

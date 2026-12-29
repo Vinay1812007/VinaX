@@ -16,7 +16,10 @@ import { readJsonCapped } from '../_lib/body';
 import { rateLimitAsync } from '../_lib/ratelimit';
 import { db, q } from '../_lib/db';
 import { asObject } from '../_lib/edge';
-import { isFollowing, jamFor, liveRoomCodes, normalizeHandle, profileByHandle, publicProfile, requireAccount, type ProfileRow, type SocialEnv } from '../_lib/social';
+import { accountOf } from '../_lib/authShared';
+import { alertFriends } from '../_lib/friendAlerts';
+import type { PushEnv } from '../_lib/pushSend';
+import { isFollowing, jamFor, liveRoomCodes, normalizeHandle, profileByHandle, profileOf, publicProfile, requireAccount, type ProfileRow, type SocialEnv } from '../_lib/social';
 
 export const onRequestOptions = async (): Promise<Response> => new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, POST, OPTIONS' } });
 
@@ -48,7 +51,18 @@ export const onRequestGet = async (ctx: { request: Request; env: SocialEnv }): P
   return json({ following });
 };
 
-export const onRequestPost = async (ctx: { request: Request; env: SocialEnv }): Promise<Response> => {
+/**
+ * v37 — tell someone they have a new follower. The follower is named only
+ * when they could see that person's profile anyway: it is public, or they
+ * already follow them back. Following again later tells nobody twice.
+ */
+async function tellFollowed(env: SocialEnv & PushEnv, follower: string, followee: string): Promise<void> {
+  const [me, back, acc] = await Promise.all([profileOf(env, follower), isFollowing(env, followee, follower), accountOf(env, follower)]);
+  if (!me.ok || !me.value || (!me.value.public && back !== true)) return;
+  await alertFriends(env, [{ account: followee, kind: 'followers', key: `follow:${follower}:${followee}`, data: { by: (acc.ok ? acc.value?.name : null) ?? me.value.handle, handle: me.value.handle } }]);
+}
+
+export const onRequestPost = async (ctx: { request: Request; env: SocialEnv & PushEnv; waitUntil?: (p: Promise<unknown>) => void }): Promise<Response> => {
   const limited = await rateLimitAsync(ctx.request, 'follow', { capacity: 30, refillPerMinute: 20 }, ctx.env);
   if (limited) return limited;
   const who = await requireAccount(ctx.env, ctx.request);
@@ -75,6 +89,9 @@ export const onRequestPost = async (ctx: { request: Request; env: SocialEnv }): 
     if (n.ok && n.value >= MAX_FOLLOWING) return json({ error: 'too_many' }, 409);
     const w = await db.insert(ctx.env, 'follows', { follower_id: who.sub, followee_id: target.value.account_id }, { onConflict: 'follower_id,followee_id', ignoreDuplicates: true });
     if (!w.ok) return json({ error: 'unavailable' }, 503);
+    const tell = tellFollowed(ctx.env, who.sub, target.value.account_id).catch(() => undefined);
+    if (ctx.waitUntil) ctx.waitUntil(tell);
+    else await tell;
   } else {
     const w = await db.remove(ctx.env, 'follows', q().eq('follower_id', who.sub).eq('followee_id', target.value.account_id));
     if (!w.ok) return json({ error: 'unavailable' }, 503);

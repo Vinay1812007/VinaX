@@ -141,9 +141,10 @@ export async function issueSession(env: AuthEnv, sub: string, now = Date.now()):
 
 /** The Google account id a session belongs to, or null (forged, expired, malformed). */
 export async function readSession(env: AuthEnv, token: unknown, now = Date.now()): Promise<string | null> {
-  const sub = (await readSessionClaims(env, token, now))?.sub ?? null;
-  if (sub && (await isBlocked(env, sub, now))) return null;
-  return sub;
+  const claims = await readSessionClaims(env, token, now);
+  if (!claims) return null;
+  const s = await standing(env, claims.sub, now);
+  return s.blocked || signedOutSince(s.from, claims.iat) ? null : claims.sub;
 }
 
 /**
@@ -153,27 +154,35 @@ export async function readSession(env: AuthEnv, token: unknown, now = Date.now()
  * not answer lets the session through, so an outage never signs everyone out.
  */
 const BLOCK_MEMO_MS = 60_000;
-const blockMemo = new Map<string, { at: number; blocked: boolean }>();
-/** Forget what this isolate knows (after the console blocks or unblocks someone; tests). */
+interface Standing { blocked: boolean; from: string | null }
+const blockMemo = new Map<string, { at: number; is: Standing }>();
+/** Forget what this isolate knows (after the console blocks or unblocks someone, or a person signs out everywhere; tests). */
 export function forgetBlocked(sub?: string): void {
   if (sub) blockMemo.delete(sub);
   else blockMemo.clear();
 }
-async function isBlocked(env: AuthEnv, sub: string, now: number): Promise<boolean> {
+/** Schema 37 — "Sign out everywhere": is a session made at `iat` (seconds) older than that moment? */
+export const signedOutSince = (from: string | null | undefined, iat: number): boolean => !!from && iat * 1000 < Date.parse(from);
+
+/** Is the account blocked, and since when do its sessions count? */
+async function standing(env: AuthEnv, sub: string, now: number): Promise<Standing> {
+  const fine: Standing = { blocked: false, from: null };
   const dbEnv = env as AuthEnv & DbEnv;
-  if (!dbConfigured(dbEnv)) return false;
+  if (!dbConfigured(dbEnv)) return fine;
   const hit = blockMemo.get(sub);
-  if (hit && now - hit.at < BLOCK_MEMO_MS) return hit.blocked;
+  if (hit && now - hit.at < BLOCK_MEMO_MS) return hit.is;
   try {
-    const r = await db.one<{ blocked_at: string | null }>(dbEnv, 'accounts', q().eq('id', sub).select('blocked_at'));
-    // A failed read (an outage, or a database without the column yet) counts
-    // as "not blocked" and is remembered too, so it costs one read a minute.
-    const blocked = r.ok ? !!r.value?.blocked_at : false;
+    type Row = { blocked_at: string | null; sessions_from?: string | null };
+    let r = await db.one<Row>(dbEnv, 'accounts', q().eq('id', sub).select('blocked_at,sessions_from'));
+    // A database older than schema 37 has no sessions_from: a block still counts.
+    if (!r.ok && r.code === '42703') r = await db.one<Row>(dbEnv, 'accounts', q().eq('id', sub).select('blocked_at'));
+    // A failed read (an outage) counts as "nothing wrong" and is remembered too, so it costs one read a minute.
+    const is: Standing = r.ok ? { blocked: !!r.value?.blocked_at, from: r.value?.sessions_from ?? null } : fine;
     if (blockMemo.size > 5_000) blockMemo.clear();
-    blockMemo.set(sub, { at: now, blocked });
-    return blocked;
+    blockMemo.set(sub, { at: now, is });
+    return is;
   } catch {
-    return false;
+    return fine;
   }
 }
 

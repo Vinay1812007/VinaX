@@ -67,7 +67,10 @@ describe('photos in a room', () => {
     const fake = fakeDb({ rooms: [room()] });
     const r = (await (await photo()).json()) as { ok: boolean; photo: { id: string; w: number; h: number } };
     expect(r).toEqual({ ok: true, photo: { id: expect.stringMatching(/^[0-9a-f]{24}$/), w: 640, h: 480 } });
-    expect(fake.rows('rooms')[0].messages).toEqual([{ by: 'Ravi', text: '📷 Photo', at: expect.any(String), id: 'line00000001', h: await memberHandle('ABC234', 'g1'), photo: r.photo }]);
+    expect(fake.rows('rooms')[0].messages).toEqual([{ by: 'Ravi', text: '📷 Photo', at: expect.any(String), id: 'line00000001', h: await memberHandle('ABC234', 'g1'), m: 'g1', photo: r.photo }]);
+    // Who sent it, as the server knows them, is told to nobody.
+    const shown = (await (await get('code=ABC234')).json()) as { room: { messages: unknown[] } };
+    expect(shown.room.messages).toEqual([{ by: 'Ravi', text: '📷 Photo', at: expect.any(String), id: 'line00000001', h: await memberHandle('ABC234', 'g1'), photo: r.photo }]);
     const pic = await get(`code=ABC234&photo=${r.photo.id}`);
     expect(pic.status).toBe(200);
     expect(pic.headers.get('content-type')).toBe('image/jpeg');

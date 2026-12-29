@@ -36,6 +36,9 @@
  *        Photos are files on the server for as long as the room lives: `end`
  *        and the hourly sweep delete them. `update` `photos` switches them on
  *        or off; a public room starts with them off.
+ *   POST { action: 'report', code, deviceId, id? | who?, reason }   tell the owner about a line, a photo or a
+ *        person (schema 37). A reported photo is copied aside until the owner has looked (at most 7 days).
+ *        People the owner banned are refused everywhere here, and see a room as someone removed from it.
  *   `update` `vibe`: the room's lights (VIBES), the same on every screen.
  *   `react` also takes the party moments (PARTY_EMOJI).
  *
@@ -87,8 +90,9 @@ import { cleanJpeg, newPhotoId, PHOTO_MAX_BYTES, photoBytes, ROOM_PHOTOS_MAX, ty
 import { safeEqual } from '../_lib/safe-compare';
 import { flagOff } from '../_lib/clientConfig';
 import { setting } from '../_lib/settings';
+import { accountOfMember, isBanned, REPORT_REASONS, type ReportEnv } from '../_lib/roomSafety';
 
-type Env = DbEnv & { REALTIME_URL?: string; REALTIME_KEY?: string; ROOM_PHOTOS?: RoomPhotos };
+type Env = DbEnv & ReportEnv & { REALTIME_URL?: string; REALTIME_KEY?: string; ROOM_PHOTOS?: RoomPhotos };
 
 /** Where the room's live line is, when the Worker has been told. */
 export function liveLine(env: { REALTIME_URL?: string; REALTIME_KEY?: string }): { url: string; key: string } | null {
@@ -147,6 +151,7 @@ const ROOM_RL: Record<string, { capacity: number; refillPerMinute: number }> = {
   kick: { capacity: 20, refillPerMinute: 20 },
   photo: { capacity: 12, refillPerMinute: 12 },
   unsay: { capacity: 30, refillPerMinute: 30 },
+  report: { capacity: 10, refillPerMinute: 5 },
   GET: { capacity: 200, refillPerMinute: 200 },
   // A room's photos load together, for everyone behind one address.
   PHOTO: { capacity: 300, refillPerMinute: 300 },
@@ -200,8 +205,8 @@ const photosOn = (j: Jam): boolean => j.photos ?? j.isPublic !== true;
 const vibeOf = (j: Jam): string => (typeof j.vibe === 'string' && VIBES.includes(j.vibe) ? j.vibe : 'off');
 const removedOf = (r: RoomRow): Set<string> => new Set(Array.isArray(jamOf(r).removed) ? jamOf(r).removed : []);
 
-/** `h`: the sender's handle, who may take the line back. */
-interface ChatLine { by: string; text: string; at: string; id?: string; h?: string; photo?: { id: string; w: number; h: number } }
+/** `h`: the sender's handle, who may take the line back. `m`: their member id, for a report; it never leaves the server. */
+interface ChatLine { by: string; text: string; at: string; id?: string; h?: string; m?: string; photo?: { id: string; w: number; h: number } }
 
 interface RoomRow {
   code: string;
@@ -294,7 +299,7 @@ function publicRoom(r: RoomRow, photosHere: boolean) {
     playing: r.playing === true,
     updated_at: r.updated_at,
     // 15.0 — the chat and the skip votes for the current song.
-    messages: Array.isArray(r.messages) ? r.messages.slice(-CHAT_MAX) : [],
+    messages: Array.isArray(r.messages) ? r.messages.slice(-CHAT_MAX).map(({ m: _member, ...line }) => line) : [],
     skipVotes: Array.isArray(r.skip_votes) ? r.skip_votes.length : 0,
     // 1.14 — the jam: may guests play, pause and skip, and which person is the host.
     guestControl: jam.guestControl !== false,
@@ -434,7 +439,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }): Pro
   if (asker && room.room) {
     body.me = await memberHandle(code, asker);
     // Someone the host removed sees no more of the chat or its photos.
-    if (removed.has(asker)) { body.removed = true; (body.room as { messages: unknown[] }).messages = []; }
+    if (removed.has(asker) || (await isBanned(env, asker, now))) { body.removed = true; (body.room as { messages: unknown[] }).messages = []; }
   }
   // The guests' commands are for the host's app only.
   if (hostAuthorized && room.room) body.controls = Array.isArray(room.room.controls) ? room.room.controls : [];
@@ -475,6 +480,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
   if (limited) return limited;
   const arrived = Date.now();
   const now = new Date(arrived).toISOString();
+
+  // Someone the owner banned: no room of their own, and nothing in anyone else's. Leaving always works.
+  if (action !== 'leave' && action !== 'end' && (await isBanned(env, memberOf(body.deviceId), arrived))) return json({ error: action === 'create' ? 'banned' : 'removed' }, 403);
 
   if (action === 'create') {
     // The random code can collide: insert with ignore-duplicates and retry
@@ -627,7 +635,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     // 1.13: the sender names each line (`id`), so a phone that already showed
     // it from the live line knows this stored copy is the same one.
     const id = clip(body.id, 24);
-    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text, at: now, h: await memberHandle(code, memberId), ...(id && LINE_ID.test(id) ? { id } : {}) };
+    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text, at: now, h: await memberHandle(code, memberId), m: memberId, ...(id && LINE_ID.test(id) ? { id } : {}) };
     const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
     // A retry of a line the room already has changes nothing.
     if (line.id && kept.some((m) => m.id === line.id)) return json({ ok: true });
@@ -658,7 +666,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     const photoId = newPhotoId();
     if (!(await env.ROOM_PHOTOS.put(code, photoId, picture.bytes))) return json({ error: 'full' }, 507);
     // The words double as what an app older than this shows in place of the picture.
-    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text: clip(body.text, CHAT_TEXT_MAX) ?? '📷 Photo', at: now, id, h: await memberHandle(code, memberId), photo: { id: photoId, w: picture.w, h: picture.h } };
+    const line: ChatLine = { by: clip(body.name, 40) ?? 'Someone', text: clip(body.text, CHAT_TEXT_MAX) ?? '📷 Photo', at: now, id, h: await memberHandle(code, memberId), m: memberId, photo: { id: photoId, w: picture.w, h: picture.h } };
     // Only into a room that is still there: one that ended meanwhile keeps nothing.
     const w = await db.update<{ code: string }>(env, 'rooms', q().eq('code', code), { messages: withLine(env, code, kept, line) }, { returning: true });
     if (!w.ok || !w.rows.length) {
@@ -683,6 +691,44 @@ export const onRequestPost = async (context: { request: Request; env: Env }): Pr
     const w = await db.update(env, 'rooms', q().eq('code', code), { messages: kept.filter((m) => m !== line) });
     if (w.ok && line.photo) await env.ROOM_PHOTOS?.remove(code, line.photo.id);
     return json({ ok: w.ok });
+  }
+
+  if (action === 'report') {
+    const reason = REPORT_REASONS.find((x) => x === body.reason);
+    const id = clip(body.id, 24);
+    const who = clip(body.who, 12);
+    if (!memberId || !reason || !(id || who)) return json({ error: 'bad_request' }, 400);
+    const r = await readRoom(env, code);
+    if (!r.ok) return json({ error: 'unavailable' }, 503);
+    if (!r.room) return json({ error: 'not_found' }, 404);
+    const kept = Array.isArray(r.room.messages) ? r.room.messages : [];
+    const line = id ? kept.find((x) => x.id === id) : undefined;
+    const handle = line?.h ?? who;
+    let about = line?.m ?? kept.find((x) => x.h === handle && x.m)?.m ?? null;
+    let name = line?.by ?? null;
+    if (handle && (!about || !name)) {
+      const rows = await db.select<{ member_id: string; name: string | null }>(env, 'room_members', q().eq('room_code', code).select('member_id,name').limit(200));
+      for (const m of rows.ok ? rows.rows : []) {
+        if ((await memberHandle(code, m.member_id)) !== handle) continue;
+        about ??= m.member_id;
+        name ??= m.name;
+      }
+    }
+    if (!about) return json({ error: 'not_member' }, 404);
+    if (about === memberId) return json({ error: 'bad_request' }, 400);
+    if (line?.photo && env.REPORT_PHOTOS) {
+      const bytes = await env.ROOM_PHOTOS?.get(code, line.photo.id);
+      if (bytes) await env.REPORT_PHOTOS.put(code, line.photo.id, bytes);
+    }
+    const [aboutAccount, byAccount] = await Promise.all([accountOfMember(env, about), accountOfMember(env, memberId)]);
+    const w = await db.insert(env, 'room_reports', {
+      status: 'open', room_code: code, room_public: jamOf(r.room).isPublic === true, host_name: r.room.host_name, reason,
+      about_member: about, about_name: name, about_account: aboutAccount, by_member: memberId, by_account: byAccount,
+      line: line ? { id: line.id, text: line.photo ? null : line.text, at: line.at, ...(line.photo ? { photo: line.photo } : {}) } : null,
+    });
+    // Reported already by this person: it is on the owner's list.
+    if (!w.ok && w.code !== '23505') return json({ error: 'unavailable' }, 503);
+    return json({ ok: true });
   }
 
   if (action === 'skip') {

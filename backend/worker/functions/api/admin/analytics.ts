@@ -1,5 +1,5 @@
 /**
- * GET  /api/admin/analytics?view=music|rising|geo|engagement|listening|retention|funnel|skips|errors|devices|problems&days=
+ * GET  /api/admin/analytics?view=music|rising|geo|engagement|listening|retention|funnel|skips|errors|devices|problems|features&days=
  *        → { configured, days, view, data }
  * POST /api/admin/analytics { action: 'clear_errors' }   (owner only)
  *
@@ -17,6 +17,7 @@
  *   skips          → [{ id, title, artist, image, plays, skips, rate }]
  *   devices        → { days, devices, display: { app, installed, tab, unknown }, brands, models,
  *                      android, ios, browsers, androidKnown, androidAll, modelKnown }   (schema 16)
+ *   features       → { days, since, active, features [{ feature, people, before, uses }], timeline [{ day, counts }] }   (schema 37)
  *   problems       → { playbackErrors, failedPlays, songsFailing, lyricMisses, songsNoLyrics,
  *                      playback [{ id, title, artist, image, errors, failed, people, lastSeen, blocked }],
  *                      lyrics [{ id, title, artist, image, misses, people, lastSeen, blocked }] }
@@ -47,7 +48,7 @@ export function groupLyricReports(rows: LyricReport[]): WrongLyrics[] {
   return [...bySong.values()].map(({ who, ...x }) => ({ ...x, people: Math.max(1, who.size) })).sort((a, b) => b.reports - a.reports || (a.lastSeen < b.lastSeen ? 1 : -1)).slice(0, 100);
 }
 
-const VIEWS = ['music', 'rising', 'geo', 'engagement', 'listening', 'retention', 'funnel', 'skips', 'errors', 'devices', 'problems'] as const;
+const VIEWS = ['music', 'rising', 'geo', 'engagement', 'listening', 'retention', 'funnel', 'skips', 'errors', 'devices', 'problems', 'features'] as const;
 type View = (typeof VIEWS)[number];
 
 export const onRequestGet = adminGet(async ({ env, url }) => {
@@ -78,6 +79,7 @@ export const onRequestGet = adminGet(async ({ env, url }) => {
     retention: ['stats_retention', { p_weeks: Math.min(26, Math.max(8, Math.ceil(days / 7))) }],
     funnel: ['stats_funnel', { p_days: days }],
     skips: ['stats_skips', { p_days: days, p_min: 5 }],
+    features: ['stats_features', { p_days: days }],
     errors: ['stats_errors', { p_days: days, p_limit: 100 }],
     devices: ['device_breakdown', { p_days: days }],
     problems: ['stats_song_problems', { p_days: days, p_limit: 100 }],

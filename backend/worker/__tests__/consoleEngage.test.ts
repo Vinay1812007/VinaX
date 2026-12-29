@@ -70,9 +70,9 @@ describe('Notification Rules', () => {
     const r = rulesOf({ minGapHours: 12, quiet: { enabled: true, start: '22:30', end: '07:00' }, types: { reminders: false } });
     expect(r.minGapHours).toBe(12);
     expect(r.quiet).toEqual({ enabled: true, start: '22:30', end: '07:00' });
-    expect(r.types).toEqual({ announcements: true, releases: true, recommendations: true, reminders: false });
+    expect(r.types).toEqual({ announcements: true, releases: true, recommendations: true, reminders: false, friends: true });
     expect(rulesOf({ minGapHours: 6, quietStart: 23, quietEnd: 7 }).quiet).toEqual({ enabled: true, start: '23:00', end: '07:00' });
-    expect(rulesOf(null)).toEqual({ minGapHours: 0, quiet: { enabled: false, start: '22:00', end: '08:00' }, types: { announcements: true, releases: true, recommendations: true, reminders: true } });
+    expect(rulesOf(null)).toEqual({ minGapHours: 0, quiet: { enabled: false, start: '22:00', end: '08:00' }, types: { announcements: true, releases: true, recommendations: true, reminders: true, friends: true } });
   });
 
   it('quiet hours are India time and may cross midnight', () => {

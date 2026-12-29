@@ -4,7 +4,9 @@
  * ending it deletes its folder at once, and the sweep (housekeeping, hourly,
  * and every start) deletes the folder of any room that no longer exists and
  * any photo older than a day. Nothing else keeps a copy: no database, no
- * backup, no cache (the answers say no-store).
+ * backup, no cache (the answers say no-store). The one exception is a photo
+ * somebody reported: a second store like this one (`reported/`) keeps its copy
+ * until an admin has closed the report, at most 7 days.
  */
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,7 +18,7 @@ const MAX_AGE_MS = 24 * 3_600_000;
 /** All rooms together: a small server's disk is never filled by pictures. */
 const MAX_TOTAL_BYTES = 500 * 1024 * 1024;
 
-export function fileRoomPhotos(dir: string, now: () => number = Date.now, maxTotal = MAX_TOTAL_BYTES): RoomPhotos {
+export function fileRoomPhotos(dir: string, now: () => number = Date.now, maxTotal = MAX_TOTAL_BYTES, maxAge = MAX_AGE_MS): RoomPhotos {
   const folder = (code: string): string => join(dir, code);
   let total: number | null = null;
   const list = (path: string): Promise<string[]> => readdir(path).catch(() => []);
@@ -63,7 +65,7 @@ export function fileRoomPhotos(dir: string, now: () => number = Date.now, maxTot
         }
         for (const f of await list(folder(code))) {
           const s = await stat(join(folder(code), f)).catch(() => null);
-          if (s && now() - s.mtimeMs > MAX_AGE_MS) {
+          if (s && now() - s.mtimeMs > maxAge) {
             await rm(join(folder(code), f), { force: true });
             gone += 1;
           }

@@ -29,6 +29,7 @@ export function buildEnv(values: Record<string, string>, dataDir: string): Recor
   env.HANDOFF = fileKv(join(dataDir, 'kv-handoff.json'));
   env.AREAS = fileKv(join(dataDir, 'kv-areas.json'));
   env.ROOM_PHOTOS = fileRoomPhotos(join(dataDir, 'rooms'));
+  env.REPORT_PHOTOS = fileRoomPhotos(join(dataDir, 'reported'), Date.now, 200 * 1024 * 1024, 7 * 86_400_000);
   for (const tier of RATE_LIMIT_TIERS) env[tier.binding] = fixedWindowLimiter(tier.limit, 60);
   env.ADMIN_AUTH_FAILS = fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period);
   return env;

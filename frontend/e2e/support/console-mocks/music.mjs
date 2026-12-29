@@ -119,6 +119,11 @@ export default {
       browsers: [{ browser: 'Chrome', devices: 22 }, { browser: 'Safari', devices: 7 }, { browser: 'Edge', devices: 3 }, { browser: 'Samsung Internet', devices: 1 }],
       androidKnown: 57, androidAll: 66, modelKnown: 55,
     } };
+    // Schema 37: Feature Use.
+    if (view === 'features') {
+      const F = [['search', 74, 70], ['lyrics', 61, 55], ['flow', 48, 30], ['downloads', 31, 33], ['puzzle', 22, 0], ['karaoke', 12, 11], ['disco', 9, 9], ['listenTogether', 8, 5]];
+      return { ...base, data: { days, since: '2026-12-29', active: 96, features: F.map(([feature, people, before]) => ({ feature, people, before, uses: people * 3 })), timeline: Array.from({ length: Math.min(days, 30) }, (_, i) => ({ day: new Date(Date.now() - (Math.min(days, 30) - 1 - i) * 86400000).toISOString().slice(0, 10), counts: Object.fromEntries(F.map(([f, p]) => [f, Math.round(p / 3 + (i * 7 + p) % 5)])) })) } };
+    }
     // Schema 24: Songs With Problems (s9 is on the blocklist already).
     if (view === 'problems') {
       const row = (s, { min, ...o }) => ({ id: s.id, title: s.title, artist: s.artist, image: s.image, lastSeen: ago(min), blocked: false, ...o });

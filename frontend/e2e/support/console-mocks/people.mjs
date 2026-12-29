@@ -113,6 +113,15 @@ export default {
       rooms: [{ code: 'K7M2QX', hostName: 'Asha', members: 3, song: { title: 'Naatu Naatu', artist: 'Rahul Sipligunj', image: null }, playing: true, updatedAt: ago(1), createdAt: ago(42) }],
     };
   },
+  'GET /api/admin/room-reports': (url) => (url.searchParams.get('photo') ? { configured: true, photo: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' } : {
+    configured: true, open: 2,
+    reports: url.searchParams.get('status') === 'closed' ? [] : [
+      { id: 7, at: ago(12), room: 'K7M2QX', isPublic: true, host: 'Asha', reason: 'photo', line: { text: null, at: ago(13), photo: true }, about: { name: 'Guest 41', user: null, reports: 3 }, by: null, status: 'open', outcome: null, closedAt: null, closedBy: null, live: true },
+      { id: 6, at: ago(95), room: 'P4WZ8N', isPublic: false, host: 'Ravi', reason: 'abuse', line: { text: 'Some rude words', at: ago(96), photo: false }, about: { name: 'Kiran', user: { id: users[1].id, name: users[1].name, email: users[1].email, picture: null }, reports: 1 }, by: null, status: 'open', outcome: null, closedAt: null, closedBy: null, live: false },
+    ],
+    bans: [{ id: 'abcdefabcdef', name: 'Mean Person', user: null, reason: 'abuse', at: ago(60 * 30), until: new Date(Date.now() + 86400000 * 28).toISOString(), by: 'owner@example.com' }],
+  }),
+  'POST /api/admin/room-reports': () => ({ ok: true, closed: 1 }),
   'POST /api/admin/live': (url, b) => ({ ok: true, ended: b.action === 'end_all_rooms' ? 1 : 1 }),
   'GET /api/admin/listeners': (url) => {
     const p = url.searchParams;

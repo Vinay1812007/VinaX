@@ -13,7 +13,8 @@
     { key: 'releases', title: 'New releases', desc: 'New songs and albums from artists people like.' },
     { key: 'recommendations', title: 'Recommendations', desc: 'Songs and playlists picked for each person.' },
     { key: 'announcements', title: 'Announcements', desc: 'News from the VinaX team, like new features.' },
-    { key: 'reminders', title: 'Reminders', desc: 'Gentle nudges for people who have not listened in a while.' }
+    { key: 'reminders', title: 'Reminders', desc: 'Gentle nudges for people who have not listened in a while.' },
+    { key: 'friends', title: 'Friends', desc: 'A friend started a room, added songs to your playlist or followed you, and planned parties. Each person can switch these off in the app.' }
   ];
   var hm = function (v, d) {
     if (typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) return v;

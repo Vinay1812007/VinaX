@@ -551,7 +551,7 @@ begin
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                      where n.nspname = 'public' and p.proname in ('song_reaction_counts', 'stats_reactions')), 'song_reaction_counts and stats_reactions are dropped';
 
-  assert (select (value ->> 'version')::int from meta where key = 'schema') = 36, 'meta.schema.version';
+  assert (select (value ->> 'version')::int from meta where key = 'schema') = 37, 'meta.schema.version';
   -- v36: the area within the city, and the email after a month away.
   insert into accounts (id, email, name, last_seen, area) values
     ('check_cb1', 'cb1@example.com', 'Cb One', now() - interval '40 days', 'Uppal, Rangareddy'),
@@ -755,6 +755,56 @@ begin
   assert not exists (select 1 from event_devices where listener_id = 'check_v31d') and not exists (select 1 from events_old), 'delete_listener: nothing left';
   assert not has_table_privilege('anon', 'public.events_all', 'select') and not has_table_privilege('anon', 'public.events_old', 'select'), 'anon cannot read the history';
   assert not has_function_privilege('anon', 'public.events_compact(date, integer)', 'execute'), 'anon cannot call events_compact';
+end $$;
+
+-- v37: rooms, parties, friends, passkeys, puzzle scores, feature use.
+do $$
+declare r jsonb;
+begin
+  insert into listeners (id, last_seen) values ('d_check37a0000000', now() - interval '10 days'), ('d_check37b0000000', now() - interval '10 days'), ('d_check37c0000000', now());
+  insert into accounts (id, name, email, listener_id, last_seen) values ('9370001', 'Asha', 'asha37@example.com', 'd_check37a0000000', now() - interval '10 days'), ('9370002', 'Ravi', 'ravi37@example.com', 'd_check37c0000000', now());
+  update listeners set account_id = '9370001' where id in ('d_check37a0000000', 'd_check37b0000000');
+  update listeners set account_id = '9370002' where id = 'd_check37c0000000';
+  assert (select alerts_off = '{}' and sessions_from is null from accounts where id = '9370001'), 'accounts: v37 defaults';
+
+  insert into room_reports (room_code, reason, about_member, by_member, line) values ('ABCD23', 'photo', 'm1', 'm2', '{"id":"l1"}');
+  begin
+    insert into room_reports (room_code, reason, about_member, by_member, line) values ('ABCD23', 'abuse', 'm1', 'm2', '{"id":"l1"}');
+    raise exception 'the same thing was reported twice';
+  exception when unique_violation then null;
+  end;
+
+  insert into parties (id, account_id, title, starts_at) values ('abcdefghijkl', '9370001', 'Friday songs', now() + interval '1 day');
+  insert into party_guests (party_id, account_id) values ('abcdefghijkl', '9370002');
+
+  assert friend_alert_add('9370001', 'playlists', 'k37', '{"by":"Ravi"}', 5), 'friend_alert_add: new';
+  assert friend_alert_add('9370001', 'playlists', 'k37', '{"by":"Ravi"}', 5), 'friend_alert_add: grows';
+  assert (select (data ->> 'count')::int = 2 and data ->> 'by' = 'Ravi' and due_at > now() + interval '4 minutes' from friend_alerts where key = 'k37'), 'friend_alert_add: counts and waits';
+  update friend_alerts set sent_at = now() where key = 'k37';
+  assert not friend_alert_add('9370001', 'playlists', 'k37', '{}', 5), 'friend_alert_add: a sent one stays as it was';
+  assert not friend_alert_add('0', 'rooms', 'k37b', '{}', 0), 'friend_alert_add: nobody there';
+
+  insert into puzzle_scores (account_id, language, day, tries) values ('9370001', 'telugu', 3, 2), ('9370002', 'telugu', 3, null);
+  insert into passkeys (id, account_id, public_key) values ('cred37', '9370001', '{"kty":"EC"}');
+
+  insert into feature_days (day, feature, listener_id) values
+    (_ist_today(), 'flow', 'd_check37a0000000'), (_ist_today(), 'flow', 'd_check37b0000000'), (_ist_today() - 1, 'flow', 'd_check37a0000000'),
+    (_ist_today() - 40, 'karaoke', 'd_check37a0000000');
+  r := stats_features(30);
+  assert (r -> 'features' -> 0 ->> 'feature') = 'flow' and (r -> 'features' -> 0 ->> 'people')::int = 1 and (r -> 'features' -> 0 ->> 'uses')::int = 2, format('stats_features: one person on two devices is one: %s', r);
+  assert (select (x ->> 'people')::int = 0 and (x ->> 'before')::int = 1 from jsonb_array_elements(r -> 'features') x where x ->> 'feature' = 'karaoke'), 'stats_features: the window before';
+  assert jsonb_array_length(r -> 'timeline') = 2, 'stats_features: a day per day of use';
+
+  r := admin_users(p_q => '37@example.com', p_active_days => -7);
+  assert (r ->> 'total')::int = 1 and r -> 'rows' -> 0 ->> 'id' = '9370001', format('admin_users: away for 7 days or more: %s', r);
+  r := admin_users(p_q => '37@example.com', p_active_days => 7);
+  assert (r ->> 'total')::int = 1 and r -> 'rows' -> 0 ->> 'id' = '9370002', 'admin_users: active in the last 7 days';
+
+  perform delete_listener('d_check37a0000000', '9370001');
+  assert not exists (select 1 from feature_days where listener_id = 'd_check37a0000000'), 'delete_listener: feature use goes';
+  assert not exists (select 1 from parties) and not exists (select 1 from passkeys where id = 'cred37') and not exists (select 1 from friend_alerts where key = 'k37')
+     and (select count(*) from puzzle_scores) = 1, 'deleting an account takes its v37 rows';
+  assert not has_table_privilege('anon', 'public.passkeys', 'select') and not has_function_privilege('anon', 'public.stats_features(integer)', 'execute'), 'anon reads nothing of v37';
 end $$;
 
 rollback;

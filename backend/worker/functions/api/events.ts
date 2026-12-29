@@ -19,6 +19,7 @@
 import { db, dbConfigured, type DbEnv } from '../_lib/db';
 import { areaOf, type AreaEnv } from '../_lib/area';
 import { appVersionOf, asObject, clip, deviceOf, edgeGeo, phoneOf, platformOf, songFacts } from '../_lib/edge';
+import { isCountedFeature } from '../_lib/clientConfig';
 import { resolveIdentity, type IdentityEnv } from '../_lib/identity';
 import { rateLimitAsync } from '../_lib/ratelimit';
 
@@ -84,6 +85,9 @@ const LATE_COLUMNS: ReadonlyArray<readonly string[]> = [
   ['os', 'browser'],                                              // schema 13
 ];
 
+/** Today in India, as the console counts days. */
+const indiaDay = (now = Date.now()): string => new Date(now + 330 * 60_000).toISOString().slice(0, 10);
+
 /** Kinds that may carry structured `meta` (recommendation telemetry). */
 const META_KINDS: ReadonlySet<string> = new Set(['rec_served', 'rec_outcome']);
 const META_MAX_BYTES = 1024;
@@ -136,6 +140,9 @@ export const onRequestPost = async (context: Ctx): Promise<Response> => {
   if (!body) return ok;
   const kind = clip(body.type, 40)?.toLowerCase() ?? '';
   if (!KIND_RE.test(kind) || isReservedKind(kind)) return ok;
+  // Schema 37: `feature` is not an event of its own but a mark on the day (feature_days).
+  const feature = kind === 'feature' ? body.message : null;
+  if (kind === 'feature' && !isCountedFeature(feature)) return ok;
 
   const identity = await resolveIdentity(env, body);
   if (!identity) return ok; // no signing secret on this Worker: identity cannot be issued, nothing is kept
@@ -207,7 +214,9 @@ export const onRequestPost = async (context: Ctx): Promise<Response> => {
   if (song?.title) listenerRow.now_playing = { id: song.id, title: song.title, artist: song.artist, image: song.image, language: song.language };
 
   const write = (async () => {
-    const [ev, first] = await Promise.all([db.insert(env, 'events', eventRow), db.upsert(env, 'listeners', listenerRow, 'id')]);
+    const [ev, first] = await Promise.all([feature
+      ? db.insert(env, 'feature_days', { day: indiaDay(), feature, listener_id: identity.id }, { onConflict: 'day,feature,listener_id', ignoreDuplicates: true })
+      : db.insert(env, 'events', eventRow), db.upsert(env, 'listeners', listenerRow, 'id')]);
     // A database older than a column answers PGRST204 (unknown column):
     // store the presence without the newest columns, then without the next.
     let li = first;

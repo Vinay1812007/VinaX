@@ -21,6 +21,8 @@
  *                 `percent` of the size its plan allows, from the sizes the last clean-up
  *                 run noted (asking them every 5 minutes would keep Neon awake). Once a
  *                 week, once a day from DATABASE_URGENT_PERCENT
+ *   roomReports   someone reported a person or a photo in a Listen Together room since the
+ *                 last such alert (at most the last day), and nobody has looked at it yet
  *
  * Who: `who` picks the admins (owners · owners and editors · every admin,
  * plus ADMIN_OWNER_EMAILS); each one's phones are the push devices of the
@@ -52,8 +54,8 @@ import { probeAll } from '../api/status';
 import { analyticsConfigured, readRequestUsage, utcDay, type CfAnalyticsEnv } from './cfAnalytics';
 import { isOverdue, jobSettings, JOBS, type JobContext, type JobId, type JobSetting, type RecentRun, type RecentRuns } from './jobSpecs';
 
-export type AlertRuleId = 'errorsSpike' | 'siteDown' | 'noPlays' | 'newFeedback' | 'jobsFailing' | 'quotaHigh' | 'databaseFull';
-export const ALERT_RULES: readonly AlertRuleId[] = ['errorsSpike', 'siteDown', 'noPlays', 'newFeedback', 'jobsFailing', 'quotaHigh', 'databaseFull'];
+export type AlertRuleId = 'errorsSpike' | 'siteDown' | 'noPlays' | 'newFeedback' | 'jobsFailing' | 'quotaHigh' | 'databaseFull' | 'roomReports';
+export const ALERT_RULES: readonly AlertRuleId[] = ['errorsSpike', 'siteDown', 'noPlays', 'newFeedback', 'jobsFailing', 'quotaHigh', 'databaseFull', 'roomReports'];
 export type AlertWho = 'owners' | 'editors' | 'all';
 
 export interface AlertRules {
@@ -73,6 +75,7 @@ export interface AlertRules {
     quotaHigh: { on: boolean; percent: number };
     /** Alert when a database reaches this percent of its size allowance. */
     databaseFull: { on: boolean; percent: number };
+    roomReports: { on: boolean };
   };
 }
 
@@ -101,7 +104,7 @@ export function alertRulesOf(raw: unknown): AlertRules {
   const quiet = obj(r.quiet);
   const rules = obj(r.rules);
   const es = obj(rules.errorsSpike), sd = obj(rules.siteDown), np = obj(rules.noPlays), nf = obj(rules.newFeedback);
-  const jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh), df = obj(rules.databaseFull);
+  const jf = obj(rules.jobsFailing), qh = obj(rules.quotaHigh), df = obj(rules.databaseFull), rr = obj(rules.roomReports);
   const factor = typeof es.factor === 'number' && Number.isFinite(es.factor) ? Math.min(20, Math.max(1, Math.round(es.factor * 2) / 2)) : 2;
   return {
     enabled: r.enabled !== false,
@@ -120,6 +123,7 @@ export function alertRulesOf(raw: unknown): AlertRules {
       jobsFailing: { on: jf.on !== false },
       quotaHigh: { on: qh.on !== false, percent: typeof qh.percent === 'number' && QUOTA_PERCENT_CHOICES.includes(qh.percent) ? qh.percent : 80 },
       databaseFull: { on: df.on !== false, percent: typeof df.percent === 'number' && QUOTA_PERCENT_CHOICES.includes(df.percent) ? df.percent : 70 },
+      roomReports: { on: rr.on !== false },
     },
   };
 }
@@ -130,7 +134,7 @@ export async function alertRules(env: DbEnv): Promise<AlertRules> {
 
 /** Quiet hours of the alert rules, now. */
 export function alertQuiet(rules: AlertRules, now = Date.now()): boolean {
-  const asPush: PushRules = { minGapHours: 0, quiet: rules.quiet, types: { announcements: true, releases: true, recommendations: true, reminders: true } };
+  const asPush: PushRules = { minGapHours: 0, quiet: rules.quiet, types: { announcements: true, releases: true, recommendations: true, reminders: true, friends: true } };
   return quietNow(asPush, now).quiet;
 }
 
@@ -146,6 +150,8 @@ export interface AlertSignals {
   newFeedback: number | null;
   /** Watched component → answering (null = not checked). */
   probes: Record<string, boolean | null>;
+  /** Open room reports since the last such alert (at most a day). Optional: older callers leave it out. */
+  roomReports?: number | null;
   /** When the signals were read (job lateness is said from it). */
   now?: number;
   /** Jobs failing or late (null = not judged). Optional: older callers leave it out. */
@@ -241,12 +247,13 @@ async function readProbes(now: number): Promise<Record<string, boolean | null>> 
 }
 
 /** Read only what the switched-on rules need. Failed reads are null (that rule is not judged). */
-export async function readSignals(env: DbEnv & CfAnalyticsEnv, rules: AlertRules, now: number, lastFeedbackAlert: string | null, jobs?: JobContext): Promise<AlertSignals> {
+export async function readSignals(env: DbEnv & CfAnalyticsEnv, rules: AlertRules, now: number, lastFeedbackAlert: string | null, jobs?: JobContext, lastReportAlert: string | null = null): Promise<AlertSignals> {
   const r = rules.rules;
   const npMs = r.noPlays.minutes * 60_000;
   const fbSince = Math.max(lastFeedbackAlert ? Date.parse(lastFeedbackAlert) || 0 : 0, now - 24 * HOUR);
+  const rrSince = Math.max(lastReportAlert ? Date.parse(lastReportAlert) || 0 : 0, now - 24 * HOUR);
   const none = Promise.resolve(null);
-  const [errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobTrouble, requests, databases] = await Promise.all([
+  const [errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobTrouble, requests, databases, roomReports] = await Promise.all([
     r.errorsSpike.on ? orNull(db.count(env, 'events', q().eq('kind', 'error').gte('at', iso(now - HOUR)))) : none,
     r.errorsSpike.on ? orNull(db.count(env, 'events', q().eq('kind', 'error').gte('at', iso(now - 2 * HOUR)).lt('at', iso(now - HOUR)))) : none,
     r.noPlays.on ? orNull(db.count(env, 'events', q().eq('kind', 'play').gte('at', iso(now - npMs)))) : none,
@@ -256,8 +263,9 @@ export async function readSignals(env: DbEnv & CfAnalyticsEnv, rules: AlertRules
     r.jobsFailing.on ? readJobTroubles(env, now, jobs) : none,
     r.quotaHigh.on && analyticsConfigured(env) ? readRequests(env, now) : none,
     r.databaseFull.on ? readDatabases(env, jobs) : none,
+    r.roomReports.on ? orNull(db.count(env, 'room_reports', q().eq('status', 'open').gt('at', iso(rrSince)))) : none,
   ]);
-  return { errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobs: jobTrouble, requests, databases, now };
+  return { errorsLastHour, errorsHourBefore, playsRecent, playsYesterday, newFeedback, probes, jobs: jobTrouble, requests, databases, roomReports, now };
 }
 
 interface DatabaseFill { provider: string; bytes: number; allowanceBytes: number }
@@ -320,6 +328,9 @@ export function firingRules(rules: AlertRules, s: AlertSignals): Firing[] {
   }
   if (r.newFeedback.on && s.newFeedback != null && s.newFeedback >= r.newFeedback.minCount) {
     out.push({ rule: 'newFeedback', title: 'New feedback', body: `${n(s.newFeedback, 'new feedback message')} to read.`, link: '/admin/#/feedback' });
+  }
+  if (r.roomReports.on && s.roomReports) {
+    out.push({ rule: 'roomReports', title: 'Something was reported in a room', body: `${n(s.roomReports, 'new report')} from Listen Together. Tap to look.`, link: '/admin/#/room-reports' });
   }
   if (r.jobsFailing.on && s.jobs && s.jobs.length) {
     const t = s.jobs;
@@ -455,7 +466,7 @@ export async function runAlerts(env: PushEnv & AdminSessionEnv & CfAnalyticsEnv,
     const last = await lastAlerts(env);
     // Without the alert history a repeat cannot be ruled out: better skip a run than alert every 5 minutes.
     if (!last) return { ...summary, error: 'history_unreadable' };
-    const signals = await readSignals(env, rules, now, last.get('newFeedback') ?? null, jobs);
+    const signals = await readSignals(env, rules, now, last.get('newFeedback') ?? null, jobs, last.get('roomReports') ?? null);
     const firing = firingRules(rules, signals);
     summary.firing = firing.map((f) => f.rule);
     if (!firing.length) return summary;

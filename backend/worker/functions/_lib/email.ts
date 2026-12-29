@@ -187,6 +187,55 @@ export function sendLater(env: EmailEnv, waitUntil: ((p: Promise<unknown>) => vo
   return p;
 }
 
+// ── What became of them ──────────────────────────────────────────────
+
+/** The newest emails sent, as the email service lists them: `last` is the last thing known of each. */
+export interface SentEmail { id: string; to: string[]; subject: string; at: string; last: string }
+const PAGES = 5;
+
+/**
+ * Up to 500 of the newest emails and what became of each. Nothing is stored:
+ * it is asked when the console page opens. `restricted`: the key may only send.
+ */
+export async function listSent(env: EmailEnv): Promise<{ ok: true; emails: SentEmail[]; more: boolean } | { ok: false; error: 'not_configured' | 'restricted' | 'unavailable' }> {
+  if (!emailConfigured(env)) return { ok: false, error: 'not_configured' };
+  const emails: SentEmail[] = [];
+  let after = '';
+  let more = false;
+  for (let page = 0; page < PAGES; page += 1) {
+    try {
+      const res = await fetch(`${RESEND_URL}?limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`, { headers: { authorization: `Bearer ${env.RESEND_API_KEY?.trim()}` }, signal: AbortSignal.timeout(10_000) });
+      const body = (await res.json().catch(() => null)) as { data?: Array<{ id?: string; to?: string[] | string; subject?: string; created_at?: string; last_event?: string }>; has_more?: boolean; name?: string } | null;
+      if (!res.ok) {
+        // Later pages that fail (too many requests a second) cost only the older emails.
+        if (emails.length) { more = true; break; }
+        return { ok: false, error: body?.name === 'restricted_api_key' || res.status === 401 || res.status === 403 ? 'restricted' : 'unavailable' };
+      }
+      const rows = Array.isArray(body?.data) ? body.data : [];
+      for (const e of rows) if (e.id) emails.push({ id: e.id, to: [e.to ?? []].flat(), subject: e.subject ?? '', at: new Date((e.created_at ?? '').replace(' ', 'T').replace(/\+00$/, 'Z')).toISOString(), last: e.last_event ?? 'sent' });
+      more = body?.has_more === true;
+      after = rows[rows.length - 1]?.id ?? '';
+      if (!more || !after) break;
+    } catch {
+      if (emails.length) { more = true; break; }
+      return { ok: false, error: 'unavailable' };
+    }
+  }
+  return { ok: true, emails, more };
+}
+
+/** Which of our emails this is, from its subject (the list does not carry our tags). */
+export function kindOfSubject(subject: string): EmailKind {
+  if (subject.startsWith('[Test]')) return 'test';
+  if (subject === 'Welcome to VinaX') return 'welcome';
+  if (/signed in to your VinaX account$|^New sign-in to your VinaX account$/.test(subject)) return 'newSignIn';
+  if (/ is your VinaX code$/.test(subject)) return 'code';
+  if (subject === 'You have been added to the VinaX console') return 'adminInvite';
+  if (/^(.+, y|Y)our music is waiting$/.test(subject)) return 'comeback';
+  if (/^VinaX last week|weekly summary/i.test(subject)) return 'weeklySummary';
+  return 'message';
+}
+
 // ── What the emails say ───────────────────────────────────────────────
 
 export const escapeHtml = (s: string): string =>
