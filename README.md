@@ -624,6 +624,7 @@ Everything runs on the device, so listening history never goes to a server. Path
   - **A pick never decides what the listener wants (1.44).** Autoplay's own songs used to count as the listener's choices, so one stray pick turned the queue: a single Hanuman Chalisa made a love-song sitting devotional, one Telugu batch from the ladder made a Tamil sitting Telugu. The player says which queue songs are Autoplay's (`BuildOptions.auto`); only the others, and picks the listener liked, may start a style (`ctx.styleStarters`) and say which languages and devotional songs belong (`belongsTo`). The ladder uses songs that do not belong only when it has nothing else.
   - **By the artist, not by the name (1.44, `creditedTo` in `candidates.ts`).** The catalogue answers a search for "Amir Ameer" with "Umer Umer"; a song found for an artist now has to credit them.
   - **Films, spellings and thin pools (1.44, `alike.ts`, `mixer.ts`).** Songs of one film wait `FILM_GAP` 6 others; the same recording under another English spelling ("Yeadho", "Yedho": same consonants, lead artist and length) is one song; a plan holds at most three songs per lead artist unless one artist is being played on purpose; and a stretch ends after `SHORT_STRETCH` 5 songs rather than bring an artist back too soon.
+  - **It hears the songs (1.45, `services/sound/`).** Mood and energy were guessed from the words of the title, which say nothing about four songs in five. Now the 18 likeliest picks (`LISTEN_TO`) and the songs behind them are measured on the device before the final order is made: `listen.ts` reads the first 160 KB of the catalogue's 12 kbps copy, `measure.ts` works out energy (0..1) and tempo with fixed arithmetic (loudness, change, bass, beat, hits; no model, no service), and `store.ts` remembers 2,000 songs. The mixer then keeps neighbours alike and the stretch near the sitting's own energy (`sittingEnergy`); `energyOfSong`, `inferMood` and `buildSongProfile` use the measurement first and the title only without one. Waits at most `LISTEN_MS` 2.2 s, never when the listener is already waiting; off with Data saver, on 2G and offline. It tells lively from calm, not sad from romantic; tempo can be an octave out. Measured with the same simulator (702 songs a run): lurches in energy between neighbours fell from 167–179 to 70–85, songs far from the energy the sitting began with from 162–207 to 101–131; skips stayed the same.
   - **Measured** on the live catalogue with `eval/live/autoplay-live.sim.ts` (351 songs, two runs, against 1.27): the same artist within four songs fell from about 100 times to 0, songs by an artist already skipped twice from 10 to 1, lead artists rose from 143 to 190. Skips by the simulated listener stayed the same (about 62), so this is variety and manners, not proof of better taste.
 
 | # | Stage | Module | What |
@@ -656,7 +657,7 @@ Candidate gathering keeps at most six catalogue requests in flight, reuses answe
 | Familiar / Balanced / Discover: lean -1/0/+1, `DISCOVERY_SHARE` 5/20/45% | `discoveryMode` setting |
 | Mix languages `'mix'` (seed + listener's languages, spacing rules) or `'one'` (lock); no longer in Settings since 1.20 | `queueLanguages` setting |
 | Tunes and styles (`dj`, `folk`, devotional; `STYLE_MIN_SHARE` 0.8) | `tune.ts`, `style.ts` |
-| `AUTOPLAY_BATCH` 12, `REFILL_BELOW` 8, `ANCHORS` 3, `ARTIST_GAP` 6, `ARTIST_TURNS` 2 per 20, `FILM_GAP` 6, `SHORT_STRETCH` 5 | `services/autoplay/`, `store/queueRules.ts` |
+| `AUTOPLAY_BATCH` 12, `REFILL_BELOW` 8, `ANCHORS` 3, `ARTIST_GAP` 6, `ARTIST_TURNS` 2 per 20, `FILM_GAP` 6, `SHORT_STRETCH` 5, `LISTEN_TO` 18, `LISTEN_MS` 2.2 s | `services/autoplay/`, `store/queueRules.ts` |
 
 ### What is stored where
 
@@ -667,6 +668,7 @@ Candidate gathering keeps at most six catalogue requests in flight, reuses answe
 | Exposure ledger + snoozes | `localStorage` `vinax.recs.exposure.v1` (600 rows, 45 days) |
 | Per-source record | `localStorage` `vinax.recs.arms.v1` (one row; counts fade, 30-day half-life) |
 | The session's bank | memory only (600 songs, 3 hours) |
+| How songs sound (energy, tempo) | `localStorage` `vinax.sound.v1` (2,000 songs; about the songs, not the listener) |
 | Lifetime heard-set | IndexedDB `vinax-heard`, Bloom filter in memory (`bloom.ts`); in the backup, never account sync |
 | Outcomes, seed memory | `recMemory.ts` (60 days; seeds 12 h) |
 | Your Week | `localStorage` `vinax.weekly.v1` |

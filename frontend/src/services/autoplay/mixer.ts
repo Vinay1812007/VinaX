@@ -37,6 +37,8 @@ export interface MixOptions {
   skipped?: ReadonlyMap<string, number>;
   /** How an artist's songs have gone over with this listener, −1 (always skipped) … 1 (always finished); 0 = nothing known. */
   record?: (lead: string) => number;
+  /** 1.45 — the sitting's energy, 0..1, when enough of it has been measured (`sittingEnergy`): the stretch stays around it. */
+  energy?: number | null;
   /** An artist the listener is playing on purpose (an artist page, their radio): no limit on turns, only on neighbours. */
   focus?: string | null;
   rand: () => number;
@@ -51,7 +53,7 @@ export const WINDOW = 20;
 export const FILM_GAP = 6;
 
 /** What each consideration is worth. A song at the top of the leading list scores 1. */
-export const WORTH = { agreement: 0.25, energy: 0.35, language: 0.3, strangeLanguage: 0.15, reach: 0.12, heardArtist: 0.12, skippedArtist: 0.5, record: 0.45, luck: 0.08 } as const;
+export const WORTH = { agreement: 0.25, energy: 0.35, sitting: 0.35, language: 0.3, strangeLanguage: 0.15, reach: 0.12, heardArtist: 0.12, skippedArtist: 0.5, record: 0.45, luck: 0.08 } as const;
 
 export const leadOf = (s: Song): string => (s.artists?.[0]?.name ?? s.subtitle?.split(',')[0] ?? '').trim().toLowerCase();
 
@@ -132,6 +134,7 @@ export function mix(plans: readonly MixPlan[], o: MixOptions): Song[] {
     v -= WORTH.skippedArtist * (o.skipped?.get(e.lead) ?? 0);
     v += WORTH.record * (o.record?.(e.lead) ?? 0);
     if (e.lead !== focus) v -= WORTH.heardArtist * turns(e.lead, WINDOW * 2);
+    if (typeof o.energy === 'number') v -= WORTH.sitting * Math.abs(o.energy - energyOfSong(e.song));
     if (!prev) return v;
     v -= WORTH.energy * Math.abs(energyOfSong(prev) - energyOfSong(e.song));
     if (known(prev.language) && known(e.song.language) && prev.language !== e.song.language) v -= WORTH.language;

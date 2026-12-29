@@ -581,7 +581,7 @@ export default function SettingsPage() {
             <Row stack label="Download quality" note={`Downloads save at ${qualityLevel(s.downloadQuality).kbps} kbps, or the closest available.`} keywords="bitrate offline download very high 320 kbps">
               <Segmented<AudioQualityPref> label="Download quality" value={s.downloadQuality} onChange={s.setDownloadQuality} options={QUALITY_LEVELS.map((l) => ({ value: l.value, label: l.label }))} />
             </Row>
-            <Row label="Data saver" note="Medium audio (96 kbps), no video canvas, lighter artwork." keywords="mobile data">
+            <Row label="Data saver" note="Medium audio (96 kbps), no video canvas, lighter artwork, and no sampling of the songs that may play next." keywords="mobile data">
               <Toggle on={s.dataSaver} onChange={s.setDataSaver} label="Data saver" />
             </Row>
             {isNativePlatform() && (

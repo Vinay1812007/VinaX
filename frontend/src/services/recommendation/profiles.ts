@@ -1,6 +1,7 @@
 import type { HistoryEntry, Song } from '@/types';
 import type { TasteProfile } from '@/services/personalization/profile';
 import { inferMood, type Mood } from './mood';
+import { soundOf } from '@/services/sound/store';
 import type { SongFeature } from './types';
 
 /**
@@ -9,7 +10,7 @@ import type { SongFeature } from './types';
  * still; a value derived from another one (energy or tempo from the mood)
  * multiplies down by DERIVED. Unknown is 0: it contributes nothing.
  */
-export const FEATURE_CONFIDENCE = { catalogue: 1, classifier: 0.6, title: 0.35, derived: 0.5 } as const;
+export const FEATURE_CONFIDENCE = { catalogue: 1, measured: 0.9, classifier: 0.6, title: 0.35, derived: 0.5 } as const;
 
 export interface FeatureConfidence {
   mood: number;
@@ -131,12 +132,16 @@ export function buildSongProfile(song: Song, classified: readonly SongFeature[] 
   const hintedGenres = inferred(GENRE_HINTS, text);
   const hintedVibes = inferred(VIBE_HINTS, text);
   const moodHint = clean(song.mood);
+  // 1.45 — measured from the song itself: better than any guess, below what the catalogue states.
+  const heard = soundOf(song.id);
   const titleMood = inferMood(song);
   const [mood, moodConf]: [Mood, number] = ['romantic', 'energetic', 'chill', 'melancholy', 'devotional', 'neutral'].includes(moodHint)
     ? [moodHint as Mood, given('mood')]
-    : [titleMood, titleMood === 'neutral' ? 0 : FEATURE_CONFIDENCE.title];
-  const energyGiven = finite(song.energy);
-  const tempoGiven = finite(song.tempo);
+    : [titleMood, titleMood === 'neutral' ? 0 : heard && (titleMood === 'energetic' || titleMood === 'chill') ? FEATURE_CONFIDENCE.classifier : FEATURE_CONFIDENCE.title];
+  const catalogueEnergy = finite(song.energy);
+  const catalogueTempo = finite(song.tempo);
+  const energyGiven = catalogueEnergy ?? heard?.energy ?? null;
+  const tempoGiven = catalogueTempo ?? (heard?.tempo || null);
   return {
     id: song.id,
     language: song.language ? clean(song.language) : null,
@@ -151,8 +156,8 @@ export function buildSongProfile(song: Song, classified: readonly SongFeature[] 
     artistNames: artists.map((a) => clean(a?.name)).filter(Boolean),
     confidence: {
       mood: moodConf,
-      energy: energyGiven !== null ? given('energy') : moodConf * FEATURE_CONFIDENCE.derived,
-      tempo: tempoGiven !== null ? given('tempo') : moodConf * FEATURE_CONFIDENCE.derived,
+      energy: energyGiven !== null ? (catalogueEnergy === null ? FEATURE_CONFIDENCE.measured : given('energy')) : moodConf * FEATURE_CONFIDENCE.derived,
+      tempo: tempoGiven !== null ? (catalogueTempo === null ? FEATURE_CONFIDENCE.classifier : given('tempo')) : moodConf * FEATURE_CONFIDENCE.derived,
       genres: suppliedGenres.length ? given('genre') : hintedGenres.length ? FEATURE_CONFIDENCE.title : 0,
       vibes: suppliedVibes.length ? given('vibe') : hintedVibes.length ? FEATURE_CONFIDENCE.title : 0,
     },

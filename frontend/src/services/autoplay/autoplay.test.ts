@@ -33,6 +33,7 @@ import { noteSessionEvent, resetSessionIntent } from '@/services/personalization
 import { emitPlaybackEvent } from '@/services/playback/session';
 import { armStats, resetArms } from '@/services/recommendation/arms';
 import { useSettingsStore } from '@/store/settingsStore';
+import { rememberSounds, resetSounds } from '@/services/sound/store';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useHistoryStore } from '@/store/historyStore';
 
@@ -54,6 +55,21 @@ beforeEach(() => {
   useSettingsStore.setState({ kidMode: false, mutedLanguages: [] });
   useLibraryStore.setState({ hiddenSongIds: [], hiddenArtists: [] });
   useHistoryStore.setState({ entries: [] });
+});
+
+describe('the mixer hears the songs', () => {
+  const plans = (...songs: Song[]) => [{ songs, weight: 1 }];
+  const order = (energy: number | null) => ids(mix(plans(song('loud'), song('calm')), { limit: 2, before: [], energy, rand: () => 0 }));
+  beforeEach(() => {
+    resetSounds();
+    rememberSounds([['loud', { energy: 0.95, tempo: 130 }], ['calm', { energy: 0.1, tempo: 70 }]]);
+  });
+
+  it('1.45 — a calm sitting is not followed by a dance song only because it ranks a little higher', () => {
+    expect(order(null)).toEqual(['loud', 'calm']);
+    expect(order(0.1)).toEqual(['calm', 'loud']);
+    expect(order(0.9)).toEqual(['loud', 'calm']);
+  });
 });
 
 describe('Autoplay', () => {

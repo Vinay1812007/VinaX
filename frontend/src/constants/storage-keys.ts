@@ -32,6 +32,8 @@ export const KEYS = {
   /** 14.0.3 — third-party session insights (heatmaps, masked replays): its own opt-in, off by default. */
   sessionInsightsConsent: `${STORAGE_PREFIX}.session-insights-consent.v1`,
   downloads: `${STORAGE_PREFIX}.downloads.v1`,
+  /** 1.45 — energy and tempo of songs, measured on this device (services/sound). */
+  sound: `${STORAGE_PREFIX}.sound.v1`,
   alarm: `${STORAGE_PREFIX}.alarm.v1`,
   lyricsOffset: `${STORAGE_PREFIX}.lyrics-offset.v1`,
   /** Package D10 — recent karaoke sessions ("Sing again" on the Karaoke page). */

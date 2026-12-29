@@ -9,8 +9,8 @@ import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isEpisode } from '@/features/podcasts/episode';
 import { getSessionIntent } from '@/services/personalization/sessionIntent';
-import { drawAnchors, readSitting, type SittingSong } from './sitting';
-import { artistRecord, leadOf, mix, type MixPlan } from './mixer';
+import { drawAnchors, readSitting, sittingEnergy, type SittingSong } from './sitting';
+import { artistRecord, leadOf, mix, type MixOptions, type MixPlan } from './mixer';
 import { matchesStyle } from '@/services/recommendation/style';
 import { Respellings } from './alike';
 import { loadProfile } from '@/services/personalization/storage';
@@ -93,6 +93,13 @@ const PLAN_ASK = 36;
 const PLAN_ARTIST_CAP = 3;
 /** The taste plans' own budget inside the player's deadline: the rest is kept for the ladder. */
 export const PLAN_DEADLINE_MS = 5_000;
+/**
+ * 1.45 — listening ahead (services/sound): of the songs the mixer likes best,
+ * this many are measured before the final order is made, within this long.
+ * The mixer then hears them: no lullaby after a dance song.
+ */
+export const LISTEN_TO = 18;
+export const LISTEN_MS = 2_200;
 /** When the listener is already waiting at the end of the queue. */
 export const PLAN_URGENT_DEADLINE_MS = 2_600;
 /**
@@ -320,6 +327,9 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   const excludeIds = [...new Set(avoid.map((s) => s.id))];
   const excludeKeys = [...new Set(avoid.map(songKey))];
   const focus = focusArtist(sitting, opts.chosen ?? []);
+  // The songs behind this stretch are measured while the plans are made.
+  const { listenAhead } = await import('@/services/sound/listen');
+  const heardSitting = listenAhead([...anchors.map((a) => a.song), ...sitting.slice(0, 6).filter((s) => s.pull > 0).map((s) => s.song)], PLAN_DEADLINE_MS, signal);
   const made = await Promise.all(anchors.map(async (anchor, i) => {
     const base = getRecommendationContext(anchor.song, 'next');
     const salt = base.salt + Math.floor(rand() * 1_000_003);
@@ -340,18 +350,22 @@ async function tastePlan(queue: readonly Song[], sitting: readonly SittingSong[]
   const ready = made.filter((m): m is typeof m & { plan: NonNullable<typeof m.plan> } => !!m.plan?.songs.length);
   if (!ready.length) return [];
   const lists: MixPlan[] = ready.map(({ plan, weight }) => ({ weight, songs: pickAutoplay(plan.songs.filter(belongs), queue, PLAN_ASK, { recent: RECENT_PLAYS }) }));
-  const mixed = mix(
-    mostlyNew(lists, heardSet.hasHeard, HEARD_SHARE[ready[0].ctx.discoveryMode ?? 'balanced']),
-    {
-      limit: AUTOPLAY_BATCH * 2,
-      enough: SHORT_STRETCH,
-      before: queue,
-      skipped: pushedAway(ready[0].ctx.sessionIntent?.artistPull),
-      record: artistRecord(useHistoryStore.getState().entries, useLibraryStore.getState().favorites),
-      focus,
-      rand,
-    },
-  );
+  const pool = mostlyNew(lists, heardSet.hasHeard, HEARD_SHARE[ready[0].ctx.discoveryMode ?? 'balanced']);
+  const rules: MixOptions = {
+    limit: AUTOPLAY_BATCH * 2,
+    enough: SHORT_STRETCH,
+    before: queue,
+    skipped: pushedAway(ready[0].ctx.sessionIntent?.artistPull),
+    record: artistRecord(useHistoryStore.getState().entries, useLibraryStore.getState().favorites),
+    focus,
+    rand,
+  };
+  // A first order says which songs are worth measuring; the final one is made knowing how they sound.
+  // Somebody already waiting gets the first order, and the measuring serves the next stretch.
+  const likely = listenAhead(mix(pool, { ...rules, limit: LISTEN_TO, energy: sittingEnergy(sitting) }), LISTEN_MS, signal);
+  if (!opts.urgent) await Promise.all([likely, heardSitting]);
+  if (signal?.aborted) return [];
+  const mixed = mix(pool, { ...rules, energy: sittingEnergy(sitting) });
   // Two plans can hold two versions of one song: the last check keeps the first.
   const songs = pickAutoplay(mixed, queue, AUTOPLAY_BATCH, { recent: RECENT_PLAYS });
   if (!songs.length) return [];

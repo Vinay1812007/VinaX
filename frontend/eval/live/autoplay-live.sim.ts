@@ -22,12 +22,15 @@
  *   stranger     picked "for an artist" who is not credited on it: a name
  *                search that matched something else
  *   respelt      the same recording as one played before, title spelt another way
+ *   jump         a lurch in energy from one song to the next (over 0.4 of the scale)
+ *   offMood      a song far from the energy of the song the day began with (over 0.4)
  *   prayer       a devotional song in a sitting that is not devotional
  *
  *   npx vitest run --config eval/live/vitest.config.ts
  *   SIM_PLAYS, SIM_DAYS, SIM_SEED, SIM_LANGUAGE size and place the run.
  */
-import { describe, expect, it } from 'vitest';
+import { spawn } from 'node:child_process';
+import { describe, expect, it, vi } from 'vitest';
 import type { Song } from '@/types';
 import { getSong } from '@/services/api/saavn';
 import * as autoplay from '@/services/autoplay';
@@ -43,8 +46,27 @@ import { useLibraryStore } from '@/store/libraryStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import * as rules from '@/store/queueRules';
 import { useRecsDebugStore } from '@/store/recsDebugStore';
+import { listenAhead } from '@/services/sound/listen';
+import { soundOf } from '@/services/sound/store';
 import { songKey } from '@/services/recommendation/songKey';
 import { matchesStyle } from '@/services/recommendation/style';
+
+// Node has no audio decoder: ffmpeg stands in for the browser's (the same samples, checked in Chrome).
+vi.mock('@/services/sound/decode', () => ({
+  canDecode: () => true,
+  decodeSound: (file: ArrayBuffer) => new Promise<Float32Array>((resolve, reject) => {
+    const p = spawn('ffmpeg', ['-v', 'quiet', '-i', 'pipe:0', '-f', 'f32le', '-ac', '1', '-ar', '8000', '-']);
+    const parts: Buffer[] = [];
+    p.stdout.on('data', (d: Buffer) => parts.push(d));
+    p.stdin.on('error', () => undefined);
+    p.on('error', reject);
+    p.on('close', () => {
+      const b = Buffer.concat(parts);
+      resolve(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))));
+    });
+    p.stdin.end(Buffer.from(file));
+  }),
+}));
 
 const PLAYS = Number(process.env.SIM_PLAYS ?? 40);
 const DAYS = Number(process.env.SIM_DAYS ?? 3);
@@ -80,7 +102,7 @@ function stranger(song: Song): boolean {
 type Rules = typeof rules & { REFILL_BELOW?: number; afterSkip?: (s: rules.QueueSnapshot, song: Song, streak: number) => rules.QueueSnapshot };
 const queueRules: Rules = rules;
 
-interface Day { songs: number; skipped: number; again: number; artists: number; close: number; before: number; film: number; foreign: number; stranger: number; respelt: number; prayer: number; empty: number; planMs: number[] }
+interface Day { songs: number; skipped: number; again: number; artists: number; close: number; before: number; film: number; foreign: number; stranger: number; respelt: number; prayer: number; jump: number; offMood: number; empty: number; planMs: number[] }
 
 async function listen(seed: Song, language: string): Promise<Day[]> {
   await resetProfile();
@@ -97,6 +119,7 @@ async function listen(seed: Song, language: string): Promise<Day[]> {
   const ever = new Set<string>();
   const heard: Song[] = [];
   const out: Day[] = [];
+  const days: Song[][] = [];
   for (let day = 1; day <= DAYS; day += 1) {
     resetWalk();
     autoplay.resetAutoplay();
@@ -173,20 +196,37 @@ async function listen(seed: Song, language: string): Promise<Day[]> {
       stranger: strangers,
       respelt: after.filter((s, i) => [...heard, ...after.slice(0, i)].some((p) => respelling(p, s))).length,
       prayer: matchesStyle(seed, 'devotional') ? 0 : after.filter((s) => matchesStyle(s, 'devotional')).length,
+      jump: 0,
+      offMood: 0,
       empty,
       planMs,
     });
     for (const id of ids) ever.add(id);
     heard.push(...after);
+    days.push(played);
     // eslint-disable-next-line no-console
     console.log(`SIM  day ${day}: ${after.slice(0, 14).map((s) => `${s.title} — ${s.artists[0]?.name ?? '?'}${dislikes(lead(s)) ? ' ✗' : ''}`).join(' | ')}`);
   }
+  // Only now, with every day over, is everything that played measured: the judge must not teach the engine.
+  await listenAhead(days.flat(), 120_000);
+  days.forEach((played, i) => {
+    const energies = played.map((s) => soundOf(s.id)?.energy ?? null);
+    const start = energies[0];
+    energies.forEach((e, n) => {
+      const before = energies[n - 1];
+      if (n === 0 || e === null) return;
+      if (typeof before === 'number' && Math.abs(e - before) > 0.4) out[i].jump += 1;
+      if (start !== null && Math.abs(e - start) > 0.4) out[i].offMood += 1;
+    });
+    // eslint-disable-next-line no-console
+    console.log(`ENERGY day ${i + 1}: ${energies.map((e) => (e === null ? '--' : e.toFixed(2).slice(1))).join(' ')}`);
+  });
   return out;
 }
 
 describe('Autoplay against the live catalogue', () => {
   it('finds songs this listener wants, day after day', async () => {
-    const total = { songs: 0, skipped: 0, again: 0, artists: 0, close: 0, before: 0, film: 0, foreign: 0, stranger: 0, respelt: 0, prayer: 0, empty: 0 };
+    const total = { songs: 0, skipped: 0, again: 0, artists: 0, close: 0, before: 0, film: 0, foreign: 0, stranger: 0, respelt: 0, prayer: 0, jump: 0, offMood: 0, empty: 0 };
     for (const id of SEEDS) {
       const seed = await getSong(id);
       const days = await listen(seed, seed.language ?? 'telugu');

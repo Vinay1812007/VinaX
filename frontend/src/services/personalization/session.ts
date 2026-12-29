@@ -1,5 +1,6 @@
 import type { Song } from '@/types';
 import { inferMood, type Mood } from '@/services/recommendation/mood';
+import { soundOf } from '@/services/sound/store';
 
 /**
  * Package A1 — the session vector.
@@ -27,8 +28,8 @@ interface WindowEntry {
   hour: number;
 }
 
-/** Coarse energy per mood — no audio analysis available, so we map the
- *  keyword-inferred mood onto an energy axis. Energetic songs sit high,
+/** Coarse energy per mood, for a song nobody has measured yet: the
+ *  keyword-inferred mood mapped onto the energy axis. Energetic songs sit high,
  *  melancholy low; neutral stays mid so it never skews a run. */
 export const MOOD_ENERGY: Record<Mood, number> = {
   energetic: 0.9,
@@ -39,10 +40,10 @@ export const MOOD_ENERGY: Record<Mood, number> = {
   neutral: 0.5,
 };
 
-/** Energy of a single song, from its inferred mood. Exported so the scorer
+/** Energy of a single song: measured (services/sound) when it has been, else from its inferred mood. Exported so the scorer
  *  can score a candidate on the same axis the window is built from. */
 export function energyOfSong(song: Song | null | undefined): number {
-  return MOOD_ENERGY[inferMood(song)];
+  return soundOf(song?.id)?.energy ?? MOOD_ENERGY[inferMood(song)];
 }
 
 function readWindow(): WindowEntry[] {
@@ -73,7 +74,7 @@ export function recordSessionPlay(song: Song): void {
   const mood = inferMood(song);
   const entry: WindowEntry = {
     mood,
-    energy: MOOD_ENERGY[mood],
+    energy: energyOfSong(song),
     language: song.language ?? null,
     hour: new Date().getHours(),
   };
