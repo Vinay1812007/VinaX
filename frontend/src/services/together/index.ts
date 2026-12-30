@@ -248,7 +248,7 @@ export async function updateRoom(
   queue: RoomTrack[] = [],
   consumedIds: string[] = [],
   at?: number,
-  jam?: { guestControl: boolean } & Partial<RoomSettings>,
+  jam?: Partial<RoomSettings & { guestControl: boolean }>,
 ): Promise<UpdateResult> {
   try {
     const stamped = typeof at === 'number' && Number.isFinite(at);
@@ -274,6 +274,21 @@ export function hostTokenFor(code: string): string | null {
 /** True when this device holds the host token for `code` (survives a reload). */
 export function isHostOf(code: string): boolean {
   return !!getHostToken(code);
+}
+
+/** The room is gone: its key is of no more use. */
+export const forgetRoom = (code: string): void => forgetHostToken(code);
+
+/**
+ * The room this device started and never ended (the phone closed the app, or
+ * the tab was shut), if it is still open. Only the newest one is looked up.
+ */
+export async function myOpenRoom(): Promise<{ code: string; listeners: number } | null> {
+  const newest = Object.entries(pruneAndPersist(readHostTokens())).sort((a, b) => b[1].at - a[1].at)[0]?.[0];
+  if (!newest) return null;
+  const d = await getRoom(newest);
+  if (d && !d.room) forgetHostToken(newest);
+  return d?.room ? { code: newest, listeners: d.memberCount ?? 0 } : null;
 }
 
 /** Guest: ask the host to add a song to the shared queue. Resolves true only

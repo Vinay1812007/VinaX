@@ -15,6 +15,7 @@ import { useReasonStore } from '@/store/reasonStore';
 import { beginArtSwipe, endArtSwipe, moveArtSwipe, swipeFollow, type ArtSwipe } from '@/features/player/artSwipe';
 import { CreditsPanel } from '@/features/player/CreditsPanel';
 import { SleepTimerButton, SleepTimerOptions, SleepTimerSheet } from '@/features/player/SleepTimer';
+import { TogetherButton } from '@/features/player/TogetherButton';
 import { StageLyrics } from '@/features/lyrics/StageLyrics';
 import { markFeature } from '@/services/analytics/featureUse';
 import { useSyncedLyrics } from '@/features/lyrics/useSyncedLyrics';
@@ -679,6 +680,7 @@ export default function NowPlayingPage() {
               {/* The deck: the song, the liquid waveform scrubber and the transport. */}
               {dotted ? (
                 <div className="vx-np-dots-modes">
+                  {pageOn('/together') && <TogetherButton onWide={() => pickTab('together')} />}
                   {shuffleButtonOf(true)}
                   {repeatButtonOf(true)}
                 </div>

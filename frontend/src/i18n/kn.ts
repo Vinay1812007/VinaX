@@ -524,5 +524,14 @@ const KN: Record<string, string> = {
   "This device already has a passkey for your account.": "ಈ ಸಾಧನದಲ್ಲಿ ನಿಮ್ಮ ಖಾತೆಯ ಪಾಸ್‌ಕೀ ಈಗಾಗಲೇ ಇದೆ.",
   "You have 10 passkeys already. Remove one first.": "ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ 10 ಪಾಸ್‌ಕೀಗಳಿವೆ. ಮೊದಲು ಒಂದನ್ನು ತೆಗೆದುಹಾಕಿ.",
   "Passkeys didn’t work just now. Try again, or sign in another way.": "ಪಾಸ್‌ಕೀ ಈಗ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+  "Vibe the new year with VinaX": "VinaX ಜೊತೆ ಹೊಸ ವರ್ಷವನ್ನು ಸಂಭ್ರಮಿಸಿ",
+  "No music speaker? Don’t worry. Create a room, share the QR with your friends, and every phone plays the same song at the same second.": "ಮ್ಯೂಸಿಕ್ ಸ್ಪೀಕರ್ ಇಲ್ಲವೇ? ಚಿಂತೆ ಬೇಡ. ಒಂದು ರೂಮ್ ತೆರೆಯಿರಿ, QR ಅನ್ನು ಸ್ನೇಹಿತರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ. ಎಲ್ಲ ಫೋನ್‌ಗಳಲ್ಲೂ ಒಂದೇ ಹಾಡು, ಒಂದೇ ಕ್ಷಣದಲ್ಲಿ ಕೇಳಿಸುತ್ತದೆ.",
+  "Starting…": "ಆರಂಭವಾಗುತ್ತಿದೆ…",
+  "Start the {year} party": "{year} ಪಾರ್ಟಿ ಆರಂಭಿಸಿ",
+  "Join a room": "ರೂಮ್ ಸೇರಿ",
+  "Maybe later": "ಆಮೇಲೆ ನೋಡೋಣ",
+  "Couldn’t start a session — check your connection and try again.": "ಸೆಷನ್ ಆರಂಭಿಸಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "{year} party": "{year} ಪಾರ್ಟಿ",
+  "Live": "ಲೈವ್",
 };
 export default KN;

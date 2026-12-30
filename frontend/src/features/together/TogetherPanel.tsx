@@ -20,7 +20,7 @@ import '@/styles/pages/together.css';
  * by scanning the host's QR, and — once live — sees the code, the QR, who is
  * listening and the way into the full room (chat, requests, reactions).
  */
-export default function TogetherPanel(): ReactNode {
+export default function TogetherPanel({ inputId = 'vx-ltp-code' }: { inputId?: string }): ReactNode {
   const mode = useTogether((s) => s.mode);
   const code = useTogether((s) => s.code);
   const status = useTogether((s) => s.status);
@@ -57,7 +57,7 @@ export default function TogetherPanel(): ReactNode {
           {starting ? 'Starting…' : current ? 'Start a room with this song' : 'Start a room'}
         </button>
         <p className="vx-ltp-or">or join a friend’s room</p>
-        <JoinRoom inputId="vx-ltp-code" disabled={starting} />
+        <JoinRoom inputId={inputId} disabled={starting} />
         {/* 1.12.12 — the tour runs on the Listen Together page, on its real buttons. */}
         <button type="button" className="vx-ltp-how" onClick={() => useTutorialStore.getState().start('listen-together')}>
           New to this? See how it works

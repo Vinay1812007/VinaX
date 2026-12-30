@@ -1518,6 +1518,19 @@ html.light .vx-np-dots { --ember-500: 5 212 149; --ember-400: 0 227 164; }
   padding: 6px 4px;
   border-radius: 16px;
 }
+/* Listen Together, first in that row: three equal columns, so Shuffle stays in the middle. */
+.vx-np-dots-modes:has(.vx-np-together) { display: grid; grid-template-columns: repeat(3, 104px); justify-content: center; justify-items: center; gap: 4px; }
+.vx-np-together .vx-np-tool-label { max-width: 100px; }
+.vx-np .vx-np-together { color: rgb(var(--ink-200)); }
+.vx-np .vx-np-together.is-live { color: rgb(var(--tide-400)); }
+.vx-np-together-icon { position: relative; display: grid; }
+.vx-np-together-icon > .vx-np-tab-badge, .vx-np-together-icon > .vx-np-tab-live { position: absolute; top: -4px; left: 100%; margin-left: -4px; }
+/* In the New Year season its word turns every second: the name, the party, the name again. */
+.vx-np-tool-label.is-turning { height: 14px; }
+.vx-np-turn { display: grid; animation: vx-np-turn 2s var(--ease-standard) infinite; }
+@keyframes vx-np-turn { 0%, 36% { transform: none; } 50%, 86% { transform: translateY(-14px); } 100% { transform: translateY(-28px); } }
+@media (prefers-reduced-motion: reduce) { .vx-np-turn { animation: none; } }
+html.reduce-motion .vx-np-turn { animation: none; }
 @media (min-width: 1024px) {
   /* 1.35.9 — the player sits at the top of its column (it was centred, low on a
      tall window), with Up next under the tools. */

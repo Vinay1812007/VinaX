@@ -56,6 +56,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import {
   createRoom,
   endRoom,
+  forgetRoom,
   getRoom,
   heartbeat,
   isHostOf,
@@ -95,6 +96,18 @@ import { chatShown, lineKey, noteChat, resetUnread, useRoom } from './room';
 
 const HOST_POLL_MS = 4000;
 const GUEST_POLL_MS = 2000;
+/**
+ * A full room reads less often. While the live line is up it carries what the
+ * host does the instant it happens, so the poll is only a check; every phone
+ * at a party asking every two seconds, all behind one Wi-Fi address, ran into
+ * the server's limit from about the seventh phone and fell out of step.
+ * [more people than this, ms between polls], the largest that applies.
+ */
+const CROWD_POLL_MS: ReadonlyArray<readonly [number, number]> = [[12, 6000], [5, 4000]];
+/** How long a guest waits between two polls. */
+export function guestPollMs(people: number, lineUp: boolean): number {
+  return (lineUp && CROWD_POLL_MS.find(([n]) => people > n)?.[1]) || GUEST_POLL_MS;
+}
 /** After a play or a song change, how often the host looks for the audio to be really moving. */
 const HOST_MOVING_CHECK_MS = 250;
 /** …and after this many looks in a row with sound out, it is running at full speed. */
@@ -118,9 +131,8 @@ function playhead(): number {
   const live = song && audioEngine.currentSongId === song.id ? audioEngine.position() : null;
   return live ?? s.currentTime;
 }
-/** Guests heartbeat every third poll — the server counts a member as present
- *  for 12 s, and halving the POSTs keeps a houseful of phones on one Wi-Fi
- *  inside the per-address budget. */
+/** Guests heartbeat every third turn of the poll's timer (6 s), however often
+ *  they poll: the server counts a member as present for 12 s. */
 const GUEST_HEARTBEAT_EVERY = 3;
 
 let feed = new ReactionFeed();
@@ -377,9 +389,10 @@ export function react(emoji: string): void {
   if (!code) return;
   feed.sent(emoji);
   useRoom.getState().float([emoji]);
-  line?.send('react', { e: emoji, by: myName() });
+  const heard = line?.send('react', { e: emoji, by: myName() }) ?? false;
+  // Heard on the live line, it has arrived: only a reaction nobody got is worth a word.
   void sendReaction(code, emoji).then((ok) => {
-    if (!ok) toast('Reactions aren’t switched on for this server yet');
+    if (!ok && !heard) toast('Couldn’t send that reaction — try again', { key: 'lt-react' });
   });
 }
 
@@ -415,15 +428,17 @@ const CONTROL_FRESH_MS = 10_000;
 /** …a song a guest added stays good for longer: it is added once whenever it is read. */
 const ADD_FRESH_MS = 90_000;
 
+/** How many songs up next the room shows. */
+const UP_NEXT_SHOWN = 8;
+
 /** Who added a song to the queue, and their handle (they may take it out again). */
 const addedBy = new Map<string, { by: string; h: string | null }>();
 
 /** Host: the room settings changed here that the server does not have yet. */
-let wanted: Partial<RoomSettings> = {};
+let wanted: Partial<RoomSettings & { guestControl: boolean }> = {};
 
 function runHost(code: string): () => void {
   let alive = true;
-  wanted = {};
   // The server's clock, from the host's own polls: every push says at which
   // server moment its position was read.
   const server = new ServerClock();
@@ -436,7 +451,7 @@ function runHost(code: string): () => void {
 
   const upNext = (): RoomTrack[] => {
     const s = usePlayerStore.getState();
-    return s.queue.slice(s.index + 1, s.index + 9).map((sg) => {
+    return s.queue.slice(s.index + 1, s.index + 1 + UP_NEXT_SHOWN).map((sg) => {
       const who = addedBy.get(sg.id);
       return { song: sg, by: who?.by ?? null, ...(who?.h ? { h: who.h } : {}) };
     });
@@ -463,11 +478,13 @@ function runHost(code: string): () => void {
     const up = upNext();
     useTogether.getState().patch({ queue: up });
     const asking = { ...wanted };
-    const r = await updateRoom(code, s.queue[s.index] ?? null, position, s.isPlaying, up, [...consumed], at, { guestControl: useTogether.getState().guestControl, ...asking });
+    // Only what the host changed is sent: a host whose tab reloaded does not
+    // know the room's settings yet, and used to hand playback back to everyone.
+    const r = await updateRoom(code, s.queue[s.index] ?? null, position, s.isPlaying, up, [...consumed], at, asking);
     inFlight = false;
     if (!alive) return;
     // The room has the settings now, unless the host has changed one again meanwhile.
-    if (r === 'ok') for (const k of Object.keys(asking) as Array<keyof RoomSettings>) if (wanted[k] === asking[k]) delete wanted[k];
+    if (r === 'ok') for (const k of Object.keys(asking) as Array<keyof typeof asking>) if (wanted[k] === asking[k]) delete wanted[k];
     if (r === 'gone') {
       toast('This session has ended');
       useTogether.getState().reset();
@@ -565,21 +582,18 @@ function runHost(code: string): () => void {
     const who = c.by || 'Someone';
     if (c.cmd === 'add' && c.song?.id) {
       const stub = c.song;
+      // Playing now, or among the songs the room shows as up next. One that is
+      // further down the host's own list still comes forward: the guest was
+      // told it was added, and it used to stay forty songs away.
       const upcoming = (): boolean => {
         const p = usePlayerStore.getState();
-        return p.queue.slice(p.index).some((x) => x.id === stub.id);
+        return p.queue.slice(p.index, p.index + 1 + UP_NEXT_SHOWN).some((x) => x.id === stub.id);
       };
       if (upcoming()) return;
       const song = await fullSong(stub);
       if (!alive || upcoming()) return;
       if (!song) {
         toast(`Couldn’t add “${stub.title}” from ${who} — it isn’t available`);
-        return;
-      }
-      // The player keeps one copy of a song, played ones included: one that has
-      // already played this session is not added again, and the host is told so.
-      if (usePlayerStore.getState().queue.some((x) => x.id === song.id)) {
-        toast(`${who} asked for “${song.title}” again — it has already played`, { key: `lt-add-${song.id}` });
         return;
       }
       addedBy.set(song.id, { by: who, h: c.h });
@@ -613,6 +627,8 @@ function runHost(code: string): () => void {
 
   const poll = async (): Promise<void> => {
     void heartbeat(code);
+    // Changed here as this read set off: its answer may be from before the change.
+    const changing = { ...wanted };
     const d = await getRoom(code);
     if (!alive || !d) return;
     server.add(d);
@@ -631,7 +647,9 @@ function runHost(code: string): () => void {
       people: d.people ?? [],
       me: d.me ?? null,
       hostH: d.me ?? null,
+      guestControl: d.room.guestControl !== false,
       ...settingsOf(d.room),
+      ...changing,
       ...wanted,
     });
     // 1.14 — the guests' commands, in the order they came.
@@ -675,6 +693,7 @@ function runHost(code: string): () => void {
   };
   return () => {
     alive = false;
+    wanted = {};
     unsub();
     window.clearInterval(iv);
     window.clearInterval(watch);
@@ -805,8 +824,11 @@ function inSong(seconds: number, duration: number): number {
 /** Guest: start `song` where the host is, and note the start so its landing is measured. */
 function startInPlace(song: Song): void {
   const at = startPosition(song.id);
+  // The host is paused: the song is made ready where they stopped, and waits.
+  // It used to play out loud here, alone, until the next poll stopped it.
+  const paused = clock.ready && clock.songId === song.id && !clock.isPlaying;
   // `room`: this play is the room's, not a song the listener tapped (see ask()).
-  usePlayerStore.getState().playSong(song, { startAt: at, room: true });
+  usePlayerStore.getState().playSong(song, { startAt: at, room: true, paused });
   trackStartedAt = performance.now();
   landing = at > 0 && clock.isPlaying ? { lead: startLead, at: trackStartedAt } : null;
 }
@@ -853,7 +875,9 @@ const LIVE_OLD_MS = 15_000;
 function runGuest(code: string): () => void {
   let alive = true;
   let misses = 0;
-  let ticks = 0;
+  /** Turns of the timer, and when the room was last read. */
+  let turns = 0;
+  let readAt = -Infinity;
   /** The server moment of the newest answer acted on. */
   let newest = 0;
   /** The server moment of the newest state taken from the live line, and when it came. */
@@ -920,8 +944,7 @@ function runGuest(code: string): () => void {
   };
 
   const tick = async (): Promise<void> => {
-    ticks += 1;
-    if (ticks % GUEST_HEARTBEAT_EVERY === 1) void heartbeat(code);
+    readAt = performance.now();
     const d = await getRoom(code);
     if (!alive) return;
     const store = useTogether.getState();
@@ -1109,8 +1132,15 @@ function runGuest(code: string): () => void {
   };
   livePoke = poke;
 
-  void tick();
-  const iv = window.setInterval(() => void tick(), GUEST_POLL_MS);
+  const turn = (): void => {
+    if (turns % GUEST_HEARTBEAT_EVERY === 0) void heartbeat(code);
+    turns += 1;
+    // Half a turn of slack: timers are never exact.
+    const wait = guestPollMs(useTogether.getState().listenerCount, line?.connected === true) - GUEST_POLL_MS / 2;
+    if (performance.now() - readAt >= wait) void tick();
+  };
+  turn();
+  const iv = window.setInterval(turn, GUEST_POLL_MS);
   const fineIv = window.setInterval(fine, FINE_SYNC_MS);
   const onHide = (e: PageTransitionEvent): void => {
     // A real close (not a bfcache freeze): free our seat right away instead
@@ -1147,7 +1177,8 @@ export function tapToListen(): void {
       missed = null;
       void loadHostSong(hostSong);
     }
-  } else if (!st.isPlaying) {
+  } else if (!st.isPlaying && (clock.isPlaying || !clock.ready)) {
+    // A paused room stays quiet: there is nothing to come in on yet.
     asRoom(() => st.togglePlay());
   }
   lastCorrection = 0; // let the next tick align the position straight away
@@ -1203,7 +1234,11 @@ export async function joinSession(rawCode: string): Promise<JoinResult> {
   // Your own room (e.g. reopened on another tab): rejoin as its host.
   if (isHostOf(code)) {
     const d = await getRoom(code);
-    if (!d?.room) return { ok: false, message: 'That session has ended' };
+    if (!d) return { ok: false, message: 'Couldn’t reach the session — check your connection' };
+    if (!d.room) {
+      forgetRoom(code);
+      return { ok: false, message: 'That session has ended' };
+    }
     useTogether.getState().begin('host', code);
     return { ok: true };
   }
@@ -1391,6 +1426,7 @@ export function takeOut(track: RoomTrack): void {
 export function setGuestControl(on: boolean): void {
   const st = useTogether.getState();
   if (st.mode !== 'host') return;
+  wanted.guestControl = on;
   st.patch({ guestControl: on });
   hostPush?.();
   toast(on ? 'Everyone can play, pause and skip' : 'Only you control playback now', { key: 'lt-ctl' });

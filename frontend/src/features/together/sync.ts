@@ -346,7 +346,9 @@ export function decideCorrection(input: {
   const toggled = hostPlaying !== local.isPlaying;
   // A host that paused is followed even while this device is refilling.
   if (local.isBuffering && !(input.urgent && !hostPlaying && local.isPlaying)) return { kind: 'none', drift };
-  const acted = input.urgent === true && (toggled || Math.abs(drift) > HOST_JUMP_S);
+  // A paused host is followed whatever happened last: waiting out the cooldown
+  // left a phone that had just joined playing by itself for three seconds.
+  const acted = (toggled && !hostPlaying) || (input.urgent === true && (toggled || Math.abs(drift) > HOST_JUMP_S));
   if (!acted && input.sinceLastCorrectionMs < CORRECTION_COOLDOWN_MS) return { kind: 'none', drift };
   // The song ran out here a moment before the host's: wait for the next one.
   // Pressing play now would start this song again from the top.

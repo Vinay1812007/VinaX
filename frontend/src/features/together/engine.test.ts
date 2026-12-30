@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   createRoom: vi.fn(),
   endRoom: vi.fn(async () => undefined),
+  forgetRoom: vi.fn(),
   getRoom: vi.fn(),
   heartbeat: vi.fn(async () => undefined),
   isHostOf: vi.fn(() => false),
@@ -33,7 +34,7 @@ const player = vi.hoisted(() => {
     duration: number;
     followMode: boolean;
     blocked: boolean;
-    playSong: (s: { id: string }) => void;
+    playSong: (s: { id: string }, o?: { paused?: boolean }) => void;
     togglePlay: () => void;
     seek: (t: number) => void;
     enqueue: (s: { id: string }) => void;
@@ -60,7 +61,7 @@ const player = vi.hoisted(() => {
       duration: 200,
       followMode: false,
       blocked: false,
-      playSong: (s: { id: string }) => set({ queue: [s], index: 0, currentTime: 0, isPlaying: !state.blocked }),
+      playSong: (s: { id: string }, o?: { paused?: boolean }) => set({ queue: [s], index: 0, currentTime: 0, isPlaying: !state.blocked && !o?.paused }),
       togglePlay: () => set({ isPlaying: state.blocked ? false : !state.isPlaying }),
       seek: (t: number) => set({ currentTime: t }),
       enqueue: (s: { id: string }) => set({ queue: [...state.queue, s] }),
@@ -150,7 +151,7 @@ vi.mock('@/store/playerStore', () => ({
 }));
 
 import { useTogether } from '@/services/together/session';
-import { addSong, ask, canTakeOut, getTrimMs, joinSession, leaveSession, openChat, playNow, react, removeFromRoom, resync, runSession, say, setGuestControl, setOnThisPhone, setTrimMs, takeOut, tapToListen, TRIM_MAX_MS, typing } from './engine';
+import { addSong, ask, canTakeOut, getTrimMs, guestPollMs, joinSession, leaveSession, openChat, playNow, react, removeFromRoom, resync, runSession, say, setGuestControl, setOnThisPhone, setTrimMs, takeOut, tapToListen, TRIM_MAX_MS, typing } from './engine';
 import { useRoom } from './room';
 
 const song = (id: string, playable = true) => ({ id, title: `Song ${id}`, subtitle: '', images: [], audio: playable ? [{ quality: '320kbps', url: 'u' }] : [] });
@@ -260,7 +261,7 @@ describe('guest', () => {
     api.getRoom.mockResolvedValue(room({ position: 75 }));
     const starts: Array<number | undefined> = [];
     const orig = player.getState();
-    player.set({ playSong: (s: { id: string }, o?: { startAt?: number }) => (starts.push(o?.startAt), orig.playSong(s)) } as never);
+    player.set({ playSong: (s: { id: string }, o?: { startAt?: number; paused?: boolean }) => (starts.push(o?.startAt), orig.playSong(s, o)) } as never);
     expect((await joinSession('ABC123')).ok).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
     // 75 s when the host pushed, plus the answer's flight and the half second a new stream takes to start.
@@ -273,10 +274,38 @@ describe('guest', () => {
     api.getRoom.mockResolvedValue(room({ position: 75, playing: false }));
     const starts: Array<number | undefined> = [];
     const orig = player.getState();
-    player.set({ playSong: (s: { id: string }, o?: { startAt?: number }) => (starts.push(o?.startAt), orig.playSong(s)) } as never);
+    player.set({ playSong: (s: { id: string }, o?: { startAt?: number; paused?: boolean }) => (starts.push(o?.startAt), orig.playSong(s, o)) } as never);
     await joinSession('ABC123');
     await vi.advanceTimersByTimeAsync(0);
     expect(starts).toEqual([75]);
+  });
+
+  it('a song made ready for a paused host stays silent, and tapping does not start it', async () => {
+    api.getRoom.mockResolvedValue(room({ position: 75, playing: false }));
+    await joinSession('ABC123');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(player.getState().queue.map((s) => s.id)).toEqual(['h1']);
+    expect(player.getState().isPlaying).toBe(false);
+    tapToListen();
+    expect(player.getState().isPlaying).toBe(false);
+  });
+
+  it('a full room polls less often while its live line is up, and never drops out of the head count', async () => {
+    expect([guestPollMs(3, true), guestPollMs(6, true), guestPollMs(30, true)]).toEqual([2000, 4000, 6000]);
+    // No live line: the poll is all there is.
+    expect(guestPollMs(30, false)).toBe(2000);
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
+    api.getRoom.mockImplementation(async () => ({ ...room(), memberCount: 30, live: { url: 'wss://abcdefgh.supabase.co/realtime/v1', key: 'sb_publishable_test' } }));
+    useTogether.getState().begin('guest', 'ABC123');
+    const stop = runSession('guest', 'ABC123');
+    await vi.advanceTimersByTimeAsync(0);
+    api.getRoom.mockClear();
+    api.heartbeat.mockClear();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(api.getRoom).toHaveBeenCalledTimes(10);
+    expect(api.heartbeat).toHaveBeenCalledTimes(10);
+    stop();
   });
 
   describe('fine sync', () => {
@@ -973,8 +1002,8 @@ describe('a jam (1.14)', () => {
     player.set({ isPlaying: true });
     await vi.advanceTimersByTimeAsync(4000);
     expect(player.getState().isPlaying).toBe(true);
-    // The host says it is a jam host: every push carries the setting.
-    expect(lastPush()?.[7]).toEqual({ guestControl: true });
+    // The host has changed no setting, so its pushes name none.
+    expect(lastPush()?.[7]).toEqual({});
     stop();
   });
 
@@ -990,7 +1019,36 @@ describe('a jam (1.14)', () => {
     expect(player.getState().queue.map((s) => s.id)).toEqual(['a', 'n1']);
     // Up next says who added it, by handle, so they can take it out again.
     expect(lastPush()?.[4]).toEqual([{ song: song('n1'), by: 'Ravi', h: G }]);
-    expect(lastPush()?.[7]).toEqual({ guestControl: false });
+    // The room is told of the change.
+    expect(api.updateRoom.mock.calls.some((c) => (c[7] as { guestControl?: boolean }).guestControl === false)).toBe(true);
+    stop();
+  });
+
+  it('a host whose tab reloads keeps the room’s settings instead of handing playback back to everyone', async () => {
+    player.set({ queue: [song('a')], index: 0, isPlaying: true });
+    api.getRoom.mockResolvedValue({ ...room({ guestControl: false }), me: H, controls: [cmd({ id: 'c8aaaa', cmd: 'pause' })] });
+    useTogether.getState().begin('host', 'ABC123');
+    const stop = runSession('host', 'ABC123');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.updateRoom.mock.calls.every((c) => !('guestControl' in (c[7] as object)))).toBe(true);
+    expect(useTogether.getState().guestControl).toBe(false);
+    expect(player.getState().isPlaying).toBe(true);
+    stop();
+  });
+
+  it('a guest can ask for a song that has already played, and one far down the host’s list comes forward', async () => {
+    player.set({ queue: ['old', 'now', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'far'].map((id) => song(id)), index: 1, isPlaying: true });
+    api.getSong.mockImplementation(async (id: string) => song(id));
+    api.getRoom.mockResolvedValue({
+      ...room(),
+      me: H,
+      controls: [cmd({ id: 'd1aaaa', cmd: 'add', song: { id: 'old' } }), cmd({ id: 'd2aaaa', cmd: 'add', song: { id: 'far' } }), cmd({ id: 'd3aaaa', cmd: 'add', song: { id: 'n2' } }), cmd({ id: 'd4aaaa', cmd: 'add', song: { id: 'now' } })],
+    });
+    useTogether.getState().begin('host', 'ABC123');
+    const stop = runSession('host', 'ABC123');
+    await vi.advanceTimersByTimeAsync(0);
+    // One already playing or shown as up next is not added a second time.
+    expect(player.getState().queue.map((s) => s.id).slice(11)).toEqual(['old', 'far']);
     stop();
   });
 

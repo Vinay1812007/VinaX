@@ -95,7 +95,9 @@ test('midnight brings the New Year to an open app', async ({ page }) => {
   await setup(page, '2026-12-31T23:59:57+05:30', { human: true, asked: true });
   await page.clock.setSystemTime(new Date('2026-12-31T23:59:57+05:30')); // a clock that runs
   await page.goto('/');
+  // If the party introduction (party-2027.spec.ts) is still open by then, it steps aside.
   await expect(page.getByRole('dialog', { name: 'Happy New Year' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.vx-party')).toHaveCount(0);
   expect(await page.evaluate(() => new Date().getFullYear())).toBe(2027);
 });
 
@@ -124,7 +126,11 @@ for (const [id, at] of [
   test(`${id}: the app is dressed all day, Home brings the greeting back, and one switch undresses it`, async ({ page }) => {
     const errors = await setup(page, at, { human: true, asked: true });
     // Met earlier today: the greeting itself stays shut.
-    await page.addInitScript((key) => localStorage.setItem('vinax.greeting-seen.v1', JSON.stringify(key)), `${id}-${at.slice(0, 4)}`);
+    await page.addInitScript((key) => {
+      localStorage.setItem('vinax.greeting-seen.v1', JSON.stringify(key));
+      // …and so was the New Year party introduction (party-2027.spec.ts).
+      localStorage.setItem('vinax.party-intro.v1', '2027');
+    }, `${id}-${at.slice(0, 4)}`);
     await page.goto('/');
     const day = page.locator(`canvas.vx-day[data-day="${id}"]`);
     await expect(day).toBeAttached({ timeout: 20_000 });

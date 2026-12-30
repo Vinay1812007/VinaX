@@ -520,5 +520,14 @@ const HI: Record<string, string> = {
   "This device already has a passkey for your account.": "इस डिवाइस पर आपके खाते की पासकी पहले से है।",
   "You have 10 passkeys already. Remove one first.": "आपके पास पहले से 10 पासकी हैं। पहले एक हटाएँ।",
   "Passkeys didn’t work just now. Try again, or sign in another way.": "पासकी अभी काम नहीं कर पाई। फिर कोशिश करें, या किसी और तरीके से साइन इन करें।",
+  "Vibe the new year with VinaX": "VinaX के साथ नए साल का मज़ा लें",
+  "No music speaker? Don’t worry. Create a room, share the QR with your friends, and every phone plays the same song at the same second.": "म्यूज़िक स्पीकर नहीं है? कोई बात नहीं। एक रूम बनाइए, QR दोस्तों से शेयर कीजिए, और हर फ़ोन पर एक ही गाना एक ही पल में बजेगा।",
+  "Starting…": "शुरू हो रहा है…",
+  "Start the {year} party": "{year} पार्टी शुरू करें",
+  "Join a room": "रूम में शामिल हों",
+  "Maybe later": "बाद में",
+  "Couldn’t start a session — check your connection and try again.": "सेशन शुरू नहीं हो सका। अपना कनेक्शन देखकर फिर कोशिश करें।",
+  "{year} party": "{year} पार्टी",
+  "Live": "लाइव",
 };
 export default HI;

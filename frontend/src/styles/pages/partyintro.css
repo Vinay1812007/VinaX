@@ -1,0 +1,72 @@
+/* ============================================================================
+   The New Year party introduction (features/together/PartyIntro.tsx). Always
+   dark, on the boot sign's own black, so it carries straight on from it.
+   ========================================================================= */
+.vx-party {
+  --party-ink: 255 246 238;
+  --party-warm: 255 184 112;
+  --party-night: 11 11 18;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: grid;
+  grid-template-rows: minmax(150px, 1fr) auto;
+  padding: var(--safe-top) max(20px, var(--safe-right)) max(12px, var(--safe-bottom)) max(20px, var(--safe-left));
+  overflow: hidden auto;
+  background: rgb(var(--party-night));
+  color: rgb(var(--party-ink));
+  outline: none;
+}
+.vx-party-stage { position: relative; min-width: 0; min-height: 0; margin-inline: calc(-1 * max(20px, var(--safe-left))) calc(-1 * max(20px, var(--safe-right))); }
+/* The light runs out before the words begin, so the picture has no edge. */
+.vx-party-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(rgb(0 0 0) 86%, transparent); }
+
+.vx-party-copy { display: grid; justify-items: center; width: 100%; max-width: 48rem; margin-inline: auto; padding-top: 10px; text-align: center; }
+.vx-party-copy > * { animation: vx-party-in var(--dur-page) var(--ease-enter) calc(var(--dur-instant) * (var(--i) + 2)) backwards; }
+@keyframes vx-party-in { from { opacity: 0; transform: translateY(14px); } }
+.vx-party-name { color: rgb(var(--party-warm)); font-size: var(--type-body-lg); font-weight: 700; }
+.vx-party-title {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(2.125rem, 5.2vw, 4rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+/* The Indian scripts carry marks above and below the line, and lose their shape when squeezed. */
+html:not([lang^='en']) .vx-party-title { font-size: clamp(1.75rem, 4.4vw, 3.25rem); line-height: 1.32; letter-spacing: 0; }
+.vx-party-text { max-width: 46ch; margin-top: 12px; color: rgb(var(--party-ink) / 0.82); font-size: var(--type-body-lg); line-height: 1.5; text-wrap: pretty; }
+.vx-party-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin-top: 22px; }
+.vx-party-go button {
+  flex: 1 1 auto;
+  max-width: 18rem;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  font-size: 16px;
+  font-weight: 700;
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
+}
+.vx-party-go button:active { transform: scale(var(--press-scale)); }
+.vx-party-go button:disabled { opacity: 0.7; }
+.vx-party-start { background: rgb(var(--party-ink)); color: rgb(var(--party-night)); }
+.vx-party-start:hover { background: rgb(var(--party-warm)); }
+.vx-party-join { background: rgb(var(--party-ink) / 0.13); color: rgb(var(--party-ink)); }
+.vx-party-join:hover { background: rgb(var(--party-ink) / 0.2); }
+.vx-party-later { min-height: 44px; margin-top: 6px; padding: 0 18px; border-radius: var(--radius-pill); color: rgb(var(--party-ink) / 0.78); font-size: 15px; font-weight: 600; }
+.vx-party-later:hover { color: rgb(var(--party-ink)); }
+.vx-party button:focus-visible { outline: 3px solid rgb(var(--party-warm)); outline-offset: 3px; }
+
+/* A phone on its side: the words beside the phones. */
+@media (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  .vx-party { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
+  .vx-party-stage { height: 100%; margin-inline-end: 0; }
+  .vx-party-title, html:not([lang^='en']) .vx-party-title { font-size: 1.75rem; }
+  .vx-party-stage canvas { mask-image: linear-gradient(90deg, rgb(0 0 0) 86%, transparent); }
+  .vx-party-text { font-size: var(--type-body); }
+  .vx-party-text { margin-top: 8px; line-height: 1.4; }
+  .vx-party-go { margin-top: 12px; }
+  .vx-party-go button { min-height: 48px; }
+  .vx-party-later { margin-top: 2px; }
+}

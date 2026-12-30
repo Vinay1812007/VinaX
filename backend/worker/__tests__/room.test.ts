@@ -31,6 +31,16 @@ describe('/api/room without a database', () => {
 });
 
 describe('/api/room', () => {
+  it('forty phones behind one address can all follow the room for a minute', async () => {
+    fakeDb({ rooms: [{ code: 'ABC234', host_token: 't', current: null, queue: [], requests: [], position: 0, playing: false, updated_at: new Date().toISOString() }], room_members: [] });
+    const at = (method: string, body?: unknown) => new Request('https://x.test/api/room?code=ABC234', { method, headers: { 'cf-connecting-ip': '10.88.9.9', 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    // A full room: each guest polls every 6 s and heartbeats every 6 s; the host polls every 4 s.
+    const polls = await Promise.all(Array.from({ length: 40 * 10 + 15 }, () => onRequestGet({ request: at('GET'), env: DB_ENV })));
+    expect(polls.filter((r) => r.status === 429)).toHaveLength(0);
+    const beats = await Promise.all(Array.from({ length: 40 * 10 + 15 }, (_, i) => onRequestPost({ request: at('POST', { action: 'heartbeat', code: 'ABC234', deviceId: `d${i % 40}` }), env: DB_ENV })));
+    expect(beats.filter((r) => r.status === 429)).toHaveLength(0);
+  });
+
   it('create answers a 6-character code and the host token, and the row never carries the raw song junk', async () => {
     const fake = fakeDb();
     const res = await post({ action: 'create', hostName: 'Vinay', song: { id: 's1', title: 'Orbit', subtitle: 'A', image: 'https://i/x.jpg', evil: { nested: true } } });

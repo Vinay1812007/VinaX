@@ -125,9 +125,9 @@ export interface PlayerState {
    * Play button for the whole list, not a tap on its first song: with shuffle
    * already on it starts anywhere too.
    */
-  playQueue(songs: Song[], startIndex?: number, opts?: { asSeed?: boolean; startAt?: number; room?: boolean; from?: QueueContext | null; shuffle?: boolean; all?: boolean }): void;
-  /** `startAt` (seconds): start part-way in. Listen Together starts a guest where the host is. */
-  playSong(song: Song, opts?: { startAt?: number; room?: boolean }): void;
+  playQueue(songs: Song[], startIndex?: number, opts?: { asSeed?: boolean; startAt?: number; paused?: boolean; room?: boolean; from?: QueueContext | null; shuffle?: boolean; all?: boolean }): void;
+  /** `startAt` (seconds): start part-way in. Listen Together starts a guest where the host is; `paused`: ready there, but silent (the host is paused). */
+  playSong(song: Song, opts?: { startAt?: number; paused?: boolean; room?: boolean }): void;
   /** Tap a queue row: see `jumpTo` in store/queueRules.ts. */
   playAt(index: number): void;
   /** Add to queue (the end of Next in queue). `quiet` (1.14): no snackbar; Listen Together says who added it instead. */
@@ -1020,10 +1020,10 @@ export const usePlayerStore = create<PlayerState>()(
           const keepQueued = !opts.room && !get().followMode;
           const next = startList(snap(), list, list.indexOf(seed), { shuffle: get().shuffle, keepQueued, recent });
           apply(trimPlayed(next, PLAYED_KEEP), { currentTime: startAt, duration: 0, loopA: null, loopB: null, context });
-          startTrack(seed, true, { startAt });
+          startTrack(seed, opts.paused !== true, { startAt });
         },
 
-        playSong: (song, opts) => get().playQueue([song], 0, { startAt: opts?.startAt || undefined, room: opts?.room }),
+        playSong: (song, opts) => get().playQueue([song], 0, { startAt: opts?.startAt || undefined, paused: opts?.paused, room: opts?.room }),
 
         setSleepSongs: (n) => {
           // v7.0.0 — a minutes timer replaced by "after N songs" used to keep its

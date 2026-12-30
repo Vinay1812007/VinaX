@@ -524,5 +524,14 @@ const ML: Record<string, string> = {
   "This device already has a passkey for your account.": "ഈ ഉപകരണത്തിൽ നിങ്ങളുടെ അക്കൗണ്ടിന്റെ പാസ്‌കീ ഇതിനകം ഉണ്ട്.",
   "You have 10 passkeys already. Remove one first.": "നിങ്ങൾക്ക് ഇതിനകം 10 പാസ്‌കീകളുണ്ട്. ആദ്യം ഒന്ന് നീക്കുക.",
   "Passkeys didn’t work just now. Try again, or sign in another way.": "പാസ്‌കീ ഇപ്പോൾ പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ മറ്റൊരു രീതിയിൽ സൈൻ ഇൻ ചെയ്യുക.",
+  "Vibe the new year with VinaX": "VinaX-നൊപ്പം പുതുവർഷം ആഘോഷിക്കൂ",
+  "No music speaker? Don’t worry. Create a room, share the QR with your friends, and every phone plays the same song at the same second.": "മ്യൂസിക് സ്പീക്കർ ഇല്ലേ? സാരമില്ല. ഒരു റൂം തുറന്ന് QR കൂട്ടുകാരുമായി പങ്കിടൂ. എല്ലാ ഫോണിലും ഒരേ പാട്ട് ഒരേ നിമിഷം കേൾക്കാം.",
+  "Starting…": "തുടങ്ങുന്നു…",
+  "Start the {year} party": "{year} പാർട്ടി തുടങ്ങൂ",
+  "Join a room": "റൂമിൽ ചേരൂ",
+  "Maybe later": "പിന്നീടാകാം",
+  "Couldn’t start a session — check your connection and try again.": "സെഷൻ തുടങ്ങാനായില്ല. കണക്ഷൻ നോക്കി വീണ്ടും ശ്രമിക്കൂ.",
+  "{year} party": "{year} പാർട്ടി",
+  "Live": "ലൈവ്",
 };
 export default ML;

@@ -6,6 +6,7 @@ import { useDownloadsStore } from '@/store/downloadsStore';
 import { SocialBridge } from '@/features/social/SocialBridge';
 import { FeatureMarks } from '@/services/analytics/featureUse';
 import { GreetingHost } from '@/features/greetings/GreetingHost';
+import { PartyIntroHost } from '@/features/together/PartyIntroHost';
 
 /** 1.38 — downloads left unfinished carry on, and downloaded playlists follow the library. */
 function DownloadQueue(): null {
@@ -28,6 +29,7 @@ export default function Bridges15() {
       <SocialBridge />
       <FeatureMarks />
       <GreetingHost />
+      <PartyIntroHost />
     </>
   );
 }

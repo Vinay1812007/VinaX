@@ -134,25 +134,29 @@ export function pushMoment(at: unknown, arrived: number): number {
 const json = (body: unknown, status = 200): Response => jsonResponse(body, status, CORS);
 
 /**
- * Budgets are per client address and sized for a ROOM: a host and a few
- * guests on one home network share one address.
+ * Budgets are per client address and sized for a PARTY: 40 phones in one home
+ * share one address. A guest polls every 2 s (30 a minute), or every 4 to 6 s
+ * in a full room whose live line is up, and heartbeats every 6 s (10 a
+ * minute). Until 2026-12-30 GET was 200, which the seventh phone used up: from
+ * there on every phone in the house was refused now and then and drifted.
+ * Starting rooms and sending photos stay tight.
  */
 const ROOM_RL: Record<string, { capacity: number; refillPerMinute: number }> = {
   create: { capacity: 3, refillPerMinute: 3 },
-  heartbeat: { capacity: 90, refillPerMinute: 90 },
-  request: { capacity: 30, refillPerMinute: 30 },
-  react: { capacity: 30, refillPerMinute: 30 },
-  leave: { capacity: 20, refillPerMinute: 20 },
-  update: { capacity: 60, refillPerMinute: 60 },
+  heartbeat: { capacity: 500, refillPerMinute: 500 },
+  request: { capacity: 60, refillPerMinute: 60 },
+  react: { capacity: 240, refillPerMinute: 240 },
+  leave: { capacity: 60, refillPerMinute: 60 },
+  update: { capacity: 120, refillPerMinute: 120 },
   end: { capacity: 20, refillPerMinute: 20 },
-  say: { capacity: 30, refillPerMinute: 30 },
-  skip: { capacity: 20, refillPerMinute: 20 },
-  control: { capacity: 60, refillPerMinute: 60 },
+  say: { capacity: 90, refillPerMinute: 90 },
+  skip: { capacity: 60, refillPerMinute: 60 },
+  control: { capacity: 120, refillPerMinute: 120 },
   kick: { capacity: 20, refillPerMinute: 20 },
   photo: { capacity: 12, refillPerMinute: 12 },
   unsay: { capacity: 30, refillPerMinute: 30 },
   report: { capacity: 10, refillPerMinute: 5 },
-  GET: { capacity: 200, refillPerMinute: 200 },
+  GET: { capacity: 900, refillPerMinute: 900 },
   // A room's photos load together, for everyone behind one address.
   PHOTO: { capacity: 300, refillPerMinute: 300 },
 };

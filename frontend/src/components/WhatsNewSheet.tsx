@@ -12,6 +12,7 @@ import { DISPLAY_VERSION } from '@/constants/version';
 // win from the "Living Glass" consolidation).
 import type { VersionInfo, ChangeEntry } from '@/constants/changelog';
 import { Sheet, SheetHeader } from './Sheet';
+import { PARTY_INTRO_DUE } from '@/features/together/season';
 import { useTutorialStore } from '@/store/tutorialStore';
 
 const TYPE_LABEL: Record<ChangeEntry['type'], string> = { new: 'New', improved: 'Improved', fixed: 'Fixed' };
@@ -65,6 +66,8 @@ export function WhatsNewSheet() {
   useEffect(() => {
     const onboarded = getLocal<boolean>(KEYS.onboarded, false);
     if (!onboarded) return;
+    // This start opens on the New Year party introduction: the notes wait for the next one.
+    if (PARTY_INTRO_DUE) return;
     // One dynamic import serves both the open-decision AND the render:
     // pull the changelog once, get its fingerprint, decide open, keep the
     // notes ready to render if we do open.

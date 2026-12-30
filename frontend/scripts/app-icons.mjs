@@ -14,7 +14,7 @@
  * Needs `sharp` (not a dependency: the icons are drawn by hand, never in CI).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const YEAR = '2027';

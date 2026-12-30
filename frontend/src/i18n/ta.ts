@@ -520,5 +520,14 @@ const TA: Record<string, string> = {
   "This device already has a passkey for your account.": "இந்தச் சாதனத்தில் உங்கள் கணக்கிற்கான பாஸ்கீ ஏற்கனவே உள்ளது.",
   "You have 10 passkeys already. Remove one first.": "உங்களிடம் ஏற்கனவே 10 பாஸ்கீகள் உள்ளன. முதலில் ஒன்றை நீக்கவும்.",
   "Passkeys didn’t work just now. Try again, or sign in another way.": "பாஸ்கீ இப்போது வேலை செய்யவில்லை. மீண்டும் முயலவும், அல்லது வேறு வழியில் உள்நுழையவும்.",
+  "Vibe the new year with VinaX": "VinaX உடன் புத்தாண்டைக் கொண்டாடுங்கள்",
+  "No music speaker? Don’t worry. Create a room, share the QR with your friends, and every phone plays the same song at the same second.": "மியூசிக் ஸ்பீக்கர் இல்லையா? கவலை வேண்டாம். ஒரு ரூமை உருவாக்கி, QR-ஐ நண்பர்களுடன் பகிருங்கள். எல்லா போன்களிலும் ஒரே பாடல், ஒரே நொடியில் ஒலிக்கும்.",
+  "Starting…": "தொடங்குகிறது…",
+  "Start the {year} party": "{year} பார்ட்டியைத் தொடங்குங்கள்",
+  "Join a room": "ரூமில் சேருங்கள்",
+  "Maybe later": "பிறகு பார்க்கலாம்",
+  "Couldn’t start a session — check your connection and try again.": "அமர்வைத் தொடங்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
+  "{year} party": "{year} பார்ட்டி",
+  "Live": "நேரலை",
 };
 export default TA;

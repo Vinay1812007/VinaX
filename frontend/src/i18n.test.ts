@@ -81,6 +81,8 @@ const WRAPPED = [
   'features/greetings/DayCard.tsx',
   'features/greetings/useWords.ts',
   'features/player/DottedPlayer.tsx',
+  'features/player/TogetherButton.tsx',
+  'features/together/PartyIntro.tsx',
   'components/shell/MiniPlayer.tsx',
   'components/shell/PlayerBar.tsx',
   'components/shell/NowPanel.tsx',

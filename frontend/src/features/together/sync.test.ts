@@ -251,8 +251,11 @@ describe('1.13 — the live line', () => {
 
   it('what the host just DID is followed at once; small drift still waits out the cooldown', () => {
     const justCorrected = { ...base, sinceLastCorrectionMs: 200 };
-    // Polled: nothing inside the cooldown, as before.
-    expect(decideCorrection({ ...justCorrected, hostPlaying: false, local: playing() }).kind).toBe('none');
+    // Polled: a play or a seek waits out the cooldown; a pause never does (a
+    // phone that had just joined a paused room played on alone for 3 s).
+    expect(decideCorrection({ ...justCorrected, local: playing({ isPlaying: false }) }).kind).toBe('none');
+    expect(decideCorrection({ ...justCorrected, expected: 90, local: playing() }).kind).toBe('none');
+    expect(decideCorrection({ ...justCorrected, hostPlaying: false, local: playing() }).kind).toBe('pause');
     // Said on the line: a pause, a play and a jump of the host's playhead go through.
     expect(decideCorrection({ ...justCorrected, urgent: true, hostPlaying: false, local: playing() }).kind).toBe('pause');
     expect(decideCorrection({ ...justCorrected, urgent: true, local: playing({ isPlaying: false }) }).kind).toBe('play');

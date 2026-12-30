@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { pageSeo } from '@/seo/pages';
 import { ArtistAvatar } from '@/features/stats/artwork';
 import { useCurrentSong, usePlayerStore } from '@/store/playerStore';
-import { appVersion, REACTION_EMOJI, SYNC_PROTOCOL } from '@/services/together';
+import { appVersion, endRoom, myOpenRoom, REACTION_EMOJI, SYNC_PROTOCOL } from '@/services/together';
 import { useTogether } from '@/services/together/session';
 import { useFeature } from '@/features/flags';
 import {
@@ -519,6 +519,9 @@ function Idle(): ReactNode {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
+  // "Join a room" (the New Year introduction) lands on the code field, not above it.
+  useLandOn('#join', 'vx-lt-code');
+
   return (
     <div className="vx-sec vx-lt">
       <header className="vx-lt-hero">
@@ -534,6 +537,8 @@ function Idle(): ReactNode {
           </button>
         )}
       </header>
+
+      <OpenRoom disabled={busy !== null} onBack={(code) => void join(code)} />
 
       {offerTour && <Intro onClose={closeIntro} />}
 
@@ -592,6 +597,67 @@ function Idle(): ReactNode {
   );
 }
 
+/** Arriving with `hash` brings that part of the page into view once the page has settled, and focuses it if it is a field. */
+function useLandOn(hash: string, id: string): void {
+  const here = useLocation().hash === hash;
+  useEffect(() => {
+    if (!here) return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: 'center' });
+      if (el instanceof HTMLInputElement) el.focus({ preventScroll: true });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [here, id]);
+}
+
+/** Copies the room code; where the browser will not (an old web view, no permission), says it instead. */
+async function copyCode(code: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('Code copied');
+  } catch {
+    toast(`Couldn’t copy. The code is ${code}`);
+  }
+}
+
+/**
+ * The room this phone started is still open: the app was closed, or Android
+ * stopped it, with friends still inside. One tap goes back in as the host.
+ */
+function OpenRoom({ disabled, onBack }: { disabled: boolean; onBack: (code: string) => void }): ReactNode {
+  const [room, setRoomOpen] = useState<{ code: string; listeners: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void myOpenRoom().then((r) => live && setRoomOpen(r));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!room) return null;
+  return (
+    <section className="vx-lt-intro" aria-labelledby="vx-lt-openroom">
+      <div className="min-w-0">
+        <h2 id="vx-lt-openroom" className="vx-lt-h2">Your room {room.code} is still open</h2>
+        <p className="vx-lt-intro-text">{room.listeners ? `${room.listeners} ${room.listeners === 1 ? 'person is' : 'people are'} in it. ` : ''}Go back in to carry on as the host.</p>
+      </div>
+      <div className="vx-lt-intro-row">
+        <button type="button" className="vx-lt-cta is-sm" disabled={disabled} onClick={() => onBack(room.code)}>Go back in</button>
+        <button
+          type="button"
+          className="vx-sec-pill"
+          onClick={() => {
+            setRoomOpen(null);
+            void endRoom(room.code);
+          }}
+        >
+          End it
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Live(): ReactNode {
   const mode = useTogether((s) => s.mode);
   const code = useTogether((s) => s.code);
@@ -624,6 +690,8 @@ function Live(): ReactNode {
   // camera (or VinaX's own scanner) instead of typing a code. Drawn on the
   // device. 1.13 — guests see it too, so anyone in the room can bring one more.
   const qr = useInviteQr(code);
+  // A party started from the New Year introduction opens on the QR to share.
+  useLandOn('#share', 'vx-lt-share');
 
   const art = current ? bestImage(current.images, 500) : '';
   return (
@@ -652,7 +720,7 @@ function Live(): ReactNode {
           </button>
         )}
 
-        <div className="vx-lt-code-row" data-tour="lt-code">
+        <div id="vx-lt-share" className="vx-lt-code-row" data-tour="lt-code">
           <div>
             <p className="vx-lt-kicker">Room code</p>
             <p className="vx-lt-code">{code}</p>
@@ -664,12 +732,12 @@ function Live(): ReactNode {
           <div className="vx-lt-actions" data-tour="lt-invite">
             <button
               type="button"
-              onClick={() => void shareLink(inviteLink, 'Listen with me on VinaX').then((r) => toast(r === 'copied' ? 'Invite copied' : 'Invite shared'))}
+              onClick={() => void shareLink(inviteLink, 'Listen with me on VinaX').then((r) => r !== 'failed' && toast(r === 'copied' ? 'Invite copied' : 'Invite shared'))}
               className="vx-lt-cta is-sm"
             >
               Share invite
             </button>
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(code).then(() => toast('Code copied'))} className="vx-sec-pill">
+            <button type="button" onClick={() => void copyCode(code)} className="vx-sec-pill">
               Copy code
             </button>
           </div>

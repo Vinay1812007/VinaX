@@ -71,6 +71,8 @@ export const KEYS = {
   togetherTrim: `${STORAGE_PREFIX}.together-trim.v1`,
   /** 1.12.12 — "Not now" on the Listen Together page's tour introduction. */
   togetherIntro: `${STORAGE_PREFIX}.together-intro.v1`,
+  /** The New Year party introduction this device has seen, as its year (features/together/season.ts). */
+  partyIntro: `${STORAGE_PREFIX}.party-intro.v1`,
   /** 1.13 — where the listener dragged the Listen Together pill: { x, y },
    *  each 0…1 across the screen. Per device, so it is in no backup. */
   togetherPill: `${STORAGE_PREFIX}.together-pill.v1`,

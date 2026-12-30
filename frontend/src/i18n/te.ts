@@ -524,5 +524,14 @@ const TE: Record<string, string> = {
   "This device already has a passkey for your account.": "ఈ పరికరంలో మీ ఖాతాకు పాస్‌కీ ఇప్పటికే ఉంది.",
   "You have 10 passkeys already. Remove one first.": "మీకు ఇప్పటికే 10 పాస్‌కీలు ఉన్నాయి. ముందు ఒకటి తీసేయండి.",
   "Passkeys didn’t work just now. Try again, or sign in another way.": "పాస్‌కీ ఇప్పుడు పనిచేయలేదు. మళ్లీ ప్రయత్నించండి, లేదా వేరే విధంగా సైన్ ఇన్ చేయండి.",
+  "Vibe the new year with VinaX": "VinaXతో కొత్త సంవత్సరాన్ని ఎంజాయ్ చేయండి",
+  "No music speaker? Don’t worry. Create a room, share the QR with your friends, and every phone plays the same song at the same second.": "మ్యూజిక్ స్పీకర్ లేదా? పర్వాలేదు. ఒక రూమ్ తెరిచి, QRని స్నేహితులతో పంచుకోండి. అన్ని ఫోన్లలో ఒకే పాట, ఒకే క్షణంలో మోగుతుంది.",
+  "Starting…": "మొదలవుతోంది…",
+  "Start the {year} party": "{year} పార్టీ మొదలుపెట్టండి",
+  "Join a room": "రూమ్‌లో చేరండి",
+  "Maybe later": "తర్వాత చూద్దాం",
+  "Couldn’t start a session — check your connection and try again.": "సెషన్ మొదలుపెట్టలేకపోయాం. మీ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.",
+  "{year} party": "{year} పార్టీ",
+  "Live": "లైవ్",
 };
 export default TE;

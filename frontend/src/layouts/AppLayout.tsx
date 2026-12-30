@@ -123,8 +123,9 @@ const recsDebugWanted = recsDebugEnabled();
 
 /** Straight from the loaded module when it is here (the morph needs the same commit), else lazily. */
 function NowPlayingOverlay() {
-  // A module-level component, the same every render (features/player/nowPlayingLoader.ts).
-  const page = loadedNowPlaying();
+  // Chosen once per opening. Asked again on a later render, a player that began lazily (a link straight to it)
+  // became the loaded one: another component, so it was rebuilt, and an open sheet or menu went with it.
+  const [page] = useState(loadedNowPlaying);
   if (page) return createElement(page);
   return (
     <Suspense fallback={null}>
