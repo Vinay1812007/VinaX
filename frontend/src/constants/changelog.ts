@@ -25,6 +25,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.46.1': {
+    title: 'A new VinaX icon for 2027',
+    changes: [
+      { type: 'new', text: 'VinaX has a new icon for 2027: the same logo, with a curved 2027 under it.' },
+      { type: 'improved', text: 'The Android app icon now wears the VinaX orange and pink, and fits round, square and every other icon shape.' },
+      { type: 'improved', text: 'On Android 13 and newer, the icon can follow your phone\'s theme colours.' },
+    ],
+  },
   '1.46.0': {
     title: 'A brand new VinaX Recap 2026, played with your own songs',
     changes: [
