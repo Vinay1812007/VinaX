@@ -25,6 +25,14 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.45.0': {
+    title: 'What plays next now hears how lively a song is',
+    changes: [
+      { type: 'improved', text: 'Autoplay listens to the start of the songs it may play next, so a calm evening stays calm and a party keeps going.' },
+      { type: 'improved', text: 'Far fewer sudden jumps from a slow song to a dance song.' },
+      { type: 'improved', text: 'It happens on your device, uses little data, and stays off with Data saver.' },
+    ],
+  },
   '1.44.0': {
     title: 'What plays next stays with the music you chose',
     changes: [
