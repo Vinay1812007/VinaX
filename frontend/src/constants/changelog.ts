@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.47.0': {
+    title: 'Vibe the new year with VinaX: Listen Together, ready for your 2027 party',
+    changes: [
+      { type: 'new', text: 'No music speaker? Don’t worry. VinaX now opens on Listen Together for the New Year: create a room, share the QR with your friends, and every phone plays the same song at the same second.' },
+      { type: 'improved', text: 'Listen Together has its own button on the player, beside Shuffle. Tap it to start a room with the song that is playing, or to join a friend’s.' },
+      { type: 'fixed', text: 'Big parties stay in step: many phones on one Wi-Fi no longer drop out of the room or fall behind.' },
+      { type: 'improved', text: 'Closed the app by mistake? Listen Together offers your open room back, so you can carry on as the host.' },
+    ],
+  },
   '1.46.1': {
     title: 'A new VinaX icon for 2027',
     changes: [
