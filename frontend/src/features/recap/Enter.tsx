@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import * as m from 'motion/react-m';
-import { STORY, type BurstSpot, type StoryMove } from '@/motion/story';
+import { STORY, type StoryMove } from '@/motion/story';
 import { useReducedMotionPref } from '@/motion/useReducedMotionPref';
 
 const TAGS = { div: m.div, li: m.li, p: m.p, h2: m.h2, span: m.span } as const;
@@ -8,8 +8,8 @@ const TAGS = { div: m.div, li: m.li, p: m.p, h2: m.h2, span: m.span } as const;
 type EnterProps = Omit<ComponentPropsWithoutRef<typeof m.div>, 'slot' | 'custom' | 'variants' | 'initial' | 'animate'> & {
   as?: keyof typeof TAGS;
   move?: StoryMove;
-  /** The beat it arrives on; a landing spot for `burst`. */
-  slot?: number | BurstSpot;
+  /** The beat it arrives on. */
+  slot?: number;
 };
 
 /** One piece of a recap screen, arriving on its beat (motion/story.ts). In place at once with reduced motion. */

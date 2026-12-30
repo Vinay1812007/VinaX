@@ -15,7 +15,7 @@ import { songIndex } from '@/features/stats/artwork';
 import { resolveSongs } from '@/features/social/resolve';
 import { computeRecap } from '@/features/recap/recap';
 import { RECAP_MIN_PLAYS, recapYearFor, validRecapYear, yearBounds, yearIsOver } from '@/features/recap/season';
-import { RING_MAX } from '@/features/recap/covers';
+import { COVERS_MAX } from '@/features/recap/covers';
 import { RecapStory } from '@/features/recap/RecapStory';
 import { recapCardBlob } from '@/features/recap/shareCard';
 import { shareOrSaveImage } from '@/utils/shareImage';
@@ -24,8 +24,8 @@ import '@/styles/pages/recap.css';
 
 /** How many of the top songs "Play my top songs" plays. */
 const PLAY_COUNT = 25;
-/** Top songs whose missing cover or stream is looked up in the catalogue: as many as the opening's ring shows. */
-const LOOKUP_COUNT = RING_MAX;
+/** Top songs whose missing cover or stream is looked up in the catalogue: as many as the columns of covers show. */
+const LOOKUP_COUNT = COVERS_MAX;
 
 /** This device's play log (IndexedDB), read once. */
 function usePlayLog(): StoredEvent[] | null {
@@ -79,11 +79,19 @@ function Recap({ year }: { year: number }) {
     return !cov.complete && cov.since !== null ? `Your plays on this device go back to ${shortDate(cov.since)}, so the recap counts from then.` : null;
   }, [merged, recap, year]);
 
-  // Plays known only from the log carry no artwork or stream: look the first few up.
-  const bare = useMemo(
-    () => (recap?.topSongs ?? []).slice(0, LOOKUP_COUNT).filter((t) => !t.song.images?.length || !t.song.audio?.length).map((t) => ({ id: t.song.id })),
-    [recap],
-  );
+  // Plays known only from the log carry no artwork or stream: look up the ones a screen shows or plays.
+  const bare = useMemo(() => {
+    if (!recap) return [];
+    const shown = [
+      ...recap.topSongs.slice(0, LOOKUP_COUNT).map((t) => t.song),
+      recap.firstSong?.song,
+      recap.monthSong,
+      ...recap.topArtists.map((a) => a.song),
+      ...recap.topAlbums.map((al) => al.song),
+    ];
+    const missing = shown.filter((s): s is Song => !!s && (!s.images?.length || !s.audio?.length));
+    return [...new Set(missing.map((s) => s.id))].map((id) => ({ id }));
+  }, [recap]);
   const lookup = useQuery({
     queryKey: ['recap-songs', bare.map((b) => b.id).join(',')],
     queryFn: ({ signal }) => resolveSongs(bare, bare.length, signal),
@@ -95,9 +103,19 @@ function Recap({ year }: { year: number }) {
     const found = new Map<string, Song>((lookup.data ?? []).map((s) => [s.id, s]));
     if (!found.size) return recap;
     const fix = (s: Song): Song => found.get(s.id) ?? s;
+    const picture = (name: string): string | null => {
+      for (const s of found.values()) {
+        const hit = s.artists?.find((a) => a.image && a.name.trim().toLowerCase() === name.toLowerCase());
+        if (hit?.image) return hit.image;
+      }
+      return null;
+    };
     return {
       ...recap,
       topSongs: recap.topSongs.map((t) => ({ ...t, song: fix(t.song) })),
+      topArtists: recap.topArtists.map((a) => ({ ...a, song: fix(a.song), image: a.image ?? picture(a.name) })),
+      topAlbums: recap.topAlbums.map((al) => ({ ...al, song: fix(al.song) })),
+      monthSong: recap.monthSong && fix(recap.monthSong),
       firstSong: recap.firstSong ? { ...recap.firstSong, song: fix(recap.firstSong.song) } : null,
     };
   }, [recap, lookup.data]);
@@ -124,7 +142,7 @@ function Recap({ year }: { year: number }) {
     toast(`Playing your top ${songs.length} songs of ${year}`);
   }, [full, playQueue, year]);
 
-  // 1.35.9 — YouTube Music keeps your Recap as a playlist; so does this, once per year (a second Save adds what is new).
+  // The top songs as a playlist, one per year (a second Save adds what is new).
   const save = useCallback(() => {
     const songs = (full?.topSongs ?? []).map((t) => t.song);
     if (!songs.length) return;
@@ -154,8 +172,8 @@ function Recap({ year }: { year: number }) {
   let body;
   if (!full) {
     body = (
-      <div className="vxr-stage vxr-plain" aria-busy="true">
-        <h1 className="vxr-over">VinaX Recap {year}</h1>
+      <div className="vxr-stage vxr-plain" data-palette="night" aria-busy="true">
+        <h1 className="vxr-title">VinaX Recap {year}</h1>
         <p className="vxr-lede">Gathering your year…</p>
       </div>
     );
@@ -165,7 +183,7 @@ function Recap({ year }: { year: number }) {
         <button type="button" className="vxr-icon vxr-plain-close" onClick={close} aria-label="Close the recap">
           <XIcon className="w-5 h-5" />
         </button>
-        <h1 className="vxr-over">VinaX Recap {year}</h1>
+        <h1 className="vxr-brand-name">VinaX Recap {year}</h1>
         <h2 className="vxr-title">Not enough listening yet</h2>
         <p className="vxr-lede">
           Your recap needs at least {RECAP_MIN_PLAYS} plays in {year}.{' '}

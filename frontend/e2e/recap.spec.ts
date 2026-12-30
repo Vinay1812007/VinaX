@@ -4,9 +4,10 @@ import { latestNotesFingerprint } from '../src/constants/changelog';
 /**
  * VinaX Recap: the Home card in season (the clock is fixed to 10 Dec 2026),
  * the full-screen story at /recap/2026 driven by keys, taps and its own
- * timer, the summary's Play and Share, hiding the card for the year, the
- * empty state, a phone in light mode with reduced motion — and no AI or
- * personal-engine call anywhere (VinaX has no AI).
+ * timer, the listener's songs behind it, the guess, the summary's Play and
+ * Share, hiding the card for the year, the empty state, a phone in light mode
+ * with reduced motion — and no AI or personal-engine call anywhere (VinaX has
+ * no AI).
  */
 interface Song {
   kind: 'song'; id: string; title: string; subtitle: string; artists: { id: string; name: string }[];
@@ -15,9 +16,20 @@ interface Song {
 }
 const mk = (base: string, i: number): Song => ({
   kind: 'song', id: `r${i}`, title: `Song ${i}`, subtitle: `Artist ${i % 5}`, artists: [{ id: `a${i % 5}`, name: `Artist ${i % 5}` }],
-  album: { id: 'al1', name: 'Album One' }, images: [{ quality: '500x500', url: `${base}/icons/icon.svg` }], audio: [{ quality: '160kbps', url: `${base}/x.mp4` }],
-  duration: 200, language: i % 3 === 0 ? 'hindi' : 'telugu', year: '2024', explicit: false, hasLyrics: false, playCount: 5,
+  album: { id: `al${i % 3}`, name: `Album ${i % 3}` }, images: [{ quality: '500x500', url: `${base}/icons/icon.svg` }], audio: [{ quality: '160kbps', url: `${base}/tone-${i}.wav` }],
+  duration: 200, language: i % 3 === 0 ? 'hindi' : 'telugu', year: String(1996 + i * 3), explicit: false, hasLyrics: false, playCount: 5,
 });
+
+/** Twenty seconds of a quiet 220 Hz tone with a beat in it: something real to play and to measure. */
+const TONE = (() => {
+  const rate = 8000;
+  const n = rate * 20;
+  const b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i += 1) b[44 + i] = 128 + Math.round(Math.sin((i / rate) * 2 * Math.PI * 220) * 90 * (1 - ((i / rate) * 2) % 1));
+  return b;
+})();
 
 const NOW = new Date('2026-12-10T12:00:00+05:30');
 
@@ -49,6 +61,13 @@ async function setup(page: Page, baseURL: string, o: { plays: number; theme: 'da
     Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
+  // Every audio element the app makes, for heard() below. The recap's two loop; the player's does not.
+  await page.addInitScript(() => {
+    const Real = window.Audio;
+    const made: HTMLAudioElement[] = [];
+    (window as unknown as { made: HTMLAudioElement[] }).made = made;
+    window.Audio = function Audio(src?: string) { const el = new Real(src); made.push(el); return el; } as unknown as typeof window.Audio;
+  });
   const aiCalls: string[] = [];
   page.on('request', (r) => {
     const p = new URL(r.url()).pathname;
@@ -57,6 +76,7 @@ async function setup(page: Page, baseURL: string, o: { plays: number; theme: 'da
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (!url.origin.startsWith('http://localhost')) return route.abort();
+    if (/^\/tone-\d+\.wav$/.test(url.pathname)) return route.fulfill({ contentType: 'audio/wav', body: TONE });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
     return route.continue();
   });
@@ -67,6 +87,10 @@ const story = (page: Page) => page.getByRole('dialog', { name: 'VinaX Recap 2026
 const screen = (page: Page) => story(page).locator('[aria-roledescription="slide"]');
 /** How many screens the story has, from the first screen's "1 of N". */
 const screens = async (page: Page) => Number(/ of (\d+)/.exec((await screen(page).getAttribute('aria-label')) ?? '')?.[1] ?? 0);
+
+/** The songs heard now, from the recap (`loop`) or from the player. */
+const heard = (page: Page, recap = true) => page.evaluate((recap) => (window as unknown as { made: HTMLAudioElement[] }).made
+  .filter((el) => el.loop === recap && !el.paused).map((el) => /tone-(\d+)/.exec(el.src)?.[1]), recap);
 
 test('Home card opens the recap; keys, the timer, pause, Play, Share and Close all work', async ({ page, baseURL }) => {
   const errors: string[] = [];
@@ -93,20 +117,20 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
 
   // Arrow keys walk the screens.
   await page.keyboard.press('ArrowRight');
-  await expect(screen(page)).toContainText('Your first song of 2026');
+  await expect(screen(page)).toContainText('Your 2026 started with this song');
   await expect(screen(page)).toContainText('Song 0');
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('One song beat all the others');
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('Your song of 2026');
+  await expect(screen(page)).toContainText('You played it 15 times');
+  await expect(story(page).locator('.vxr-stage')).toHaveAttribute('data-palette', 'vermilion');
   await page.keyboard.press('ArrowRight');
   await expect(screen(page)).toContainText('Your top songs');
   await expect(screen(page).locator('li').first()).toContainText('Song 0');
   await expect(screen(page).locator('li').first()).toContainText('15 plays');
-  // 1.35.9 — number one gets a screen of its own, Wrapped style.
-  await page.keyboard.press('ArrowRight');
-  await expect(screen(page)).toContainText('Your song of 2026');
-  await expect(screen(page)).toContainText('You played it 15 times');
-  await expect(story(page).locator('.vxr-stage')).toHaveAttribute('data-palette', 'orange');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(screen(page)).toContainText('Your first song of 2026');
+  for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowLeft');
+  await expect(screen(page)).toContainText('Your 2026 started with this song');
 
   // The last screen is the summary.
   await page.keyboard.press('End');
@@ -120,7 +144,6 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
   await page.getByRole('button', { name: 'Share' }).click();
   expect((await download).suggestedFilename()).toBe('vinax-recap-2026.png');
 
-  // 1.35.9 — Save as playlist, as YouTube Music keeps its Recap.
   await page.getByRole('button', { name: 'Save as playlist' }).click();
   await expect(page.getByText('Saved “VinaX Recap 2026” to your library')).toBeVisible();
 
@@ -140,65 +163,108 @@ test('Home card opens the recap; keys, the timer, pause, Play, Share and Close a
   expect(errors).toEqual([]);
 });
 
-/** Where a cover stands on screen, rounded. */
-const coverAt = (page: Page, i: number) => page.locator('[data-hero-card]').nth(i).evaluate((el) => {
-  const r = el.getBoundingClientRect();
-  return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
-});
-
-test('the opening: covers close into a ring, a wheel takes over and holds the clock, a click on a cover goes on', async ({ page, baseURL }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+test('the listener’s songs play behind it: each screen its own, Pause and M stop them, and the choice is kept', async ({ page, baseURL }) => {
   await setup(page, baseURL!, { plays: 60, theme: 'dark' });
   await page.goto('/recap/2026');
-  const pause = page.getByRole('button', { name: 'Pause the recap' });
-  const resume = page.getByRole('button', { name: 'Resume the recap' });
+  const track = story(page).locator('.vxr-track');
+  await expect(track).toHaveText(/^Song \d · Artist \d$/, { timeout: 15_000 });
+  const [opening] = await heard(page);
+  await expect(track).toContainText(`Song ${opening}`);
+  // Number one is kept for later.
+  expect(opening).not.toBe('0');
 
-  // The ring: the first cover above the year, the seventh of twelve below it.
-  const year = story(page).getByRole('heading', { name: '2026' });
-  await expect.poll(async () => {
-    const [a, b, y] = [await coverAt(page, 0), await coverAt(page, 6), await year.boundingBox()];
-    return !!y && Math.abs(a.x - b.x) < 6 && a.y < y.y && b.y > y.y + y.height;
-  }, { timeout: 8_000 }).toBe(true);
+  // Pause holds the music with the story.
+  await page.getByRole('button', { name: 'Pause the recap' }).click();
+  await expect.poll(() => heard(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Resume the recap' }).click();
+  await expect.poll(() => heard(page)).toEqual([opening]);
 
-  // The wheel opens the arc and the clock waits.
-  await page.mouse.move(640, 450);
-  await page.mouse.wheel(0, 1200);
-  await expect(resume).toBeVisible();
-  await expect(story(page).getByText('Your year in covers')).toBeVisible();
-  await page.waitForTimeout(13_000);
-  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
-  // At the last cover it runs on.
-  await page.mouse.wheel(0, 3000);
-  await expect(pause).toBeVisible();
+  // The first song of the year comes in and the one before it goes out.
+  await page.getByRole('button', { name: 'Next' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('started with this song');
+  await expect(track).toContainText('Song 0');
+  await expect.poll(() => heard(page)).toEqual(['0']);
 
-  // A cover is under the mouse now: clicking it goes on, like a tap anywhere.
-  await page.waitForTimeout(1_500);
-  const c = await coverAt(page, 11);
-  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-hero-card]'), c)).toBe(true);
-  await page.mouse.click(c.x, c.y);
-  await expect(screen(page)).toContainText('minutes of music');
-  await expect(pause).toBeVisible();
-  expect(errors).toEqual([]);
+  // The letters stand on the music: they move while it plays.
+  await page.keyboard.press('Home');
+  const heights = () => screen(page).locator('.vxr-letter span span').evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transform).join());
+  const before = await heights();
+  await expect.poll(heights).not.toBe(before);
+
+  await page.keyboard.press('m');
+  await expect.poll(() => heard(page)).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Turn the music on' })).toBeVisible();
+  await expect(track).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Turn the music on' })).toBeVisible();
+  await page.waitForTimeout(1_000);
+  expect(await heard(page)).toEqual([]);
 });
 
-test('the opening on a touch screen: a drag moves it without turning the page', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const page = await context.newPage();
+test('a browser that wants a tap first: it says so, and any tap starts the music', async ({ page, baseURL }) => {
+  await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+  await page.addInitScript(() => {
+    let tapped = false;
+    window.addEventListener('pointerdown', () => { tapped = true; }, true);
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { return tapped ? play.call(this) : Promise.reject(new DOMException('tap first', 'NotAllowedError')); };
+  });
+  await page.goto('/recap/2026');
+  const ask = page.getByRole('button', { name: 'Tap for sound' });
+  await expect(ask).toBeVisible({ timeout: 15_000 });
+  expect(await heard(page)).toEqual([]);
+  await ask.click();
+  await expect(ask).toHaveCount(0);
+  await expect.poll(async () => (await heard(page)).length).toBe(1);
+  // The tap was for the sound, not for the next screen.
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+});
+
+test('the player steps aside for the recap and picks up again after it', async ({ page, baseURL }) => {
+  await setup(page, baseURL!, { plays: 60, theme: 'dark' });
+  await page.goto('/');
+  const card = page.getByRole('link', { name: /Your VinaX Recap 2026 is here/ });
+  await card.click();
+  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
+  await page.keyboard.press('End');
+  // Playing from the summary is the player's: the recap goes quiet.
+  await page.getByRole('button', { name: 'Play my top songs' }).click();
+  await expect.poll(() => heard(page, false)).toHaveLength(1);
+  await expect.poll(() => heard(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(story(page)).toHaveCount(0);
+  expect(await heard(page, false)).toHaveLength(1);
+
+  await card.click();
+  await expect.poll(() => heard(page)).toHaveLength(1);
+  await expect.poll(() => heard(page, false)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => heard(page, false)).toHaveLength(1);
+  await expect.poll(() => heard(page)).toEqual([]);
+});
+
+test('the guess: number one plays unnamed, an answer shows the right one and the story goes on', async ({ page, baseURL }) => {
   await setup(page, baseURL!, { plays: 60, theme: 'dark' });
   await page.goto('/recap/2026');
   await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
-  const cdp = await context.newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 250, y }] });
-  await touch('touchStart', 700);
-  for (let y = 680; y >= 300; y -= 20) await touch('touchMove', y);
-  await touch('touchEnd');
-  await expect(page.getByRole('button', { name: 'Resume the recap' })).toBeVisible();
-  await expect(story(page).getByText('Your year in covers')).toBeVisible();
-  await expect(screen(page)).toHaveAttribute('aria-label', /^1 of /);
-  await page.touchscreen.tap(330, 300);
-  await expect(screen(page)).toContainText('minutes of music');
-  await context.close();
+  for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowRight');
+  await expect(screen(page)).toContainText('One song beat all the others');
+  await expect(story(page).locator('.vxr-track')).toHaveText('Your number one is playing');
+  await expect(screen(page)).toContainText('You are hearing it now');
+  const options = screen(page).getByRole('button');
+  await expect(options).toHaveCount(3);
+  await options.filter({ hasNotText: 'Song 0' }).first().click();
+  await expect(options.filter({ hasText: 'Song 0' })).toHaveClass(/is-right/);
+  await expect(screen(page)).toContainText('Your song of 2026');
+  await expect(screen(page)).toContainText('Not the one you picked');
+  // Paused, nothing carries it on but the answer itself.
+  await page.keyboard.press('Home');
+  await page.getByRole('button', { name: 'Pause the recap' }).click();
+  for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowRight');
+  await options.filter({ hasText: 'Song 0' }).click();
+  await expect(screen(page)).toContainText('You knew it.');
 });
 
 /** Every piece of the screen: where it is drawn and how visible it is. */
@@ -214,15 +280,16 @@ test('every screen moves, not only the opening', async ({ page, baseURL }) => {
   await page.getByRole('button', { name: 'Pause the recap' }).click();
   await expect(screen(page)).toHaveAttribute('aria-label', /^1 of \d+/);
   const total = await screens(page);
-  // 1.35.9 — the song of the year has its own screen (top albums too, with two or more albums).
-  expect(total).toBe(11);
+  // Every screen there is: the seeded year has a race, three albums and four decades.
+  expect(total).toBe(15);
   for (let n = 2; n <= total; n += 1) {
     await page.keyboard.press('ArrowRight');
     await expect(screen(page)).toHaveAttribute('aria-label', new RegExp(`^${n} of ${total}`));
+    // The guess has the fewest: its three answers, once the words are in.
     const before = await pieces(page);
     await page.waitForTimeout(1_800);
     const after = await pieces(page);
-    expect(after.filter((v, i) => v !== before[i]).length, `screen ${n}`).toBeGreaterThan(3);
+    expect(after.filter((v, i) => v !== before[i]).length, `screen ${n}`).toBeGreaterThanOrEqual(3);
   }
 });
 

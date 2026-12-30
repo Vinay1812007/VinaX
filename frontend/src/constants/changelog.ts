@@ -196,11 +196,11 @@ export const CHANGELOG_V2: Record<string, VersionInfo> = {
     ],
   },
   '1.35.9': {
-    title: 'Artist radio plays again, pages never get stuck, a Wrapped-style Recap',
+    title: 'Artist radio plays again, pages never get stuck, a bolder Recap',
     changes: [
       { type: 'improved', text: 'Artist stations on the Radio page (Sid Sriram, Allu Arjun, Mahesh Babu and others) play again; before, they failed with an error.' },
       { type: 'fixed', text: 'Going from page to page can no longer leave the old page stuck over the new one, on phones and computers.' },
-      { type: 'new', text: 'VinaX Recap has a new look, like Spotify Wrapped and YouTube Music Recap: a bold colour on every screen, your song of the year, your top albums, and Save as playlist.' },
+      { type: 'new', text: 'VinaX Recap has a new look: a bold colour on every screen, your song of the year, your top albums, and Save as playlist.' },
       { type: 'improved', text: 'On computers, Now Playing sits higher on the screen and shows Up next under the player.' },
     ],
   },
