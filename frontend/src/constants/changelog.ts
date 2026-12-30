@@ -25,6 +25,15 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.46.0': {
+    title: 'A brand new VinaX Recap 2026, played with your own songs',
+    changes: [
+      { type: 'new', text: 'VinaX Recap has a brand new design: poster colours, giant letters that move with the music, and a new picture on every screen.' },
+      { type: 'improved', text: 'Your own songs now play behind your Recap, a different one as the story goes on. Tap the speaker to turn them off.' },
+      { type: 'improved', text: 'Guess your number one song before it is revealed.' },
+      { type: 'improved', text: 'See your top five artists race through the year, month by month.' },
+    ],
+  },
   '1.45.0': {
     title: 'What plays next now hears how lively a song is',
     changes: [
