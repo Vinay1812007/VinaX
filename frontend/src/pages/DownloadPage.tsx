@@ -17,7 +17,7 @@ export default function DownloadPage() {
   return (
     <div className="vx-sec is-narrow">
       <div className="flex flex-col items-center text-center pt-4 sm:pt-8">
-        <img src="/icons/icon.svg" alt="" width={112} height={112} className="w-28 h-28 rounded-[var(--vx-radius-panel)] shadow-[var(--vx-art-shadow)]" />
+        <img src="/icons/icon.svg?v=15" alt="" width={112} height={112} className="w-28 h-28 rounded-[var(--vx-radius-panel)] shadow-[var(--vx-art-shadow)]" />
         <h1 className="vx-page-title mt-7">VinaX Music for Android</h1>
         <p className="mt-2 text-[15px] text-ink-400">Free, private by design.</p>
 

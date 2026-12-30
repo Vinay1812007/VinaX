@@ -123,7 +123,7 @@ export function NotificationSheet({ open, onClose }: { open: boolean; onClose: (
                 {notes.map((n) => (
                   <li key={n.version} className="vx-inbox-row is-static">
                     <span className="vx-inbox-art is-app" aria-hidden>
-                      <img src="/icons/icon.svg" alt="" width={44} height={44} />
+                      <img src="/icons/icon.svg?v=15" alt="" width={44} height={44} />
                     </span>
                     <span className="vx-inbox-text">
                       <span className="vx-inbox-title">VinaX {n.version} is here</span>

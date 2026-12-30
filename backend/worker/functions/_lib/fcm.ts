@@ -20,7 +20,7 @@ export const FCM_CHANNEL_ID = 'vinax_picks';
 export const FCM_SMALL_ICON = 'vinax_ic_notify';
 export const FCM_ACCENT = '#FFA42E';
 /** The colour VinaX mark a push shows when the owner attached no picture. */
-export const FCM_LOGO_URL = 'https://www.vinaxmusic.online/icons/icon-512.png';
+export const FCM_LOGO_URL = 'https://www.vinaxmusic.online/icons/icon-512.png?v=15';
 /** About what one line of a collapsed notification holds. */
 const ONE_LINE = 44;
 export interface FcmEnv {

@@ -37,7 +37,7 @@ export function Sidebar() {
       <nav aria-label="Main navigation" className="vx-nav">
         <div className="vx-nav-top">
           <Link to="/" className="vx-nav-brand" aria-label="VinaX Music home">
-            <img src="/icons/icon.svg?v=14" alt="" width={32} height={32} />
+            <img src="/icons/icon.svg?v=15" alt="" width={32} height={32} />
             {!collapsed && <span className="vx-wordmark" aria-hidden>VinaX <em>Music</em></span>}
           </Link>
           {canFold && (

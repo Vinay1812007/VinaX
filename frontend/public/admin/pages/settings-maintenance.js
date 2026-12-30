@@ -64,7 +64,7 @@
     preview: function (m) {
       if (m.mode === 'maintenance') {
         return ui.phone([
-          h('div.b-gate', h('img.b-gate-logo', { src: '/icons/icon.svg?v=14', alt: '', width: 40, height: 40 }), h('strong', 'We’ll be right back'),
+          h('div.b-gate', h('img.b-gate-logo', { src: '/icons/icon.svg?v=15', alt: '', width: 40, height: 40 }), h('strong', 'We’ll be right back'),
             h('p', m.note && m.note.trim() ? m.note.trim() : 'VinaX is getting a quick tune-up. Your music, favorites and downloads are safe on your device.'))
         ]);
       }

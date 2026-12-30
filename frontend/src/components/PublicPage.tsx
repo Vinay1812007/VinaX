@@ -42,7 +42,7 @@ export default function PublicPage({ page }: { page: ServerPage }): ReactNode {
       </a>
       <header className="vx-public-bar">
         <a href="/" className="vx-public-brand" aria-label="VinaX Music home">
-          <img src="/icons/icon.svg" alt="" width={32} height={32} />
+          <img src="/icons/icon.svg?v=15" alt="" width={32} height={32} />
           <span>VinaX Music</span>
         </a>
         <nav className="vx-public-nav" aria-label="Browse">
@@ -66,7 +66,7 @@ export default function PublicPage({ page }: { page: ServerPage }): ReactNode {
         <main id="vx-public-content" className="vx-public-content" dangerouslySetInnerHTML={{ __html: page.html }} />
 
         <aside ref={card} id="vx-public-signin" className="vx-public-signin vx-mat-thick" aria-labelledby="vx-public-signin-title">
-          <img src="/icons/icon.svg" alt="" width={48} height={48} className="vx-public-signin-logo" />
+          <img src="/icons/icon.svg?v=15" alt="" width={48} height={48} className="vx-public-signin-logo" />
           <h2 id="vx-public-signin-title">Listen free on VinaX</h2>
           <p>Sign in with Google or your email to play these songs, save them to your library and get picks made for you.</p>
           <div className="vx-public-signin-button">

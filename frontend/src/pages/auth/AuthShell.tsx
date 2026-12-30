@@ -49,7 +49,7 @@ export function AuthShell({ title, lede, next, google = false, children, switche
         <AuthArt />
         <div className="vx-auth-side">
         <a href="/" className="vx-auth-brand" aria-label={t('VinaX home')}>
-          <img src="/icons/icon.svg?v=14" alt="" width={40} height={40} />
+          <img src="/icons/icon.svg?v=15" alt="" width={40} height={40} />
           <span>VinaX</span>
         </a>
         {/* 1.23 Aurora — the card slides up into place (Motion, slide only: the

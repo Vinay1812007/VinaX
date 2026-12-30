@@ -424,7 +424,7 @@ export function OnboardingSheet() {
                     </p>
                   ))}
                 </div>
-                <img src="/icons/icon.svg?v=14" alt="" className="vx-welcome-logo" />
+                <img src="/icons/icon.svg?v=15" alt="" className="vx-welcome-logo" />
                 <span className="vx-welcome-badge">{t('Free forever')}</span>
               </div>
               {title(t('Welcome to VinaX'), true)}

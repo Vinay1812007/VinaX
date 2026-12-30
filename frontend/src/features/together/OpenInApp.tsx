@@ -37,7 +37,7 @@ export function OpenInApp({ code }: { code?: string }): ReactNode {
         armed.current = Date.now();
       }}
     >
-      <img src="/icons/icon.svg?v=14" alt="" width={36} height={36} />
+      <img src="/icons/icon.svg?v=15" alt="" width={36} height={36} />
       <span className="vx-lt-app-text">
         <b>Open in the VinaX app</b>
         <small>{code ? 'Same room — keeps playing with the screen off' : 'Rooms keep playing with the screen off'}</small>

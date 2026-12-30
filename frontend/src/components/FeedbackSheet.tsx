@@ -139,7 +139,7 @@ export default function FeedbackSheet({ onClose, initialKind = 'idea' }: { onClo
     <Sheet onClose={onClose} labelledBy="vx-feedback-title" size="md">
       <SheetHeader
         id="vx-feedback-title"
-        title={<span className="vx-fb-title"><img src="/icons/icon.svg?v=14" alt="" width={28} height={28} /> Ideas &amp; bugs</span>}
+        title={<span className="vx-fb-title"><img src="/icons/icon.svg?v=15" alt="" width={28} height={28} /> Ideas &amp; bugs</span>}
         subtitle={sent || view === 'mine' ? undefined : 'Straight to the VinaX team. Every message is read.'}
         onClose={onClose}
       />

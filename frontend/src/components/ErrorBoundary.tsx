@@ -160,7 +160,7 @@ export function RouteError() {
   if (import.meta.env.DEV) console.error('[vinax:route]', error);
   return (
     <div className="h-dvh flex flex-col items-center justify-center px-6 text-center bg-ink-900 text-ink-100">
-      <img src="/icons/icon.svg" alt="" className="w-14 h-14 rounded-2xl" />
+      <img src="/icons/icon.svg?v=15" alt="" className="w-14 h-14 rounded-2xl" />
       <p className="mt-5 text-[24px] font-extrabold tracking-[-0.02em]">Off the beat</p>
       <p className="mt-1.5 text-[14px] text-ink-400">This page failed to load.</p>
       <Link to="/" className="mt-6 px-6 min-h-[44px] inline-flex items-center rounded-full btn-primary">

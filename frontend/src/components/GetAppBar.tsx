@@ -20,7 +20,7 @@ export default function GetAppBar({ offer, onHide }: { offer: Exclude<AppOffer, 
 
   return (
     <div className="vx-getapp" role="region" aria-label="Get the VinaX app" data-offer={offer}>
-      <img src="/icons/icon.svg" alt="" width={36} height={36} className="vx-getapp-icon" />
+      <img src="/icons/icon.svg?v=15" alt="" width={36} height={36} className="vx-getapp-icon" />
       <span className="vx-getapp-text">
         <span className="vx-getapp-title">{offer === 'android' ? 'VinaX for Android' : 'VinaX on your iPhone'}</span>
         <span className="vx-getapp-sub" aria-live="polite">

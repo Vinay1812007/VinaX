@@ -19,7 +19,7 @@
  * works offline once it has been online for a few seconds after a deploy.
  */
 const CACHE = 'vinax-shell-v16';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg?v=14', '/fonts/dmsans-var.woff2'];
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg?v=15', '/fonts/dmsans-var.woff2'];
 // Downloaded songs (written by services/downloads at download time). NEVER
 // cleared on activate — losing it silently un-downloads every saved song.
 const AUDIO_CACHE = 'vinax-audio-v1';
@@ -306,7 +306,7 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'VinaX';
   const options = {
     body: data.body || '',
-    icon: data.icon || '/icons/icon-192.png?v=14',
+    icon: data.icon || '/icons/icon-192.png?v=15',
     // 1.35 — white on transparent. Android draws only the shape of a badge, so
     // the full-colour icon showed as a blank white square in the status bar.
     badge: '/icons/badge-96.png',

@@ -25,7 +25,7 @@ export default function AboutPage() {
   return (
     <div className="vx-sec">
       <header className="vx-hero-row vx-sec-block">
-        <img src="/icons/icon.svg" alt="" width={96} height={96} className="w-24 h-24 shrink-0 rounded-[var(--vx-radius-panel)] shadow-[var(--vx-art-shadow)]" />
+        <img src="/icons/icon.svg?v=15" alt="" width={96} height={96} className="w-24 h-24 shrink-0 rounded-[var(--vx-radius-panel)] shadow-[var(--vx-art-shadow)]" />
         <div>
           <h1 className="vx-display">VinaX Music</h1>
           <p className="mt-2 text-[14px] font-semibold text-ink-400 tabular-nums">{DISPLAY_VERSION}</p>

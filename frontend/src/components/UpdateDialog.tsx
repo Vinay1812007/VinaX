@@ -72,7 +72,7 @@ export function UpdateDialog() {
         className="w-full sm:max-w-sm bg-ink-950 dark:bg-ink-850 border border-[color:var(--vx-border)] rounded-t-2xl sm:rounded-2xl px-6 pt-6 pb-[max(1.5rem,var(--safe-bottom))] sm:pb-6 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)] animate-fade-up"
       >
         <div className="flex items-center gap-3.5 mb-4">
-          <img src="/icons/icon.svg" alt="" className="w-12 h-12 rounded-xl" />
+          <img src="/icons/icon.svg?v=15" alt="" className="w-12 h-12 rounded-xl" />
           <div className="min-w-0">
             <h2 className="text-[18px] font-[750] tracking-[-0.015em]">{blocked ? 'One-time reinstall needed' : 'Update available'}</h2>
             <p className="text-[13px] text-ink-400 tabular-nums">v{info.current} → v{info.latest}</p>

@@ -52,7 +52,7 @@ export const CONSOLE = 'https://admin.vinaxmusic.online/admin/';
 export type EmailKind = 'welcome' | 'newSignIn' | 'comeback' | 'adminInvite' | 'weeklySummary' | 'message' | 'test' | 'code';
 export const EMAIL_KINDS: readonly Exclude<EmailKind, 'message' | 'test' | 'code'>[] = ['welcome', 'newSignIn', 'comeback', 'adminInvite', 'weeklySummary'];
 /** The VinaX mark the emails carry (hosted, so every mail app shows the same logo). */
-export const LOGO_URL = `${SITE}/icons/icon-192.png`;
+export const LOGO_URL = `${SITE}/icons/icon-192.png?v=15`;
 
 export interface EmailSettings {
   enabled: boolean;
@@ -345,7 +345,7 @@ export function layout({ title, lines, button, footer, kicker }: Layout): string
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 6px 20px">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-    <td style="padding-right:12px"><a href="${SITE}" style="text-decoration:none"><img src="${LOGO_URL}" width="44" height="44" alt="VinaX" style="display:block;width:44px;height:44px;border-radius:12px;border:0"></a></td>
+    <td style="padding-right:12px"><a href="${SITE}" style="text-decoration:none"><img src="${LOGO_URL}" width="56" height="56" alt="VinaX" style="display:block;width:56px;height:56px;border-radius:12px;border:0"></a></td>
     <td style="vertical-align:middle"><a href="${SITE}" style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${C.title};text-decoration:none">VinaX <span style="color:${C.accent}">Music</span></a><br><span style="font-size:12px;color:${C.muted}">Free music, for everyone</span></td>
   </tr></table>
 </td></tr>

@@ -148,7 +148,7 @@ export function TopBar({ onCommands }: { onCommands: () => void }) {
         {root && (
           // A phone has no sidebar, so the mark lives here (from 600px it heads the sidebar).
           <Link to="/" aria-label="VinaX Music home" className="vx-topbar-brand shrink-0">
-            <img src="/icons/icon.svg?v=14" alt="" width={28} height={28} />
+            <img src="/icons/icon.svg?v=15" alt="" width={28} height={28} />
             {pathname === '/' && <span className="vx-wordmark" aria-hidden>VinaX <em>Music</em></span>}
           </Link>
         )}
