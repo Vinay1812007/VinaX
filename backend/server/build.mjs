@@ -1,6 +1,6 @@
 // Build the Node server: one self-contained file, server/dist/vinax-api.mjs,
-// with wrangler.toml's [vars] baked in. The one runtime dependency (the Redis
-// client) is bundled too, so the server needs only Node (22+) and that file.
+// with wrangler.toml's [vars] baked in. The backend has no runtime
+// dependencies, so the server needs only Node (22+) and that file.
 //
 //   npm run server:build
 import { execSync } from 'node:child_process';
@@ -29,8 +29,6 @@ await build({
   target: 'node22',
   sourcemap: 'linked',
   legalComments: 'none',
-  // The Redis client is CommonJS: its require('node:net') needs a require.
-  banner: { js: "import { createRequire as __vinaxRequire } from 'node:module'; const require = __vinaxRequire(import.meta.url);" },
   define: {
     __VINAX_VARS__: JSON.stringify(vars),
     __VINAX_BUILD__: JSON.stringify(`${pkg.version}+${commit}`),

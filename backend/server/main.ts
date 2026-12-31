@@ -14,7 +14,7 @@ import worker from '../worker/index';
 import { buildEnv, createApp, SHARED_NAMES, sharedBindings, startCron, type WorkerLike } from './app';
 import { backUp } from './backup';
 import { onChanged, remoteBindings, startBalancer, tellOthers } from './balancer';
-import { serverCache } from './cache';
+import { memoryCache } from './cache';
 import { readEnvFile, serverSettings } from './env';
 import { localSqlite } from './localSqlite';
 import { createLivePages } from './livePages';
@@ -46,8 +46,7 @@ function serve(): void {
   // The first process (or the only one) also runs the jobs and the queue.
   const number = Number(process.env.VINAX_WORKER ?? 0);
   const leads = number === 0;
-  const cache = serverCache(values.REDIS_URL);
-  env.CACHE = cache;
+  env.CACHE = memoryCache();
   const queue = sqliteQueue(resolve(dataDir, 'queue.sqlite'), (kind, payload) => runQueued(env, kind, payload));
   env.QUEUE = queue;
   if (leads) queue.start();
@@ -66,7 +65,7 @@ function serve(): void {
       return r.ok ? robotsTxt(r.rows.find((x) => x.key === 'robots')?.value ?? null) : null;
     },
   });
-  const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests, build: __VINAX_BUILD__, health: () => ({ 'x-vinax-cache': cache.kind(), 'x-vinax-server': `${number + 1}/${settings.workers}` }) });
+  const app = createApp({ worker: worker as unknown as WorkerLike, env, protocol: settings.protocol, logRequests: settings.logRequests, build: __VINAX_BUILD__, health: () => ({ 'x-vinax-server': `${number + 1}/${settings.workers}` }) });
   const stopCron = settings.cron && leads ? startCron(worker as unknown as WorkerLike, env, app.ctx) : () => undefined;
 
   app.server.listen(settings.port, settings.host, () => {
@@ -93,7 +92,6 @@ function serve(): void {
     void app.drain(9_000).then(async () => {
       app.server.closeAllConnections();
       await Promise.race([queue.close(), new Promise((r) => setTimeout(r, 500))]);
-      cache.close();
       files.close();
       pages.close();
       process.exit(0);

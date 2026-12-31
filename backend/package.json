@@ -27,8 +27,5 @@
     "typescript-eslint": "^8.63.0",
     "vitest": "^4.1.10",
     "wrangler": "^4.0.0"
-  },
-  "dependencies": {
-    "@redis/client": "^6.4.0"
   }
 }

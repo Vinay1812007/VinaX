@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SHARED_NAMES, sharedBindings } from './app';
 import { answerFor, remoteBindings } from './balancer';
 import type { KvLike, RateLimitLike } from './bindings';
-import { memoryCache, serverCache } from './cache';
+import { memoryCache } from './cache';
 import { sqliteQueue, waitAfter } from './queue';
 
 const tmp = mkdtempSync(join(tmpdir(), 'vinax-scale-'));
@@ -26,18 +26,6 @@ describe('memory cache', () => {
     expect(await c.get('big')).toBeNull();
     now = 10_000;
     expect(await c.get('a')).toBeNull();
-  });
-
-  it('answers from memory, at once, when Redis is set but not there', async () => {
-    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const c = serverCache('redis://127.0.0.1:1');
-    const started = Date.now();
-    await c.set('k', 'v', 60);
-    expect(await c.get('k')).toBe('v');
-    expect(Date.now() - started).toBeLessThan(200);
-    expect(c.kind()).toBe('memory');
-    c.close();
-    quiet.mockRestore();
   });
 });
 

@@ -1,6 +1,6 @@
 /**
- * The shared answer cache (binding CACHE, server/cache.ts: Redis, or this
- * process's memory without one). Used for catalogue answers, which are public
+ * The answer cache (binding CACHE, server/cache.ts: the server process's
+ * memory). Used for catalogue answers, which are public
  * and the same for everybody: never put anything about a person in it.
  *
  * An answer is kept past its freshness: while the source is down, an older
