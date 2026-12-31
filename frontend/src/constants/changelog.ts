@@ -26,8 +26,10 @@ export interface VersionInfo {
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
   '1.47.2': {
-    title: 'Redis is taken out again',
+    title: 'Fewer failed songs and searches',
     changes: [
+      { type: 'fixed', text: 'Songs and searches no longer fail when the connection to the catalogue drops for a moment: VinaX asks again by itself.' },
+      { type: 'improved', text: 'The server log now says why a catalogue request failed, one line a minute for each reason, never with the search or an address.', audience: 'admin' },
       { type: 'improved', text: 'The server keeps catalogue answers in its own memory; Redis and its setup script are gone from the server and the code.', audience: 'admin' },
     ],
   },
