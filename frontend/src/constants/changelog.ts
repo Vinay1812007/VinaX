@@ -25,6 +25,12 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.47.2': {
+    title: 'Redis is taken out again',
+    changes: [
+      { type: 'improved', text: 'The server keeps catalogue answers in its own memory; Redis and its setup script are gone from the server and the code.', audience: 'admin' },
+    ],
+  },
   '1.47.1': {
     title: 'Quicker answers, and a server that rides out trouble',
     changes: [
