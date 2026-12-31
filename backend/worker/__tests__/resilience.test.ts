@@ -50,6 +50,36 @@ describe('catalogue cache', () => {
     expect((await ask(env, 'query=new&limit=5')).status).toBe(502);
   });
 
+  const failing = (code: string) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
+
+  it('asks once more when the connection drops before an answer, and says so without the search', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const up = vi.fn(async (): Promise<Response> => songs(['a']));
+    vi.stubGlobal('fetch', up);
+    up.mockRejectedValueOnce(failing('ECONNRESET'));
+    expect((await ask({})).status).toBe(200);
+    expect(up).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls.flat()).toEqual(['[catalogue] direct: connection dropped (ECONNRESET), asked again']);
+    // A wrapper too: it is not put aside for a minute over one drop.
+    up.mockRejectedValueOnce(failing('UND_ERR_SOCKET'));
+    const wrapped = { CATALOG_UPSTREAMS: 'https://wrapper.test' };
+    expect((await ask(wrapped)).headers.get('x-vinax-source')).toBe('upstream');
+    expect((await ask(wrapped)).headers.get('x-vinax-source')).toBe('upstream');
+  });
+
+  it('asks twice at most, and does not repeat a call that was refused', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const up = vi.fn(async (): Promise<Response> => { throw failing('EPIPE'); });
+    vi.stubGlobal('fetch', up);
+    expect((await ask({})).status).toBe(502);
+    expect(up).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls.flat()).toContain('[catalogue] direct: failed (EPIPE)');
+    up.mockClear();
+    up.mockImplementation(async () => { throw failing('ECONNREFUSED'); });
+    expect((await ask({})).status).toBe(502);
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps "nothing found" for a minute only', async () => {
     vi.useFakeTimers();
     const up = vi.fn(async () => songs([]));

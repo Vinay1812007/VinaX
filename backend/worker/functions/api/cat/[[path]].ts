@@ -82,6 +82,42 @@ const HOST_DOWN_AFTER = 3;
 
 const isBenched = (key: string): boolean => (benched.get(key) ?? 0) > Date.now();
 
+/** A connection the other side closed or lost, as opposed to one that was slow or refused. */
+const DROPPED = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+
+const reasonOf = (e: unknown): string => {
+  const { name, message, cause } = e as Error & { cause?: { code?: string } };
+  if (name === 'AbortError') return 'no answer in time';
+  return cause?.code ?? (name === 'SyntaxError' ? 'not JSON' : message);
+};
+
+/** One line a minute for each source and reason, so an outage does not fill the log. Never the address or the search. */
+const said = new Map<string, number>();
+function note(source: string, what: string): void {
+  const line = `[catalogue] ${source}: ${what}`;
+  if (Date.now() - (said.get(line) ?? -Infinity) < 60_000) return;
+  said.set(line, Date.now());
+  console.warn(line);
+}
+
+/**
+ * 2026-12-31 — the catalogue's edge sometimes closes a connection halfway
+ * through the TLS handshake, and that one drop was a 502 for the listener.
+ * These are all reads, so a call dropped before any answer is made once more,
+ * within the same deadline (`signal`).
+ */
+async function ask(source: string, url: string, signal: AbortSignal): Promise<Response> {
+  const init = { headers: { accept: 'application/json', 'user-agent': UA }, signal };
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    const code = (e as { cause?: { code?: string } }).cause?.code ?? '';
+    if (signal.aborted || !DROPPED.has(code)) throw e;
+    note(source, `connection dropped (${code}), asked again`);
+    return fetch(url, init);
+  }
+}
+
 /** A wrapper's 4xx that is about the request, not about the wrapper's health. */
 const isAnswer = (status: number): boolean => status === 400 || status === 404 || status === 410 || status === 422;
 
@@ -100,10 +136,7 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), WRAPPER_TIMEOUT_MS);
   try {
-    const r = await fetch(`${base}/${seg.map(encodeURIComponent).join('/')}${search}`, {
-      headers: { accept: 'application/json', 'user-agent': UA },
-      signal: ctrl.signal,
-    });
+    const r = await ask('wrapper', `${base}/${seg.map(encodeURIComponent).join('/')}${search}`, ctrl.signal);
     const isJson = (r.headers.get('content-type') ?? '').includes('json');
     if (isJson && isAnswer(r.status)) {
       failures.delete(base);
@@ -124,7 +157,8 @@ async function viaWrapper(base: string, seg: string[], search: string): Promise<
         'x-vinax-source': 'upstream',
       },
     });
-  } catch {
+  } catch (e) {
+    note('wrapper', `failed (${reasonOf(e)})`);
     // Flow asks seven searches at once: when they all time out together that is
     // one failure of one kind of request, not seven of the whole wrapper.
     if (isBenched(base) || isBenched(family)) return 'down';
@@ -165,16 +199,14 @@ async function upstream(params: string): Promise<any> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
-    const r = await fetch(`${directUrl}?${params}&${COMMON}`, {
-      headers: { accept: 'application/json', 'user-agent': UA },
-      signal: ctrl.signal,
-    });
+    const r = await ask('direct', `${directUrl}?${params}&${COMMON}`, ctrl.signal);
     if (isDownStatus(r.status) || r.status === 429) throw new Error(`upstream ${r.status}`);
     const text = await r.text();
     breaker.succeeded();
     if (!r.ok) throw new Error(`upstream ${r.status}`);
     return JSON.parse(text);
   } catch (e) {
+    note('direct', `failed (${reasonOf(e)})`);
     breaker.failed(startedAt);
     throw e;
   } finally {
