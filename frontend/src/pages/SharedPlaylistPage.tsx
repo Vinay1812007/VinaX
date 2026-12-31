@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { EntityHeader, EntityMeta, PlayFab } from '@/components/EntityHeader';
 import { SongRow } from '@/components/SongRow';
 import { EmptyState } from '@/components/States';
+import { HeaderSkeleton, ListSkeleton } from '@/components/Skeletons';
 import { SectionHeader } from '@/components/SectionHeader';
 import { getSharedPlaylist, collabAdd, collabRemove, liteSong, SocialError } from '@/services/social/api';
 import { resolveSongs } from '@/features/social/resolve';
@@ -27,21 +28,30 @@ import '@/styles/pages/secondary.css';
  */
 export default function SharedPlaylistPage() {
   const { id = '' } = useParams();
+  // Each playlist its own page: nothing added or removed in one shows in the next.
+  return <SharedPlaylist key={id} id={id} />;
+}
+
+function SharedPlaylist({ id }: { id: string }) {
   const [params] = useSearchParams();
   const token = params.get('token');
   const q = useQuery({ queryKey: ['shared-playlist', id, token], queryFn: () => getSharedPlaylist(id, token), enabled: !!id, retry: false, staleTime: 30_000 });
   const playlist = q.data?.playlist;
   usePageTitle(playlist?.name ?? 'Shared playlist');
-  const songsQ = useQuery({ queryKey: ['shared-playlist-songs', id, playlist?.version], queryFn: () => resolveSongs(playlist?.songs ?? [], 500), enabled: !!playlist?.songs.length, staleTime: 10 * 60_000 });
-  const songs = songsQ.data ?? [];
+  const songsQ = useQuery({ queryKey: ['shared-playlist-songs', id, playlist?.version], queryFn: () => resolveSongs(playlist?.songs ?? [], 500), enabled: !!playlist?.songs.length, staleTime: 10 * 60_000, placeholderData: keepPreviousData });
+  // An added song shows, and a removed one goes, the moment it is pressed; both are put back when the server says no.
+  const [added, setAdded] = useState<Song[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const known = songsQ.data ?? [];
+  const songs = [...known, ...added.filter((s) => !known.some((k) => k.id === s.id))].filter((s) => !removed.includes(s.id));
   const canEdit = !!q.data?.canEdit && !!token;
   const createCollection = useLibraryStore((s) => s.createCollection);
   const addMany = useLibraryStore((s) => s.addManyToCollection);
   const [query, setQuery] = useState('');
-  const [hits, setHits] = useState<Song[]>([]);
+  const [hits, setHits] = useState<Song[] | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (q.isLoading) return <div className="vx-sec"><p className="text-ink-400 p-6">Loading…</p></div>;
+  if (q.isLoading) return <div className="vx-sec is-wide"><HeaderSkeleton /><ListSkeleton /></div>;
   if (!playlist) {
     const err = q.error instanceof SocialError ? q.error.code : 'error';
     return <EmptyState title="This playlist is not here" message={err === 'not_found' ? 'The link is private, has been removed, or was mistyped.' : 'Could not load it right now.'} action={<Link to="/" className="vx-tap px-5 py-2.5 rounded-full btn-primary">Home</Link>} />;
@@ -58,16 +68,21 @@ export default function SharedPlaylistPage() {
     const text = query.trim();
     if (!text) return;
     setBusy(true);
-    try { setHits((await searchSongs(text, 8)).filter((s) => !playlist.songs.some((p) => p.id === s.id))); } catch { toast('Search is unavailable right now'); } finally { setBusy(false); }
+    try { setHits((await searchSongs(text, 8)).filter((s) => !songs.some((p) => p.id === s.id))); } catch { toast('Search is unavailable right now'); } finally { setBusy(false); }
   };
   const add = async (s: Song) => {
     if (!token) return;
+    const before = hits;
+    setAdded((a) => [...a, s]);
+    setRemoved((r) => r.filter((x) => x !== s.id));
+    setHits((h) => h && h.filter((x) => x.id !== s.id));
     try {
       await collabAdd(id, token, liteSong(s), name);
-      setHits((h) => h.filter((x) => x.id !== s.id));
       toast(`Added ${s.title}`);
       void q.refetch();
     } catch (e) {
+      setAdded((a) => a.filter((x) => x.id !== s.id));
+      setHits((h) => (h === null || h.some((x) => x.id === s.id) || !before?.includes(s) ? h : [s, ...h]));
       toast(e instanceof SocialError && e.code === 'too_large' ? 'The playlist is full' : 'Could not add it right now');
     }
   };
@@ -75,7 +90,16 @@ export default function SharedPlaylistPage() {
   const mine = !!playlist?.mine;
   const remove = async (s: Song) => {
     if (!mine) return;
-    try { await collabRemove(id, token, s.id); toast(`Removed ${s.title}`); void q.refetch(); } catch { toast('Could not remove it right now'); }
+    setRemoved((r) => [...r, s.id]);
+    try {
+      await collabRemove(id, token, s.id);
+      setAdded((a) => a.filter((x) => x.id !== s.id));
+      toast(`Removed ${s.title}`);
+      void q.refetch();
+    } catch {
+      setRemoved((r) => r.filter((x) => x !== s.id));
+      toast('Could not remove it right now');
+    }
   };
   const addedBy = (songId: string): string | null => playlist?.songs.find((p) => p.id === songId)?.by ?? null;
   const cover = songs[0] ? bestImage(songs[0].images, 500) : playlist.songs[0]?.image ?? FALLBACK_ART;
@@ -101,14 +125,15 @@ export default function SharedPlaylistPage() {
         <section className="vx-sec-block" aria-label="Add songs">
           <SectionHeader title="Add a song" explanation={`Added as ${name}`} />
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the catalogue" aria-label="Search songs" className="vx-set-input flex-1" />
+            <div className="vx-field-box flex-1 min-w-0"><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the catalogue" aria-label="Search songs" className="vx-input" /></div>
             <button type="submit" disabled={busy} className="vx-tap px-4 min-h-[44px] rounded-full btn-primary font-semibold">Search</button>
           </form>
-          {hits.length > 0 && (
+          {hits?.length === 0 && <p className="mt-3 text-[13px] text-ink-400" role="status">No new songs found. Try other words.</p>}
+          {!!hits?.length && (
             <ul className="vx-group mt-3">
               {hits.map((s) => (
                 <li key={s.id} className="vx-row">
-                  <img src={bestImage(s.images, 150)} alt="" className="w-10 h-10 rounded-md object-cover" />
+                  <img src={bestImage(s.images, 150)} alt="" loading="lazy" decoding="async" className="w-10 h-10 rounded-md object-cover" />
                   <span className="vx-row-main"><span className="vx-row-label">{s.title}</span><span className="vx-row-hint">{s.subtitle}</span></span>
                   <button type="button" onClick={() => void add(s)} className="vx-tap px-4 min-h-[36px] rounded-full btn-secondary text-[13px] font-semibold">Add</button>
                 </li>
@@ -118,7 +143,8 @@ export default function SharedPlaylistPage() {
         </section>
       )}
       <section className="vx-sec-block" aria-label="Songs">
-        <SectionHeader title="Songs" explanation={songsQ.isLoading ? 'Looking the songs up…' : undefined} />
+        <SectionHeader title="Songs" explanation={songsQ.isLoading ? 'Looking the songs up…' : !playlist.songs.length && !songs.length ? 'No songs here yet.' : undefined} />
+        {songsQ.isLoading && <ListSkeleton rows={Math.min(playlist.songs.length, 8)} />}
         <div className="vx-group">
           {songs.map((s, i) => (
             <div key={s.id} className="flex items-center gap-2">

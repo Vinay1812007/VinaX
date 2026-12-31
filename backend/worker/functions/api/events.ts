@@ -14,7 +14,8 @@
  * system and browser read from the user agent; schema 16: the system
  * version, phone model and maker, and how the app runs). Device identity comes
  * from _lib/identity.ts — never the raw client id. The database work runs
- * after the answer (waitUntil), so a slow database never delays the app.
+ * after the answer (waitUntil), so a slow database never delays the app. While
+ * the database is down, events wait in the background queue with their own time.
  */
 import { db, dbConfigured, type DbEnv } from '../_lib/db';
 import { areaOf, type AreaEnv } from '../_lib/area';
@@ -22,8 +23,9 @@ import { appVersionOf, asObject, clip, deviceOf, edgeGeo, phoneOf, platformOf, s
 import { isCountedFeature } from '../_lib/clientConfig';
 import { resolveIdentity, type IdentityEnv } from '../_lib/identity';
 import { rateLimitAsync } from '../_lib/ratelimit';
+import { neverWritten, type JobQueue } from '../_lib/queue';
 
-type Env = DbEnv & IdentityEnv & AreaEnv;
+type Env = DbEnv & IdentityEnv & AreaEnv & { QUEUE?: JobQueue };
 
 interface Ctx {
   request: Request;
@@ -225,7 +227,9 @@ export const onRequestPost = async (context: Ctx): Promise<Response> => {
       for (const c of cols) delete listenerRow[c];
       li = await db.upsert(env, 'listeners', listenerRow, 'id');
     }
-    if (!ev.ok) console.warn(`[events] event not stored (${ev.error}${ev.status ? ` ${ev.status}` : ''}${ev.code ? ` ${ev.code}` : ''})`);
+    const waits = !ev.ok && !feature && !!env.QUEUE && neverWritten(ev);
+    if (waits) env.QUEUE!.add('event', eventRow);
+    if (!ev.ok && !waits) console.warn(`[events] event not stored (${ev.error}${ev.status ? ` ${ev.status}` : ''}${ev.code ? ` ${ev.code}` : ''})`);
     if (!li.ok) console.warn(`[events] listener not stored (${li.error}${li.status ? ` ${li.status}` : ''}${li.code ? ` ${li.code}` : ''})`);
   })().catch(() => undefined);
   if (context.waitUntil) context.waitUntil(write);

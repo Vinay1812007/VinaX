@@ -66,7 +66,7 @@ export function FriendScores({ language, day, guesses }: { language: PuzzleLangu
         <ul>
           {friends.map((f) => (
             <li key={f.handle}>
-              <img src={f.picture ?? FALLBACK_ART} onError={(e) => { e.currentTarget.src = FALLBACK_ART; }} alt="" width={36} height={36} />
+              <img src={f.picture ?? FALLBACK_ART} onError={(e) => { e.currentTarget.src = FALLBACK_ART; }} alt="" loading="lazy" decoding="async" width={36} height={36} />
               <Link to={`/u/${f.handle}`}>{f.name ?? f.handle}</Link>
               <small>{f.solved7} of 7 this week</small>
               <b>{wordsFor(f)}</b>

@@ -240,7 +240,8 @@ describe('Worker database usage matches schema.sql', () => {
 
   it('resolves the payload of every write (the dynamic ones are listed here by hand)', () => {
     // A table name chosen at runtime from a fixed map (admin analytics) is the
-    // one accepted exception; every other call is checked above.
-    expect(result.unresolved.filter((u) => !u.where.includes('admin/analytics.ts')).map((u) => `${u.where}: ${u.text}`)).toEqual([]);
+    // one accepted exception; so is an event from the background queue, whose
+    // row was built (and is checked) in api/events.ts. Every other call is checked above.
+    expect(result.unresolved.filter((u) => !u.where.includes('admin/analytics.ts') && !u.where.includes('_lib/queue.ts')).map((u) => `${u.where}: ${u.text}`)).toEqual([]);
   });
 });

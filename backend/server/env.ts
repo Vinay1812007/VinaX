@@ -53,12 +53,15 @@ export interface ServerSettings {
   cron: boolean;
   /** Log one line per request. */
   logRequests: boolean;
+  /** Server processes behind the load balancer (balancer.ts); 1 = this process alone. */
+  workers: number;
 }
 
 /** The server's own settings, from the env file then the process environment. */
 export function serverSettings(fileEnv: Record<string, string>, processEnv: Record<string, string | undefined>): ServerSettings {
   const get = (k: string): string | undefined => processEnv[k] ?? fileEnv[k];
   const port = Number(get('PORT') ?? 8787);
+  const workers = Number(get('VINAX_WORKERS') ?? 1);
   const on = (k: string): boolean => /^(1|on|true|yes)$/i.test(get(k) ?? '');
   return {
     host: get('HOST') ?? '127.0.0.1',
@@ -68,5 +71,6 @@ export function serverSettings(fileEnv: Record<string, string>, processEnv: Reco
     siteDir: get('VINAX_SITE_DIR') ?? '',
     cron: on('VINAX_CRON'),
     logRequests: on('VINAX_LOG_REQUESTS'),
+    workers: Number.isInteger(workers) && workers > 0 ? Math.min(workers, 8) : 1,
   };
 }

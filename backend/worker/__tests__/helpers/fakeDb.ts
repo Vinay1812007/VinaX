@@ -12,6 +12,7 @@
  * `limit`, `select`, `order` (ignored). Everything else matches every row.
  */
 import { vi } from 'vitest';
+import { resetBreakers } from '../../functions/_lib/breaker';
 
 export const DB_URL = 'https://db.test.supabase.co';
 export const DB_ENV = { SUPABASE_URL: DB_URL, SUPABASE_SERVICE_ROLE_KEY: 'service-role-key-for-tests' };
@@ -82,6 +83,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
 export function fakeDb(seed: Record<string, Row[]> = {}, fallback?: (url: string, init?: RequestInit) => Response | Promise<Response>): FakeDb {
+  resetBreakers();
   const tables: Record<string, Row[]> = {};
   for (const [t, rows] of Object.entries(seed)) tables[t] = rows.map((r) => ({ ...r }));
   const answers = new Map<string, Answer>();

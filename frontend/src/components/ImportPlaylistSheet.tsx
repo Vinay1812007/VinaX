@@ -258,7 +258,7 @@ export function ImportPlaylistSheet({ onClose, initialText = '' }: { onClose(): 
                   <li key={`${it.line.raw}-${index}`} className={cn('py-3', it.skipped && 'opacity-60')}>
                     <div className="flex items-start gap-3">
                       {it.chosen ? (
-                        <img src={bestImage(it.chosen.images, 150)} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" className="w-12 h-12 rounded-md object-cover shrink-0" />
+                        <img src={bestImage(it.chosen.images, 150)} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" loading="lazy" decoding="async" className="w-12 h-12 rounded-md object-cover shrink-0" />
                       ) : (
                         <span className="w-12 h-12 rounded-md bg-ink-800 shrink-0" aria-hidden />
                       )}

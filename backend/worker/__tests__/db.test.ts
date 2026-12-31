@@ -34,8 +34,12 @@ describe('query builder', () => {
     expect(q().or('name.ilike.*x*', 'handle.ilike.*x*').toString()).toBe('or=(name.ilike.%22*x*%22,handle.ilike.%22*x*%22)');
     expect(decodeURIComponent(q().or(`name.ilike.*${like('a, (b) "c" 50%')}*`).toString())).toBe('or=(name.ilike."*a, (b) \\"c\\" 50\\\\%*")');
   });
-  it('like() escapes the SQL wildcards and nothing else', () => {
-    expect(like('50% off_now (really), "q".*')).toBe('50\\% off\\_now (really), "q".*');
+  it('like() leaves no wildcard a listener typed: % and _ are escaped, * matches one character only', () => {
+    expect(like('50% off_now (really), "q".*')).toBe('50\\% off\\_now (really), "q"._');
+  });
+  it('in() keeps a value inside its quotes, whatever it holds', () => {
+    // A backslash before the closing quote used to escape it and join two values into one.
+    expect(decodeURIComponent(String(q().in('id', ['a\\', 'b"),or=(x']))) ).toBe('id=in.("a\\\\","b\\"),or=(x")');
   });
 });
 

@@ -82,7 +82,7 @@ export function createLivePages(o: LivePagesOptions): LivePages {
   mkdirSync(o.dataDir, { recursive: true });
   const db = new DatabaseSync(join(o.dataDir, 'pages.db'));
   // A cache: losing the last pages in a crash costs nothing.
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000');
+  db.exec('PRAGMA busy_timeout = 2000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL');
   db.exec('CREATE TABLE IF NOT EXISTS pages (key TEXT PRIMARY KEY, path TEXT NOT NULL, page TEXT NOT NULL, idx INTEGER NOT NULL, at INTEGER NOT NULL, used INTEGER NOT NULL) WITHOUT ROWID');
   db.exec('CREATE INDEX IF NOT EXISTS pages_used ON pages (used)');
   const read = db.prepare('SELECT path, page, idx, at FROM pages WHERE key = ?');

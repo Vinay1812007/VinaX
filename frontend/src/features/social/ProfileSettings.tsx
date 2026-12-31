@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useOptimistic, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LinkRow, Row, RowButton, Toggle } from '@/features/settings/SettingsControls';
 import { currentAccount } from '@/services/auth/google';
 import { useSocialStore } from '@/features/social/store';
 import { toast } from '@/store/toastStore';
 import { HANDLE_RE } from '@/features/social/handle';
+import type { ProfileWrite } from '@/services/social/api';
+
+/** A profile switch: it moves when pressed, and moves back (and says so) when it did not save. */
+function ProfileToggle({ on, label, disabled, patch }: { on: boolean; label: string; disabled: boolean; patch: (v: boolean) => ProfileWrite }) {
+  const [shown, show] = useOptimistic(on);
+  const change = (v: boolean) => startTransition(async () => {
+    show(v);
+    if (!(await useSocialStore.getState().save(patch(v)))) toast('That did not save. Check your connection and try again');
+  });
+  return <Toggle on={shown} onChange={change} label={label} disabled={disabled} />;
+}
 
 /**
  * 15.0 — Settings → Profile → Public profile: a handle, a line, the public
@@ -54,13 +65,13 @@ export function ProfileSettings() {
       {profile && (
         <>
           <Row label="Visible to everyone" note="Off: only people you follow who follow you back can see it." keywords="private public profile">
-            <Toggle on={profile.public} onChange={(v) => void useSocialStore.getState().save({ public: v })} label="Visible to everyone" disabled={busy} />
+            <ProfileToggle on={profile.public} patch={(v) => ({ public: v })} label="Visible to everyone" disabled={busy} />
           </Row>
           <Row label="Share what I'm playing" note="Friends see the song you have on, for a few minutes after you play it." keywords="now playing friends listening">
-            <Toggle on={!!profile.shareNow} onChange={(v) => void useSocialStore.getState().save({ shareNow: v, ...(v ? {} : { nowPlaying: null }) })} label="Share what I'm playing" disabled={busy} />
+            <ProfileToggle on={!!profile.shareNow} patch={(v) => ({ shareNow: v, ...(v ? {} : { nowPlaying: null }) })} label="Share what I'm playing" disabled={busy} />
           </Row>
           <Row label="Let people I follow join my room" note="While you host Listen Together, people you follow who follow you back see a Join button on Home and your profile. Off by default." keywords="listen together jam room join friends">
-            <Toggle on={!!profile.shareJam} onChange={(v) => void useSocialStore.getState().save({ shareJam: v })} label="Let people I follow join my room" disabled={busy} />
+            <ProfileToggle on={!!profile.shareJam} patch={(v) => ({ shareJam: v })} label="Let people I follow join my room" disabled={busy} />
           </Row>
           <Row label="Remove my profile" note="Deletes the page and every follow. Your library and account stay.">
             <RowButton tone="danger" disabled={busy} onClick={() => { if (window.confirm('Remove your public profile and all follows?')) void useSocialStore.getState().remove().then(() => toast('Profile removed')); }}>Remove</RowButton>

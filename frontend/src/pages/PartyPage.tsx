@@ -49,7 +49,7 @@ export default function PartyPage(): ReactNode {
     return () => window.clearInterval(t);
   }, []);
 
-  if (q.isLoading) return <div className="vx-sec is-narrow vx-lt" aria-busy="true"><p className="vx-lt-note">Loading…</p></div>;
+  if (q.isLoading) return <div className="vx-sec is-narrow vx-lt" role="status" aria-busy="true" aria-label="Loading"><div className="skeleton h-8 w-2/3 rounded-md" /><div className="skeleton h-4 w-1/2 mt-4 rounded" /><div className="skeleton h-40 w-full mt-6 rounded-lg" /></div>;
   if (!party) {
     const gone = q.error?.code === 'not_found';
     return (

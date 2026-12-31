@@ -65,7 +65,7 @@ export interface SettingRow {
 const MEMO_MS = 60_000;
 let memo: { at: number; rows: SettingRow[] } | null = null;
 
-/** Tests only. */
+/** Read the settings again next time: another server process changed them (or a test did). */
 export function resetSettingsMemo(): void {
   memo = null;
 }
@@ -106,6 +106,8 @@ export async function writeSetting(env: DbEnv, key: string, value: unknown, by =
     : await db.upsert<SettingRow>(env, 'settings', { key, value, updated_at: now, updated_by: by }, 'key', { returning: true });
   if (!r.ok) return { ok: false, error: `db_${r.error}`, status: r.status };
   memo = null;
+  // The other server processes keep a copy of their own (server/balancer.ts).
+  (env as { TELL_OTHERS?: (what: string) => void }).TELL_OTHERS?.('settings');
   await db.insert(env, 'settings_history', { key, value, at: now, by });
   return { ok: true, row: value === null ? null : (r.rows[0] ?? { key, value, updated_at: now, updated_by: by }) };
 }

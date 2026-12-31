@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { startTransition, useEffect, useOptimistic, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EntityHeader, EntityMeta, GlyphCover } from '@/components/EntityHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -21,21 +21,19 @@ export function PeopleYouFollow() {
   const signedIn = !!currentAccount();
   const following = useSocialStore((s) => s.following);
   const profile = useSocialStore((s) => s.profile);
-  const list = Array.isArray(following) ? following : [];
-  const [pending, setPending] = useState<string | null>(null);
+  // Someone unfollowed leaves the list at once, and is back if the server says no.
+  const [list, leave] = useOptimistic(Array.isArray(following) ? following : [], (all: PublicProfile[], handle: string) => all.filter((p) => p.handle !== handle));
 
   useEffect(() => {
     if (signedIn) void useSocialStore.getState().refresh();
   }, [signedIn]);
 
-  const unfollow = async (p: PublicProfile): Promise<void> => {
-    const who = p.name ?? p.handle;
-    setPending(p.handle);
+  const unfollow = (p: PublicProfile): void => startTransition(async () => {
+    leave(p.handle);
     const still = await useSocialStore.getState().follow(p.handle, false);
-    setPending(null);
     if (still) toast('Could not unfollow right now');
-    else toast(`Unfollowed ${who}`, { action: { label: 'Undo', onClick: () => void useSocialStore.getState().follow(p.handle, true) } });
-  };
+    else toast(`Unfollowed ${p.name ?? p.handle}`, { action: { label: 'Undo', onClick: () => void useSocialStore.getState().follow(p.handle, true) } });
+  });
 
   return (
     <div className="vx-entity">
@@ -65,14 +63,14 @@ export function PeopleYouFollow() {
                 return (
                   <li key={p.handle} className="vx-row">
                     <Link to={`/u/${p.handle}`} className="flex items-center gap-3 flex-1 min-w-0" aria-label={`${who}'s profile`}>
-                      <img src={p.picture || letterAvatar(who)} onError={(e) => ((e.target as HTMLImageElement).src = letterAvatar(who))} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
+                      <img src={p.picture || letterAvatar(who)} onError={(e) => ((e.target as HTMLImageElement).src = letterAvatar(who))} alt="" loading="lazy" decoding="async" className="w-12 h-12 rounded-full object-cover shrink-0" />
                       <span className="vx-row-main">
                         <span className="vx-row-label truncate-1">{who}</span>
                         <span className="vx-row-hint truncate-1">@{p.handle}{p.nowPlaying?.title ? ` · Playing ${p.nowPlaying.title}` : ''}</span>
                       </span>
                     </Link>
                     <JoinRoomLink profile={p} className="vx-tap px-4 min-h-[36px] inline-flex items-center rounded-full btn-primary text-[13px] font-semibold shrink-0" />
-                    <button type="button" onClick={() => void unfollow(p)} disabled={pending === p.handle} aria-label={`Unfollow ${who}`} className="vx-tap px-4 min-h-[36px] rounded-full btn-secondary text-[13px] font-semibold shrink-0 disabled:opacity-60">
+                    <button type="button" onClick={() => unfollow(p)} aria-label={`Unfollow ${who}`} className="vx-tap px-4 min-h-[36px] rounded-full btn-secondary text-[13px] font-semibold shrink-0">
                       Unfollow
                     </button>
                   </li>

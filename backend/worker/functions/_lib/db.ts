@@ -26,6 +26,7 @@
 import { ACCOUNT_COLUMN, GROUP_TABLES, groupOf, shardMap, type Group, type GroupName } from './shards/config';
 import { callGroup, type CallOpts, type Deps } from './shards/route';
 import { sqliteBytes } from './shards/sqlite';
+import { breakerFor, isDownStatus } from './breaker';
 
 export interface DbEnv {
   SUPABASE_URL?: string;
@@ -75,7 +76,8 @@ const MAX_PAGES = 20;
  *   not_found      — table or function missing (404): schema.sql not applied
  *   conflict       — a unique constraint refused the write (409)
  *   bad_request    — the query or payload was refused (other 4xx)
- *   unavailable    — 5xx, network failure, bad body, or the deadline passed
+ *   unavailable    — 5xx, network failure, bad body, or the deadline passed; with code
+ *                    `circuit_open`, the request was never sent (_lib/breaker.ts)
  */
 export type DbError = 'not_configured' | 'unauthorized' | 'not_found' | 'conflict' | 'bad_request' | 'unavailable';
 
@@ -142,7 +144,7 @@ export class Query {
   is(col: string, v: 'null' | 'true' | 'false'): this { return this.add(col, 'is', v); }
   not(col: string, op: string, v: unknown): this { this.parts.push(`${col}=not.${op}.${encodeURIComponent(String(v))}`); return this; }
   in(col: string, values: Array<string | number>): this {
-    this.parts.push(`${col}=in.(${values.map((v) => encodeURIComponent(`"${String(v).replace(/"/g, '\\"')}"`)).join(',')})`);
+    this.parts.push(`${col}=in.(${values.map((v) => encodeURIComponent(quoteValue(String(v)))).join(',')})`);
     return this;
   }
   /**
@@ -172,9 +174,14 @@ export class Query {
 
 export const q = (): Query => new Query();
 
-/** Text made safe for an `ilike` pattern: the SQL wildcards are escaped, so `*` is the only wildcard left (PostgREST turns it into `%`). */
+/**
+ * Text made safe for an `ilike` pattern: the SQL wildcards are escaped, so the
+ * `*` a caller adds around it is the only wildcard left (PostgREST turns it
+ * into `%`). PostgREST has no way to escape a `*` inside the text itself, so
+ * one becomes `_`, which matches one character and never "anything".
+ */
 export function like(text: string): string {
-  return text.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/\s+/g, ' ').trim();
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/\*/g, '_').replace(/\s+/g, ' ').trim();
 }
 
 /** A PostgREST quoted value: double quotes, with backslashes and quotes escaped. */
@@ -283,8 +290,13 @@ async function callAt(ep: { url: string; key: string }, method: string, path: st
     ...(opts.prefer?.length ? { prefer: opts.prefer.join(',') } : {}),
     ...(opts.headers ?? {}),
   };
+  const breaker = breakerFor(`database ${ep.url}`);
+  if (!breaker.allows()) return fail('unavailable', null, 'circuit_open', 'the database is not answering');
+  const startedAt = Date.now();
   try {
     const res = await dbFetch(`${ep.url}/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, opts.timeoutMs);
+    if (isDownStatus(res.status)) breaker.failed(startedAt);
+    else breaker.succeeded();
     if (res.ok) return { ok: true, res };
     const parsed = (await res.json().catch(() => null)) as { code?: unknown; message?: unknown; details?: unknown } | null;
     const code = typeof parsed?.code === 'string' ? parsed.code : null;
@@ -292,6 +304,7 @@ async function callAt(ep: { url: string; key: string }, method: string, path: st
     const error = code === '23505' ? 'conflict' : errorFromStatus(res.status);
     return fail(error, res.status, code, detail);
   } catch (e) {
+    breaker.failed(startedAt);
     const aborted = e instanceof Error && e.name === 'AbortError';
     return fail('unavailable', null, null, aborted ? 'timeout' : 'network');
   }

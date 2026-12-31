@@ -10,6 +10,7 @@ import { fileKv, fixedWindowLimiter } from './bindings';
 import { corsAdditions, preflight } from './cors';
 import { sendWebResponse, toWebRequest } from './http';
 import { fileRoomPhotos } from './roomPhotos';
+import type { Bindings } from './balancer';
 
 export interface ExecCtx {
   waitUntil(promise: Promise<unknown>): void;
@@ -23,15 +24,22 @@ export interface WorkerLike {
 /** The ADMIN_AUTH_FAILS binding's numbers (wrangler.toml). */
 const ADMIN_AUTH_FAILS = { limit: 15, period: 60 };
 
+/** The bindings there must be exactly one of: with several server processes the balancer holds them (balancer.ts). */
+export const SHARED_NAMES = ['HANDOFF', 'AREAS', 'ADMIN_AUTH_FAILS', ...RATE_LIMIT_TIERS.map((t) => t.binding)];
+export function sharedBindings(dataDir: string): Bindings {
+  return {
+    HANDOFF: fileKv(join(dataDir, 'kv-handoff.json')),
+    AREAS: fileKv(join(dataDir, 'kv-areas.json')),
+    ADMIN_AUTH_FAILS: fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period),
+    ...Object.fromEntries(RATE_LIMIT_TIERS.map((t) => [t.binding, fixedWindowLimiter(t.limit, 60)])),
+  };
+}
+
 /** The Worker's env on Node: the plain values, then a stand-in for each binding. */
-export function buildEnv(values: Record<string, string>, dataDir: string): Record<string, unknown> {
-  const env: Record<string, unknown> = { ...values };
-  env.HANDOFF = fileKv(join(dataDir, 'kv-handoff.json'));
-  env.AREAS = fileKv(join(dataDir, 'kv-areas.json'));
+export function buildEnv(values: Record<string, string>, dataDir: string, shared: Bindings = sharedBindings(dataDir)): Record<string, unknown> {
+  const env: Record<string, unknown> = { ...values, ...shared };
   env.ROOM_PHOTOS = fileRoomPhotos(join(dataDir, 'rooms'));
   env.REPORT_PHOTOS = fileRoomPhotos(join(dataDir, 'reported'), Date.now, 200 * 1024 * 1024, 7 * 86_400_000);
-  for (const tier of RATE_LIMIT_TIERS) env[tier.binding] = fixedWindowLimiter(tier.limit, 60);
-  env.ADMIN_AUTH_FAILS = fixedWindowLimiter(ADMIN_AUTH_FAILS.limit, ADMIN_AUTH_FAILS.period);
   return env;
 }
 
@@ -62,6 +70,8 @@ export function createApp(opts: {
   logRequests?: boolean;
   /** Named on /__health, so a deploy can see which code is live. */
   build?: string;
+  /** More facts for /__health's headers. */
+  health?: () => Record<string, string>;
 }): App {
   const pending = new Set<Promise<unknown>>();
   const ctx: ExecCtx = {
@@ -76,7 +86,7 @@ export function createApp(opts: {
   const server = createServer(async (req, res) => {
     const started = Date.now();
     if (req.url === '/__health') {
-      res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', ...(opts.build ? { 'x-vinax-build': opts.build } : {}) });
+      res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', ...(opts.build ? { 'x-vinax-build': opts.build } : {}), ...opts.health?.() });
       res.end('ok');
       return;
     }

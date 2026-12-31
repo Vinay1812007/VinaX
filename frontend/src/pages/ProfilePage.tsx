@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useOptimistic, useTransition } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { EntityHeader, EntityMeta, PlayFab } from '@/components/EntityHeader';
 import { SongRow } from '@/components/SongRow';
 import { EmptyState } from '@/components/States';
+import { HeaderSkeleton, ListSkeleton } from '@/components/Skeletons';
 import { SectionHeader } from '@/components/SectionHeader';
 import { getProfile, SocialError, type PublicProfile } from '@/services/social/api';
 import { resolveSongs } from '@/features/social/resolve';
@@ -38,22 +39,28 @@ export default function ProfilePage() {
   usePageTitle(profile ? `${profile.name ?? profile.handle} — profile` : 'Profile');
   const likes = useQuery({ queryKey: ['profile-likes', handle.toLowerCase(), profile?.updatedAt], queryFn: () => resolveSongs(profile?.recentLikes ?? [], 20), enabled: !!profile?.recentLikes?.length, staleTime: 10 * 60_000 });
   const isFollowing = profile?.following ?? following.some((p) => p.handle === profile?.handle);
-  const [toggling, setToggling] = useState(false);
+  // Shown the moment it is pressed; React puts it back by itself when the server says no.
+  const [shownFollowing, showFollowing] = useOptimistic(!!isFollowing);
+  const [toggling, startToggle] = useTransition();
   const blend = useBlend(profile, !!profile && !mine);
 
-  if (q.isLoading) return <div className="vx-sec"><p className="text-ink-400 p-6">Loading…</p></div>;
+  if (q.isLoading) return <div className="vx-sec is-wide"><HeaderSkeleton /><ListSkeleton /></div>;
   if (!profile) {
     const signedOut = q.error?.code === 'signed_out' || !currentAccount();
     return <EmptyState title="No such profile" message={signedOut ? 'This profile is private, or does not exist. Sign in to see profiles shared with you.' : 'This profile is private, or does not exist.'} action={<Link to="/" className="vx-tap px-5 py-2.5 rounded-full btn-primary">Home</Link>} />;
   }
 
-  const toggleFollow = async () => {
+  const toggleFollow = () => {
     if (!currentAccount()) { toast('Sign in to follow listeners'); return; }
-    setToggling(true);
-    const now = await useSocialStore.getState().follow(profile.handle, !isFollowing);
-    setToggling(false);
-    toast(now ? `Following ${profile.name ?? profile.handle}` : `Unfollowed ${profile.name ?? profile.handle}`);
-    void q.refetch();
+    const want = !isFollowing;
+    const who = profile.name ?? profile.handle;
+    startToggle(async () => {
+      showFollowing(want);
+      const now = await useSocialStore.getState().follow(profile.handle, want);
+      if (now === want) toast(want ? `Following ${who}` : `Unfollowed ${who}`);
+      else toast(want ? `Could not follow ${who} right now` : `Could not unfollow ${who} right now`);
+      await q.refetch();
+    });
   };
   const songs = likes.data ?? [];
 
@@ -72,8 +79,8 @@ export default function ProfilePage() {
           <>
             {songs.length > 0 && <PlayFab label="Play their recent likes" onClick={() => usePlayerStore.getState().playQueue(songs, 0, { all: true })} />}
             {!mine && (
-              <button type="button" onClick={() => void toggleFollow()} disabled={toggling} aria-pressed={!!isFollowing} className={cn('vx-tap px-5 min-h-[44px] rounded-full font-semibold', isFollowing ? 'btn-secondary' : 'btn-primary')}>
-                {isFollowing ? 'Following' : 'Follow'}
+              <button type="button" onClick={toggleFollow} disabled={toggling} aria-pressed={shownFollowing} className={cn('vx-tap px-5 min-h-[44px] rounded-full font-semibold', shownFollowing ? 'btn-secondary' : 'btn-primary')}>
+                {shownFollowing ? 'Following' : 'Follow'}
               </button>
             )}
             {!mine && <JoinRoomLink profile={profile} className="vx-tap px-5 min-h-[44px] inline-flex items-center rounded-full btn-primary font-semibold">Join their room</JoinRoomLink>}

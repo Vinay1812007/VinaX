@@ -2,7 +2,7 @@
   "name": "vinax-api",
   "private": true,
   "version": "7.5.1",
-  "description": "VinaX backend \u2014 Cloudflare Worker (API, SEO pages, sitemaps, image proxy).",
+  "description": "VinaX backend — Cloudflare Worker (API, SEO pages, sitemaps, image proxy).",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -27,5 +27,8 @@
     "typescript-eslint": "^8.63.0",
     "vitest": "^4.1.10",
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@redis/client": "^6.4.0"
   }
 }

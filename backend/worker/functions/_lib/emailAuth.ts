@@ -19,7 +19,8 @@ export const CODE_TTL_MS = 15 * 60_000;
 export const CODE_RESEND_MS = 60_000;
 export const CODE_TRIES = 5;
 
-const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+// No `*`: it is a wildcard in the database's pattern search (like() in db.ts), and no real mailbox uses it.
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"*]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** A plausible email address, lower-cased and trimmed, or null. */
 export function normalEmail(v: unknown): string | null {

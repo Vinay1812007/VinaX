@@ -25,7 +25,7 @@ export function localSqlite(dataDir: string): LocalSqlite & { close(): void } {
     if (!d) {
       d = new DatabaseSync(path);
       // FULL: a day leaves Supabase right after this file says it has it.
-      d.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000');
+      d.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL');
       open.set(file, d);
     }
     return d;

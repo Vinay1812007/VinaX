@@ -37,7 +37,7 @@ export function FriendsListening() {
             <li key={p.handle} className="vxh-friend">
               <div className="vxh-friend-top">
                 <Link to={`/u/${p.handle}`} className="vxh-friend-who" aria-label={`${who}'s profile`}>
-                  <img src={p.picture ?? FALLBACK_ART} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" className="vxh-friend-avatar" />
+                  <img src={p.picture ?? FALLBACK_ART} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" loading="lazy" decoding="async" className="vxh-friend-avatar" />
                   <span className="vxh-friend-name">{who}</span>
                 </Link>
                 <JoinRoomLink profile={p} className="vxh-friend-join" />
@@ -46,7 +46,7 @@ export function FriendsListening() {
                 <p className="vxh-friend-sub">Hosting Listen Together</p>
               ) : (
               <button type="button" className="vxh-friend-song" disabled={!song} onClick={() => song && usePlayerStore.getState().playQueue([song], 0)} aria-label={`Play ${p.nowPlaying?.title ?? 'this song'}`}>
-                <img src={art} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" className="vxh-friend-art" />
+                <img src={art} onError={(e) => ((e.target as HTMLImageElement).src = FALLBACK_ART)} alt="" loading="lazy" decoding="async" className="vxh-friend-art" />
                 <span className="vxh-friend-text">
                   <span className="vxh-friend-title">{p.nowPlaying?.title ?? 'Something'}</span>
                   <span className="vxh-friend-sub">{p.nowPlaying?.subtitle ?? ''}</span>

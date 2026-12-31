@@ -34,11 +34,14 @@
 import { setting } from './settings';
 import type { DbEnv } from './db';
 import { deviceOf, type DeviceOs } from './edge';
+import type { JobQueue } from './queue';
 
 export interface EmailEnv extends DbEnv {
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   EMAIL_REPLY_TO?: string;
+  /** The server's background queue (_lib/queue.ts). */
+  QUEUE?: JobQueue;
 }
 
 export const RESEND_URL = 'https://api.resend.com/emails';
@@ -112,6 +115,9 @@ export interface Email {
 
 export type SendResult = { ok: true; id: string | null } | { ok: false; error: string; status: number | null };
 
+/** The email service was away or busy: the same email may well go out later. */
+export const isTransient = (r: { error: string; status: number | null }): boolean => r.error === 'network' || r.status === 429 || (r.status ?? 0) >= 500;
+
 type ResendBody = { id?: string; data?: Array<{ id?: string }>; name?: string; message?: string };
 
 /** One email as Resend takes it. */
@@ -131,7 +137,7 @@ async function postResend(env: EmailEnv, url: string, kind: EmailKind, payload: 
   const headers: Record<string, string> = { authorization: `Bearer ${env.RESEND_API_KEY?.trim()}`, 'content-type': 'application/json' };
   if (idempotencyKey) headers['idempotency-key'] = idempotencyKey.slice(0, 256);
   try {
-    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(15_000) });
     const body = (await res.json().catch(() => null)) as ResendBody | null;
     if (!res.ok) {
       const error = body?.name || `http_${res.status}`;
@@ -175,10 +181,18 @@ export async function sendBatch(env: EmailEnv, emails: Email[], idempotencyKey: 
  * Build and send when allowed; the caller's waitUntil keeps it alive past the
  * response. The email is built only once it may go out, and nothing here can
  * throw into the caller: a broken template costs the email, never the sign-in.
+ * When the email service is away, the email waits in the background queue; its
+ * idempotency key makes sure it arrives once even if the first try got through.
  */
 export function sendLater(env: EmailEnv, waitUntil: ((p: Promise<unknown>) => void) | undefined, kind: EmailKind, build: () => Email | Promise<Email>): Promise<SendResult | null> {
   const p = emailAllowed(env, kind)
-    .then(async (ok) => (ok ? sendEmail(env, await build()) : null))
+    .then(async (ok) => {
+      if (!ok) return null;
+      const email = { idempotencyKey: crypto.randomUUID(), ...(await build()) };
+      const r = await sendEmail(env, email);
+      if (!r.ok && isTransient(r)) env.QUEUE?.add('email', email);
+      return r;
+    })
     .catch((e: unknown) => {
       console.warn(`[email] ${kind} not sent (${e instanceof Error ? e.message : 'error'})`);
       return null;

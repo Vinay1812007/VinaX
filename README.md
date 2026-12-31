@@ -370,9 +370,9 @@ There is none since 2026-12-24: the server has no request limit. The Worker's fr
 | `[vars]` | Baked into the bundle (`server/build.mjs`) |
 | Secrets | `/etc/vinax-api/env` (`NAME=value`) |
 | KV `HANDOFF` | `fileKv`, a JSON file in `VINAX_DATA_DIR` |
-| Rate Limiting | `fixedWindowLimiter` in memory (global limits) |
+| Rate Limiting | `fixedWindowLimiter` in memory (global limits; the balancer holds them when there are several processes) |
 | `request.cf` | Cloudflare headers; city/region/timezone need Managed Transform **Add visitor location headers** |
-| `caches.default` | None; instance memory |
+| `caches.default` | None; catalogue answers go through `CACHE` ([below](#cache-queue-circuit-breaker-and-load-balancer)) |
 | Cron Trigger | `startCron`, only with `VINAX_CRON=on` |
 | `ctx.waitUntil` | Tracked; stop waits up to 10 s |
 
@@ -393,6 +393,17 @@ There is none since 2026-12-24: the server has no request limit. The Worker's fr
 **How the app reaches it:** `frontend/src/apiHost.ts`, imported by `main.tsx` right after `apexRedirect`, wraps `fetch` and `navigator.sendBeacon` on www and apex only (not local dev, previews or e2e) and sends every `/api/*` call, relative or `https://www.vinaxmusic.online/api/...`, to the API host. The Android app loads the same page from www, so it switches with the web. `/api/apk` and `/api/push/unsubscribe` (same-origin by design) stay on the site's address. If the API host cannot be reached (network error, or Cloudflare's own 5xx page instead of JSON), the call is repeated on the site's origin and calls go there for the next minute. Since 2026-12-24 both addresses are the same server, so a stopped VM stops the site too. Calls are cross-origin, so `backend/server/cors.ts` answers preflights from the app's origins (the asked-for methods and headers, cached a day) and adds `Access-Control-Allow-Origin`, `Vary: Origin`, `Access-Control-Expose-Headers: *`; Bearer tokens, no cookies, no credentials mode.
 
 **To undo:** delete the `import './apiHost';` line in `main.tsx` and release: every call goes to the site's own address.
+
+### Cache, queue, circuit breaker and load balancer
+
+| Piece | Code | What it does |
+| --- | --- | --- |
+| Shared cache | `server/cache.ts`, `_lib/cache.ts` | Keeps `/api/cat` answers (never `/stream`, `no-store` answers or anything about a person) for their own `s-maxage`, an empty search for a minute. Many asking for the same thing at once make one request. While the source is down, an answer up to 6 hours old is given (`x-vinax-cache: hit` or `stale`). In Redis with `REDIS_URL`; without it, or while Redis is away, in the process's memory (24 MB) |
+| Background queue | `server/queue.ts`, `_lib/queue.ts` | An account email Resend did not take, and usage events while the database is down, wait in `queue.sqlite` in the data folder and are tried again after 30 s, 1 min, 2 min … up to an hour apart, 24 times (about 17 hours). Emails carry an idempotency key, so nobody gets one twice. An event whose write timed out is **not** queued: it may be stored already. The daily copy leaves this file out |
+| Circuit breaker | `_lib/breaker.ts` | After 3 failures in a row, spread over time, the database (and the direct catalogue) is left alone for 10 s at a time, so requests fail at once (`circuit_open`) instead of each waiting 8 s; then one trial call decides. Slow queries while others succeed do not count. Catalogue wrappers have their own one-minute bench, and the app its own per-address cool-down (`frontend/src/services/api/health.ts`) |
+| Load balancer | `server/balancer.ts` | With `VINAX_WORKERS=2` or more, one process hands connections to the server processes in turn, starts a new one when one dies, and holds the rate limiters and the KV files for all. The first process also runs the jobs and the queue |
+
+`GET /__health` names the cache in use and the process that answered (`x-vinax-cache`, `x-vinax-server`). Both extras are off until the server's env file asks for them: `sudo bash setup-redis.sh` on the VM (`backend/server/deploy/`) installs Redis (this machine only, 48 MB, nothing on disk) and sets `REDIS_URL` and `VINAX_WORKERS=2`. The per-process burst bucket of `rateLimit()` counts per process, so with two a burst may be twice as long; the per-minute limits stay global. This is balancing on **one** machine: a stopped VM still stops everything. A second VM would need the KV files, room photos and `archive.db` moved off the disk first.
 
 ### The website on the server
 

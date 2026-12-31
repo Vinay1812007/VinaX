@@ -28,6 +28,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { decryptMediaUrl } from '../../_lib/des';
+import { breakerFor, isDownStatus } from '../../_lib/breaker';
+import { cachedJson, type AnswerCache } from '../../_lib/cache';
 
 /**
  * 14.0.4 — every provider lives on the Worker, in secrets, and the app only
@@ -41,6 +43,8 @@ import { decryptMediaUrl } from '../../_lib/des';
 export interface CatalogEnv {
   CATALOG_UPSTREAMS?: string;
   CATALOG_DIRECT_URL?: string;
+  /** The server's shared answer cache (_lib/cache.ts). */
+  CACHE?: AnswerCache;
 }
 
 const DEFAULT_DIRECT = 'https://www.jiosaavn.com/api.php';
@@ -155,6 +159,9 @@ async function isEmptySearch(res: Response, seg: string[]): Promise<boolean> {
 let directUrl = DEFAULT_DIRECT;
 
 async function upstream(params: string): Promise<any> {
+  const breaker = breakerFor('catalogue');
+  if (!breaker.allows()) throw new Error('upstream resting');
+  const startedAt = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
@@ -162,8 +169,14 @@ async function upstream(params: string): Promise<any> {
       headers: { accept: 'application/json', 'user-agent': UA },
       signal: ctrl.signal,
     });
+    if (isDownStatus(r.status) || r.status === 429) throw new Error(`upstream ${r.status}`);
+    const text = await r.text();
+    breaker.succeeded();
     if (!r.ok) throw new Error(`upstream ${r.status}`);
-    return await r.json();
+    return JSON.parse(text);
+  } catch (e) {
+    breaker.failed(startedAt);
+    throw e;
   } finally {
     clearTimeout(timer);
   }
@@ -243,7 +256,25 @@ function json(data: unknown, sMaxAge = 600): Response {
 const unavailable = () => new Response(JSON.stringify({ success: false, data: null }), { status: 502, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const nf = () => new Response(JSON.stringify({ success: false, data: null }), { status: 404, headers: { 'content-type': 'application/json' } });
 
-export const onRequestGet = async (context: { request: Request; params: { path?: string[] }; env?: CatalogEnv }): Promise<Response> => {
+type Ctx = { request: Request; params: { path?: string[] }; env?: CatalogEnv };
+
+/** Nothing found may only mean a tired source: asked again after a minute. */
+const EMPTY_SEC = 60;
+
+/**
+ * Every answer but /stream (worked out here, no upstream) goes through the
+ * shared cache for as long as its own `s-maxage` says. The site's address is
+ * part of the key: song links in the answer carry it.
+ */
+export const onRequestGet = (context: Ctx): Promise<Response> => {
+  const seg = context.params.path ?? [];
+  if (seg[0] === 'stream') return answer(context);
+  const url = new URL(context.request.url);
+  url.searchParams.sort();
+  return cachedJson(context.env?.CACHE, `cat:1:${url.origin}/${seg.join('/')}?${url.searchParams}`, () => answer(context), async (res, seconds) => ((await isEmptySearch(res, seg)) ? Math.min(seconds, EMPTY_SEC) : seconds));
+};
+
+const answer = async (context: Ctx): Promise<Response> => {
   const url = new URL(context.request.url);
   const origin = url.origin;
   const seg = (context.params.path ?? []).map((s) => decodeURIComponent(String(s)));
