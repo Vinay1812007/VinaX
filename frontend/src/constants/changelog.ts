@@ -25,6 +25,16 @@ export interface VersionInfo {
  * sheet, Help and the notifications read the top of it.
  */
 export const CHANGELOG_V2: Record<string, VersionInfo> = {
+  '1.47.1': {
+    title: 'Quicker answers, and a server that rides out trouble',
+    changes: [
+      { type: 'improved', text: 'Following someone, your profile switches and shared playlists now change the moment you press, and change back if it did not save.' },
+      { type: 'improved', text: 'Profiles, shared playlists and party pages show the shape of the page while they load.' },
+      { type: 'fixed', text: 'A failed follow no longer says "Unfollowed".' },
+      { type: 'improved', text: 'Catalogue answers are kept in a shared cache, account emails and plays wait in a queue while a service is down, and a circuit breaker stops requests piling up on a database that does not answer.', audience: 'admin' },
+      { type: 'improved', text: 'Two holes in how typed text was put into database filters are closed (a backslash, and * as a wildcard in an email address).', audience: 'admin' },
+    ],
+  },
   '1.47.0': {
     title: 'Vibe the new year with VinaX: Listen Together, ready for your 2027 party',
     changes: [
